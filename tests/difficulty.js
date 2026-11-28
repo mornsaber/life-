@@ -23,7 +23,7 @@ import { buildHeirState } from '../src/modules/people/Legacy.js';
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 function life(difficulty, seed = 3) {
   const engine = new Engine({ store: new Store(memory()), rng: new Random(seed), modules: MODULES });
-  const state = engine.newLife({ difficulty });
+  const state = engine.newLife({ difficulty, economy: 'historical' });
   return { engine, state };
 }
 const salaryAt = (difficulty) => {
