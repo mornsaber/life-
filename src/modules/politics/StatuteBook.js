@@ -207,6 +207,12 @@ Object.assign(STATUTES, {
     effect: 'Complaints against officers go to a body outside the force: fewer cover-ups, more scrutiny.' },
   womenInUniform: { name: 'Women in the uniformed services', icon: '👩‍🚒', lean: 'labor', from: 1880, history: since(WOMEN_UNIFORM_FROM, 1950),
     effect: 'Women may join the police, fire and ambulance services on the same terms as men.' },
+  combatStressRecognised: { name: 'War neuroses recognised as war wounds', icon: '🌫️', lean: 'labor', from: 1900, history: (cc, y) => y >= 1980,
+    effect: 'A mind broken by war is a wound: treatment and a pension, instead of a charge of cowardice.' },
+  warPensions: { name: 'War disability pensions', icon: '🎖️', lean: 'labor', from: 1800, history: (cc, y) => y >= 1918,
+    effect: 'The state pays a pension to those disabled in its wars, and to their widows.' },
+  veteransBenefits: { name: 'A veterans\' charter', icon: '🎓', lean: 'labor', from: 1900, history: (cc, y) => y >= 1944,
+    effect: 'Returning servicemen get college or training paid for, cheap loans for a house or a business, and help finding work.' },
   conscription: { name: 'Conscription', icon: '🪖', lean: 'business', from: 1800, history: () => false,
     effect: 'Young men (and, where the law says so, women) are called up to serve in the armed forces.' },
   publicSectorStrike: { name: 'The right of public servants to strike', icon: '🪧', lean: 'labor', from: 1880, history: (cc, y) => cc !== 'US' && y >= 1960,
@@ -214,7 +220,7 @@ Object.assign(STATUTES, {
 });
 
 /** Laws that, in a life whose economy runs itself, only a government in this world changes. */
-export const REACTIVE = new Set(['goldStandard', 'lenderOfLastResort', 'depositInsurance', 'tradeUnionsLegal', 'workmensCompensation', 'fortyEightHourWeek', 'holidaysWithPay', 'dockDecasualisation', 'incomeTax', 'sicknessInsurance', 'statePension', 'nationalInsurance', 'professionalPolice', 'buildingCode', 'municipalFireBrigade', 'publicAmbulance', 'emergencyNumber', 'policeOversight', 'womenInUniform', 'publicSectorStrike', 'conscription', ...Object.keys(STATUTES).filter((id) => id.startsWith('ownership_'))]);
+export const REACTIVE = new Set(['goldStandard', 'lenderOfLastResort', 'depositInsurance', 'tradeUnionsLegal', 'workmensCompensation', 'fortyEightHourWeek', 'holidaysWithPay', 'dockDecasualisation', 'incomeTax', 'sicknessInsurance', 'statePension', 'nationalInsurance', 'professionalPolice', 'buildingCode', 'municipalFireBrigade', 'publicAmbulance', 'emergencyNumber', 'policeOversight', 'womenInUniform', 'publicSectorStrike', 'conscription', 'combatStressRecognised', 'warPensions', 'veteransBenefits', ...Object.keys(STATUTES).filter((id) => id.startsWith('ownership_'))]);
 const reactiveWorld = (state) => Boolean(state?.industry) && (state.industry.mode ?? 'emergent') === 'emergent';
 
 /** The book of national laws for a country in this life (enacted bills). */

@@ -41,6 +41,9 @@ export const ACUTE = {
   carAccident: { name: 'Car accident', icon: '🚗', cost: 22000, health: -16, fitness: -4, untreatedDeath: 0.08, minAge: 16, trauma: 12, injury: 'backInjury' },
 };
 
+/** What the age calls a mind broken by war (military/AfterService.js sets it each year). */
+let ptsdLabel = 'PTSD';
+export const setPtsdLabel = (label) => { ptsdLabel = label; };
 export const CONDITIONS = {
   // Chronic
   hypertension: { kind: 'chronic', name: 'Hypertension', icon: '🩸', annualCost: 700, drain: 1, treatedFactor: 0, mortality: 0.01, progress: 4 },
@@ -66,7 +69,7 @@ export const CONDITIONS = {
   // Mental health
   depression: { kind: 'mental', name: 'Depression', icon: '🌧️', annualCost: 2800, drain: 0, treatedFactor: 0.2, mortality: 0.004, progress: 6, remission: 0.3, happiness: -7, disabling: 90, va: [[40, 30], [70, 50], [101, 70]] },
   anxiety: { kind: 'mental', name: 'Anxiety disorder', icon: '😰', annualCost: 2200, drain: 0, treatedFactor: 0, mortality: 0, progress: 4, remission: 0.3, happiness: -3, stress: 6 },
-  ptsd: { kind: 'mental', name: 'PTSD', icon: '🌫️', annualCost: 4500, drain: 0, treatedFactor: 0.3, mortality: 0.006, progress: 6, remission: 0.2, happiness: -8, stress: 8, disabling: 85, va: [[40, 30], [70, 50], [90, 70], [101, 100]] },
+  ptsd: { kind: 'mental', get name() { return ptsdLabel; }, icon: '🌫️', annualCost: 4500, drain: 0, treatedFactor: 0.3, mortality: 0.006, progress: 6, remission: 0.2, happiness: -8, stress: 8, disabling: 85, va: [[40, 30], [70, 50], [90, 70], [101, 100]] },
   // Addiction
   alcohol: { kind: 'addiction', name: 'Alcohol use disorder', icon: '🍺', annualCost: 0, drain: 2, treatedFactor: 0.2, mortality: 0.012, progress: 8, happiness: -3, dui: 0.08, board: 0.12 },
   opioids: { kind: 'addiction', name: 'Opioid addiction', icon: '💊', annualCost: 0, drain: 3, treatedFactor: 0.2, mortality: 0.04, progress: 10, happiness: -4, board: 0.18, overdose: true },

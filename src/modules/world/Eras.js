@@ -1031,7 +1031,8 @@ export const setLeavingAge = (fn) => { LEAVING_HERE = fn; };
 export const setUniversityGate = (fn) => { UNI_GATE = fn; };
 export const leavingAge = (state) => (LEAVING_HERE ? LEAVING_HERE(state) : yearNow(state) < 1880 ? 12 : yearNow(state) < 1945 ? 14 : null);
 /** The GI Bill (1944) and federal student loans (1958). */
-export const giBillExists = (state) => yearNow(state) >= 1944;
+/** A veterans' education benefit: a law passed after a war where the world runs itself, 1944 on history's dates. */
+export const giBillExists = (state) => (state.industry && (state.industry.mode ?? 'emergent') === 'emergent' ? statuteIn(state, 'veteransBenefits', state.character?.countryId ?? 'US') : yearNow(state) >= 1944);
 export const studentLoansExist = (state) => yearNow(state) >= 1958;
 
 /* ------------------------------------------------------------------ */

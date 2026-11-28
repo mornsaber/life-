@@ -103,7 +103,10 @@ const branchKey = (b) => (b === 'coastguard' ? 'coastguard' : b === 'spaceforce'
 /** The campaigns open to you in this war, this year. */
 export function campaignsFor(state, svc, war) {
   if (!war) return [];
-  const y = yearNow(state);
+  // A world war that came when this world's did: its campaigns follow in the same order from its start.
+  const HISTORY_START = { ww1: 1914, ww2: 1939 };
+  const started = state.era?.events?.[war.id]?.emergent ? state.era.events[war.id].year : null;
+  const y = yearNow(state) - (started != null && HISTORY_START[war.id] ? started - HISTORY_START[war.id] : 0);
   const nation = svc.nation ?? 'US';
   const b = branchKey(svc.branch);
   const list = CAMPAIGNS[war.id] ?? Object.entries(CAMPAIGNS).find(([k]) => k.startsWith('/') && new RegExp(k.slice(1, -1)).test(war.name ?? ''))?.[1] ?? [];

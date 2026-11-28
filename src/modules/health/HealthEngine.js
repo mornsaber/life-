@@ -16,6 +16,8 @@
  *   rehabs, boardSuspended: [credentialIds], history: [{ age, text }]
  * }
  */
+import { statuteIn } from '../politics/StatuteBook.js';
+import { emergent } from '../industry/IndustryEngine.js';
 import { chauffeured } from '../life/Property.js';
 import { medicalDebtWords } from '../life/DebtOfTheDay.js';
 import { geneFactor, geneticsTick, GeneticsResolvers, GeneticsActions } from './Genetics.js';
@@ -157,7 +159,8 @@ function onsets(ctx) {
     // Recurrence after remission is less likely than a first onset for cancer, more likely for addiction.
     const mult = existing ? (CONDITIONS[id].kind === 'addiction' ? 6 : 0.5) : 1;
     if (!rng.chance(onsetChance(state, id, h) * mult)) continue;
-    const serviceConnected = id === 'ptsd' && h.serviceTrauma >= h.trauma * 0.5;
+    // Service-connected only once the law recognises war's wounds of the mind (military/AfterService.js).
+    const serviceConnected = id === 'ptsd' && h.serviceTrauma >= h.trauma * 0.5 && !(state.industry && emergent(state) && !statuteIn(state, 'combatStressRecognised', state.character.countryId ?? 'US'));
     const severity = id === 'ptsd' ? rng.int(35, 60) : CONDITIONS[id].kind === 'chronic' ? rng.int(15, 40) : rng.int(30, 50);
     addCondition(ctx, id, { severity, serviceConnected });
     if (existing && CONDITIONS[id].kind === 'addiction') ctx.log(`You relapsed (${CONDITIONS[id].name.toLowerCase()}).`, CONDITIONS[id].icon, 'bad');

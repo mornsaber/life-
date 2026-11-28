@@ -21,7 +21,7 @@ import { VIEWS } from '../src/ui/Renderer.js';
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 function worker(countryId, startYear, professionId, levelId, { gender = 'female', size = 'large', years = 23 } = {}) {
   const engine = new Engine({ store: new Store(memory()), rng: new Random(5), modules: MODULES });
-  const state = engine.newLife({ countryId, startYear, gender });
+  const state = engine.newLife({ countryId, startYear, gender, economy: 'historical' });
   for (let i = 0; i < years; i++) { state.prompts = []; state.stats.health = 90; engine.ageUp(); }
   state.prompts = [];
   if (!state.character.alive) throw new Error('died young');

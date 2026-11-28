@@ -16,7 +16,7 @@ import { presentGap } from '../src/modules/world/HistoricalData.js';
 import { rivalGroups } from '../src/modules/business/RivalGroups.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
-const born = (cc, y, seed = 4) => { const e = new Engine({ store: new Store(memory()), rng: new Random(seed), modules: MODULES }); const s = e.newLife({ countryId: cc, startYear: y }); return { engine: e, state: s }; };
+const born = (cc, y, seed = 4) => { const e = new Engine({ store: new Store(memory()), rng: new Random(seed), modules: MODULES }); const s = e.newLife({ countryId: cc, startYear: y, economy: 'historical' }); return { engine: e, state: s }; };
 const age = (engine, state, n) => { for (let i = 0; i < n && state.character.alive; i++) { state.prompts = []; state.stats.health = 90; engine.ageUp(); } };
 
 const tests = {

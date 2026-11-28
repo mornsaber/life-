@@ -32,8 +32,8 @@ import { levelValue, enact } from '../politics/Laws.js';
 import { statuteIn, statuteOverride } from '../politics/StatuteBook.js';
 
 /** Laws the industry model reads and governments here may change, and their reactive defaults. */
-export const POLICY_LAWS = { tariff: 'revenue', industrialPolicy: 'laissezFaire', bankRegulation: 'standard', goldStandard: false, lenderOfLastResort: false, depositInsurance: false, tradeUnionsLegal: false, workmensCompensation: false, fortyEightHourWeek: false, holidaysWithPay: false, dockDecasualisation: false, incomeTax: false, sicknessInsurance: false, statePension: false, nationalInsurance: false, professionalPolice: false, buildingCode: false, municipalFireBrigade: false, publicAmbulance: false, emergencyNumber: false, policeOversight: false, womenInUniform: false, publicSectorStrike: false, conscription: false, workplaceSafety: 'lax', antitrust: 'standard' };
-const FLAGS = ['goldStandard', 'lenderOfLastResort', 'depositInsurance', 'tradeUnionsLegal', 'workmensCompensation', 'fortyEightHourWeek', 'holidaysWithPay', 'dockDecasualisation', 'incomeTax', 'sicknessInsurance', 'statePension', 'nationalInsurance', 'professionalPolice', 'buildingCode', 'municipalFireBrigade', 'publicAmbulance', 'emergencyNumber', 'policeOversight', 'womenInUniform', 'publicSectorStrike', 'conscription'];
+export const POLICY_LAWS = { tariff: 'revenue', industrialPolicy: 'laissezFaire', bankRegulation: 'standard', goldStandard: false, lenderOfLastResort: false, depositInsurance: false, tradeUnionsLegal: false, workmensCompensation: false, fortyEightHourWeek: false, holidaysWithPay: false, dockDecasualisation: false, incomeTax: false, sicknessInsurance: false, statePension: false, nationalInsurance: false, professionalPolice: false, buildingCode: false, municipalFireBrigade: false, publicAmbulance: false, emergencyNumber: false, policeOversight: false, womenInUniform: false, publicSectorStrike: false, conscription: false, combatStressRecognised: false, warPensions: false, veteransBenefits: false, workplaceSafety: 'lax', antitrust: 'standard' };
+const FLAGS = ['goldStandard', 'lenderOfLastResort', 'depositInsurance', 'tradeUnionsLegal', 'workmensCompensation', 'fortyEightHourWeek', 'holidaysWithPay', 'dockDecasualisation', 'incomeTax', 'sicknessInsurance', 'statePension', 'nationalInsurance', 'professionalPolice', 'buildingCode', 'municipalFireBrigade', 'publicAmbulance', 'emergencyNumber', 'policeOversight', 'womenInUniform', 'publicSectorStrike', 'conscription', 'combatStressRecognised', 'warPensions', 'veteransBenefits'];
 export const OWN_SECTORS = Object.keys(SECTORS).filter((s) => ['coal', 'rail', 'power', 'telecom', 'airline', 'banking', 'industry'].includes(s));
 
 /* ---- Reading the law: your country's book, the world's own ---- */
@@ -283,6 +283,14 @@ function orderAndSafety(sim, cc, y, c, { roll, set, labor, mass, crisis, unions,
   const drafted = current(sim, cc, 'conscription');
   if (!drafted && war && roll(war === 'great' ? 0.7 : 0.25)) set('conscription', true, 'the war');
   else if (drafted && !war && y - (c.lastWar ?? 0) >= 3 && roll((sim.world ? sim.great?.tension ?? 0.3 : worldTension(STATES.get(sim))) > 0.45 ? 0.02 : 0.15)) set('conscription', false, 'peace');
+  // After a war: pensions for the maimed, a charter for the millions coming home, and (once a war
+  // has broken enough minds, and doctors can say why) the recognition that it was a wound.
+  const after = !war && c.lastWar != null && y - c.lastWar <= 4;
+  // Each war counted once, when it ends.
+  if (after && c.countedWar !== c.lastWar) { c.countedWar = c.lastWar; c.wars = (c.wars ?? 0) + 1; }
+  if (after && !current(sim, cc, 'warPensions') && roll(mass ? 0.5 : 0.25)) set('warPensions', true, 'the maimed coming home');
+  if (after && !current(sim, cc, 'veteransBenefits') && mass && rich > 0.08 && roll(labor ? 0.35 : 0.2)) set('veteransBenefits', true, 'millions demobilised with nothing to come home to');
+  if (after && !current(sim, cc, 'combatStressRecognised') && mass && (c.wars ?? 0) >= 2 && rich > 0.12 && roll(labor ? 0.2 : 0.08)) set('combatStressRecognised', true, 'the men still shaking years after the last war');
   const strike = current(sim, cc, 'publicSectorStrike');
   if (!strike && mass && unions && unionYears > 25 && rich > 0.12 && roll(labor ? 0.025 : 0.004)) set('publicSectorStrike', true, 'public servants\' unions');
   else if (strike && gov === 'business' && crisis && roll(0.02)) set('publicSectorStrike', false, 'a strike that left the city without cover');

@@ -8,6 +8,7 @@ import { eraNote } from '../../modules/publicsafety/ServiceEras.js';
 import { safetyNow } from '../../modules/publicsafety/SafetyModel.js';
 import { crewNow } from '../../modules/publicsafety/Crew.js';
 import { forensicsNow, FORENSICS } from '../../modules/publicsafety/DetectiveCases.js';
+import { DOCTRINES, doctrinesNow, echelonOf } from '../../modules/military/Doctrine.js';
 
 /** The town's level of crime, fire or calls, against ten years ago. */
 function townLevel(state, key, noun) {
@@ -146,4 +147,17 @@ export function caseBookCard(state) {
     ['The science', science || 'None: witnesses and what they say'],
     i.syndicate ? ['The syndicate', `🕴️ ${esc(i.syndicate.boss)} · your case: ${'📒'.repeat(Math.min(3, i.syndicate.evidence)) || 'nothing yet'}`] : null,
   ])}${open ? `<ul class="history">${open}</ul>` : ''}${cold ? `<p class="fine">Cold cases:</p><ul class="history">${cold}</ul>` : ''}`, { icon: '🕵️' });
+}
+
+/** How your army fights now, what you command, and your operations. */
+export function doctrineCard(state) {
+  const svc = state.military?.service;
+  if (!svc) return '';
+  const known = doctrinesNow(state);
+  const now = known.reduce((b, id) => (DOCTRINES[id].age > DOCTRINES[b].age ? id : b), 'line');
+  const ops = (svc.command?.ops ?? []).slice(-5).reverse().map((o) => `<li>${o.result === 'taken' ? '🏴' : '💀'} ${o.year}: ${esc(DOCTRINES[o.doctrine]?.name ?? '')} <small>${esc(o.echelon)}${o.war ? ` · ${esc(o.war)}` : ''}</small></li>`).join('');
+  return card('Doctrine', `${kv([
+    ['How the army fights', `${DOCTRINES[now].icon} ${esc(DOCTRINES[now].name)}`],
+    ['You command', esc({ rifleman: 'yourself', section: 'a section', platoonSergeant: 'a platoon (as sergeant)', specialist: 'a specialist team', platoon: 'a platoon', company: 'a company', battalion: 'a battalion', brigade: 'a brigade', division: 'a division', theatre: 'a theatre' }[echelonOf(svc)] ?? '')],
+  ])}${ops ? `<ul class="history">${ops}</ul>` : ''}`, { icon: '🗺️' });
 }
