@@ -12,6 +12,10 @@ import { MODULES } from '../src/modules/registry.js';
 import { enact } from '../src/modules/politics/Laws.js';
 import { statuteIn } from '../src/modules/politics/StatuteBook.js';
 import { crimeIndex, fireIndex, callsIndex } from '../src/modules/publicsafety/SafetyModel.js';
+import { hire } from '../src/modules/career/CareerEngine.js';
+import { getProfession } from '../src/modules/career/JobTrees.js';
+import { createEmployer } from '../src/modules/career/Employers.js';
+import { crewCard } from '../src/ui/views/PublicSafetyView.js';
 import { MOMENTS, eraNote } from '../src/modules/publicsafety/ServiceEras.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
@@ -56,6 +60,47 @@ const tests = {
     assert.match(eraNote(state, 'police'), /watchmen/);
     pass(state, 'municipalFireBrigade', false);
     assert.match(eraNote(state, 'fire'), /insurance/i);
+  },
+  'a constable in a pit town meets strikes, disasters and inquiries'() {
+    const seen = new Set();
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const { engine, state } = life('GB', 1860, seed);
+      state.character.regionId = 'cardiff';
+      for (let i = 0; i < 20; i++) { engine.autoResolve(); state.prompts = []; state.stats.health = 100; engine.ageUp(); }
+      const ctx = engine.context();
+      const p = getProfession('police');
+      hire(ctx, { professionId: p.id, levelId: p.levels[0].id, employer: createEmployer(ctx.rng, state, p, state.character.regionId) });
+      for (let i = 0; i < 40 && state.character.alive; i++) {
+        for (const q of state.prompts) if (/^(civilPower|safety)\./.test(q.type)) { seen.add(q.type); engine.resolvePrompt(q.id, q.options[0].id); }
+        engine.autoResolve(); state.prompts = []; state.stats.health = 100;
+        if (!state.career.job) hire(ctx, { professionId: p.id, levelId: p.levels[0].id, employer: createEmployer(ctx.rng, state, p, state.character.regionId) });
+        engine.ageUp();
+      }
+    }
+    assert.ok(seen.size >= 2, [...seen].join(', '));
+  },
+  'a firefighter has a crew with names, and a budget that follows the economy'() {
+    const seen = new Set();
+    let crewSeen = 0;
+    for (const seed of [1, 2, 3]) {
+      const { engine, state } = life('GB', 1930, seed);
+      for (let i = 0; i < 20; i++) { engine.autoResolve(); state.prompts = []; state.stats.health = 100; engine.ageUp(); }
+      const ctx = engine.context();
+      const p = getProfession('fire');
+      const job = () => hire(ctx, { professionId: p.id, levelId: p.levels[0].id, employer: createEmployer(ctx.rng, state, p, state.character.regionId) });
+      job();
+      for (let i = 0; i < 35 && state.character.alive; i++) {
+        for (const q of state.prompts) if (/^(crew|serviceBudget)\./.test(q.type)) { seen.add(q.type); engine.resolvePrompt(q.id, q.options[0].id); }
+        engine.autoResolve(); state.prompts = []; state.stats.health = 100;
+        if (!state.career.job) job();
+        engine.ageUp();
+        if (crewCard(state)) crewSeen++;
+      }
+      assert.ok(state.serviceBudget.history.length > 10);
+      assert.ok(state.serviceBudget.fire >= 0.6 && state.serviceBudget.fire <= 1.35);
+    }
+    assert.ok(crewSeen > 30, `crew card ${crewSeen}`);
+    assert.ok(seen.size >= 1, [...seen].join(', '));
   },
   'every moment has its cause'() {
     for (const m of MOMENTS) assert.equal(typeof m.react, 'function', m.id);

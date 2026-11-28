@@ -6,6 +6,7 @@ import { STATIONS, SHIFTS as FSHIFTS, TEAMS, MAX_TEAMS, teamName, isFirefighter,
 import { nextExam, REACHABLE, systemOf, examName, schoolEligibility } from '../../modules/publicsafety/CivilService.js';
 import { eraNote } from '../../modules/publicsafety/ServiceEras.js';
 import { safetyNow } from '../../modules/publicsafety/SafetyModel.js';
+import { crewNow } from '../../modules/publicsafety/Crew.js';
 
 /** The town's level of crime, fire or calls, against ten years ago. */
 function townLevel(state, key, noun) {
@@ -16,6 +17,12 @@ function townLevel(state, key, noun) {
   const was = s.was?.[key];
   const trend = was == null || Math.abs(v - was) < 0.08 ? '' : v > was ? ' · rising' : ' · falling';
   return [`${noun} here`, `${word}${trend}`];
+}
+/** The service's money this year. */
+function budgetRow(state, service) {
+  const b = state.serviceBudget?.[service];
+  if (b == null) return null;
+  return ['Budget', b < 0.88 ? '<span class="neg">cuts: closures and no overtime</span>' : b < 0.97 ? 'tight' : b > 1.1 ? 'flush: new stations and kit' : 'as usual'];
 }
 
 const n = (x) => Number(x ?? 0).toLocaleString();
@@ -64,6 +71,7 @@ export function policeCard(state) {
     ['Shift', `${PSHIFTS[p.shift]?.icon ?? ''} ${esc(PSHIFTS[p.shift]?.name ?? 'Days')}`],
     ['The job now', esc(eraNote(state, 'police'))],
     townLevel(state, 'crime', 'Crime'),
+    budgetRow(state, 'police'),
     p.brady ? ['Brady list', '<span class="neg">Yes — your credibility can be attacked in every case</span>'] : null,
   ])}
     ${tally ? `<div class="chip-row">${tally}</div>` : ''}
@@ -99,6 +107,7 @@ export function fireCard(state) {
     ['Station', `${st.icon} ${esc(st.name)}`],
     ['The job now', esc(eraNote(state, 'fire'))],
     townLevel(state, 'fire', 'Fires'),
+    budgetRow(state, 'fire'),
     ['Schedule', `${FSHIFTS[f.shift]?.icon ?? ''} ${esc(FSHIFTS[f.shift]?.name ?? '24/48')}`],
     ['Teams', Object.keys(f.teams).map((id) => `${TEAMS[id].icon} ${esc(teamName(state, id))}`).join(', ') || 'None'],
     ['Smoke exposure', `${f.exposure} · ${f.decon ? '🧼 clean-cab practices' : '<span class="neg">no decon</span>'}`],
@@ -113,4 +122,13 @@ export function fireCard(state) {
     ${disclosure('fire.teams', `Special teams (up to ${MAX_TEAMS})`, `<div class="toggle-row">${teams}</div>`, { count: `${Object.keys(f.teams).length} of ${MAX_TEAMS}` })}
     ${disclosure('fire.station', 'Station & schedule', `<div class="toggle-row">${stations}</div><div class="toggle-row">${shifts}</div>`, { count: st.name })}
     <p class="fine">Most runs are medical; fires are rarer and decide careers. Firefighters get cancer at higher rates — decon and screening help, and presumptive-cancer laws cover treatment.</p>`, { icon: '🚒', accent: 'red' });
+}
+
+/** Your crew: the people you serve with, your partner, and the names on the wall. */
+export function crewCard(state) {
+  const c = crewNow(state);
+  if (!c) return '';
+  const rows = c.members.map((m) => `<li>${c.tempers[m.temper]?.icon ?? '👤'} <b>${esc(m.firstName)} ${esc(m.lastName)}</b> <small>${esc(c.tempers[m.temper]?.label ?? '')} · ${Math.max(0, (state.character.birthYear + state.character.age) - m.joined)} years in${m.id === c.partner?.id ? ' · <b>your partner</b>' : ''} · trust ${Math.round(m.trust)}</small></li>`).join('');
+  const wall = c.wall.length ? `<p class="fine">🕯️ On the wall at ${esc(c.house)}: ${c.wall.map((x) => `${esc(x.name)} (${x.year}, ${esc(x.how)})`).join('; ')}.</p>` : '';
+  return card(`${c.unit.replace(/^./, (x) => x.toUpperCase())}`, `<ul class="history">${rows}</ul>${wall}`, { icon: '👥' });
 }

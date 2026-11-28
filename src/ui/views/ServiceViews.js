@@ -1,6 +1,7 @@
 /**
  * Military (Armed Forces) and Reserves (volunteer emergency services) tabs.
  */
+import { crewCard } from './PublicSafetyView.js';
 import { wearCard, commandCard } from './CareerDepthView.js';
 import { battleStars } from '../../modules/military/Campaigns.js';
 import { colonialBranchBlock } from '../../modules/world/ColonialForces.js';
@@ -315,7 +316,7 @@ export function militaryView(state) {
   const titles = branch[svc.track].map((_, i) => rankOf({ ...svc, grade: i, acting: false, fiveStar: false }).title);
   const ocsNeed = officerEducation(state, Boolean(svc.nation));
   const canOcs = !ocsNeed.level || meetsEducation(state, { level: ocsNeed.level });
-  return `${kingmakerCard(state)}${card(branch.name, `
+  return `${kingmakerCard(state)}${crewCard(state)}${card(branch.name, `
     <div class="job-head">
       ${rankBadge(rank.code, rank.title, svc.grade / rank.max, { icon: branch.icon, insignia: militaryInsignia(rank.code, svc.nation ?? null, { branch: svc.branch, title: rank.title }) })}
       <div class="job-meta">
