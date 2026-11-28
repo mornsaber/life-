@@ -13,7 +13,7 @@ import { coverage } from '../src/modules/health/Insurance.js';
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 function life(cc, year, age = 30, job = true) {
   const engine = new Engine({ store: new Store(memory()), rng: new Random(2), modules: MODULES });
-  const s = engine.newLife({ countryId: cc, startYear: year - age });
+  const s = engine.newLife({ countryId: cc, startYear: year - age, economy: 'historical' });
   for (let i = 0; i < age; i++) { s.prompts = []; s.stats.health = 90; engine.ageUp(); }
   const state = engine.state;
   if (job && !state.career.job) state.career.job = { employer: { benefits: {} }, salary: 30000 };

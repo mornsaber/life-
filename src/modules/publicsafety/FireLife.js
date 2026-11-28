@@ -257,8 +257,8 @@ export const FireLifeModule = {
     if (!isFirefighter(job) || !job.paidThisYear || state.legal.incarceration) return;
     const st = STATIONS[f.station] ?? STATIONS[DEFAULT_STATION[job.professionId] ?? 'engine'];
     const chiefRank = job.track === 'mgmt' && job.grade >= 7;
-    const runs = chiefRank ? rng.int(150, 400) : Math.round(rng.int(1100, 2400) * st.runs);
-    const fires = Math.round(rng.int(10, 45) * st.fires * (chiefRank ? 0.8 : 1));
+    const runs = chiefRank ? rng.int(150, 400) : Math.round(rng.int(1100, 2400) * st.runs * (state.safety?.calls ?? 1));
+    const fires = Math.round(rng.int(10, 45) * st.fires * (state.safety?.fire ?? 1) * (chiefRank ? 0.8 : 1));
     f.runs += runs;
     f.fires += fires;
     f.exposure += Math.round(fires / 15) + (f.decon ? 0 : 1);

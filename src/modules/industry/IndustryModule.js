@@ -53,7 +53,7 @@ export const IndustryModule = {
     }
     const events = catchUp(state, yearNow(state));
     // This year's events, for the working life that reads them (IndustrialLife.js).
-    state.industry.yearEvents = events.filter((e) => e.kind === 'disaster' || e.kind === 'crisis').map((e) => ({ kind: e.kind, cc: e.cc, ...(e.industry ? { industry: e.industry } : {}), ...(e.cause ? { cause: e.cause } : {}) }));
+    state.industry.yearEvents = events.filter((e) => ['disaster', 'crisis', 'greatFire', 'riot'].includes(e.kind)).map((e) => ({ kind: e.kind, cc: e.cc, ...(e.industry ? { industry: e.industry } : {}), ...(e.cause ? { cause: e.cause } : {}), ...(e.why ? { why: e.why } : {}) }));
     const y = yearNow(state);
     const cc = here(state);
     const news = (headline, icon, tier = 'world', weight = 5) => ctx.emit('news:story', { tier, headline, weight, icon });

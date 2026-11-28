@@ -19,7 +19,7 @@ const solve = (engine, state) => { for (let g = 0; g < 30 && state.prompts.lengt
 /** A private-sector worker at a big company. */
 function corporate(seed = 3, cc = 'US') {
   const engine = new Engine({ store: new Store(memory()), rng: new Random(seed), modules: MODULES });
-  const state = engine.newLife({ countryId: cc });
+  const state = engine.newLife({ countryId: cc, economy: 'historical' });
   for (let i = 0; i < 24; i++) { state.prompts = []; state.stats.health = 90; engine.ageUp(); }
   state.prompts = [];
   Object.assign(state.stats, { smarts: 85, health: 90 });

@@ -202,7 +202,7 @@ function emsTick(ctx, job) {
   const a = AGENCIES[e.agency];
   const sh = SHIFTS[e.shift] ?? SHIFTS['24-48'];
   // The run volume.
-  const calls = Math.round(rng.int(1400, 2800) * a.volume * (e.shift === 'perDiem' ? 0.4 : 1) * (job.levelId === 'flight' ? 0.3 : 1) * (SUPERVISORS.includes(job.levelId) ? 0.25 : 1));
+  const calls = Math.round(rng.int(1400, 2800) * a.volume * (state.safety?.calls ?? 1) * (e.shift === 'perDiem' ? 0.4 : 1) * (job.levelId === 'flight' ? 0.3 : 1) * (SUPERVISORS.includes(job.levelId) ? 0.25 : 1));
   e.calls = (e.calls ?? 0) + calls;
   const arrests = Math.round(calls * 0.012);
   const rosc = rng.int(0, Math.max(0, Math.round(arrests * clamp(0.12 + callSkill(state) / 400, 0.08, 0.35))));

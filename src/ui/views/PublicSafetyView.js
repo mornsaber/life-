@@ -5,6 +5,18 @@ import { areaOk, AREAS, SHIFTS as PSHIFTS, UNITS, BUREAUS, isCop, unitEligibilit
 import { STATIONS, SHIFTS as FSHIFTS, TEAMS, MAX_TEAMS, teamName, isFirefighter, stationEligibility, teamEligibility, stationsFor } from '../../modules/publicsafety/FireLife.js';
 import { nextExam, REACHABLE, systemOf, examName, schoolEligibility } from '../../modules/publicsafety/CivilService.js';
 import { eraNote } from '../../modules/publicsafety/ServiceEras.js';
+import { safetyNow } from '../../modules/publicsafety/SafetyModel.js';
+
+/** The town's level of crime, fire or calls, against ten years ago. */
+function townLevel(state, key, noun) {
+  const s = safetyNow(state);
+  if (!s) return null;
+  const v = s[key];
+  const word = v > 1.5 ? 'very high' : v > 1.15 ? 'high' : v > 0.85 ? 'about average' : v > 0.6 ? 'low' : 'very low';
+  const was = s.was?.[key];
+  const trend = was == null || Math.abs(v - was) < 0.08 ? '' : v > was ? ' · rising' : ' · falling';
+  return [`${noun} here`, `${word}${trend}`];
+}
 
 const n = (x) => Number(x ?? 0).toLocaleString();
 
@@ -51,6 +63,7 @@ export function policeCard(state) {
     ['Assignment', `${area.icon} ${esc(area.name)}${unit ? ` · ${unit.icon} ${esc(unitName(state, p.unit))}` : ''}${p.bureau ? ` · ${BUREAUS[p.bureau].icon} ${esc(bureauName(state, p.bureau))}` : ''}`],
     ['Shift', `${PSHIFTS[p.shift]?.icon ?? ''} ${esc(PSHIFTS[p.shift]?.name ?? 'Days')}`],
     ['The job now', esc(eraNote(state, 'police'))],
+    townLevel(state, 'crime', 'Crime'),
     p.brady ? ['Brady list', '<span class="neg">Yes — your credibility can be attacked in every case</span>'] : null,
   ])}
     ${tally ? `<div class="chip-row">${tally}</div>` : ''}
@@ -85,6 +98,7 @@ export function fireCard(state) {
   return card('The Firehouse', `${kv([
     ['Station', `${st.icon} ${esc(st.name)}`],
     ['The job now', esc(eraNote(state, 'fire'))],
+    townLevel(state, 'fire', 'Fires'),
     ['Schedule', `${FSHIFTS[f.shift]?.icon ?? ''} ${esc(FSHIFTS[f.shift]?.name ?? '24/48')}`],
     ['Teams', Object.keys(f.teams).map((id) => `${TEAMS[id].icon} ${esc(teamName(state, id))}`).join(', ') || 'None'],
     ['Smoke exposure', `${f.exposure} · ${f.decon ? '🧼 clean-cab practices' : '<span class="neg">no decon</span>'}`],

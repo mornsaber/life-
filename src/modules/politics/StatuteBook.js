@@ -183,8 +183,36 @@ Object.assign(STATUTES, {
   tradeUnionsLegal: { name: 'Lawful trade unions', icon: '✊', lean: 'labor', from: 1800, history: (cc, y) => y >= 1875,
     effect: 'Workers may combine in unions and strike; without it, organising is conspiracy.' },
 });
+// The services themselves, and the rules they work under (publicsafety/SafetyModel.js decides them
+// in a life whose world runs itself; history's dates only for a life on history's dates).
+const POLICE_FROM = { GB: 1856, IE: 1836, US: 1860, FR: 1829, DE: 1848, '*': 1870 };
+const BRIGADE_FROM = { GB: 1866, US: 1870, FR: 1811, DE: 1875, '*': 1890 };
+const AMBULANCE_FROM = { GB: 1948, US: 1970, FR: 1965, DE: 1960, '*': 1965 };
+const NUMBER_FROM = { GB: 1937, US: 1968, NZ: 1958, AU: 1961, CA: 1972, '*': 1975 };
+const OVERSIGHT_FROM = { GB: 1977, US: 1975, '*': 1990 };
+const CODE_FROM = { GB: 1844, US: 1871, '*': 1900 };
+const WOMEN_UNIFORM_FROM = { GB: 1919, US: 1920, '*': 1950 };
+Object.assign(STATUTES, {
+  professionalPolice: { name: 'A professional police force', icon: '👮', lean: 'business', from: 1800, history: since(POLICE_FROM, 1870),
+    effect: 'Paid, uniformed, full-time police under a chief, instead of parish constables and night watchmen.' },
+  buildingCode: { name: 'Building and fire codes', icon: '🧱', lean: 'labor', from: 1800, history: since(CODE_FROM, 1900),
+    effect: 'Brick party walls, fire escapes and inspections: fewer fires, and fewer that spread.' },
+  municipalFireBrigade: { name: 'A public fire brigade', icon: '🚒', lean: 'labor', from: 1800, history: since(BRIGADE_FROM, 1890),
+    effect: 'A paid brigade for everyone, instead of insurance companies\' engines and volunteer companies.' },
+  publicAmbulance: { name: 'A public ambulance service', icon: '🚑', lean: 'labor', from: 1880, history: since(AMBULANCE_FROM, 1965),
+    effect: 'Ambulances for everyone, paid for by the state, instead of the undertaker\'s wagon and charity volunteers.' },
+  emergencyNumber: { name: 'An emergency telephone number', icon: '☎️', lean: 'labor', from: 1900, history: since(NUMBER_FROM, 1975),
+    effect: 'One number for police, fire and ambulance: help comes in minutes, not when someone runs for it.' },
+  policeOversight: { name: 'Independent police complaints', icon: '🔍', lean: 'labor', from: 1900, history: since(OVERSIGHT_FROM, 1990),
+    effect: 'Complaints against officers go to a body outside the force: fewer cover-ups, more scrutiny.' },
+  womenInUniform: { name: 'Women in the uniformed services', icon: '👩‍🚒', lean: 'labor', from: 1880, history: since(WOMEN_UNIFORM_FROM, 1950),
+    effect: 'Women may join the police, fire and ambulance services on the same terms as men.' },
+  publicSectorStrike: { name: 'The right of public servants to strike', icon: '🪧', lean: 'labor', from: 1880, history: (cc, y) => cc !== 'US' && y >= 1960,
+    effect: 'Firefighters, ambulance crews and (where allowed) police may strike; without it, a walkout is unlawful.' },
+});
+
 /** Laws that, in a life whose economy runs itself, only a government in this world changes. */
-export const REACTIVE = new Set(['goldStandard', 'lenderOfLastResort', 'depositInsurance', 'tradeUnionsLegal', 'workmensCompensation', 'fortyEightHourWeek', 'holidaysWithPay', 'dockDecasualisation', 'incomeTax', 'sicknessInsurance', 'statePension', 'nationalInsurance', ...Object.keys(STATUTES).filter((id) => id.startsWith('ownership_'))]);
+export const REACTIVE = new Set(['goldStandard', 'lenderOfLastResort', 'depositInsurance', 'tradeUnionsLegal', 'workmensCompensation', 'fortyEightHourWeek', 'holidaysWithPay', 'dockDecasualisation', 'incomeTax', 'sicknessInsurance', 'statePension', 'nationalInsurance', 'professionalPolice', 'buildingCode', 'municipalFireBrigade', 'publicAmbulance', 'emergencyNumber', 'policeOversight', 'womenInUniform', 'publicSectorStrike', ...Object.keys(STATUTES).filter((id) => id.startsWith('ownership_'))]);
 const reactiveWorld = (state) => Boolean(state?.industry) && (state.industry.mode ?? 'emergent') === 'emergent';
 
 /** The book of national laws for a country in this life (enacted bills). */

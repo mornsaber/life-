@@ -1,5 +1,7 @@
 /** Life on the ambulance on the Career tab: agency, shift, assignments, calls. */
 import { esc, button, card, chip, kv, meter, disclosure } from '../Components.js';
+import { eraNote } from '../../modules/publicsafety/ServiceEras.js';
+import { safetyNow } from '../../modules/publicsafety/SafetyModel.js';
 import { AGENCIES, SHIFTS, ASSIGNMENTS, CE_HOURS, EMS_PROFESSIONS, agencyEligibility, assignmentEligibility, emsPayAdjust, shiftAllowed, emsSector, CONTRACTS, canBid } from '../../modules/ems/EmsLife.js';
 
 export function emsCard(state) {
@@ -31,6 +33,8 @@ export function emsCard(state) {
     ['Sector', sector === 'public' ? '🏛️ Public — civil service, union, pension' : '🏢 Private — more overtime, 401(k), no pension'],
     ['Agency', a ? `${a.icon} ${esc(a.name)}` : 'Choosing…'],
     ['Shift', `${sh.icon} ${esc(sh.name)}`],
+    ['The job now', esc(eraNote(state, 'ems'))],
+    safetyNow(state) ? ['Calls here', safetyNow(state).calls > 1.3 ? 'very busy' : safetyNow(state).calls > 0.9 ? 'busy' : 'quieter than most'] : null,
     ['Pay vs. base', `×${emsPayAdjust(state).toFixed(2)}`],
     ['Recertification', `${Math.min(e.ce ?? 0, CE_HOURS)}/${CE_HOURS} CE hours${e.ceDueAge ? ` · due at ${e.ceDueAge}` : ''}`],
   ])}

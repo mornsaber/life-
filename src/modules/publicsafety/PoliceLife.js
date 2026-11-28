@@ -383,7 +383,8 @@ export const PoliceLifeModule = {
     const unit = UNITS[p.unit];
     const desk = job.track === 'mgmt' && job.grade >= 6;
     // The year's work.
-    const calls = desk ? 0 : Math.round(rng.int(900, 1600) * area.calls * (p.unit === 'sro' || p.unit === 'instructor' || p.unit === 'ia' ? 0.3 : 1));
+    const crime = state.safety?.crime ?? 1;
+    const calls = desk ? 0 : Math.round(rng.int(900, 1600) * area.calls * crime * (p.unit === 'sro' || p.unit === 'instructor' || p.unit === 'ia' ? 0.3 : 1));
     const arrests = Math.round(calls * rng.float(0.04, 0.09) * (p.unit === 'narcotics' || p.unit === 'gang' ? 1.6 : 1));
     p.calls += calls;
     p.arrests += arrests;
@@ -394,7 +395,7 @@ export const PoliceLifeModule = {
     ctx.emit('health:trauma', { amount: Math.round(area.risk * 2), source: 'police work' });
     if (calls) ctx.log(`${calls.toLocaleString()} calls, ${arrests} arrests${court ? `, $${court.toLocaleString()} in court overtime` : ''}.`, area.icon);
     // Line-of-duty injury.
-    if (!desk && rng.chance(0.03 * area.risk * (unit?.risk ?? 1) * gearSafety(state))) apply(ctx, { injury: 1, trauma: 6 });
+    if (!desk && rng.chance(0.03 * area.risk * Math.sqrt(crime) * (unit?.risk ?? 1) * gearSafety(state))) apply(ctx, { injury: 1, trauma: 6 });
     // Complaints pile up; enough and you're moved off the street.
     if (p.complaints >= 6 && rng.chance(0.3)) {
       job.performance = Math.max(0, job.performance - 15);

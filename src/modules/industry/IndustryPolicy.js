@@ -32,8 +32,8 @@ import { levelValue, enact } from '../politics/Laws.js';
 import { statuteIn, statuteOverride } from '../politics/StatuteBook.js';
 
 /** Laws the industry model reads and governments here may change, and their reactive defaults. */
-export const POLICY_LAWS = { tariff: 'revenue', industrialPolicy: 'laissezFaire', bankRegulation: 'standard', goldStandard: false, lenderOfLastResort: false, depositInsurance: false, tradeUnionsLegal: false, workmensCompensation: false, fortyEightHourWeek: false, holidaysWithPay: false, dockDecasualisation: false, incomeTax: false, sicknessInsurance: false, statePension: false, nationalInsurance: false, workplaceSafety: 'lax', antitrust: 'standard' };
-const FLAGS = ['goldStandard', 'lenderOfLastResort', 'depositInsurance', 'tradeUnionsLegal', 'workmensCompensation', 'fortyEightHourWeek', 'holidaysWithPay', 'dockDecasualisation', 'incomeTax', 'sicknessInsurance', 'statePension', 'nationalInsurance'];
+export const POLICY_LAWS = { tariff: 'revenue', industrialPolicy: 'laissezFaire', bankRegulation: 'standard', goldStandard: false, lenderOfLastResort: false, depositInsurance: false, tradeUnionsLegal: false, workmensCompensation: false, fortyEightHourWeek: false, holidaysWithPay: false, dockDecasualisation: false, incomeTax: false, sicknessInsurance: false, statePension: false, nationalInsurance: false, professionalPolice: false, buildingCode: false, municipalFireBrigade: false, publicAmbulance: false, emergencyNumber: false, policeOversight: false, womenInUniform: false, publicSectorStrike: false, workplaceSafety: 'lax', antitrust: 'standard' };
+const FLAGS = ['goldStandard', 'lenderOfLastResort', 'depositInsurance', 'tradeUnionsLegal', 'workmensCompensation', 'fortyEightHourWeek', 'holidaysWithPay', 'dockDecasualisation', 'incomeTax', 'sicknessInsurance', 'statePension', 'nationalInsurance', 'professionalPolice', 'buildingCode', 'municipalFireBrigade', 'publicAmbulance', 'emergencyNumber', 'policeOversight', 'womenInUniform', 'publicSectorStrike'];
 export const OWN_SECTORS = Object.keys(SECTORS).filter((s) => ['coal', 'rail', 'power', 'telecom', 'airline', 'banking', 'industry'].includes(s));
 
 /* ---- Reading the law: your country's book, the world's own ---- */
@@ -119,7 +119,7 @@ function decide(sim, cc, y, rng, gov) {
   const out = [];
   if (plannedEconomy(cc, y)) {
     // The plan provides: a state pension, sick pay and social insurance, paid for out of wages.
-    if (!c.wasPlanned) for (const law of ['incomeTax', 'sicknessInsurance', 'statePension', 'nationalInsurance']) if (!current(sim, cc, law)) out.push(pass(sim, cc, law, true, y, 'the new order'));
+    if (!c.wasPlanned) for (const law of ['incomeTax', 'sicknessInsurance', 'statePension', 'nationalInsurance', 'professionalPolice', 'municipalFireBrigade', 'publicAmbulance', 'buildingCode', 'womenInUniform']) if (!current(sim, cc, law)) out.push(pass(sim, cc, law, true, y, 'the new order'));
     c.wasPlanned = true;
     return out;
   }
@@ -135,6 +135,9 @@ function decide(sim, cc, y, rng, gov) {
     c.colonialSince ??= y;
     if (!current(sim, cc, 'incomeTax') && income(cc, y) > 0.015 && roll(0.012)) out.push(pass(sim, cc, 'incomeTax', true, y, 'the colonial treasury'));
     if (!current(sim, cc, 'workmensCompensation') && income(cc, y) > 0.02 && y > c.colonialSince + 30 && roll(0.015)) out.push(pass(sim, cc, 'workmensCompensation', true, y, 'an ordinance from the colonial office'));
+    // A colonial police to keep order (and the revenue coming), and a brigade for the port town.
+    if (!current(sim, cc, 'professionalPolice') && y > c.colonialSince + 5 && roll(0.04)) out.push(pass(sim, cc, 'professionalPolice', true, y, 'a colonial police ordinance'));
+    if (!current(sim, cc, 'municipalFireBrigade') && income(cc, y) > 0.03 && roll(0.01)) out.push(pass(sim, cc, 'municipalFireBrigade', true, y, 'a fire brigade for the port town'));
     return out;
   }
   const labor = gov === 'labor';
@@ -226,6 +229,9 @@ function decide(sim, cc, y, rng, gov) {
   if (!current(sim, cc, 'nationalInsurance') && mass && current(sim, cc, 'statePension') && unionYears > 20 && rich > 0.14 && roll((labor ? 0.06 : 0.008) * (crisis ? 3 : 1))) set('nationalInsurance', true, crisis ? 'the slump and the dole queues' : 'cradle to grave');
   else if (current(sim, cc, 'nationalInsurance') && gov === 'business' && crisis && c.growth < -0.03 && roll(0.01)) set('nationalInsurance', false, 'a state that cannot pay');
 
+  // Order and safety: the services themselves, made by governments when their reasons pile up.
+  out.push(...orderAndSafety(sim, cc, y, c, { roll, set, labor, mass, crisis, unions, unionYears, rich, gov, organised }));
+
   // Nationalisation and privatisation.
   if (mass) for (const sector of OWN_SECTORS) {
     const id = `ownership_${sector}`;
@@ -238,6 +244,45 @@ function decide(sim, cc, y, rng, gov) {
   }
   return out;
 }
+/**
+ * Order and safety. Towns full of mills and lodging houses breed crime and fire; a great fire
+ * brings building codes and a public brigade; disorder and crime bring a paid police; a health
+ * service brings ambulances; scandals and riots bring oversight. Returns this year's events
+ * (great fires, riots) for the screens and the services.
+ */
+function orderAndSafety(sim, cc, y, c, { roll, set, labor, mass, crisis, unions, unionYears, rich, gov, organised }) {
+  const ev = [];
+  const urban = clamp(1 - share(c, 'farming') - share(c, 'plantation'), 0, 1);
+  const slump = crisis ? 0.5 : Math.max(0, -c.growth) * 6;
+  const police = current(sim, cc, 'professionalPolice');
+  const code = current(sim, cc, 'buildingCode');
+  // A great fire in a city of timber, mills and lodging houses.
+  if (urban > 0.3 && roll(0.012 * urban * (code ? 0.25 : 1) * (1 - 0.5 * clamp(rich * 3, 0, 1)))) {
+    c.fires = [...(c.fires ?? []).slice(-4), y];
+    ev.push({ kind: 'greatFire', cc, y });
+  }
+  const fire = (c.fires ?? []).some((f) => y - f <= 1);
+  // Riots: hunger, closures and no one to keep order.
+  if (urban > 0.25 && roll(0.02 * slump * (police ? 0.6 : 1.2) + (organised > 0.15 && !unions ? 0.01 : 0))) {
+    c.riots = [...(c.riots ?? []).slice(-4), y];
+    ev.push({ kind: 'riot', cc, y, why: !unions && organised > 0.15 ? 'strike' : 'hunger' });
+  }
+  const riot = (c.riots ?? []).some((r) => y - r <= 2);
+  if (!police && urban > 0.25 && organised > 0.06 && rich > 0.035 && roll(riot ? 0.3 : 0.002 + urban * 0.006 + (gov === 'business' ? 0.004 : 0))) set('professionalPolice', true, riot ? 'the riots' : 'crime in the growing towns');
+  // A state that fears its people, or simply a richer one, builds a police anyway.
+  if (!current(sim, cc, 'professionalPolice') && rich > 0.025 && roll(regimeVoice(cc, y) === 'democracy' ? (rich > 0.08 ? 0.03 : 0) : 0.015 + (rich > 0.06 ? 0.02 : 0))) set('professionalPolice', true, regimeVoice(cc, y) === 'democracy' ? 'a modern state needs a police' : 'the government\'s fear of disorder');
+  if (!code && (fire ? roll(mass ? 0.6 : 0.35) : urban > 0.4 && roll(0.006))) set('buildingCode', true, fire ? 'the great fire' : 'the slums and the fire risk');
+  if (!current(sim, cc, 'municipalFireBrigade') && (fire ? roll(0.45) : urban > 0.45 && rich > 0.05 && roll(0.02))) set('municipalFireBrigade', true, fire ? 'the great fire' : 'the insurance brigades leaving the poor to burn');
+  if (!current(sim, cc, 'publicAmbulance') && rich > 0.1 && roll(current(sim, cc, 'nationalInsurance') ? 0.12 : labor ? 0.02 : 0.006)) set('publicAmbulance', true, 'the case for ambulances for everyone');
+  if (!current(sim, cc, 'emergencyNumber') && police && rich > 0.16 && roll(fire ? 0.2 : 0.025)) set('emergencyNumber', true, fire ? 'the deaths while someone ran for help' : 'the telephone in every street');
+  if (!current(sim, cc, 'policeOversight') && police && mass && rich > 0.15 && roll((labor ? 0.02 : 0.005) * (riot ? 5 : 1))) set('policeOversight', true, riot ? 'the inquiry into the riots' : 'complaints that went nowhere');
+  if (!current(sim, cc, 'womenInUniform') && police && mass && rich > 0.12 && roll(labor ? 0.03 : 0.01)) set('womenInUniform', true, 'women\'s campaign to serve');
+  const strike = current(sim, cc, 'publicSectorStrike');
+  if (!strike && mass && unions && unionYears > 25 && rich > 0.12 && roll(labor ? 0.025 : 0.004)) set('publicSectorStrike', true, 'public servants\' unions');
+  else if (strike && gov === 'business' && crisis && roll(0.02)) set('publicSectorStrike', false, 'a strike that left the city without cover');
+  return ev;
+}
+
 /** Ownership laws are only this world's when the model sets them: written when a law is read first. */
 function ownershipValue(sim, cc, id, y) {
   if (sim.world) return sim.laws[cc]?.[id] ?? false;
