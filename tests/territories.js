@@ -26,7 +26,7 @@ import { existsSync } from 'node:fs';
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 function life(cc, y, lived = 20) {
   const engine = new Engine({ store: new Store(memory()), rng: new Random(4), modules: MODULES });
-  const state = engine.newLife({ countryId: cc, startYear: y - 30, firstName: 'Ka', lastName: 'Chan', gender: 'male' });
+  const state = engine.newLife({ countryId: cc, startYear: y - 30, firstName: 'Ka', lastName: 'Chan', gender: 'male', economy: 'historical' });
   state.character.age = 30 - lived; state.prompts = []; sync(state);
   for (let i = 0; i < lived; i++) { state.prompts = []; state.stats.health = 95; engine.ageUp(); }
   state.prompts = [];

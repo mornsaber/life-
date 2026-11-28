@@ -4,7 +4,8 @@
  */
 import { esc, card, kv, money, button, select } from '../Components.js';
 import { foundable } from '../../modules/industry/Concerns.js';
-import { INDUSTRIES, crisisHere, oilPrice, industryOfProfession, emergent, growthHere, industryName } from '../../modules/industry/IndustryEngine.js';
+import { INDUSTRIES, crisisHere, oilPrice, industryOfProfession, emergent, growthHere, industryName, worldTension, greatPowerList } from '../../modules/industry/IndustryEngine.js';
+import { COUNTRIES } from '../../modules/world/Countries.js';
 import { topIndustries, townTrade, jobOutlook } from '../../modules/industry/Sync.js';
 import { policyLabel, OWN_SECTORS } from '../../modules/industry/IndustryPolicy.js';
 import { SECTORS } from '../../modules/world/OwnershipHistory.js';
@@ -12,7 +13,6 @@ import { levelValue } from '../../modules/politics/Laws.js';
 import { statuteIn } from '../../modules/politics/StatuteBook.js';
 import { stateShare } from '../../modules/world/Ownership.js';
 import { REGIONS } from '../../modules/life/Regions.js';
-import { COUNTRIES } from '../../modules/world/Countries.js';
 import { getProfession } from '../../modules/career/JobTrees.js';
 
 /** A city, not a pit village or a mill town. */
@@ -44,6 +44,8 @@ export function industryCard(state) {
     ['Industry', policyLabel('industrialPolicy', at('industrialPolicy') ?? 'laissezFaire')],
     ['Unions', statuteIn(state, 'tradeUnionsLegal', cc) ? 'lawful' : 'unlawful: combinations are conspiracy'],
     ['Tax & welfare', [statuteIn(state, 'incomeTax', cc) ? 'income tax' : 'no income tax', statuteIn(state, 'sicknessInsurance', cc) && 'sickness insurance', statuteIn(state, 'statePension', cc) && 'a state pension', statuteIn(state, 'nationalInsurance', cc) && 'national insurance'].filter(Boolean).join(' · ')],
+    ['The powers', `${greatPowerList(state).slice(0, 4).map((x) => COUNTRIES[x]?.name ?? x).join(', ')} · ${worldTension(state) > 0.6 ? 'on the brink of war' : worldTension(state) > 0.4 ? 'an arms race' : 'at peace with each other'}`],
+    ['Conscription', statuteIn(state, 'conscription', cc) ? 'in force' : 'none'],
     ['In public hands', owned.length ? owned.join(', ') : 'nothing'],
   ];
   const oil = oilPrice(state);

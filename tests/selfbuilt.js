@@ -18,7 +18,7 @@ import { housingStatus } from '../src/modules/realestate/HousingEngine.js';
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 const adult = (countryId, startYear = 1995, seed = 5) => {
   const engine = new Engine({ store: new Store(memory()), rng: new Random(seed), modules: MODULES });
-  const state = engine.newLife({ countryId, startYear });
+  const state = engine.newLife({ countryId, startYear, economy: 'historical' });
   for (let i = 0; i < 22; i++) { state.prompts = []; engine.ageUp(); }
   state.prompts = [];
   return { engine, state };

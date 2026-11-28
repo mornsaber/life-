@@ -118,7 +118,7 @@ const tests = {
     const { engine, state } = life({ countryId: 'RU' });
     assert.equal(state.character.birthYear, PRESENT);
     // (The economy's crashes are the world model's: some worlds never have a tech bust.)
-    assert.ok(Object.keys(EVENTS).filter((id) => !EVENTS[id].future && !EVENTS[id].econ).every((id) => state.era.events[id]), 'every past event is behind it');
+    assert.ok(Object.keys(EVENTS).filter((id) => !EVENTS[id].future && !EVENTS[id].econ && !EVENTS[id].war).every((id) => state.era.events[id]), 'every past event is behind it');
     assert.ok(Object.keys(EVENTS).filter((id) => EVENTS[id].future).every((id) => !state.era.events[id]), 'the future is ahead');
     assert.deepEqual(eraLayer(state), {});
     assert.doesNotMatch(regimeHere(state).name ?? '', /Soviet|Tsar/);
@@ -191,7 +191,7 @@ const tests = {
     }
   },
   'the world wars come with drafts, and end'() {
-    const { engine, state } = life({ countryId: 'GB', startYear: 1930 }, 4);
+    const { engine, state } = life({ countryId: 'GB', startYear: 1930, economy: 'historical' }, 4);
     live(engine, state, 25);
     const w = state.era.events.ww2;
     if (w) {

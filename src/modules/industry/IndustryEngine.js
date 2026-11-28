@@ -29,7 +29,7 @@
 import { Random, clamp } from '../../core/Random.js';
 import { INDUSTRIES, TECHS, SIM, endowment, offshoreOnly, INDUSTRY_OF_PROFESSION, TOWN_AFFINITY } from './IndustryData.js';
 import { TECH, COLONIES, yearNow, PRESENT } from '../world/Eras.js';
-import { demographyAt } from '../world/HistoricalData.js';
+import { demographyAt, dataRegime } from '../world/HistoricalData.js';
 import { plannedEconomy } from '../world/OwnershipHistory.js';
 
 export { INDUSTRIES, INDUSTRY_OF_PROFESSION };
@@ -94,7 +94,7 @@ function produce(sim, cc, y, ctxY) {
   const c = sim.c[cc];
   const m = macro(cc, y);
   if (!m) return null;
-  const { HT, YK, TECH_OK, world, oil, wars } = ctxY;
+  const { HT, YK, TECH_OK, world, oil, wars, demob } = ctxY;
   const skill = clamp(m.income ** 0.45, 0.05, 1);
   const ruler = rulerAt(cc, y);
   const plan = planned(cc, y);
@@ -129,6 +129,7 @@ function produce(sim, cc, y, ctxY) {
       else d *= 1 - share * clamp(YK[rep] / 30, 0, 1);
     }
     if (wars && I.war) d *= 1 + I.war * 0.4;
+    else if (demob && I.war) d *= 1 - I.war * 0.15; // demobilisation: the war orders stop
     if (id === 'oilGas') d *= 1 / Math.max(0.6, oil.price ** 0.3);
     // A crisis: people put off what they can (cars, holidays) more than bread; worst in its first year.
     if (c.crisis) d *= 1 - (c.crisis.year === y ? 0.07 : 0.04) * Math.min(1.3, I.elastic) * (c.crisis.depth ?? 0.5);
@@ -201,7 +202,74 @@ export function worldAt(variant, y) {
   while (w.year < y) worldYear(w, w.year + 1);
   return w;
 }
-const WAR_YEARS = (y) => (y >= 1914 && y <= 1918) || (y >= 1939 && y <= 1945);
+/* ---- The great powers: strength from industry, tension, and the great wars ---- */
+/** A country's war-making capacity: what its war industries turn out. */
+const powerOf = (c) => c.out.reduce((s, v, i) => s + v * (INDUSTRIES[IDS[i]].war ?? 0), 0);
+/**
+ * Tension among the great powers, and the great wars it brings: a challenger catching up with
+ * the leader, an arms race between near-equals, autocrats among the powers and a world slump all
+ * raise it; trade between them, the exhaustion after a great war and, once the bomb exists,
+ * deterrence hold it down. A great war ends when one side is spent; the stronger industry
+ * usually wins it.
+ */
+function greatPowers(w, y, rng, crashedNow) {
+  const ccs = Object.keys(w.c).filter((cc) => macro(cc, y));
+  // Strength is industry and wealth together: a rich industrial state outguns a vast poor one.
+  const pw = Object.fromEntries(ccs.map((cc) => [cc, powerOf(w.c[cc]) * Math.sqrt(Math.max(0.01, macro(cc, y).income))]));
+  const top = ccs.slice().sort((a, b) => pw[b] - pw[a]).slice(0, 5);
+  const [lead, chal] = top;
+  const g = (w.great ??= { tension: 0.1, wars: [], ratio: 0, power: {} });
+  g.power = Object.fromEntries(top.map((cc) => [cc, r3(pw[cc])]));
+  const war = g.wars.find((x) => x.until == null);
+  if (war) {
+    // The war goes on until a side is spent.
+    const years = y - war.from;
+    if (rng.next() < 0.1 + years * 0.07 || years >= 8) {
+      const side = (list) => list.reduce((s, cc) => s + (pw[cc] ?? 0), 0);
+      const a = side(war.aggressors); const d = side(war.defenders);
+      const pA = clamp(a ** 2 / (a ** 2 + d ** 2 + 1e-9), 0.05, 0.95);
+      war.until = y; war.winner = rng.next() < pA ? 'aggressor' : 'defender';
+      g.tension = 0.15; // the peace leaves grievances
+      return { kind: 'greatWarEnd', y, id: war.id, winner: war.winner };
+    }
+    return null;
+  }
+  if (!lead || !chal) return null;
+  const autocrat = (cc) => { const r = dataRegime(cc, y); return r ? !r.democracy : false; };
+  const ratio = pw[chal] / Math.max(1e-9, pw[lead]);
+  const last = g.wars.at(-1);
+  const exhausted = last && y - last.until < 10;
+  let up = 0.005;
+  if (ratio > 0.65) up += 0.008;
+  if (ratio > g.ratio + 0.01) up += 0.006; // the challenger is closing
+  up += top.slice(0, 3).filter(autocrat).length * 0.004;
+  if (crashedNow.length) up += 0.03;
+  // The defeated want back what they lost.
+  const losers = last ? (last.winner === 'aggressor' ? last.defenders : last.aggressors) : [];
+  if (losers.some((cc) => top.slice(0, 4).includes(cc))) up += 0.008;
+  up -= (w.open ?? 0.3) * 0.01;
+  if (exhausted) up = Math.min(up, 0);
+  if (w.known.nuclear != null) up *= 0.12;
+  g.ratio = r3(ratio);
+  // A world war needs industrial armies: steel and railways long enough to arm and move millions.
+  const industrial = yearsKnown(w.known, y, 'steel') >= 35 && yearsKnown(w.known, y, 'railway') >= 35;
+  g.tension = r3(clamp(g.tension + up, 0, industrial ? 1 : 0.35));
+  // Democracies do not start great wars with each other: the aggressor is the strongest autocrat.
+  const aggressor = top.slice(0, 4).find(autocrat);
+  const deterred = w.known.nuclear != null ? 0.1 : 1;
+  if (industrial && aggressor && g.tension > 0.6 && rng.next() < (g.tension - 0.55) * 0.6 * deterred) {
+    // Its autocratic fellows may join it.
+    const aggressors = [aggressor, ...top.filter((cc) => cc !== aggressor && autocrat(cc) && autocrat(aggressor) && rng.next() < 0.5)];
+    const defenders = top.filter((cc) => !aggressors.includes(cc));
+    const id = ['ww1', 'ww2', 'ww3'][g.wars.length] ?? `gw${g.wars.length + 1}`;
+    g.wars.push({ id, from: y, until: null, aggressors, defenders });
+    return { kind: 'greatWar', y, id, aggressors, defenders };
+  }
+  return null;
+}
+/** Is a great war on in this world this year (or did one just end: demobilisation)? */
+const greatWarOn = (w, y) => (w.great?.wars ?? []).some((x) => x.from <= y && (x.until == null || x.until >= y));
+const justEnded = (w, y) => (w.great?.wars ?? []).some((x) => x.until != null && y > x.until && y - x.until <= 2);
 function knowledge(known, y) {
   const HT = {}; const YK = {};
   for (const t of Object.keys(TECHS)) { HT[t] = hasT(known, y, t); YK[t] = yearsKnown(known, y, t); }
@@ -209,7 +277,8 @@ function knowledge(known, y) {
 }
 function worldYear(w, y) {
   const rng = w.rng;
-  const wars = WAR_YEARS(y);
+  const wars = greatWarOn(w, y - 1) && !(w.great.wars.at(-1)?.until === y - 1);
+  const demob = justEnded(w, y);
   const ccs = Object.keys(w.c);
   // Research: the world's output, faster in a world war for what war wants.
   let pts = 0;
@@ -232,11 +301,11 @@ function worldYear(w, y) {
   const world = new Float64Array(N);
   for (const cc of ccs) for (let i = 0; i < N; i++) world[i] += w.c[cc].out[i];
   const oil = w.oil;
-  const ctxY = { HT, YK, TECH_OK, world, oil, wars };
+  const ctxY = { HT, YK, TECH_OK, world, oil, wars, demob };
   const P = {};
   for (const cc of ccs) { const pr = produce(w, cc, y, ctxY); if (pr) P[cc] = pr; }
   const live = Object.keys(P);
-  const fr = { open, wars, top1: new Float64Array(N), top1cc: [], top2: new Float64Array(N), weight: new Float64Array(N), pool: new Float64Array(N), world: Float64Array.from(world), crashedBig: [] };
+  const fr = { open, wars, demob, top1: new Float64Array(N), top1cc: [], top2: new Float64Array(N), weight: new Float64Array(N), pool: new Float64Array(N), world: Float64Array.from(world), crashedBig: [] };
   for (let i = 0; i < N; i++) {
     const I = INDUSTRIES[IDS[i]];
     let t1 = 0; let t1cc = null; let t2 = 0; let wt = 0;
@@ -286,6 +355,9 @@ function worldYear(w, y) {
     events.push({ kind: 'cartel', y, exporters });
   } else oil.price = r3(clamp(oil.price + (1 - oil.price) * 0.2, 0.6, 5));
   fr.oil = { ...oil };
+  const gw = greatPowers(w, y, rng, crashedNow);
+  if (gw) events.push(gw);
+  fr.tension = w.great.tension;
   for (const ev of policyStep(w, y, rng, null)) events.push(ev);
   fr.events = events;
   fr.known = { ...w.known };
@@ -300,11 +372,13 @@ export function localYear(state, y, rng) {
   const ind = state.industry;
   const w = worldAt(ind.variant, y);
   const fr = w.frontier[y];
-  const events = fr.events.filter((e) => e.kind === 'tech' || e.kind === 'cartel' || e.kind === 'oilEnd' || (e.kind === 'crisis' && fr.crashedNow.includes(e.cc)));
+  const events = fr.events.filter((e) => e.kind === 'tech' || e.kind === 'cartel' || e.kind === 'oilEnd' || e.kind === 'greatWar' || e.kind === 'greatWarEnd' || (e.kind === 'crisis' && fr.crashedNow.includes(e.cc)));
   const { HT, YK, TECH_OK } = knowledge(fr.known, y);
   for (const cc of Object.keys(ind.c)) {
     const c = ind.c[cc];
-    const pr = produce(ind, cc, y, { HT, YK, TECH_OK, world: fr.world, oil: fr.oil, wars: fr.wars });
+    const own = state.world?.wars?.[cc];
+    const atWarHere = Boolean(own && own.phase !== 'ceasefire' && (own.intensity ?? 1) >= 2);
+    const pr = produce(ind, cc, y, { HT, YK, TECH_OK, world: fr.world, oil: fr.oil, wars: fr.wars || atWarHere, demob: fr.demob });
     if (!pr) continue;
     for (let i = 0; i < N; i++) {
       const I = INDUSTRIES[IDS[i]];
@@ -476,3 +550,14 @@ export function crashedBetween(state, cc, from, to) {
 /** The world for reading (other countries' industries, the year's events). */
 export const worldOf = (state) => (state?.industry ? worldAt(state.industry.variant, state.industry.year) : null);
 export { PRESENT };
+
+/** The great wars of this life's world: { ww1: { from, until, aggressors, defenders, winner } … }. */
+export function namedWars(state) {
+  const w = WORLDS.get(state?.industry?.variant ?? 0);
+  if (!w) return {};
+  return Object.fromEntries((w.great?.wars ?? []).map((x) => [x.id, x]));
+}
+/** Tension among the great powers this year (0 calm … 1 on the brink). */
+export const worldTension = (state) => WORLDS.get(state?.industry?.variant ?? 0)?.great?.tension ?? 0.3;
+/** The great powers by war-making strength. */
+export const greatPowerList = (state) => Object.keys(WORLDS.get(state?.industry?.variant ?? 0)?.great?.power ?? {});

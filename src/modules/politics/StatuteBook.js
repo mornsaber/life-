@@ -207,12 +207,14 @@ Object.assign(STATUTES, {
     effect: 'Complaints against officers go to a body outside the force: fewer cover-ups, more scrutiny.' },
   womenInUniform: { name: 'Women in the uniformed services', icon: '👩‍🚒', lean: 'labor', from: 1880, history: since(WOMEN_UNIFORM_FROM, 1950),
     effect: 'Women may join the police, fire and ambulance services on the same terms as men.' },
+  conscription: { name: 'Conscription', icon: '🪖', lean: 'business', from: 1800, history: () => false,
+    effect: 'Young men (and, where the law says so, women) are called up to serve in the armed forces.' },
   publicSectorStrike: { name: 'The right of public servants to strike', icon: '🪧', lean: 'labor', from: 1880, history: (cc, y) => cc !== 'US' && y >= 1960,
     effect: 'Firefighters, ambulance crews and (where allowed) police may strike; without it, a walkout is unlawful.' },
 });
 
 /** Laws that, in a life whose economy runs itself, only a government in this world changes. */
-export const REACTIVE = new Set(['goldStandard', 'lenderOfLastResort', 'depositInsurance', 'tradeUnionsLegal', 'workmensCompensation', 'fortyEightHourWeek', 'holidaysWithPay', 'dockDecasualisation', 'incomeTax', 'sicknessInsurance', 'statePension', 'nationalInsurance', 'professionalPolice', 'buildingCode', 'municipalFireBrigade', 'publicAmbulance', 'emergencyNumber', 'policeOversight', 'womenInUniform', 'publicSectorStrike', ...Object.keys(STATUTES).filter((id) => id.startsWith('ownership_'))]);
+export const REACTIVE = new Set(['goldStandard', 'lenderOfLastResort', 'depositInsurance', 'tradeUnionsLegal', 'workmensCompensation', 'fortyEightHourWeek', 'holidaysWithPay', 'dockDecasualisation', 'incomeTax', 'sicknessInsurance', 'statePension', 'nationalInsurance', 'professionalPolice', 'buildingCode', 'municipalFireBrigade', 'publicAmbulance', 'emergencyNumber', 'policeOversight', 'womenInUniform', 'publicSectorStrike', 'conscription', ...Object.keys(STATUTES).filter((id) => id.startsWith('ownership_'))]);
 const reactiveWorld = (state) => Boolean(state?.industry) && (state.industry.mode ?? 'emergent') === 'emergent';
 
 /** The book of national laws for a country in this life (enacted bills). */

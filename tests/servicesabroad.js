@@ -125,7 +125,7 @@ const tests = {
   'conscription of its day: British National Service, French service militaire, none in Britain after 1960'() {
     const callUp = (countryId, startYear) => {
       const engine = new Engine({ store: new Store(memory()), rng: new Random(4), modules: MODULES });
-      const state = engine.newLife({ countryId, startYear, gender: 'male' });
+      const state = engine.newLife({ countryId, startYear, gender: 'male', economy: 'historical' });
       for (let i = 0; i < 18 && state.character.alive; i++) { state.prompts = []; state.stats.health = 90; engine.ageUp(); }
       return state.prompts.find((p) => p.type.startsWith('conscription.'));
     };

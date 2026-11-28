@@ -16,7 +16,7 @@ import { VIEWS } from '../src/ui/Renderer.js';
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 const grown = (cc, year, age, opts = {}, seed = 1) => {
   const engine = new Engine({ store: new Store(memory()), rng: new Random(seed), modules: MODULES });
-  const state = engine.newLife({ countryId: cc, startYear: year - age, gender: 'male', ...opts });
+  const state = engine.newLife({ countryId: cc, startYear: year - age, gender: 'male', economy: 'historical', ...opts });
   state.character.age = age;
   return { engine, state };
 };

@@ -16,6 +16,7 @@ import { hire } from '../src/modules/career/CareerEngine.js';
 import { getProfession } from '../src/modules/career/JobTrees.js';
 import { createEmployer } from '../src/modules/career/Employers.js';
 import { crewCard } from '../src/ui/views/PublicSafetyView.js';
+import { forensicsNow, FORENSICS } from '../src/modules/publicsafety/DetectiveCases.js';
 import { MOMENTS, eraNote } from '../src/modules/publicsafety/ServiceEras.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
@@ -101,6 +102,22 @@ const tests = {
     }
     assert.ok(crewSeen > 30, `crew card ${crewSeen}`);
     assert.ok(seen.size >= 1, [...seen].join(', '));
+  },
+  'detectives work cases for years; the science of the day reopens cold ones and clears the wrongly convicted'() {
+    const { engine, state } = life('US', 1900, 3);
+    state.investigations = { open: [], cold: [{ id: 'c1', kind: 'murder', victim: 'Ann Lee', year: 1910, leads: 0, evidence: 0, suspects: [{ name: 'Joe Bloggs', guilty: true }] }], solved: 0, wrongful: [{ name: 'Sam Doe', year: 1915, kind: 'murder', cleared: null }], forensics: ['fingerprints'], year: 1899 };
+    const before = forensicsNow(state);
+    assert.ok(!before.includes('dna'), 'no DNA in 1900');
+    // The world invents what DNA needs: the case reopens and the wrong man is cleared.
+    state.investigations.forensics = before.filter((id) => id !== 'dna');
+    const dna = FORENSICS.dna;
+    const ready = dna.ready;
+    dna.ready = () => true;
+    try {
+      const ctx = engine.context();
+      MODULES.find((m) => m.id === 'detectiveCases').onAgeUp(ctx);
+      assert.ok(state.investigations.wrongful[0].cleared, 'cleared by DNA');
+    } finally { dna.ready = ready; }
   },
   'every moment has its cause'() {
     for (const m of MOMENTS) assert.equal(typeof m.react, 'function', m.id);

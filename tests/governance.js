@@ -23,7 +23,7 @@ import { VIEWS } from '../src/ui/Renderer.js';
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 function owner(seed, typeId = 'consulting', entity = 'llc') {
   const engine = new Engine({ store: new Store(memory()), rng: new Random(seed), modules: MODULES });
-  const state = engine.newLife({});
+  const state = engine.newLife({ economy: 'historical' });
   state.character.age = 40;
   Object.assign(state.stats, { smarts: 80, health: 95 });
   state.finances.cash = 50_000_000;

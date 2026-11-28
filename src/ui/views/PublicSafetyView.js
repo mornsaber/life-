@@ -7,6 +7,7 @@ import { nextExam, REACHABLE, systemOf, examName, schoolEligibility } from '../.
 import { eraNote } from '../../modules/publicsafety/ServiceEras.js';
 import { safetyNow } from '../../modules/publicsafety/SafetyModel.js';
 import { crewNow } from '../../modules/publicsafety/Crew.js';
+import { forensicsNow, FORENSICS } from '../../modules/publicsafety/DetectiveCases.js';
 
 /** The town's level of crime, fire or calls, against ten years ago. */
 function townLevel(state, key, noun) {
@@ -131,4 +132,18 @@ export function crewCard(state) {
   const rows = c.members.map((m) => `<li>${c.tempers[m.temper]?.icon ?? '👤'} <b>${esc(m.firstName)} ${esc(m.lastName)}</b> <small>${esc(c.tempers[m.temper]?.label ?? '')} · ${Math.max(0, (state.character.birthYear + state.character.age) - m.joined)} years in${m.id === c.partner?.id ? ' · <b>your partner</b>' : ''} · trust ${Math.round(m.trust)}</small></li>`).join('');
   const wall = c.wall.length ? `<p class="fine">🕯️ On the wall at ${esc(c.house)}: ${c.wall.map((x) => `${esc(x.name)} (${x.year}, ${esc(x.how)})`).join('; ')}.</p>` : '';
   return card(`${c.unit.replace(/^./, (x) => x.toUpperCase())}`, `<ul class="history">${rows}</ul>${wall}`, { icon: '👥' });
+}
+
+/** The detective's case book: open and cold cases, the science of the day, the syndicate. */
+export function caseBookCard(state) {
+  const i = state.investigations;
+  if (!i || !isCop(state.career?.job) || (!i.open.length && !i.cold.length && !i.solved)) return '';
+  const open = i.open.map((c) => `<li>📂 <b>${esc(c.victim)}</b> <small>${esc(c.kind)} · since ${c.year} · ${c.leads} leads${c.evidence ? ' · lab evidence' : ''}</small></li>`).join('');
+  const cold = i.cold.map((c) => `<li>🧊 ${esc(c.victim)} <small>${esc(c.kind)} · ${c.year}</small></li>`).join('');
+  const science = forensicsNow(state).map((id) => `${FORENSICS[id].icon} ${FORENSICS[id].name}`).join(' · ');
+  return card('Case Book', `${kv([
+    ['Solved', String(i.solved)],
+    ['The science', science || 'None: witnesses and what they say'],
+    i.syndicate ? ['The syndicate', `🕴️ ${esc(i.syndicate.boss)} · your case: ${'📒'.repeat(Math.min(3, i.syndicate.evidence)) || 'nothing yet'}`] : null,
+  ])}${open ? `<ul class="history">${open}</ul>` : ''}${cold ? `<p class="fine">Cold cases:</p><ul class="history">${cold}</ul>` : ''}`, { icon: '🕵️' });
 }

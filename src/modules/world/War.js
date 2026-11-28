@@ -23,6 +23,7 @@ import { regionsIn, changeRegion, stateIdOf } from '../life/Regions.js';
 import { fromPacks } from './packs/index.js';
 import { yearNow, tensionFactor, fitsEra } from './Eras.js';
 import { statuteIn } from '../politics/StatuteBook.js';
+import { emergent, worldTension } from '../industry/IndustryEngine.js';
 
 /* ------------------------------------------------------------------ */
 /* Theaters: the wars each country could plausibly fight              */
@@ -426,7 +427,7 @@ export const WarModule = {
       const war = w.wars[cc];
       if (war) warYear(ctx, cc, war, rng);
       // Before 1991 the wars are history's (world/History.js); today's theatres come after.
-      else if (state.character.age >= 5 && yearNow(state) >= 1991 && rng.chance((START_CHANCE[cc] ?? 0.01) * tensionFactor(state))) startWar(ctx, cc, rng);
+      else if (state.character.age >= 5 && yearNow(state) >= 1991 && rng.chance((START_CHANCE[cc] ?? 0.01) * tensionFactor(state) * (state.industry && emergent(state) ? 0.5 + worldTension(state) * 1.5 : 1))) startWar(ctx, cc, rng);
     }
     if (yearNow(state) >= 1991) globalYear(ctx, rng);
     const war = warHere(state);

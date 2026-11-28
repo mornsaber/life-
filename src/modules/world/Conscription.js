@@ -18,6 +18,8 @@
 import { isAbroad, countryOf, isCitizen } from './Countries.js';
 import { FORCES } from './NationalForces.js';
 import { yearNow } from './Eras.js';
+import { statuteIn, statuteOverride } from '../politics/StatuteBook.js';
+import { emergent } from '../industry/IndustryEngine.js';
 import { recordNationalService, cityOf } from '../emergency/PaidOpportunities.js';
 
 /** Months of service by branch (Korea, 2025). */
@@ -71,6 +73,15 @@ const conscriptionOf = (state) => {
   if (!isAbroad(state)) return null;
   const cc = countryOf(state).id;
   const y = yearNow(state);
+  // Where the world runs itself, a call-up is a law passed in war (industry/IndustryPolicy.js): the
+  // country's own scheme of its kind, whatever the year.
+  // A standing national service (Korea, Israel, Singapore…) stays unless a bill repeals it; wartime
+  // call-ups come only with the law.
+  if (state.industry && emergent(state)) {
+    if (statuteIn(state, 'conscription', cc)) return FORCES[cc]?.conscription ?? ERA_CONSCRIPTION[cc]?.[0]?.scheme ?? male('Conscription', 24, { text: 'Your call-up papers have come: report for a medical, then your unit.' });
+    if (statuteOverride(state, 'conscription', cc) === false || y < (PRESENT_FROM[cc] ?? 0)) return null;
+    return FORCES[cc]?.conscription ?? null;
+  }
   const era = ERA_CONSCRIPTION[cc]?.find((p) => y >= p.from && y < p.until);
   if (era) return era.scheme;
   if (y < (PRESENT_FROM[cc] ?? 0)) return null;

@@ -24,7 +24,7 @@
  * cabinet only advises you. Elsewhere the world keeps its own book.
  */
 import { clamp } from '../../core/Random.js';
-import { setLawReader, setPolicyStep, rulerAt, INDUSTRIES, INDUSTRY_IDS, IX } from './IndustryEngine.js';
+import { setLawReader, setPolicyStep, rulerAt, INDUSTRIES, INDUSTRY_IDS, IX, worldTension } from './IndustryEngine.js';
 import { SECTORS } from '../world/OwnershipHistory.js';
 import { plannedEconomy } from '../world/OwnershipHistory.js';
 import { demographyAt, dataRegime } from '../world/HistoricalData.js';
@@ -32,8 +32,8 @@ import { levelValue, enact } from '../politics/Laws.js';
 import { statuteIn, statuteOverride } from '../politics/StatuteBook.js';
 
 /** Laws the industry model reads and governments here may change, and their reactive defaults. */
-export const POLICY_LAWS = { tariff: 'revenue', industrialPolicy: 'laissezFaire', bankRegulation: 'standard', goldStandard: false, lenderOfLastResort: false, depositInsurance: false, tradeUnionsLegal: false, workmensCompensation: false, fortyEightHourWeek: false, holidaysWithPay: false, dockDecasualisation: false, incomeTax: false, sicknessInsurance: false, statePension: false, nationalInsurance: false, professionalPolice: false, buildingCode: false, municipalFireBrigade: false, publicAmbulance: false, emergencyNumber: false, policeOversight: false, womenInUniform: false, publicSectorStrike: false, workplaceSafety: 'lax', antitrust: 'standard' };
-const FLAGS = ['goldStandard', 'lenderOfLastResort', 'depositInsurance', 'tradeUnionsLegal', 'workmensCompensation', 'fortyEightHourWeek', 'holidaysWithPay', 'dockDecasualisation', 'incomeTax', 'sicknessInsurance', 'statePension', 'nationalInsurance', 'professionalPolice', 'buildingCode', 'municipalFireBrigade', 'publicAmbulance', 'emergencyNumber', 'policeOversight', 'womenInUniform', 'publicSectorStrike'];
+export const POLICY_LAWS = { tariff: 'revenue', industrialPolicy: 'laissezFaire', bankRegulation: 'standard', goldStandard: false, lenderOfLastResort: false, depositInsurance: false, tradeUnionsLegal: false, workmensCompensation: false, fortyEightHourWeek: false, holidaysWithPay: false, dockDecasualisation: false, incomeTax: false, sicknessInsurance: false, statePension: false, nationalInsurance: false, professionalPolice: false, buildingCode: false, municipalFireBrigade: false, publicAmbulance: false, emergencyNumber: false, policeOversight: false, womenInUniform: false, publicSectorStrike: false, conscription: false, workplaceSafety: 'lax', antitrust: 'standard' };
+const FLAGS = ['goldStandard', 'lenderOfLastResort', 'depositInsurance', 'tradeUnionsLegal', 'workmensCompensation', 'fortyEightHourWeek', 'holidaysWithPay', 'dockDecasualisation', 'incomeTax', 'sicknessInsurance', 'statePension', 'nationalInsurance', 'professionalPolice', 'buildingCode', 'municipalFireBrigade', 'publicAmbulance', 'emergencyNumber', 'policeOversight', 'womenInUniform', 'publicSectorStrike', 'conscription'];
 export const OWN_SECTORS = Object.keys(SECTORS).filter((s) => ['coal', 'rail', 'power', 'telecom', 'airline', 'banking', 'industry'].includes(s));
 
 /* ---- Reading the law: your country's book, the world's own ---- */
@@ -277,10 +277,25 @@ function orderAndSafety(sim, cc, y, c, { roll, set, labor, mass, crisis, unions,
   if (!current(sim, cc, 'emergencyNumber') && police && rich > 0.16 && roll(fire ? 0.2 : 0.025)) set('emergencyNumber', true, fire ? 'the deaths while someone ran for help' : 'the telephone in every street');
   if (!current(sim, cc, 'policeOversight') && police && mass && rich > 0.15 && roll((labor ? 0.02 : 0.005) * (riot ? 5 : 1))) set('policeOversight', true, riot ? 'the inquiry into the riots' : 'complaints that went nowhere');
   if (!current(sim, cc, 'womenInUniform') && police && mass && rich > 0.12 && roll(labor ? 0.03 : 0.01)) set('womenInUniform', true, 'women\'s campaign to serve');
+  // Conscription: called up when the country is at war; kept after it only while the world is tense.
+  const war = atWarSim(sim, cc, y);
+  if (war) c.lastWar = y;
+  const drafted = current(sim, cc, 'conscription');
+  if (!drafted && war && roll(war === 'great' ? 0.7 : 0.25)) set('conscription', true, 'the war');
+  else if (drafted && !war && y - (c.lastWar ?? 0) >= 3 && roll((sim.world ? sim.great?.tension ?? 0.3 : worldTension(STATES.get(sim))) > 0.45 ? 0.02 : 0.15)) set('conscription', false, 'peace');
   const strike = current(sim, cc, 'publicSectorStrike');
   if (!strike && mass && unions && unionYears > 25 && rich > 0.12 && roll(labor ? 0.025 : 0.004)) set('publicSectorStrike', true, 'public servants\' unions');
   else if (strike && gov === 'business' && crisis && roll(0.02)) set('publicSectorStrike', false, 'a strike that left the city without cover');
   return ev;
+}
+
+/** At war this year: 'great' in a great war, true in another real war, false at peace. */
+function atWarSim(sim, cc, y) {
+  if (sim.world) return (sim.great?.wars ?? []).some((x) => x.from <= y && x.until == null && [...x.aggressors, ...x.defenders].includes(cc)) ? 'great' : false;
+  const state = STATES.get(sim);
+  const w = state?.world?.wars?.[cc];
+  if (!w || w.phase === 'ceasefire') return false;
+  return (w.intensity ?? 1) >= 4 ? 'great' : (w.intensity ?? 1) >= 2;
 }
 
 /** Ownership laws are only this world's when the model sets them: written when a law is read first. */
@@ -329,7 +344,8 @@ export function settleBook(state, cc, y) {
   if (plannedEconomy(cc, y) || rulerAt(cc, y)) return;
   const sim = state.industry;
   STATES.set(sim, state);
-  for (const law of FLAGS) if (statuteOverride(state, law, cc) == null) pass(sim, cc, law, POLICY_LAWS[law], y, 'settled');
+  // (Conscription is not settled: a standing national service stays until a bill repeals it.)
+  for (const law of FLAGS) if (law !== 'conscription' && statuteOverride(state, law, cc) == null) pass(sim, cc, law, POLICY_LAWS[law], y, 'settled');
 }
 export const bindState = (state) => { if (state?.industry) STATES.set(state.industry, state); };
 export { clamp };

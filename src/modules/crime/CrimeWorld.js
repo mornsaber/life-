@@ -107,6 +107,8 @@ export const gunsHere = (state) => GUNS[state.character.countryId ?? 'US'] ?? (k
 export function crimeLevelHere(state) {
   const cc = state.character.countryId ?? 'US';
   const base = CRIME_LEVEL[cc] ?? FALLBACK_CRIME[kindOf(cc)] ?? 0.3;
+  // Where the world makes its own crime (publicsafety/SafetyModel.js), the town's level this year.
+  if (state.safety?.crime) return Math.min(1, base * Math.max(0.4, Math.min(2, state.safety.crime)) * cityCrimeFactor(state));
   const r = REGIONS[state.character.regionId];
   const city = r?.type && /metro|city|capital|urban/i.test(r.type) ? 1.2 : r?.type && /rural|town/i.test(r.type) ? 0.7 : 1;
   return Math.min(1, base * city * cityCrimeFactor(state));
