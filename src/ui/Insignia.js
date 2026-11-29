@@ -11,13 +11,14 @@
  *                 more for the chiefs
  */
 import { localAgency } from '../modules/world/LocalAgencies.js';
+import { drawGlyphs } from './InsigniaShapes.js';
 import { eraYear, PRESENT, getEraState } from '../modules/world/Eras.js';
 import { colonialRuler } from '../modules/world/ColonialForces.js';
 import { PACKS } from '../modules/world/packs/index.js';
 import { branchOf } from '../modules/military/MilitaryEngine.js';
 const GOLD = '#d4a017';
 const SILVER = '#c9ced6';
-const svg = (w, body, h = 34) => `<svg class="insignia-svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${body}</svg>`;
+const svg = (w, body, h = 34) => `<svg class="insignia-svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${drawGlyphs(body)}</svg>`;
 
 /* --- primitives ---------------------------------------------------- */
 const chevrons = (n, rockers = 0, center = '', color = GOLD) => {
@@ -98,7 +99,7 @@ const MIL_STYLES = {
   // officers, two stripes for field officers, a gold board with stars for generals.
   CN: (k, n) => {
     const g = '#3f5b2c';
-    if (k !== 'O') return board(n <= 2 ? { chev: n } : n <= 4 ? { chev: 2, cross: n - 2 } : { chev: 3, cross: Math.min(3, n - 4) }, g);
+    if (k !== 'O') return board(n <= 2 ? { chev: n } : n <= 4 ? { chev: 2, cross: n - 2 } : { chev: 3, cross: Math.min(5, n - 4) }, g);
     return board([{ gaps: 1, vstars: 1 }, { gaps: 1, vstars: 2 }, { gaps: 1, vstars: 3 }, { gaps: 2, vstars: 1 }, { gaps: 2, vstars: 2 }, { gaps: 2, vstars: 3 }, { gaps: 2, small: 4 }, { zigzag: true, vstars: 1 }, { zigzag: true, vstars: 2 }, { zigzag: true, vstars: 3 }, { zigzag: true, huge: true }][Math.min(10, n - 1)], g);
   },
   // India: Commonwealth pips (five-pointed stars) with the Ashoka lion emblem in place of the crown.
@@ -357,7 +358,7 @@ function navalInsignia(kind, n, nation, branch) {
   if (commonwealth) {
     // Able rating, leading rating, petty officer, chief, then the warrant officers.
     if (n <= 2) return '';
-    return [anchors(false), anchors(true), anchors(true, '♛'), svg(30, `<circle cx="15" cy="17" r="12" fill="none" stroke="#5fa35a" stroke-width="2"/><text x="15" y="22" font-size="13" text-anchor="middle" fill="${GOLD}">♛</text>`), svg(30, `<text x="15" y="25" font-size="20" text-anchor="middle" fill="${GOLD}">⚜</text>`)][Math.min(4, n - 3)];
+    return [anchors(false), anchors(true), anchors(true, '♛'), svg(30, `<circle cx="15" cy="17" r="12" fill="none" stroke="#5fa35a" stroke-width="2"/><text x="15" y="22" font-size="13" text-anchor="middle" fill="${GOLD}">♛</text>`), svg(30, `<text x="15" y="25" font-size="20" text-anchor="middle" fill="${GOLD}">⚜</text>`), overlay(svg(30, `<text x="15" y="25" font-size="20" text-anchor="middle" fill="${GOLD}">⚜</text>`), `<text x="15" y="8" font-size="7" text-anchor="middle" fill="${GOLD}">★</text>`), wreathedArms()][Math.min(6, n - 3)];
   }
   if (n <= 3) return groupRate(n);
   if (n <= 6) return crow(n - 3);
@@ -468,7 +469,8 @@ const bullionEpaulette = (n) => {
   const device = n === 2 ? `<rect x="11" y="18" width="12" height="2" fill="${SILVER}"/>` : n === 3 ? `<rect x="11" y="16.5" width="12" height="2" fill="${SILVER}"/><rect x="11" y="20.5" width="12" height="2" fill="${SILVER}"/>`
     : n === 4 ? `<text x="17" y="23" font-size="8" text-anchor="middle" fill="${SILVER}">✶</text>` : n === 5 ? `<text x="17" y="23" font-size="8" text-anchor="middle" fill="${SILVER}">♛</text>` : n === 6 ? `<text x="13" y="23" font-size="7" text-anchor="middle" fill="${SILVER}">♛</text><text x="21" y="23" font-size="7" text-anchor="middle" fill="${SILVER}">✶</text>` : '';
   const fringe = Array.from({ length: heavy ? 9 : 6 }, (_, i) => `<rect x="${(heavy ? 5 : 8) + i * (heavy ? 3 : 3.4)}" y="25" width="${heavy ? 2.2 : 1.4}" height="${heavy ? 12 : 8}" rx="1" fill="${GOLD}"/>`).join('');
-  const starsOn = n >= 7 ? Array.from({ length: Math.min(3, n - 6) }, (_, i) => `<text x="${(n - 6 === 1 ? 17 : n - 6 === 2 ? 13 : 10) + i * 7}" y="19" font-size="7" text-anchor="middle" fill="${SILVER}">★</text>`).join('') : '';
+  const k = Math.min(4, n - 6);
+  const starsOn = n >= 7 ? Array.from({ length: k }, (_, i) => `<text x="${17 - (k - 1) * 2.8 + i * 5.6}" y="19" font-size="6" text-anchor="middle" fill="${SILVER}">★</text>`).join('') : '';
   return svg(34, `<rect x="12" y="2" width="10" height="14" rx="3" fill="${GOLD}" opacity=".85"/><ellipse cx="17" cy="20" rx="13" ry="6" fill="${GOLD}"/><ellipse cx="17" cy="20" rx="9" ry="3.5" fill="#7a5b10"/>${starsOn}${device}${fringe}`, 40);
 };
 /** A Red Army collar tab: crimson with the badges of rank. */
@@ -484,6 +486,11 @@ const collarTab = (shape, count) => {
 };
 /** Flip a drawing upside down: chevrons pointing down. */
 const pointDown = (html) => html.replace(/(<svg[^>]*viewBox="0 0 (\d+) (\d+)"[^>]*>)([\s\S]*)(<\/svg>)/, (_, open, w, h, body, close) => `${open}<g transform="translate(0 ${h}) scale(1 -1)">${body}</g>${close}`);
+
+/** Add a drawing on top of a badge. */
+const overlay = (html, body) => html.replace('</svg>', `${drawGlyphs(body)}</svg>`);
+/** The Spieß's two cuff rings (Kolbenringe), shown as rings across the strap. */
+const cuffRings = (html) => overlay(html, `<rect x="2" y="34" width="30" height="2" fill="${SILVER}"/><rect x="2" y="37" width="30" height="2" fill="${SILVER}"/>`);
 
 /**
  * The German shoulder strap, 1866–1945 (Prussia, the Kaiser's army, the Reichswehr, the Wehrmacht):
@@ -516,7 +523,8 @@ const ijaTab = (band, n) => {
 const rocTab = (bars, n, gold = false) => {
   let b = `<rect x="2" y="7" width="36" height="20" rx="2" fill="${gold ? GOLD : '#b3202a'}" stroke="${GOLD}"/>`;
   for (let i = 0; i < bars; i++) b += `<rect x="${4 + i * 4}" y="7" width="2" height="20" fill="${GOLD}"/>`;
-  for (let i = 0; i < n; i++) b += `<path d="M${14 + i * 8} 22 L${17 + i * 8} 13 L${20 + i * 8} 22 Z" fill="${gold ? '#b3202a' : GOLD}"/>`;
+  const step = n > 3 ? 6 : 8;
+  for (let i = 0; i < n; i++) b += `<path d="M${14 + i * step} 22 L${17 + i * step} 13 L${20 + i * step} 22 Z" fill="${gold ? '#b3202a' : GOLD}"/>`;
   return svg(40, b);
 };
 /** The PLA's red collar tab without rank (1949–55 and 1965–88, when ranks were abolished). */
@@ -535,7 +543,7 @@ const PERIOD_ARMY = {
     if (y >= 1945) return undefined;
     if (kind === 'O') return n >= 11 ? germanStrap('batons') : n >= 7 ? germanStrap('general', n - 7) : n >= 4 ? germanStrap('twist', n - 4) : germanStrap('flat', n - 1);
     if (kind === 'W') return germanStrap('tresse', 3);
-    return ['', pointDown(chevrons(1, 0, '', SILVER)), pointDown(chevrons(2, 0, '', SILVER)), germanStrap('tresse'), germanStrap('tresse'), germanStrap('tresse', 1), germanStrap('tresse', 2), germanStrap('tresse', 3), germanStrap('tresse', 3)][Math.min(8, n - 1)];
+    return ['', pointDown(chevrons(1, 0, '', SILVER)), pointDown(chevrons(2, 0, '', SILVER)), germanStrap('tresse'), germanStrap('tresse'), germanStrap('tresse', 1), germanStrap('tresse', 2), germanStrap('tresse', 3), cuffRings(germanStrap('tresse', 3))][Math.min(8, n - 1)];
   },
   JP: (kind, n, y) => {
     if (y >= 1945) return undefined;
@@ -545,17 +553,17 @@ const PERIOD_ARMY = {
   },
   CN: (kind, n, y) => {
     if (y < 1949) {
-      if (kind === 'O') return n >= 7 ? rocTab(0, Math.min(3, n - 6), true) : n >= 4 ? rocTab(2, n - 3) : rocTab(1, n);
-      return n <= 3 ? rocTab(0, n) : rocTab(0, Math.min(3, n - 3), false);
+      if (kind === 'O') return n >= 7 ? rocTab(0, Math.min(4, n - 6), true) : n >= 4 ? rocTab(2, n - 3) : rocTab(1, n);
+      return n <= 3 ? rocTab(0, n) : n <= 6 ? rocTab(1, n - 3) : rocTab(2, Math.min(3, n - 6));
     }
     if (y < 1955 || (y >= 1965 && y < 1988)) return plaTab();
     return undefined;
   },
   AT: (kind, n, y) => {
     if (y >= 1918) return undefined;
-    if (kind === 'O') return n >= 7 ? kukCollar(Math.min(3, n - 6), 2, SILVER) : n >= 4 ? kukCollar(n - 3, 1, GOLD) : kukCollar(n, 0, GOLD);
+    if (kind === 'O') return n >= 10 ? kukCollar(3, 2, GOLD) : n >= 7 ? kukCollar(Math.min(3, n - 6), 2, SILVER) : n >= 4 ? kukCollar(n - 3, 1, GOLD) : kukCollar(n, 0, GOLD);
     if (kind === 'W') return kukCollar(3, 1, SILVER);
-    return n <= 1 ? kukCollar(0) : n <= 4 ? kukCollar(n - 1) : kukCollar(3, 1);
+    return n <= 1 ? kukCollar(0) : n <= 4 ? kukCollar(n - 1) : n <= 7 ? kukCollar(n - 4, 1) : kukCollar(n >= 9 ? 3 : 2, 2, n >= 9 ? GOLD : SILVER);
   },
 };
 PERIOD_ARMY.HU = PERIOD_ARMY.AT;
@@ -565,20 +573,29 @@ const stripTitle = (t) => String(t).replace(/^Acting /, '').replace(/\s*\([^)]*\
 /** A naval warrant officer's thin gold lace (from 1918; buttons before, drawn the same). */
 const thinLace = (n = 1) => svg(36, Array.from({ length: n }, (_, i) => `<rect x="3" y="${12 + i * 6}" width="30" height="2.4" fill="${GOLD}"/>`).join(''));
 /** The royal arms of a first-class warrant officer (and a fleet chief petty officer). */
+/** The royal arms in a wreath: the senior soldier of an army. */
+const wreathedArms = () => svg(34, `<path d="M6 28 Q17 34 28 28" fill="none" stroke="${GOLD}" stroke-width="2"/><text x="17" y="23" font-size="17" text-anchor="middle" fill="${GOLD}">⚜</text>`);
 const royalArms = () => svg(30, `<text x="15" y="25" font-size="20" text-anchor="middle" fill="${GOLD}">⚜</text>`);
 /** A petty officer's rate badge of the sailing navy: an anchor, with chevrons for the senior rates. */
 const anchorBadge = (k = 0, color = GOLD) => svg(34, `<text x="17" y="16" font-size="14" text-anchor="middle" fill="${color}">⚓</text>${Array.from({ length: k }, (_, i) => `<path d="M6 ${24 + i * 5} L17 ${18 + i * 5} L28 ${24 + i * 5}" fill="none" stroke="${color}" stroke-width="2.4"/>`).join('')}`, 40);
 /** Ranks that no longer exist, by title: [pattern, (ctx) => badge]. Checked before today's ladder. */
 const PERIOD_TITLE_BADGES = [
   [/^(Landsman|Ordinary Seaman|Apprentice Seaman|Seaman Second Class|Seaman First Class|Matros 2nd Class|Matros 1st Class|Krasnoflotets|Krasnoarmeyets|Musketier|Nitōhei|Ittōhei|Nitō Hei|Ittō Hei|Jōtō Hei|Jōtōhei|Sepoy|Worker|Auxiliary)\b/, () => ''],
-  [/^(Coxswain|Quartermaster|Boatswain's Mate|Kvartirmeyster|Botsmanmat)$/, () => anchorBadge(1)],
+  [/^Able Seaman$/, ({ naval, y }) => (naval && y < 1890 ? '' : undefined)],
+  [/^Quartermaster$/, ({ naval }) => (naval ? anchorBadge(0) : undefined)],
+  [/^(Coxswain|Boatswain's Mate|Kvartirmeyster|Botsmanmat)$/, () => anchorBadge(1)],
+  [/^Colonel Commandant$/, () => eagle()],
+  [/^Aircraftman (1st|2nd) Class$/, () => ''],
+  // The Kriegsmarine's ratings: chevrons, point down, on the left sleeve.
+  [/^Matrosen(gefreiter|obergefreiter|hauptgefreiter|stabsgefreiter)$/, ({ title }) => pointDown(chevrons(/stabs/.test(title) ? 3 : /haupt/.test(title) ? 3 : /ober/.test(title) ? 2 : 1, 0, /stabs/.test(title) ? 'star' : '', GOLD))],
+  [/^Stabsoberbootsmann$/, () => anchorBadge(3)],
   [/^(Master-at-Arms|Botsman|Senior Botsman)$/, () => anchorBadge(2)],
-  [/^(Gunner|Boatswain|Master|Deckoffizier|Konduktor|Heisōchō)\b|^(Chief )?Warrant Officer$/, ({ naval, y }) => (naval && y < 1949 ? thinLace(1) : undefined)],
+  [/^(Gunner|Boatswain|Deckoffizier|Konduktor|Heisōchō)\b|^Master$|^(Chief )?Warrant Officer$/, ({ naval, y, cw, nation, title }) => (naval && y < 1949 && (cw || !nation || !/Warrant/.test(title)) ? thinLace(1) : undefined)],
   [/^Fleet Chief Petty Officer$/, () => royalArms()],
-  [/^(Regimental|Garrison) Sergeant Major$/, ({ cw }) => (cw ? royalArms() : chevrons(3, 3))],
+  [/^(Regimental|Garrison) Sergeant Major( of the Army)?$/, ({ cw, n }) => (cw ? (n >= 9 ? wreathedArms() : royalArms()) : chevrons(3, 3))],
   [/^Battalion Sergeant Major$/, () => chevrons(3, 2)],
   [/^Quartermaster Sergeant$/, () => chevrons(3, 1)],
-  [/^Sergeant Major$/, ({ cw, y }) => (cw && y < 1881 ? chevrons(4) : undefined)],
+  [/^Sergeant Major$/, ({ cw, y }) => (cw && y < 1881 ? chevrons(4) : cw && y < 1915 ? svg(30, `<text x="15" y="24" font-size="18" text-anchor="middle" fill="${GOLD}">♛</text>`) : undefined)],
   [/^Colour Sergeant$/, () => svg(34, `<text x="17" y="9" font-size="8" text-anchor="middle" fill="${GOLD}">♛</text>${[0, 1, 2].map((k) => `<path d="M4 ${17 + k * 5} L17 ${11 + k * 5} L30 ${17 + k * 5}" fill="none" stroke="${GOLD}" stroke-width="3" stroke-linejoin="round"/>`).join('')}`, 40)],
   [/^Jemadar$/, () => pips(1, false, GOLD)],
   // A WRNS officer's lace was blue, with a diamond in place of the curl.
@@ -588,7 +605,7 @@ const PERIOD_TITLE_BADGES = [
   [/^Airman (Third|Second|First) Class$/, ({ title }) => chevrons({ Third: 1, Second: 2, First: 3 }[/(Third|Second|First)/.exec(title)[1]], 0, 'star', SILVER)],
   [/^(Kaptenarmus|Feldfebel|Zauryad-Praporshchik|Podpraporshchik)$/, () => undefined],
   // An Imperial Japanese Navy rating: an anchor and cherry blossom, with chevrons for petty officers.
-  [/Heisō|Heichō \(Leading Seaman\)/, ({ title }) => anchorBadge(/Jōtō Heisō/.test(title) ? 3 : /Ittō Heisō/.test(title) ? 2 : /Nitō Heisō/.test(title) ? 1 : 0)],
+  [/Heisō|^Heichō$/, ({ title, naval }) => !naval ? undefined : anchorBadge(/Jōtō Heisō/.test(title) ? 3 : /Ittō Heisō/.test(title) ? 2 : /Nitō Heisō/.test(title) ? 1 : 0)],
 ];
 /** An American airman before the Air Force had ranks of its own (to 1952): the Army's stripes. */
 const usAirArmyStripes = (n) => ['', chevrons(1), chevrons(2), chevrons(3), chevrons(3, 1), chevrons(3, 2), chevrons(3, 3), chevrons(3, 3, 'diamond'), chevrons(3, 3)][Math.max(0, n - 1)] ?? chevrons(3, 3);
@@ -644,8 +661,9 @@ function cwEnlisted(g, branch, nation) {
     const wreathed = svg(34, `<path d="M6 26 Q17 34 28 26" fill="none" stroke="${GOLD}" stroke-width="2"/><text x="17" y="22" font-size="15" text-anchor="middle" fill="${GOLD}">${cwEmblem(nation)}</text>`, 34);
     return ['', chevrons(1), chevrons(2), leaf(2), leaf(3), crownAlone, wreathed, arms, svg(34, `<text x="17" y="24" font-size="18" text-anchor="middle" fill="${GOLD}">⚜</text><path d="M6 28 Q17 34 28 28" fill="none" stroke="${GOLD}" stroke-width="2"/>`, 34)][Math.max(0, Math.min(8, g - 1))];
   }
-  if (branch === 'airforce') return ['', prop(2), prop(3), chevrons(2), chevrons(3), crownOverThree, arms, arms, arms][Math.max(0, Math.min(8, g - 1))];
-  return ['', chevrons(1), chevrons(2), chevrons(3), crownOverThree, crownAlone, arms, arms, arms][Math.max(0, Math.min(8, g - 1))];
+  if (branch === 'airforce') return ['', prop(2), prop(3), chevrons(2), chevrons(3), crownOverThree, arms, overlay(arms, `<text x="15" y="9" font-size="7" text-anchor="middle" fill="${GOLD}">★</text>`), wreathedArms()][Math.max(0, Math.min(8, g - 1))];
+  const armsStar = overlay(arms, `<text x="15" y="9" font-size="7" text-anchor="middle" fill="${GOLD}">★</text>`);
+  return ['', chevrons(1), chevrons(2), chevrons(3), crownOverThree, crownAlone, arms, armsStar, wreathedArms()][Math.max(0, Math.min(8, g - 1))];
 }
 
 /** Historical insignia for a rank (kind E/W/O, grade n), or undefined to use today's. */
@@ -660,7 +678,7 @@ export function periodInsignia(kind, n, nation, branch) {
       return undefined;
     }
     if (y < 1943) {
-      if (kind === 'E') return n <= 2 ? collarTab('triangle', 0) : collarTab('triangle', Math.min(4, n - 2));
+      if (kind === 'E') return n <= 1 ? collarTab('triangle', 0) : n === 2 ? overlay(collarTab('triangle', 0), `<rect x="4" y="15" width="28" height="3" fill="${GOLD}"/>`) : n >= 7 ? overlay(collarTab('triangle', 4), `<path d="M3 8 H35" stroke="${GOLD}" stroke-width="2"/>`) : collarTab('triangle', Math.min(4, n - 2));
       if (kind === 'W') return collarTab('triangle', 4);
       return [collarTab('square', 1), collarTab('square', 2), collarTab('square', 3), collarTab('bar', 1), collarTab('bar', 2), collarTab('bar', 3), collarTab('bar', 4), collarTab('diamond', 1), collarTab('diamond', 2), collarTab('diamond', 3), collarTab('diamond', 4)][Math.min(10, n - 1)];
     }
@@ -677,7 +695,7 @@ export function periodInsignia(kind, n, nation, branch) {
   if (cc === 'GB' || (COMMONWEALTH.includes(cc) && y < 1947)) {
     if (kind === 'O' && !naval && branch !== 'airforce' && y < 1902 && n <= 7) {
       const em = '♛';
-      return [svg(16, `<rect x="4" y="4" width="8" height="26" rx="2" fill="none" stroke="${GOLD}" stroke-width="1.2"/>`), pips(1), pips(2), pips(0, true, GOLD, em), pips(1, true, GOLD, em), pips(2, true, GOLD, em), pips(2, true, GOLD, em)][Math.max(0, n - 1)];
+      return [svg(16, `<rect x="4" y="4" width="8" height="26" rx="2" fill="none" stroke="${GOLD}" stroke-width="1.2"/>`), pips(1), pips(2), pips(0, true, GOLD, em), pips(1, true, GOLD, em), pips(2, true, GOLD, em), swordBaton()][Math.max(0, n - 1)];
     }
     return undefined;
   }
