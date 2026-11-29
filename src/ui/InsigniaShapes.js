@@ -10,7 +10,7 @@
  */
 const f = (n) => Math.round(n * 100) / 100;
 let crownStyle = 'tudor';
-/** The crown on badges: 'victorian' (to 1901), 'tudor' (the King's crown), 'edward' (St Edward's, from 1953). */
+/** The crown on badges: 'victorian', 'tudor' (the King's crown), 'edward' (St Edward's), or 'republic' (no crown: the state's star). */
 export const setCrownStyle = (style) => { crownStyle = style; };
 export const crownStyleNow = () => crownStyle;
 
@@ -27,6 +27,8 @@ const star = (cx, cy, r, c, points = 5, inner = 0.42) => `<polygon points="${sta
 /** The British pip: the Order of the Bath's eight-pointed star with a round centre. */
 const bath = (cx, cy, r, c) => `${star(cx, cy, r, c, 8, 0.55)}<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r * 0.33)}" fill="${c}" stroke="rgba(0,0,0,.35)" stroke-width="${f(r * 0.08)}"/>`;
 function crown(cx, cy, r, c) {
+  // A republic declared in this life: the crown comes off the badges, and the state's star goes on.
+  if (crownStyle === 'republic') return star(cx, cy, r * 1.05, c, 8, 0.45);
   r *= 1.15;
   const w = r * 1.9; const x0 = cx - w / 2; const base = cy + r * 0.8; const band = r * 0.34; const sw = f(r * 0.17);
   // Tudor: high round arches; St Edward's: the arches dip in the middle; Victorian: small and squat.

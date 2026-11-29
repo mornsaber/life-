@@ -11,7 +11,8 @@
  *                 more for the chiefs
  */
 import { localAgency } from '../modules/world/LocalAgencies.js';
-import { drawGlyphs } from './InsigniaShapes.js';
+import { drawGlyphs, setCrownStyle } from './InsigniaShapes.js';
+import { crownOf } from '../modules/world/Crown.js';
 import { eraYear, PRESENT, getEraState } from '../modules/world/Eras.js';
 import { colonialRuler } from '../modules/world/ColonialForces.js';
 import { PACKS } from '../modules/world/packs/index.js';
@@ -165,7 +166,12 @@ const COMMONWEALTH = ['GB', 'AU', 'NZ', 'CA', 'IN', 'PK', 'ZA', 'IE', 'HK', 'SG'
 const CW_EMBLEM = { HK: '✿', PK: '☪', ZA: '✵', IE: '✦', SG: '✶', NG: '🦅', KE: '⚔', GH: '★', MT: '✠', GM: '✵', MW: '☀', LK: '❂', BD: '✿', VU: '✵', NP: '⚔', BT: '☸', ET: '✵', SO: '★', SS: '✵' };
 /** The year each became a republic (or took its own emblem): before it, the King's crown. */
 const CW_REPUBLIC = { HK: 1997, PK: 1956, ZA: 1961, IE: 1922, SG: 1965, NG: 1963, KE: 1964, GH: 1960, MT: 1974, GM: 1970, MW: 1966, LK: 1972, BD: 1971, VU: 1980, SS: 2011 };
-const cwEmblem = (cc) => (CW_REPUBLIC[cc] && eraYear() < CW_REPUBLIC[cc] ? '♛' : CW_EMBLEM[cc] ?? '♛');
+const cwEmblem = (cc) => {
+  const st = getEraState();
+  // A republic declared in this life wears its emblem at once, whatever the date.
+  if (st?.world?.republics?.[cc]) return CW_EMBLEM[cc] ?? '✵';
+  return CW_REPUBLIC[cc] && eraYear() < CW_REPUBLIC[cc] ? '♛' : CW_EMBLEM[cc] ?? '♛';
+};
 
 /* --- national families ------------------------------------------------ */
 /*
@@ -390,7 +396,29 @@ export function insigniaNation(cc, { police = false } = {}) {
   if (cc === 'MO') return police || y < 1999 ? 'PT' : 'CN';
   return SOVEREIGN_PATTERN[cc] ?? cc;
 }
+/**
+ * The crown of the day, for the badges drawn next: the reigning monarch's in this life (a queen's
+ * St Edward's crown, a king's Tudor crown, the small crown of a nineteenth-century reign), or none
+ * where this life's country has become a republic. Without a life, history's: Victoria's to 1901,
+ * the King's to 1952, St Edward's to 2022, the King's again after.
+ */
+export function syncCrown(cc = null) {
+  const st = getEraState();
+  const y = st?.character ? st.character.birthYear + st.character.age : eraYear() ?? PRESENT;
+  const dated = y < 1902 ? 'victorian' : y < 1953 ? 'tudor' : y < 2023 ? 'edward' : 'tudor';
+  if (!st?.world) return setCrownStyle(dated);
+  const home = cc ?? st.character?.countryId ?? 'GB';
+  if (st.world.republics?.[home]) return setCrownStyle('republic');
+  let id = null;
+  try { id = crownOf(st, home) ?? crownOf(st, 'GB'); } catch { id = null; }
+  const m = id ? st.world.crowns?.[id]?.monarch : null;
+  if (!m) return setCrownStyle(dated);
+  if (m.realFrom != null && m.realFrom < 1901) return setCrownStyle('victorian');
+  return setCrownStyle(m.gender === 'female' ? 'edward' : 'tudor');
+}
+
 export function militaryInsignia(code, nation = null, { branch = null, title = null } = {}) {
+  syncCrown(nation);
   nation = insigniaNation(nation);
   if (nation === 'US') nation = null;
   // A colony's force wears its ruler's badges of rank (the King's African Rifles wear British pips).
@@ -982,6 +1010,7 @@ function fireInsignia(id, country) {
 
 /** Insignia for a job, if its people wear rank (null otherwise). */
 export function jobInsignia(job, profession, country = 'US') {
+  syncCrown(country);
   country = insigniaNation(country, { police: true }) ?? 'US';
   const key = profession?.template ?? profession?.id ?? job?.professionId;
   const id = job?.levelId;
@@ -1064,6 +1093,7 @@ const VOLUNTEER = {
   cap: { 1: () => chevrons(3, 1, '', SILVER) },
 };
 export function volunteerInsignia(serviceId, rankIndex, cc = 'US') {
+  syncCrown(cc);
   const r = VOLUNTEER[serviceId]?.[rankIndex];
   if (!r) return '';
   return typeof r === 'function' ? r() : draw(r, cc);
@@ -1081,6 +1111,7 @@ const TITLE_GRADE = [
   [/Captain|Flight Lieutenant|(^|\s)Lieutenant/, 3],
 ];
 export function titleInsignia(title, cc = 'US') {
+  syncCrown(cc);
   const hit = TITLE_GRADE.find(([re]) => re.test(title ?? ''));
   if (!hit) return '';
   const commonwealth = COMMONWEALTH.includes(cc) || SHOULDER.includes(cc);

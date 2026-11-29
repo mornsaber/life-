@@ -6,9 +6,15 @@
  */
 import assert from 'node:assert/strict';
 import '../src/modules/registry.js';
-import { militaryInsignia } from '../src/ui/Insignia.js';
+import { militaryInsignia, syncCrown } from '../src/ui/Insignia.js';
+import { Engine } from '../src/core/Engine.js';
+import { Store } from '../src/core/State.js';
+import { Random } from '../src/core/Random.js';
+import { MODULES } from '../src/modules/registry.js';
 import { DRAWN } from '../src/ui/InsigniaShapes.js';
-import { setEraYear, PRESENT } from '../src/modules/world/Eras.js';
+import { setEraYear, PRESENT, setEraState } from '../src/modules/world/Eras.js';
+const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
+const life = (cc, startYear) => { const engine = new Engine({ store: new Store(memory()), rng: new Random(1), modules: MODULES }); const state = engine.newLife({ countryId: cc, startYear }); state.character.age = 30; return { engine, state }; };
 import { branchOf, rankOf } from '../src/modules/military/MilitaryEngine.js';
 import { auditInsignia } from '../tools/insignia-audit.mjs';
 
@@ -42,6 +48,19 @@ const tests = {
   'no two ranks side by side share a badge, and old ranks wear their own'() {
     const flags = auditInsignia(['US', 'GB', 'DE', 'FR', 'RU', 'JP', 'IT', 'IN', 'CA', 'AU', 'CN', 'PK', 'ZA', 'AT', 'PL', 'TR'], [1820, 1900, 1940, 1990]);
     assert.deepEqual(flags.slice(0, 8), []);
+  },
+  'the crown on the badge is the reigning monarch\'s, and comes off in a republic'() {
+    const major = (state) => { setEraState(state); try { return militaryInsignia('OF-4', 'GB', { branch: 'army', title: 'Major' }); } finally { setEraState(null); } };
+    const at = (y) => life('GB', y - 30).state;
+    const queen = at(1960); const king = at(1930); const old = at(1890);
+    syncCrown('GB'); // (each render syncs; these just check the styles come out different)
+    const q = major(queen); const k = major(king); const v = major(old);
+    assert.ok(q.includes('data-glyph="♛"'), 'a crown');
+    assert.notEqual(q, k, 'St Edward\'s crown under a queen, the Tudor crown under a king');
+    assert.notEqual(k, v, 'the small crown of a nineteenth-century reign');
+    queen.world.republics = { ...(queen.world.republics ?? {}), GB: { year: 1960 } };
+    const r = major(queen);
+    assert.notEqual(r, q, 'no crown in a republic');
   },
 };
 let failed = 0;
