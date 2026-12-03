@@ -152,6 +152,15 @@ export function ranksHeld(state) {
   return rows.sort((a, b) => a.year - b.year);
 }
 
+/** The badge of the highest rank held in life (the last one worn), for the gravestone and the family tree. */
+export function peakBadge(state) {
+  try {
+    const rows = ranksHeld(state).filter((r) => r.badge);
+    const last = rows.at(-1);
+    return last ? { svg: last.badge, label: last.title } : null;
+  } catch { return null; }
+}
+
 export function insigniaHistoryCard(state) {
   const rows = ranksHeld(state);
   const quals = qualBadges(state);
@@ -168,9 +177,35 @@ export function insigniaHistoryCard(state) {
 /* The uniform                                                           */
 /* ------------------------------------------------------------------ */
 
+/** Parade (and mess) dress: the service's blues, its scarlet before khaki, the navy's whites in summer. */
+function dressCloth(cc, branch, y, civil) {
+  if (civil === 'police' || civil === 'fire' || civil === 'ems') return { coat: '#141b30', legs: '#141b30', stripe: civil === 'fire' ? '#c0242f' : null };
+  if (['navy', 'coastguard'].includes(branch)) return { coat: '#141b30', legs: '#141b30' };
+  if (branch === 'airforce') return cc === 'US' ? { coat: '#22356b', legs: '#22356b' } : { coat: '#4b5f83', legs: '#4b5f83' };
+  if (['GB', 'CA', 'AU', 'NZ', 'IN'].includes(cc)) return y < 1914 ? { coat: '#b3202a', legs: '#1d1d2b', stripe: '#b3202a' } : { coat: '#1d2540', legs: '#1d2540', stripe: '#b3202a' };
+  if (cc === 'US') return y >= 2020 ? { coat: '#4f5a3f', legs: '#8c7a62' } : { coat: '#1f2a44', legs: '#2f4a7a', stripe: GOLD };
+  if (cc === 'FR') return { coat: '#1d2540', legs: '#b3202a' };
+  if (cc === 'RU') return { coat: '#3f4a3a', legs: '#3f4a3a', stripe: '#b3202a' };
+  return { coat: '#1d2540', legs: '#1d2540', stripe: '#b3202a' };
+}
+/** What parade dress adds: medals in place of ribbons, white gloves, a sword for officers, the trouser stripe. */
+function dressExtras(state, officer, c, civil) {
+  const medals = (state.honors ?? []).filter((h) => h.ribbon).slice(0, 6).map((h, i) => {
+    const col = Array.isArray(h.ribbon) ? (Array.isArray(h.ribbon[0]) ? h.ribbon[0][0] : h.ribbon[0]) : '#8b0a1d';
+    const x = 64 + i * 3.4;
+    return `<rect x="${x}" y="56" width="3" height="4" fill="${col}"/><circle cx="${x + 1.5}" cy="62.5" r="1.5" fill="${/gold|Cross|Star/i.test(h.name ?? '') ? GOLD : SILVER}"/>`;
+  }).join('');
+  const gloves = `<circle cx="34" cy="96" r="5.2" fill="#fafafa"/><circle cx="86" cy="96" r="5.2" fill="#fafafa"/>`;
+  const sword = officer && !civil ? `<path d="M30 92 L22 140" stroke="${SILVER}" stroke-width="2"/><path d="M27 92 h7" stroke="${GOLD}" stroke-width="2.4"/>` : '';
+  const stripe = c.stripe ? `<rect x="56" y="104" width="2" height="48" fill="${c.stripe}"/><rect x="62" y="104" width="2" height="48" fill="${c.stripe}"/>` : '';
+  const belt = officer ? `<path d="M40 60 L80 96" stroke="#6b3e1e" stroke-width="2.4"/><rect x="40" y="94" width="40" height="3" fill="#6b3e1e"/>` : `<rect x="40" y="94" width="40" height="3" fill="#f4f4f4"/>`;
+  return `${belt}${medals}${gloves}${sword}${stripe}`;
+}
 /** The cloth of the service in the year. */
 function cloth(cc, branch, y, civil) {
   if (civil === 'police') return { coat: '#1d2540', legs: '#1d2540' };
+  // Ambulance crews: navy (and a peaked cap) until the green of the 2000s in Britain; navy elsewhere.
+  if (civil === 'ems') return ['GB', 'IE', 'AU', 'NZ', 'ZA'].includes(cc) && y >= 2000 ? { coat: '#2f6b3a', legs: '#2f6b3a' } : { coat: '#1f2f4f', legs: '#1f2f4f' };
   if (civil === 'fire') return { coat: '#1b2233', legs: '#1b2233' };
   if (['navy', 'coastguard'].includes(branch)) return y < 1857 ? { coat: '#2a3550', legs: '#e8e4d8' } : { coat: '#1d2b4f', legs: '#1d2b4f' };
   // The first airmen wore their army's khaki (the RFC, and the RAF to 1920); the Luftwaffe its blue-grey.
@@ -187,11 +222,42 @@ function cloth(cc, branch, y, civil) {
   // America and the rest: Union blue, then olive drab, then camouflage.
   return y < 1902 ? { coat: '#22335e', legs: '#5b7fb0' } : camo ? { coat: '#6b7a4f', legs: '#6b7a4f', camo: true } : { coat: '#5e5e36', legs: '#5e5e36' };
 }
+/**
+ * Police headgear of the day: Britain's top hat (to 1863) then the custodian helmet for constables; the
+ * Pickelhaube (to 1919) and shako (to 1970) in Germany; the kepi in France and Imperial Japan; America's
+ * helmets and bell-crowned caps before the peaked cap.
+ */
+function policeHat(cc, y, officer, cap) {
+  const custodian = `<path d="M46 34 Q46 10 60 8 Q74 10 74 34 Z" fill="#1d2540"/><circle cx="60" cy="9" r="2.4" fill="${SILVER}"/><text x="60" y="27" font-size="8" text-anchor="middle" fill="${SILVER}">✶</text>`;
+  const topHat = `<rect x="49" y="6" width="22" height="26" rx="1" fill="#16161a"/><rect x="45" y="30" width="30" height="4" rx="1" fill="#16161a"/>`;
+  const pickel = `<path d="M44 34 Q44 16 60 14 Q76 16 76 34 Z" fill="#1d1d1d"/><path d="M60 14 L60 4" stroke="${SILVER}" stroke-width="3"/><circle cx="60" cy="24" r="4" fill="${SILVER}"/>`;
+  const shako = `<path d="M47 34 L49 12 H71 L73 34 Z" fill="#2f4f3a"/><rect x="46" y="30" width="28" height="4" fill="#1d1d1d"/><circle cx="60" cy="22" r="3" fill="${SILVER}"/>`;
+  const kepi = (band) => `<path d="M47 34 L49 16 Q60 13 71 16 L73 34 Z" fill="#1d2540"/><rect x="47" y="28" width="26" height="4" fill="${band}"/><path d="M47 34 Q60 39 73 34 Z" fill="#1d1d1d"/>`;
+  if (['GB', 'IE', 'AU', 'NZ'].includes(cc) && !officer) return y < 1863 ? topHat : custodian;
+  if (['GB', 'IE', 'AU', 'NZ'].includes(cc) && y < 1863) return topHat;
+  if (['DE', 'AT'].includes(cc)) return y < 1919 ? pickel : y < 1970 ? shako : cap('#2f4f3a', '#2f4f3a');
+  if (['FR', 'BE'].includes(cc) || (cc === 'JP' && y < 1946)) return kepi(cc === 'FR' && y >= 1900 ? '#c0242f' : SILVER);
+  if (cc === 'US' && y < 1900) return officer ? cap('#1d2540', GOLD) : custodian;
+  return cap('#1d2540', officer ? GOLD : '#1d2540');
+}
+/**
+ * Firefighters' helmets of the day: Britain's brass (to the cork helmets of 1937, then the yellow of the
+ * 1980s); the American leather "New Yorker", black for firefighters and white for chiefs; France's
+ * polished casque until the Gallet of 1985; elsewhere red, then yellow.
+ */
+function fireHelmet(cc, y, officer) {
+  const crest = (fill, comb = '#7a5a10') => `<path d="M40 34 Q42 14 60 12 Q78 14 80 34 Z" fill="${fill}"/><path d="M60 12 V30" stroke="${comb}" stroke-width="2"/>`;
+  if (['GB', 'IE', 'AU', 'NZ'].includes(cc)) return y < 1937 ? crest(GOLD) : y < 1985 ? crest(officer ? '#f2f2f2' : '#1a1a1a', '#555') : crest(officer ? '#f2f2f2' : '#e8c21a', '#555');
+  if (cc === 'US' || cc === 'CA') return `<path d="M38 34 Q40 12 60 11 Q80 12 82 34 Q60 30 38 34 Z" fill="${officer ? '#f2f2f2' : '#1a1a1a'}"/><path d="M38 34 Q60 42 82 34" fill="none" stroke="${officer ? '#ddd' : '#111'}" stroke-width="4"/><rect x="55" y="16" width="10" height="12" rx="2" fill="${GOLD}"/>`;
+  if (cc === 'FR') return crest(y < 1985 ? '#d8d8d8' : '#c9c9c9', '#888');
+  return crest(y < 1960 ? GOLD : y < 1990 ? '#c0242f' : '#e8c21a');
+}
 /** The headdress of the day. */
 function headdress(cc, branch, y, officer, civil) {
   const cap = (crown, band, peak = '#1d1d1d') => `<path d="M42 30 Q60 18 78 30 Z" fill="${crown}"/><rect x="42" y="29" width="36" height="5" fill="${band}"/><path d="M44 34 Q60 40 74 34 Z" fill="${peak}"/>`;
-  if (civil === 'police') return cc === 'GB' && !officer ? `<path d="M46 34 Q46 10 60 8 Q74 10 74 34 Z" fill="#1d2540"/><circle cx="60" cy="9" r="2.4" fill="${SILVER}"/><text x="60" y="27" font-size="8" text-anchor="middle" fill="${SILVER}">✶</text>` : cap('#1d2540', '#1d2540');
-  if (civil === 'fire') return `<path d="M40 34 Q42 14 60 12 Q78 14 80 34 Z" fill="${y < 1960 ? GOLD : '#c0242f'}"/><path d="M60 12 V30" stroke="#7a5a10" stroke-width="2"/>`;
+  if (civil === 'police') return policeHat(cc, y, officer, cap);
+  if (civil === 'fire') return fireHelmet(cc, y, officer);
+  if (civil === 'ems') return y < 1990 ? cap('#1f2f4f', '#1f2f4f') : '';
   if (['navy', 'coastguard'].includes(branch)) return officer || y < 1880 ? cap('#1d2b4f', GOLD) : `<ellipse cx="60" cy="28" rx="17" ry="6" fill="#f4f1ea"/><rect x="43" y="28" width="34" height="5" fill="#1d1d1d"/>`;
   if (y < 1870) return `<rect x="47" y="8" width="26" height="26" rx="2" fill="#1d1d22"/><rect x="47" y="30" width="26" height="4" fill="${GOLD}"/><circle cx="60" cy="18" r="3" fill="${GOLD}"/>`;
   if (y < 1902 && cc === 'DE') return `<path d="M44 34 Q44 16 60 14 Q76 16 76 34 Z" fill="#1d1d1d"/><path d="M60 14 L60 4" stroke="${GOLD}" stroke-width="3"/><circle cx="60" cy="24" r="4" fill="${GOLD}"/>`;
@@ -216,19 +282,20 @@ export const CORPS = {
   science: { name: 'Science', colour: '#5a5a5a', badge: (c) => `<circle cx="0" cy="0" r="1.6" fill="${c}"/><ellipse cx="0" cy="0" rx="5" ry="2" fill="none" stroke="${c}"/>` },
 };
 
-export function uniformSvg(state) {
+/** The uniform as worn (service dress) or, with { dress: true }, for parades, weddings, medal ceremonies and funerals. */
+export function uniformSvg(state, { dress = false } = {}) {
   const svc = state.military?.service ?? null;
   const last = svc ?? (state.military?.history ?? []).at(-1) ?? null;
   const job = state.career?.job;
   const pid = job ? getProfession(job.professionId)?.template ?? job.professionId : null;
-  const civil = !last && pid ? (/police|sheriff|trooper|warden|marshal|corrections|jail/i.test(pid) ? 'police' : /fire/i.test(pid) ? 'fire' : null) : null;
+  const civil = !last && pid ? (/police|sheriff|trooper|warden|marshal|corrections|jail|prison/i.test(pid) ? 'police' : /fire/i.test(pid) ? 'fire' : /^ems$|privateEms/i.test(pid) ? 'ems' : null) : null;
   if (!last && !civil) return '';
   const y = yearNow(state);
   const cc = last?.nation ?? (last ? 'US' : state.character.countryId ?? 'US');
   const branch = last?.branch ?? null;
   const officer = last ? last.track !== 'enlisted' : ['mgmt'].includes(job?.track);
   const female = state.character.gender === 'female';
-  const c = cloth(cc, branch, y, civil);
+  const c = dress ? dressCloth(cc, branch, y, civil) : cloth(cc, branch, y, civil);
   // Navies and air forces wear their own badge; the army its corps' colour and badge.
   const corps = last && branch === 'army' ? CORPS[last.specialty] ?? null : null;
   const skirt = female && y < 1980;
@@ -256,7 +323,7 @@ export function uniformSvg(state) {
     <path d="M40 46 Q60 38 80 46 L82 106 L38 106 Z" fill="${c.coat}"/>${camo}
     <rect x="28" y="48" width="12" height="44" rx="5" fill="${c.coat}"/><rect x="80" y="48" width="12" height="44" rx="5" fill="${c.coat}"/>
     <circle cx="34" cy="96" r="5" fill="#e8c39e"/><circle cx="86" cy="96" r="5" fill="#e8c39e"/>
-    ${[60, 70, 80, 90].map((yy) => `<circle cx="60" cy="${yy}" r="1.4" fill="${GOLD}"/>`).join('')}
+    ${[60, 70, 80, 90].map((yy) => `<circle cx="60" cy="${yy}" r="1.4" fill="${GOLD}"/>`).join('')}${dress ? dressExtras(state, officer, c, civil) : ''}
     <rect x="54" y="36" width="12" height="8" fill="#e8c39e"/><circle cx="60" cy="30" r="11" fill="#e8c39e"/>
     <g transform="translate(0 -9)">${headdress(cc, branch, y, officer, civil)}</g>
     ${ribbons}${quals}
@@ -268,6 +335,7 @@ export function uniformSvg(state) {
 export function uniformCard(state) {
   const svg = uniformSvg(state);
   if (!svg) return '';
+  const parade = uniformSvg(state, { dress: true });
   const svc = state.military?.service ?? (state.military?.history ?? []).at(-1);
   let caption = '';
   try { caption = svc ? `${state.military.service ? rankOf(svc).title : svc.rankTitle}, ${branchOf(svc).name}` : state.career?.job?.title ?? ''; } catch { caption = ''; }
@@ -277,5 +345,6 @@ export function uniformCard(state) {
   let sb = null; let rank = '';
   try { if (job) { const p = getProfession(job.professionId); const cc = state.character.countryId ?? 'US'; sb = serviceBadge(job, p, cc); rank = jobInsignia(job, p, cc) ?? ''; } } catch { sb = null; }
   const parts = job ? `<p class="fine"><b>Rank insignia:</b> ${rank || '<span class="muted">none at this grade</span>'}${sb ? ` · <b>Service badge:</b> ${sb.svg} ${esc(sb.label)}` : ''}</p><p class="fine muted">Rank changes with each promotion; the service badge says who you serve with and stays the same.</p>` : '';
-  return card('Uniform', `<div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap">${svg}<div><b>${esc(caption)}</b>${parts}<p class="fine">${state.military?.service ? 'As you wear it now' : 'As you last wore it'}, in the pattern of ${yearNow(state)}${corps ? ` (${esc(corps.name)})` : ''}.</p>${arm ? `<p class="fine"><span style="display:inline-block;width:.9em;height:.9em;border-radius:2px;background:${arm.colour};vertical-align:middle"></span> ${esc(arm.name)}: the corps colour on your shoulder straps and its badge on your cap.</p>` : ''}${serviceMarks(state).length ? `<p class="fine">${serviceMarks(state).map((m) => m.svg).join(' ')}</p>` : ''}</div></div>`, { icon: '🪖' });
+  const pair = `<figure style="margin:0;text-align:center">${svg}<figcaption class="fine">Service dress</figcaption></figure><figure style="margin:0;text-align:center">${parade}<figcaption class="fine">Parade dress</figcaption></figure>`;
+  return card('Uniform', `<div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap">${pair}<div><b>${esc(caption)}</b>${parts}<p class="fine">${state.military?.service ? 'As you wear it now' : 'As you last wore it'}, in the pattern of ${yearNow(state)}${corps ? ` (${esc(corps.name)})` : ''}.</p>${arm ? `<p class="fine"><span style="display:inline-block;width:.9em;height:.9em;border-radius:2px;background:${arm.colour};vertical-align:middle"></span> ${esc(arm.name)}: the corps colour on your shoulder straps and its badge on your cap.</p>` : ''}${serviceMarks(state).length ? `<p class="fine">${serviceMarks(state).map((m) => m.svg).join(' ')}</p>` : ''}</div></div>`, { icon: '🪖' });
 }

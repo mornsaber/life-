@@ -520,7 +520,7 @@ export function newLifeForm(rngName) {
   </div>`;
 }
 
-export function tombstone({ headline, name, born, died, age, cause, epitaph, distinctions = [], facts, honors, arms = '' }, extra = '') {
+export function tombstone({ headline, name, born, died, age, cause, epitaph, distinctions = [], facts, honors, arms = '', badge = null }, extra = '') {
   return `<div class="tombstone-wrap">
     <div class="tombstone">
       <div class="rip">R.I.P.</div>
@@ -530,6 +530,7 @@ export function tombstone({ headline, name, born, died, age, cause, epitaph, dis
       <p class="dates">${born} – ${died} · Age ${age}</p>
       <p class="cause">${esc(cause)}</p>
       ${distinctions.length ? `<p class="distinctions">${distinctions.map(esc).join('<br>')}</p>` : ''}
+      ${badge ? `<div class="tomb-badge" title="${esc(badge.label)}" style="margin:.4rem auto;transform:scale(1.3)">${badge.svg}</div>` : ''}
       <p class="epitaph">“${esc(epitaph)}”</p>
       ${honors.length ? `<div class="tomb-rack">${ribbonRack(honors)}</div>` : ''}
       ${kv(facts)}

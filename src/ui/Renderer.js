@@ -8,7 +8,7 @@ import { counsellorSeat, excoSeat } from '../modules/world/PrivyCouncil.js';
 import { COURTS } from '../modules/legal/Judiciary.js';
 import { resumeView } from './views/ResumeView.js';
 import { titlesCard, titleMarketCard, walletCard } from './views/TitlesView.js';
-import { uniformCard, insigniaHistoryCard } from './Uniform.js';
+import { uniformCard, insigniaHistoryCard, peakBadge } from './Uniform.js';
 import { warHere } from '../modules/world/War.js';
 import { t as tr } from './i18n.js';
 import { epilogueOf } from '../modules/people/Epilogue.js';
@@ -853,6 +853,7 @@ export class Renderer {
       cause: c.causeOfDeath,
       epitaph,
       honors: state.honors,
+      badge: peakBadge(state),
       arms: (() => { const a = armsOf(state); return a.armigerous ? armsSvg(a, { size: 130, title: `The arms of ${c.firstName} ${c.lastName}` }) : ''; })(),
       facts: [
         ['The obituary', obituaryPlacement(state)],

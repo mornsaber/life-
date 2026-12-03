@@ -2,6 +2,7 @@
  * The Crown on the Politics tab: the monarch and the heir where you live, a born royal's own
  * life (title, place in the line, popularity, duties), and a peer's title.
  */
+import { peakBadge } from '../Uniform.js';
 import { protectionCard as guardCard } from './ProtectionCard.js';
 import { houseTitle } from '../../modules/world/Houses.js';
 import { esc, money, button, card, meter, kv, chip, disclosure, select } from '../Components.js';
@@ -168,7 +169,8 @@ function familyTreeCard(state) {
     ['Children', who(['child'])],
     ['Grandchildren', who(['grandchild'])],
   ].filter(([, list]) => list.length);
-  const line = (list) => list.map((p) => (p.self ? `<b>${esc(styledName(state))}</b>` : name(p))).join(' · ');
+  const badge = peakBadge(state);
+  const line = (list) => list.map((p) => (p.self ? `<b>${esc(styledName(state))}</b>${badge ? ` <span title="${esc(badge.label)}" style="display:inline-block;transform:scale(.7);vertical-align:middle">${badge.svg}</span>` : ''}` : name(p))).join(' · ');
   const crown = state.royal ? state.world?.crowns?.[state.royal.crownId] : null;
   return card('Family Tree', `<ul class="history">${rows.map(([label, list]) => `<li><b>${label}</b><br>${line(list)}</li>`).join('')}</ul>${crown ? `<p class="fine">Line of succession: ${state.royal.reigning ? `you reign; your heir is ${esc(crown.heir?.name ?? '—')}` : state.royal.line == null ? 'you are not in it' : `you are ${state.royal.line}${state.royal.line === 1 ? 'st (the heir)' : state.royal.line === 2 ? 'nd' : state.royal.line === 3 ? 'rd' : 'th'}`}.</p>` : ''}${c.formerRoyal ? `<p class="fine">Formerly of the royal house of ${esc(CROWNS[c.formerRoyal.crownId]?.name ?? c.formerRoyal.crownId)}.</p>` : ''}`, { icon: '🌳' });
 }
