@@ -312,6 +312,19 @@ export const CORPS = {
 };
 
 /** The uniform as worn (service dress) or, with { dress: true }, for parades, weddings, medal ceremonies and funerals. */
+/**
+ * Fit a badge (an <svg> with its own width and height) into a box on the figure, centred, keeping its
+ * proportions: so chevrons sit on the sleeve and pips on the shoulder strap, however wide the badge.
+ */
+function fitInto(badge, x, y, w, h) {
+  const m = /<svg[^>]*\bwidth="([\d.]+)"[^>]*\bheight="([\d.]+)"/.exec(badge ?? '');
+  if (!m) return '';
+  const bw = Number(m[1]); const bh = Number(m[2]);
+  const k = Math.min(w / bw, h / bh);
+  const dx = x + (w - bw * k) / 2; const dy = y + (h - bh * k) / 2;
+  return `<g transform="translate(${dx.toFixed(2)} ${dy.toFixed(2)}) scale(${k.toFixed(3)})">${badge}</g>`;
+}
+
 export function uniformSvg(state, { dress = false } = {}) {
   const svc = state.military?.service ?? null;
   const last = svc ?? (state.military?.history ?? []).at(-1) ?? null;
@@ -333,11 +346,13 @@ export function uniformSvg(state, { dress = false } = {}) {
   try {
     badge = last ? (svc ? militaryInsignia(rankOf(svc).code, svc.nation ?? null, { branch: svc.branch, title: rankOf(svc).title }) : militaryInsignia(last.rankCode, last.nation ?? null, { branch: last.branch, title: last.rankTitle })) : jobInsignia(job.acting?.levelId ? { ...job, levelId: job.acting.levelId } : job, getProfession(job.professionId), state.character.countryId ?? 'US');
   } catch { badge = ''; }
-  const place = officer ? 'translate(73 44) scale(0.42)' : 'translate(80 66) scale(0.5)';
+  // Officers wear rank on shoulder straps (drawn on both shoulders); the ranks below on both upper sleeves.
+  const straps = officer ? `<path d="M41 47 L53 44 L54 49 L42 52 Z" fill="${c.coat}" stroke="rgba(0,0,0,.35)" stroke-width=".5"/><path d="M79 47 L67 44 L66 49 L78 52 Z" fill="${c.coat}" stroke="rgba(0,0,0,.35)" stroke-width=".5"/>` : '';
+  const rankOn = (b) => (officer ? `${fitInto(b, 42.5, 43.6, 11, 7.2)}${fitInto(b, 66.5, 43.6, 11, 7.2)}` : `${fitInto(b, 28.6, 56, 10.8, 13)}${fitInto(b, 80.6, 56, 10.8, 13)}`);
   // The service badge (not rank) on the breast, or the cap plate on the cap.
   let sb = null;
   try { sb = !last && job ? serviceBadge(job, getProfession(job.professionId), state.character.countryId ?? 'US') : null; } catch { sb = null; }
-  const sbSvg = sb ? (/plate/i.test(sb.label) ? `<g transform="translate(50 12) scale(0.45)">${sb.svg}</g>` : `<g transform="translate(43 52) scale(0.36)">${sb.svg}</g>`) : '';
+  const sbSvg = sb ? (/plate/i.test(sb.label) ? fitInto(sb.svg, 51, 20, 18, 5) : fitInto(sb.svg, 44, 53, 9, 10)) : '';
   // Ribbons on the left breast, three to a row.
   const ribbons = (state.honors ?? []).filter((h) => h.ribbon).slice(0, 9).map((h, i) => {
     const stripes = Array.isArray(h.ribbon) ? h.ribbon.map((s) => (Array.isArray(s) ? s[0] : s)) : ['#8b0a1d'];
@@ -357,7 +372,7 @@ export function uniformSvg(state, { dress = false } = {}) {
     <g transform="translate(0 -9)">${headdress(cc, branch, y, officer, civil)}</g>
     ${ribbons}${quals}
     ${corps ? `<rect x="78" y="46" width="12" height="3" rx="1.5" fill="${corps.colour}"/><rect x="30" y="46" width="12" height="3" rx="1.5" fill="${corps.colour}"/><g transform="translate(60 20)">${corps.badge(officer ? GOLD : SILVER)}</g>` : ''}
-    ${badge ? `<g transform="${place}">${badge}</g>` : ''}${sbSvg}${!last ? unitFlashes(state).slice(0, 1).map((f) => `<g transform="translate(27 50) scale(0.35)">${f.svg.replace(/<\/?svg[^>]*>/g, '')}</g>`).join('') : ''}
+    ${straps}${badge ? rankOn(badge) : ''}${sbSvg}${!last ? unitFlashes(state).slice(0, 1).map((f) => fitInto(f.svg, 28.8, 48.5, 10.4, 7)).join('') : ''}
   </svg>`;
 }
 
