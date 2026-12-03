@@ -184,7 +184,7 @@ export const LOCAL_AGENCIES = {
     },
     fire: {
       name: 'Municipal Fire Department', employer: (city, s) => (s === 'JP-13' ? 'Tokyo Fire Department' : `${city} City Fire Bureau`),
-      titles: { recruit: 'Fire Academy Trainee', firefighter: 'Shōbōshi (Firefighter)', engineer: 'Shōbōfukushichō (Senior Firefighter)', inspector: 'Fire Prevention Inspector', investigator: 'Fire Cause Investigator', lieutenant: 'Shōbōshichō (Fire Sergeant)', captain: 'Shōbōshireiho (Fire Lieutenant)', battalion: 'Shōbōshirei (Fire Captain)', deputyChief: 'Shōbōshireichō (Battalion Chief)', ...cmd('chief', ['Shōbōkan (Deputy Fire Chief)', 'Shōbōkanchō', 'Shōbōshikan'], 'Fire Chief (Shōbōchō)') },
+      titles: { recruit: 'Fire Academy Trainee', firefighter: 'Shōbōshi (Firefighter)', engineer: 'Shōbōfukushichō (Senior Firefighter)', inspector: 'Fire Prevention Inspector', investigator: 'Fire Cause Investigator', lieutenant: 'Shōbōshichō (Fire Sergeant)', captain: 'Shōbōshireiho (Fire Lieutenant)', battalion: 'Shōbōshirei (Fire Captain)', deputyChief: 'Shōbōshireichō (Battalion Chief)', ...cmd('chief', ['Shōbōkan (Deputy Fire Chief)', 'Shōbōseikan', 'Shōbōshikan'], 'Fire Chief (Shōbōchō)') },
     },
     ems: {
       name: 'Fire Department Ambulance Service', employer: (city, s) => (s === 'JP-13' ? 'Tokyo Fire Department — Ambulance Division' : `${city} City Fire Bureau — Ambulance`),

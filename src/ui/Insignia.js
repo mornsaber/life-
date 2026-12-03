@@ -1046,12 +1046,48 @@ const DE_FIRE = {
   firefighter: () => deStars(1, RED_CHEVRON), engineer: () => deStars(2, RED_CHEVRON), lieutenant: () => deStars(3, RED_CHEVRON), captain: () => deStars(1, SILVER), battalion: () => deStars(2, SILVER),
   deputyChief: () => deStars(1, GOLD), chief_cmd1: () => deStars(2, GOLD), chief_cmd2: () => deStars(3, GOLD), chief_cmd3: () => deStars(4, GOLD), chief: () => deStars(4, GOLD),
 };
+/**
+ * Italy's Vigili del Fuoco (DM 10 febbraio 2012): gold rails (binari) for the capi squadra and capi reparto,
+ * a gold bar with stars for the direttivi, a fret (greca) with stars for the dirigenti.
+ */
+const rails = (n, color = GOLD) => svg(30, `<rect x="4" y="3" width="22" height="30" rx="3" fill="#1d2433"/>${Array.from({ length: n }, (_, i) => `<rect x="7" y="${25 - i * 6}" width="16" height="1.6" fill="${color}"/><rect x="7" y="${27.6 - i * 6}" width="16" height="1.6" fill="${color}"/>`).join('')}`, 36);
+const greca = (n, edge = false) => svg(34, `<rect x="3" y="3" width="28" height="30" rx="3" fill="#1d2433"${edge ? ` stroke="${RED_CHEVRON}" stroke-width="1.6"` : ''}/><path d="M6 28 h4 v-3 h4 v3 h4 v-3 h4 v3 h4 v-3 h2" fill="none" stroke="${GOLD}" stroke-width="1.4"/>${Array.from({ length: n }, (_, i) => `<text x="${17 - (n - 1) * 4.5 + i * 9}" y="19" font-size="9" text-anchor="middle" fill="${GOLD}">★</text>`).join('')}`, 36);
+const barStars = (n) => svg(30, `<rect x="4" y="3" width="22" height="30" rx="3" fill="#1d2433"/><rect x="7" y="26" width="16" height="3" fill="${GOLD}"/>${Array.from({ length: n }, (_, i) => `<text x="15" y="${20 - i * 8}" font-size="8" text-anchor="middle" fill="${GOLD}">★</text>`).join('')}`, 36);
+const IT_FIRE = {
+  engineer: () => chevrons(1, 0, '', RED_CHEVRON), lieutenant: () => rails(1), captain: () => rails(3), battalion: () => barStars(1), deputyChief: () => barStars(2),
+  chief_cmd1: () => greca(1), chief_cmd2: () => greca(2), chief_cmd3: () => greca(2, true), chief: () => greca(3, true),
+};
+/** Spain's municipal fire corps tell rank by the helmet (Madrid's pattern): black, black with a red band, red, silver-grey, white; gold bands above. */
+const helmet = (color, band = null, golds = 0) => svg(36, `<path d="M4 26 Q4 8 18 7 Q32 8 32 26 Z" fill="${color}" stroke="#333" stroke-width=".8"/><rect x="2" y="25" width="32" height="4" rx="1.5" fill="${color}" stroke="#333" stroke-width=".8"/>${band ? `<path d="M18 7 V26" stroke="${band}" stroke-width="3.4"/>` : ''}${Array.from({ length: golds }, (_, i) => `<rect x="8" y="${20 - i * 4}" width="20" height="2" fill="${GOLD}"/>`).join('')}`, 32);
+const ES_FIRE = {
+  lieutenant: () => helmet('#1a1a1a', RED_CHEVRON), captain: () => helmet('#c0242f'), battalion: () => helmet('#a9adb3'), deputyChief: () => helmet('#f4f4f4'),
+  chief_cmd1: () => helmet('#f4f4f4', null, 1), chief_cmd2: () => helmet('#f4f4f4', null, 2), chief_cmd3: () => helmet('#f4f4f4', null, 3), chief: () => helmet('#f4f4f4', GOLD, 3),
+};
+/**
+ * Japan's fire ranks (階級準則, 1962): black with gold lines and silver fire emblems up to shōbōshichō, gold with black
+ * lines for the shirei grades, all gold with emblems for shōbōkan and above.
+ */
+const jpFire = (base, line, lines, emblems) => svg(40, `<rect x="2" y="9" width="36" height="16" rx="2" fill="${base}"/><rect x="2" y="9" width="36" height="1.4" fill="${base === '#111' ? GOLD : '#111'}"/><rect x="2" y="23.6" width="36" height="1.4" fill="${base === '#111' ? GOLD : '#111'}"/>${Array.from({ length: lines }, (_, i) => `<rect x="4" y="${16.4 + (i - (lines - 1) / 2) * 3}" width="${emblems ? 10 : 32}" height="1.2" fill="${line}"/>`).join('')}${Array.from({ length: emblems }, (_, i) => `<text x="${20 + i * 6 - (lines ? 0 : 6)}" y="20.5" font-size="7" text-anchor="middle" fill="${base === '#111' ? SILVER : '#7a7a7a'}">✲</text>`).join('')}`);
+const JP_FIRE = {
+  firefighter: () => jpFire('#111', GOLD, 1, 1), engineer: () => jpFire('#111', GOLD, 1, 2), lieutenant: () => jpFire('#111', GOLD, 1, 3),
+  captain: () => jpFire(GOLD, '#111', 2, 1), battalion: () => jpFire(GOLD, '#111', 2, 2), deputyChief: () => jpFire(GOLD, '#111', 2, 3),
+  chief_cmd1: () => jpFire(GOLD, GOLD, 0, 1), chief_cmd2: () => jpFire(GOLD, GOLD, 0, 2), chief_cmd3: () => jpFire(GOLD, GOLD, 0, 3), chief: () => jpFire(GOLD, GOLD, 0, 4),
+};
+/** British brigades before the 2006 roles: a Leading Firefighter's one bar, a Sub-Officer's two; before 1941, police ranks. */
+const GB_FIRE_OLD = { lieutenant: () => epaulettebars(1), captain: () => epaulettebars(2) };
 /** Fire services that wear their country's police or army pattern (Japan, Korea, China, the former Soviet states, India). */
 const FIRE_AS_RANK = { lieutenant: 'sgt', captain: 'lt', battalion: 'capt', deputyChief: 'major', chief_cmd1: 'col', chief_cmd2: '1star', chief_cmd3: '2star', chief: '3star' };
 const RANKED_FIRE = ['JP', 'KR', 'CN', 'TW', 'IN', 'RU'];
 /** The fire insignia for a rung in this country (bugles are the American and Canadian pattern). */
 const FIRE_ALIAS = { helitack: 'lieutenant', division: 'battalion', unitChief: 'deputyChief', siteChief: 'battalion', director: 'chief', vp: 'chief', director_cmd1: 'chief_cmd1', director_cmd2: 'chief_cmd2', director_cmd3: 'chief_cmd3' };
 function fireInsignia(id, country) {
+  const y = eraYear();
+  if (country === 'JP' && y >= 1962) return JP_FIRE[FIRE_ALIAS[id] ?? id]?.() ?? null;
+  if (country === 'IT' && y >= 1940) return IT_FIRE[FIRE_ALIAS[id] ?? id]?.() ?? null;
+  if (country === 'ES') return ES_FIRE[FIRE_ALIAS[id] ?? id]?.() ?? null;
+  // Brigades were police branches until the National Fire Service (1941): they wore the police's ranks.
+  if (['GB', 'IE'].includes(country) && y < 1941) { const pid = { lieutenant: 'sergeant', captain: 'lieutenant', battalion: 'captain' }[FIRE_ALIAS[id] ?? id] ?? (FIRE_ALIAS[id] ?? id); return periodCivilBadge('police', pid, 'GB') ?? GB_POLICE[pid]?.() ?? null; }
+  if (['GB', 'IE'].includes(country) && y < 2006 && GB_FIRE_OLD[FIRE_ALIAS[id] ?? id]) return GB_FIRE_OLD[FIRE_ALIAS[id] ?? id]();
   // A plain firefighter wears rank where the fire service is a ranked (state or galon) service.
   if (id === 'firefighter' || id === 'engineer') {
     if (RANKED_FIRE.includes(country) || SHOULDER.includes(country)) return id === 'engineer' ? draw('cpl', country) || null : null;
@@ -1116,7 +1152,7 @@ export function jobInsignia(job, profession, country = 'US') {
 /** An American officer's breast shield before collar insignia (to about 1900): gold, with his rank's bars on it. */
 const officerShield = (n = 1, color = GOLD) => svg(30, `<path d="M15 3 L26 7 V17 Q26 27 15 32 Q4 27 4 17 V7 Z" fill="${color}" stroke="#7a5a10" stroke-width=".8"/>${Array.from({ length: n }, (_, i) => `<rect x="${15 - (n * 4 - 1.5) + i * 8}" y="12" width="5" height="12" rx="1" fill="#fff8e0"/>`).join('')}`, 36);
 /** British police officers' cuff braid before shoulder pips (to about 1930): silver rings. */
-const cuffBraid = (n) => svg(36, Array.from({ length: n }, (_, i) => `<rect x="3" y="${10 + i * 6}" width="30" height="3" rx="1" fill="${SILVER}"/>`).join(''));
+const cuffBraid = (n, mark = '') => svg(36, `${mark ? `<text x="18" y="9" font-size="8" text-anchor="middle" fill="${SILVER}">${mark}</text>` : ''}${Array.from({ length: n }, (_, i) => `<rect x="3" y="${(mark ? 12 : 10) + i * (n > 4 ? 4.6 : 6)}" width="30" height="${n > 4 ? 2.4 : 3}" rx="1" fill="${SILVER}"/>`).join('')}`, mark ? 38 : 36);
 /** A fireman's rank before bugles (to about 1870, the volunteer companies): a foreman's speaking-trumpet badge. */
 const BRITISH_POLICE = ['GB', 'IE', 'AU', 'NZ'];
 /** A British constable's collar number (worn on the high collar until shoulder numbers replaced it). */
@@ -1138,8 +1174,11 @@ function periodCivilBadge(key, id, country) {
     }
     // British police before about 1930: inspectors and above wore braid on the cuff, not pips.
     if (BRITISH_POLICE.includes(country) && y < 1930) {
+      // Superintendents up: more braid, then the chief officers' star and crown above it.
       const n = { lieutenant: 1, detLieutenant: 1, captain: 2, detCaptain: 2, deputyChief: 3, major: 3, chief_cmd1: 3, superintendent_cmd1: 3 }[id] ?? (/^(chief|superintendent)/.test(id) ? 4 : 0);
-      return n ? cuffBraid(n) : undefined;
+      const mark = { chief_cmd1: '✦', superintendent_cmd1: '✦', chief_cmd3: '✦', superintendent_cmd3: '✦', chief_cmd4: '♛', superintendent_cmd4: '♛', chief: '♛', superintendent: '♛' }[id] ?? '';
+      const more = { chief_cmd4: 4, superintendent_cmd4: 4, chief: 5, superintendent: 5 }[id];
+      return n ? cuffBraid(more ?? n, mark) : undefined;
     }
   }
   if (FIRE_LIKE.includes(key) && us && y < 1870) {

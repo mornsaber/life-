@@ -111,6 +111,16 @@ const tests = {
     assert.notEqual(sb(PRESENT, 'usms', 'agent', 'US').svg, sb(PRESENT, 'usms', 'sac', 'US').svg, 'gold for a supervisor');
     assert.ok(!at(PRESENT, 'parkService', 'ranger', 'US') && sb(PRESENT, 'parkService', 'ranger', 'US'));
     assert.notEqual(at(PRESENT, 'fire', 'firefighter', 'FR'), at(PRESENT, 'fire', 'engineer', 'FR'));
+    // Sourced patterns: old British fire ranks; Italy's rails and frets; Japan's lines and emblems; Madrid's helmets.
+    assert.notEqual(at(1990, 'fire', 'lieutenant', 'GB'), at(PRESENT, 'fire', 'lieutenant', 'GB'), 'a Leading Firefighter\'s one bar, a Crew Manager\'s two');
+    assert.equal(at(1990, 'fire', 'captain', 'GB'), at(PRESENT, 'fire', 'lieutenant', 'GB'), 'a Sub-Officer\'s two bars passed to the Crew Manager');
+    for (const cc of ['IT', 'ES', 'JP']) {
+      const p = getProfession('fire');
+      const seen = p.levels.map((l) => at(PRESENT, 'fire', l.id, cc)).filter(Boolean);
+      assert.equal(new Set(seen).size, seen.length, `${cc}: each fire rank its own badge`);
+    }
+    const old = getProfession('police').levels.map((l) => at(1880, 'police', l.id, 'GB')).filter((b) => b && /rect x="3"/.test(b));
+    assert.ok(old.length >= 6, 'Victorian braid');
   },
   'the codex shows the whole ladder; a promotion card carries the new badge'() {
     const { engine, state } = life('GB', 1990);
