@@ -21,10 +21,11 @@
  *   direct      officer: a direct-commission program (DIRECT_COMMISSIONS)
  *   civilian    the civilian career this job leads to (shown as a hint)
  */
+import { roleClosedToWomen } from './WomenRoles.js';
 import { hasCredential } from '../credentials/LicensingEngine.js';
 import { yearsInProfession, meetsEducation } from '../../core/State.js';
 import { joinAges } from '../world/MilitaryLocal.js';
-import { eraYear, PRESENT } from '../world/Eras.js';
+import { eraYear, PRESENT, yearNow } from '../world/Eras.js';
 
 const M = (code, title, specialty, extra = {}) => ({ code, title, specialty, ...extra });
 
@@ -504,6 +505,11 @@ export function enlistedStartGrade(state, branch, mos) {
 
 /** Can this person take this job? Returns { ok, reason }. */
 export function mosEligibility(state, mos, { smartsFloor = 0 } = {}) {
+  // Roles not yet open to women in this country and year (military/WomenRoles.js).
+  if (state.character?.gender === 'female') {
+    const why = roleClosedToWomen(state.character.countryId ?? 'US', mos.branch, mos.specialty, yearNow(state));
+    if (why) return { ok: false, reason: why };
+  }
   const smarts = Math.max(mos.minSmarts ?? 0, smartsFloor);
   if (smarts && state.stats.smarts < smarts) return { ok: false, reason: `Needs ${smarts}+ smarts` };
   if (mos.minFitness && state.stats.fitness < mos.minFitness) return { ok: false, reason: `Needs ${mos.minFitness}+ fitness` };

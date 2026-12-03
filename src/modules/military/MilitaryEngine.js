@@ -45,6 +45,7 @@ import { localMos, milPensionPlan, joinAges } from '../world/MilitaryLocal.js';
 import { topOfficerGrade, forceSizeOf, SIZE_PROMOTION } from '../world/NationalForces.js';
 import { periodRank, periodBranch, branchExists, branchFrom } from '../world/Eras.js';
 import { womensService, womensTitle, womenMayServe } from './WomensServices.js';
+import { roleClosedToWomen } from './WomenRoles.js';
 import { PURCHASE_MIN_AGE, REGIMENTS, firstCommissionPrice, purchaseEra, purchaseMeans, purchaseYear, sellOut } from './Purchase.js';
 import { yearNow, diplomaExpected, degreesOptional } from '../world/Eras.js';
 import { colonialBranchBlock } from '../world/ColonialForces.js';
@@ -542,6 +543,11 @@ export function enlist(ctx, { branch, track, component, specialty: wanted, mos: 
   // A recruit can't join a corps with no enlisted ranks: they go to the navy (survey) or the army.
   if (colonialBranchBlock(state, branch)) branch = 'army';
   if (track === 'enlisted' && !((branchFor(state, branch) ?? BRANCHES[branch])?.enlisted?.length)) branch = branch === 'noaa' && branchFor(state, 'navy') ? 'navy' : 'army';
+  // A woman called up for a role still closed to women goes where women served: a medic, or the supply corps.
+  if (wanted && state.character.gender === 'female' && roleClosedToWomen(isAbroad(state) ? countryOf(state).id : 'US', branch, wanted, yearNow(state))) {
+    wanted = roleClosedToWomen(isAbroad(state) ? countryOf(state).id : 'US', branch, 'medic', yearNow(state)) ? 'logistics' : 'medic';
+    wantedMos = null;
+  }
   const b = branchFor(state, branch) ?? BRANCHES[branch];
   const nation = isAbroad(state) ? countryOf(state).id : null;
   // National vetting stands in for a US security clearance.

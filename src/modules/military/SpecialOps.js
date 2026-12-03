@@ -7,6 +7,8 @@
  * svc.sof = sofRecord(...) once you graduate; svc.selectionAttempts[pipeline]
  * counts tries (two per pipeline).
  */
+import { yearNow } from '../world/Eras.js';
+import { specialForcesClosedToWomen } from './WomenRoles.js';
 import { clamp } from '../../core/Random.js';
 import { bumpYearly, yearlyCount } from '../../core/State.js';
 import { PIPELINES, MOS_PIPELINE, sofRecord, pipelineFor } from './SpecialOpsCatalog.js';
@@ -41,6 +43,7 @@ export function selectionEligibility(state, pipelineId) {
   if (!svc || !p) return { ok: false, reason: svc ? 'Your forces have no such unit' : 'Not serving' };
   if (!p.branches.includes(svc.branch) || !p.tracks.includes(svc.track)) return { ok: false, reason: 'Not open to your branch or track' };
   if (svc.sof) return { ok: false, reason: `Already serving with the ${svc.sof.unitName}` };
+  if (state.character.gender === 'female') { const why = specialForcesClosedToWomen(svc.nation ?? 'US', yearNow(state)); if (why) return { ok: false, reason: why }; }
   if (svc.isNew) return { ok: false, reason: 'Finish initial training first' };
   if (svc.assignment || svc.commissioning || svc.topPost) return { ok: false, reason: 'Not during a special assignment' };
   if (svc.component !== 'active' && !p.allowReserve) return { ok: false, reason: 'Active duty only' };

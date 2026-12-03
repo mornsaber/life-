@@ -27,12 +27,25 @@ addEraWorkRule((state, profession) => {
 const WOMEN_ADMITTED = {
   law: { US: 1869, CA: 1897, NZ: 1897, SE: 1897, FR: 1900, NL: 1903, NO: 1904, AU: 1905, DK: 1906, RU: 1917, AT: 1919, IT: 1919, IE: 1921, GB: 1922, DE: 1922, BE: 1922, IN: 1923, ES: 1925, JP: 1940, default: 1920 },
   medicine: { US: 1849, CH: 1867, SE: 1870, FR: 1875, GB: 1876, RU: 1876, IT: 1877, JP: 1885, IN: 1886, AT: 1897, DE: 1900, default: 1890 },
-  police: { US: 1910, GB: 1915, SE: 1908, DE: 1926, AU: 1915, CA: 1912, default: 1930 },
-  fire: { US: 1974, GB: 1982, default: 1975 },
+  police: { US: 1910, GB: 1915, SE: 1908, DE: 1926, AU: 1915, CA: 1912, IE: 1959, FR: 1935, IT: 1959, JP: 1946, IN: 1939, ES: 1979, NL: 1911, NZ: 1941, default: 1930 },
+  fire: { US: 1974, GB: 1982, CA: 1980, AU: 1985, DE: 1978, FR: 1976, JP: 1994, IE: 1990, default: 1980 },
   engineering: { US: 1876, default: 1900 },
   architecture: { US: 1878, default: 1890 },
   diplomacy: { US: 1922, NO: 1921, SE: 1925, FR: 1930, GB: 1946, default: 1935 },
-  judges: { US: 1870, default: 1925 },
+  judges: { US: 1870, GB: 1962, FR: 1946, DE: 1922, IT: 1963, JP: 1949, IN: 1937, default: 1925 },
+  // Ordination: the Church of England's first women priests in 1994 (deacons 1987); the American
+  // Episcopal Church's in 1976; Rome and the Jesuits ordain no women.
+  anglicanClergy: { US: 1976, CA: 1976, NZ: 1977, AU: 1992, GB: 1994, IE: 1990, default: 1994 },
+  catholicClergy: { default: 9999 },
+  clergy: { US: 1853, GB: 1917, default: 1920 },
+  // Airline captains: Emily Warner (Frontier) 1973; British Airways' first woman pilot 1987.
+  airline: { US: 1973, NO: 1969, GB: 1987, AU: 1979, CA: 1978, DE: 1988, FR: 1975, JP: 2010, IN: 1985, default: 1980 },
+  // Ship's officers at sea, and federal agents with arrest powers.
+  merchant: { US: 1974, GB: 1975, NO: 1960, default: 1975 },
+  federalAgents: { US: 1972, default: 1975 },
+  secretService: { US: 1971, default: 1975 },
+  astronauts: { RU: 1963, US: 1978, default: 1985 },
+  gendarmerie: { FR: 1983, IT: 2000, ES: 1988, default: 1990 },
 };
 const WOMEN_FIELD = [
   [/^(law|prosecution|publicDefender)$/, 'law'], [/^courts$/, 'judges'],
@@ -40,6 +53,9 @@ const WOMEN_FIELD = [
   [/police|^sheriff$/i, 'police'], [/fire$|^fire/i, 'fire'],
   [/^(engineering|mechanicalEng|electricalEng|chemicalEng|aerospaceEng|petroleumEng|nuclearEng|structuralEng)$/, 'engineering'], [/^architecture$/, 'architecture'],
   [/^(foreignService)$/, 'diplomacy'],
+  [/^anglicanClergy$/, 'anglicanClergy'], [/^(catholicClergy|jesuits)$/, 'catholicClergy'], [/^clergy$/, 'clergy'],
+  [/^(aviation|charterAviation)$/, 'airline'], [/^merchantMarine$/, 'merchant'],
+  [/^(fbi|dea|atf|usms|borderPatrol)$/, 'federalAgents'], [/^usss$/, 'secretService'], [/^spaceIndustry$/, 'astronauts'], [/^gendarmerie$/, 'gendarmerie'],
 ];
 export function womenAdmitted(state, profession) {
   const id = profession?.template ?? profession?.id ?? '';
@@ -53,7 +69,7 @@ export function womenAdmitted(state, profession) {
 addEraWorkRule((state, profession) => {
   if (state.character.gender !== 'female') return null;
   const from = womenAdmitted(state, profession);
-  return from && yearNow(state) < from ? `Women aren't admitted to this work yet (from about ${from})` : null;
+  return from && yearNow(state) < from ? (from >= 9999 ? 'This calling is closed to women' : `Women aren't admitted to this work yet (from about ${from})`) : null;
 });
 
 PROMO_FACTORS.push((state, job, target) => ceilingFactor(state, job, target?.grade));
