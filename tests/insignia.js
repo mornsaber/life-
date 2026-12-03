@@ -6,7 +6,7 @@
  */
 import assert from 'node:assert/strict';
 import '../src/modules/registry.js';
-import { militaryInsignia, syncCrown, jobInsignia } from '../src/ui/Insignia.js';
+import { militaryInsignia, syncCrown, jobInsignia, serviceBadge } from '../src/ui/Insignia.js';
 import { PROFESSION_LIST, getProfession } from '../src/modules/career/JobTrees.js';
 import { Engine } from '../src/core/Engine.js';
 import { Store } from '../src/core/State.js';
@@ -98,12 +98,18 @@ const tests = {
     } finally { setEraYear(PRESENT); }
     assert.ok(n > 5000, `${n} badges`);
     const at = (y, id, lv, cc) => { setEraYear(y); try { return jobInsignia({ professionId: id, levelId: lv }, getProfession(id), cc); } finally { setEraYear(PRESENT); } };
-    assert.ok(at(1880, 'police', 'officer', 'GB'), 'a Victorian constable wears his collar number');
-    assert.ok(!at(PRESENT, 'police', 'officer', 'GB'), 'a constable today wears no rank');
-    assert.ok(at(1860, 'fire', 'firefighter', 'US'), 'a volunteer fireman\'s helmet front');
-    assert.ok(at(1920, 'transit', 'operator', 'GB') && !at(PRESENT, 'transit', 'operator', 'GB'), 'the tram driver\'s cap plate went with the cap');
+    const sb = (y, id, lv, cc) => { setEraYear(y); try { return serviceBadge({ professionId: id, levelId: lv }, getProfession(id), cc); } finally { setEraYear(PRESENT); } };
+    // Rank and badge are apart: a constable has no rank, but wore a collar number; an agent no rank, but a badge.
+    assert.ok(!at(1880, 'police', 'officer', 'GB') && sb(1880, 'police', 'officer', 'GB'), 'a Victorian constable: no rank, a collar number');
+    assert.ok(!at(PRESENT, 'police', 'officer', 'GB') && !sb(PRESENT, 'police', 'officer', 'GB'));
+    assert.ok(!at(1860, 'fire', 'firefighter', 'US') && sb(1860, 'fire', 'firefighter', 'US'), 'a volunteer fireman\'s helmet front');
+    assert.ok(sb(1920, 'transit', 'operator', 'GB') && !sb(PRESENT, 'transit', 'operator', 'GB'), 'the tram driver\'s cap plate went with the cap');
+    assert.ok(at(1920, 'transit', 'superintendent', 'GB'), 'an inspector\'s braid is rank');
     assert.ok(at(PRESENT, 'ems', 'paramedic', 'GB') && !at(PRESENT, 'ems', 'paramedic', 'US'), 'paramedic slides in Britain');
-    assert.ok(at(PRESENT, 'corrections', 'warden', 'GB') && at(PRESENT, 'usms', 'agent', 'US') && at(PRESENT, 'parkService', 'ranger', 'US'));
+    assert.ok(at(PRESENT, 'corrections', 'warden', 'GB'));
+    for (const lv of ['agent', 'sac']) assert.ok(!at(PRESENT, 'usms', lv, 'US') && sb(PRESENT, 'usms', lv, 'US'), `marshals: badge, no rank (${lv})`);
+    assert.notEqual(sb(PRESENT, 'usms', 'agent', 'US').svg, sb(PRESENT, 'usms', 'sac', 'US').svg, 'gold for a supervisor');
+    assert.ok(!at(PRESENT, 'parkService', 'ranger', 'US') && sb(PRESENT, 'parkService', 'ranger', 'US'));
     assert.notEqual(at(PRESENT, 'fire', 'firefighter', 'FR'), at(PRESENT, 'fire', 'engineer', 'FR'));
   },
   'the codex shows the whole ladder; a promotion card carries the new badge'() {

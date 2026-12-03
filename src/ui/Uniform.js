@@ -10,7 +10,7 @@
  *   qualBadges         wings, the parachutist's badge, tabs: each from the year it was first awarded.
  */
 import { esc, card } from './Components.js';
-import { militaryInsignia, jobInsignia } from './Insignia.js';
+import { militaryInsignia, jobInsignia, serviceBadge } from './Insignia.js';
 import { rankOf, branchOf } from '../modules/military/MilitaryEngine.js';
 import { QUALS } from '../modules/military/Schools.js';
 import { yearNow, setEraYear, periodTitle } from '../modules/world/Eras.js';
@@ -156,10 +156,12 @@ export function insigniaHistoryCard(state) {
   const rows = ranksHeld(state);
   const quals = qualBadges(state);
   const marks = serviceMarks(state);
-  if (!rows.length && !quals.length && !marks.length) return '';
+  let sb = null;
+  try { const j = state.career?.job; if (j && !state.military?.service) sb = serviceBadge(j, getProfession(j.professionId), state.character.countryId ?? 'US'); } catch { sb = null; }
+  if (!rows.length && !quals.length && !marks.length && !sb) return '';
   const list = rows.map((r) => `<li class="region-row"><span>${r.badge || '<span class="muted">—</span>'} <b>${esc(r.title)}</b></span><small>${r.year} · ${esc(r.where)}</small></li>`).join('');
   const q = quals.map((b) => `<li class="region-row"><span>${b.svg} ${esc(b.label)}</span><small>${b.year}</small></li>`).join('');
-  return card('Badges of Rank', `${list ? `<ul class="history">${list}</ul>` : ''}${q ? `<h4 class="sub">Qualification badges</h4><ul class="history">${q}</ul>` : ''}${marks.length ? `<h4 class="sub">Service marks</h4><ul class="history">${marks.map((m) => `<li class="region-row"><span>${m.svg} ${esc(m.label)}</span></li>`).join('')}</ul>` : ''}<p class="fine">Each badge as it was worn in its year.</p>`, { icon: '🎖️', summary: rows.length ? esc(rows.at(-1).title) : '' });
+  return card('Badges of Rank', `${list ? `<ul class="history">${list}</ul>` : ''}${q ? `<h4 class="sub">Qualification badges</h4><ul class="history">${q}</ul>` : ''}${marks.length ? `<h4 class="sub">Service marks</h4><ul class="history">${marks.map((m) => `<li class="region-row"><span>${m.svg} ${esc(m.label)}</span></li>`).join('')}</ul>` : ''}${sb ? `<h4 class="sub">Service badge</h4><ul class="history"><li class="region-row"><span>${sb.svg} ${esc(sb.label)}</span><small>not a rank</small></li></ul>` : ''}<p class="fine">Rank insignia as worn in their year; badges and marks apart.</p>`, { icon: '🎖️', summary: rows.length ? esc(rows.at(-1).title) : '' });
 }
 
 /* ------------------------------------------------------------------ */
@@ -236,6 +238,10 @@ export function uniformSvg(state) {
     badge = last ? (svc ? militaryInsignia(rankOf(svc).code, svc.nation ?? null, { branch: svc.branch, title: rankOf(svc).title }) : militaryInsignia(last.rankCode, last.nation ?? null, { branch: last.branch, title: last.rankTitle })) : jobInsignia(job, getProfession(job.professionId), state.character.countryId ?? 'US');
   } catch { badge = ''; }
   const place = officer ? 'translate(73 44) scale(0.42)' : 'translate(80 66) scale(0.5)';
+  // The service badge (not rank) on the breast, or the cap plate on the cap.
+  let sb = null;
+  try { sb = !last && job ? serviceBadge(job, getProfession(job.professionId), state.character.countryId ?? 'US') : null; } catch { sb = null; }
+  const sbSvg = sb ? (/plate/i.test(sb.label) ? `<g transform="translate(50 12) scale(0.45)">${sb.svg}</g>` : `<g transform="translate(43 52) scale(0.36)">${sb.svg}</g>`) : '';
   // Ribbons on the left breast, three to a row.
   const ribbons = (state.honors ?? []).filter((h) => h.ribbon).slice(0, 9).map((h, i) => {
     const stripes = Array.isArray(h.ribbon) ? h.ribbon.map((s) => (Array.isArray(s) ? s[0] : s)) : ['#8b0a1d'];
@@ -255,7 +261,7 @@ export function uniformSvg(state) {
     <g transform="translate(0 -9)">${headdress(cc, branch, y, officer, civil)}</g>
     ${ribbons}${quals}
     ${corps ? `<rect x="78" y="46" width="12" height="3" rx="1.5" fill="${corps.colour}"/><rect x="30" y="46" width="12" height="3" rx="1.5" fill="${corps.colour}"/><g transform="translate(60 20)">${corps.badge(officer ? GOLD : SILVER)}</g>` : ''}
-    ${badge ? `<g transform="${place}">${badge}</g>` : ''}
+    ${badge ? `<g transform="${place}">${badge}</g>` : ''}${sbSvg}
   </svg>`;
 }
 
@@ -267,5 +273,9 @@ export function uniformCard(state) {
   try { caption = svc ? `${state.military.service ? rankOf(svc).title : svc.rankTitle}, ${branchOf(svc).name}` : state.career?.job?.title ?? ''; } catch { caption = ''; }
   const corps = svc?.female ? womensService(svc.nation ?? 'US', svc.branch, yearNow(state)) : null;
   const arm = svc?.branch === 'army' ? CORPS[svc.specialty] : null;
-  return card('Uniform', `<div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap">${svg}<div><b>${esc(caption)}</b><p class="fine">${state.military?.service ? 'As you wear it now' : 'As you last wore it'}, in the pattern of ${yearNow(state)}${corps ? ` (${esc(corps.name)})` : ''}.</p>${arm ? `<p class="fine"><span style="display:inline-block;width:.9em;height:.9em;border-radius:2px;background:${arm.colour};vertical-align:middle"></span> ${esc(arm.name)}: the corps colour on your shoulder straps and its badge on your cap.</p>` : ''}${serviceMarks(state).length ? `<p class="fine">${serviceMarks(state).map((m) => m.svg).join(' ')}</p>` : ''}</div></div>`, { icon: '🪖' });
+  const job = state.military?.service ? null : state.career?.job;
+  let sb = null; let rank = '';
+  try { if (job) { const p = getProfession(job.professionId); const cc = state.character.countryId ?? 'US'; sb = serviceBadge(job, p, cc); rank = jobInsignia(job, p, cc) ?? ''; } } catch { sb = null; }
+  const parts = job ? `<p class="fine"><b>Rank insignia:</b> ${rank || '<span class="muted">none at this grade</span>'}${sb ? ` · <b>Service badge:</b> ${sb.svg} ${esc(sb.label)}` : ''}</p><p class="fine muted">Rank changes with each promotion; the service badge says who you serve with and stays the same.</p>` : '';
+  return card('Uniform', `<div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap">${svg}<div><b>${esc(caption)}</b>${parts}<p class="fine">${state.military?.service ? 'As you wear it now' : 'As you last wore it'}, in the pattern of ${yearNow(state)}${corps ? ` (${esc(corps.name)})` : ''}.</p>${arm ? `<p class="fine"><span style="display:inline-block;width:.9em;height:.9em;border-radius:2px;background:${arm.colour};vertical-align:middle"></span> ${esc(arm.name)}: the corps colour on your shoulder straps and its badge on your cap.</p>` : ''}${serviceMarks(state).length ? `<p class="fine">${serviceMarks(state).map((m) => m.svg).join(' ')}</p>` : ''}</div></div>`, { icon: '🪖' });
 }

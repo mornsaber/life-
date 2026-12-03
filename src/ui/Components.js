@@ -12,7 +12,7 @@ import { COUNTRIES, PLANNED } from '../modules/world/Countries.js';
 import { ROYAL_HOMES, SHARED_CROWN, HOUSE_HOMES } from '../core/State.js';
 import { CONTINENT } from '../modules/world/Travel.js';
 import { periodIcons } from './PeriodIcons.js';
-import { titleInsignia, militaryInsignia, jobInsignia } from './Insignia.js';
+import { titleInsignia, militaryInsignia, jobInsignia, serviceBadge } from './Insignia.js';
 import { getProfession } from '../modules/career/JobTrees.js';
 import { toned, TONE_LABELS } from '../modules/people/SkinTone.js';
 import { START_ERAS, eraById } from '../modules/world/Eras.js';
@@ -337,7 +337,10 @@ export function logControls({ query = '', kind = 'all' } = {}) {
 function resultBadge(r) {
   try {
     const html = r.rank ? militaryInsignia(r.rank.code, r.rank.nation, { branch: r.rank.branch, title: r.rank.title }) : r.job ? jobInsignia(r.job, getProfession(r.job.professionId), r.job.country) : '';
-    return html ? `<div class="result-badge" style="transform:scale(1.8);margin:.6rem auto">${html}</div>` : '';
+    if (html) return `<div class="result-badge" style="transform:scale(1.8);margin:.6rem auto">${html}</div><div class="fine muted">New rank insignia</div>`;
+    // No rank to wear (plain-clothes agents, rangers): the service badge, which a promotion may turn gold.
+    const sb = r.job ? serviceBadge(r.job, getProfession(r.job.professionId), r.job.country) : null;
+    return sb ? `<div class="result-badge" style="transform:scale(1.6);margin:.6rem auto">${sb.svg}</div><div class="fine muted">${esc(sb.label)} · no rank insignia</div>` : '';
   } catch { return ''; }
 }
 export function promptModal(prompt, queued) {

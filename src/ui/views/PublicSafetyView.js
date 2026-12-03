@@ -7,7 +7,7 @@ import { nextExam, REACHABLE, systemOf, examName, schoolEligibility } from '../.
 import { eraNote } from '../../modules/publicsafety/ServiceEras.js';
 import { safetyNow } from '../../modules/publicsafety/SafetyModel.js';
 import { crewNow } from '../../modules/publicsafety/Crew.js';
-import { militaryInsignia, jobInsignia } from '../Insignia.js';
+import { militaryInsignia, jobInsignia, serviceBadge } from '../Insignia.js';
 import { getProfession } from '../../modules/career/JobTrees.js';
 import { forensicsNow, FORENSICS } from '../../modules/publicsafety/DetectiveCases.js';
 import { DOCTRINES, doctrinesNow, echelonOf } from '../../modules/military/Doctrine.js';
@@ -193,7 +193,7 @@ export function doctrineCard(state) {
  * The codex: every rank of your service, its badge and its code, with the ones you have worn marked.
  */
 export function insigniaCodexCard(state) {
-  const row = (badge, title, code, held, now) => `<li class="region-row"${now ? ' style="font-weight:700"' : ''}><span>${badge || '<span class="muted">—</span>'} ${esc(title)}</span><small>${esc(code)}${now ? ' · now' : held ? ' · ✔' : ''}</small></li>`;
+  const row = (badge, title, code, held, now) => `<li class="region-row"${now ? ' style="font-weight:700"' : ''}><span>${badge || '<small class="muted" style="display:inline-block;width:3.2em">no rank</small>'} ${esc(title)}</span><small>${esc(code)}${now ? ' · now' : held ? ' · ✔' : ''}</small></li>`;
   try {
     const svc = state.military?.service;
     if (svc) {
@@ -222,8 +222,10 @@ export function insigniaCodexCard(state) {
     const cc = state.character.countryId ?? 'US';
     const held = new Set([...(job.rungs ?? []).map((r) => r.levelId), ...(state.career.history ?? []).filter((h) => h.professionId === job.professionId).flatMap((h) => (h.rungs ?? []).map((r) => r.levelId))]);
     const badges = levels.map((l) => ({ l, b: jobInsignia({ ...job, levelId: l.id }, profession, cc) }));
-    if (!badges.some((x) => x.b)) return '';
-    const items = badges.map(({ l, b }) => row(b, l.title, l.track === 'mgmt' ? 'command' : '', held.has(l.id), l.id === job.levelId)).join('');
-    return card('Insignia Codex', `<ul class="history">${items}</ul><p class="fine">Every rank of the ${esc(profession.name)} as it is worn this year.</p>`, { icon: '📖', summary: `${levels.length} ranks` });
+    const sb = serviceBadge(job, profession, cc);
+    if (!badges.some((x) => x.b) && !sb) return '';
+    const items = badges.map(({ l, b }) => row(b, job.titleMap?.[l.id] ?? l.title, l.track === 'mgmt' ? 'command' : '', held.has(l.id), l.id === job.levelId)).join('');
+    const none = !badges.some((x) => x.b);
+    return card('Insignia Codex', `${sb ? `<p>${sb.svg} <b>Service badge:</b> ${esc(sb.label)} <small class="muted">(worn at every grade; not a rank)</small></p>` : ''}${none ? '<p class="fine">This service wears no rank insignia: grades show on paper, not on the uniform.</p>' : `<h4 class="sub">Rank insignia</h4><ul class="history">${items}</ul>`}<p class="fine">As worn this year. "No rank" rungs wear the plain uniform.</p>`, { icon: '📖', summary: `${levels.length} ranks` });
   } catch { return ''; }
 }

@@ -21,7 +21,7 @@ export function showResult(ctx, { icon = '🏁', title, big, sub = '', tone = 'i
 }
 export const resultsThisYear = (state) => (state.results ?? []).filter((r) => r.age === state.character.age);
 
-const UNIFORMED = /police|sheriff|trooper|fire|ems|corrections|jail|gendarm|border|warden|tsa|merchantMarine|aviation/i;
+const UNIFORMED = /police|sheriff|trooper|fire|ems|corrections|jail|prison|gendarm|border|warden|forester|probation|parkService|usms|atf|fbi|dea|usss|transit|railroad|tsa|merchantMarine|aviation/i;
 export const ResultCardsModule = {
   id: 'results',
   order: 0.5,
