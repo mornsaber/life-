@@ -12,7 +12,8 @@ import { Random } from '../src/core/Random.js';
 import { MODULES } from '../src/modules/registry.js';
 import { hire, promotionStatus } from '../src/modules/career/CareerEngine.js';
 import { createEmployer } from '../src/modules/career/Employers.js';
-import { getProfession } from '../src/modules/career/JobTrees.js';
+import { getProfession, PROFESSION_LIST } from '../src/modules/career/JobTrees.js';
+import { ladderFor, nextLevels } from '../src/modules/career/Ladder.js';
 import { pursueEligibility } from '../src/modules/credentials/LicensingEngine.js';
 import { SeniorExecutiveModule, sesReadiness, SES_PAY, sesLevelFor } from '../src/modules/publicservice/SeniorExecutive.js';
 import { scopeOfType } from '../src/core/PromptScope.js';
@@ -133,6 +134,15 @@ const tests = {
     assert.ok(state.career.job.salary >= SES_PAY.min);
   },
 
+  'joining the senior service is one rung up your own ladder, never a jump to the director'() {
+    for (const p of PROFESSION_LIST) for (const size of ['medium', 'large', 'mega']) {
+      for (const l of ladderFor(p, size)) {
+        const t = sesLevelFor({ professionId: p.id, levelId: l.id, grade: l.grade, employer: { size } });
+        if (!t || t.id === l.id) continue;
+        assert.ok(nextLevels(p, size, l.id).some((n) => n.id === t.id), `${p.id} ${size}: ${l.title} -> ${t.title}`);
+      }
+    }
+  },
   'presidential nominations reach the very top'() {
     const { engine, state, ctx } = fed(400, 'foreignService', 'dcm', 20);
     SeniorExecutiveModule.init(state);

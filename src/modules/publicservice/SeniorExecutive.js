@@ -40,7 +40,7 @@
 import { clamp } from '../../core/Random.js';
 import { addHonor, yearlyCount, bumpYearly, yearsInProfession, currentYear, criminalRecord } from '../../core/State.js';
 import { getProfession, PROFESSIONS } from '../career/JobTrees.js';
-import { levelById } from '../career/Ladder.js';
+import { levelById, ladderFor, nextLevels } from '../career/Ladder.js';
 import { hasCredential, grantCredential } from '../credentials/LicensingEngine.js';
 import { recalcSalary } from '../career/Compensation.js';
 import { promote, demote, leaveJob } from '../career/CareerEngine.js';
@@ -206,12 +206,15 @@ export function sesLevelFor(job) {
   if (!p || !job) return null;
   const map = sesMap(job.professionId);
   const near = (l) => l.grade >= job.grade && l.grade <= job.grade + 1 && !l.appointed;
-  const exec = map ? p.levels.filter((l) => map[l.id] && map[l.id] !== 'pas' && near(l)).sort((a, b) => a.grade - b.grade)[0] : null;
+  // Only the post you hold or the next rung on your own ladder: never past rungs in between, never across.
+  const size = job.employer?.size;
+  const reach = new Set([job.levelId, ...(size ? nextLevels(p, size, job.levelId) : []).map((l) => l.id)]);
+  const exec = map ? p.levels.filter((l) => map[l.id] && map[l.id] !== 'pas' && near(l) && (!size || reach.has(l.id))).sort((a, b) => a.grade - b.grade)[0] : null;
   if (exec) return exec;
   if (!p.country || job.grade >= SENIOR_ENTRY) return null;
   // A national civil service abroad: its first senior grade, the next rung up (management track first).
   const here = p.levels.find((l) => l.id === job.levelId);
-  const up = p.levels.filter((l) => l.grade === SENIOR_ENTRY && l.grade === job.grade + 1 && !l.appointed);
+  const up = p.levels.filter((l) => l.grade === SENIOR_ENTRY && l.grade === job.grade + 1 && !l.appointed && (!size || reach.has(l.id)));
   return up.find((l) => l.track === (here?.track ?? 'mgmt')) ?? up.find((l) => l.track === 'mgmt' || l.abilities?.includes('supervise')) ?? null;
 }
 
@@ -382,8 +385,15 @@ function nominationTick(ctx, job) {
   const { state, rng } = ctx;
   if (abroad(state)) return;
   const p = getProfession(job.professionId);
-  const idx = p.levels.findIndex((l) => l.id === job.levelId);
-  const top = p.levels.find((l, i) => i > idx && l.ses === 'pas');
+  // A nomination is to the post at the head of your own chain, and only from the rungs just below it
+  // (a deputy director, an executive assistant director), never from a field office straight to the top.
+  const ladder = job.employer?.size ? ladderFor(p, job.employer.size) : p.levels;
+  const idx = ladder.findIndex((l) => l.id === job.levelId);
+  const at = ladder.findIndex((l, i) => i > idx && l.ses === 'pas');
+  const between = at < 0 ? [] : ladder.slice(idx + 1, at).filter((l) => l.track === 'mgmt' || l.track === ladder[idx]?.track);
+  // Ambassadors and district U.S. Marshals are posts filled from the senior ranks, not the head of the agency.
+  const post = ['ambassador', 'usMarshal'].includes(ladder[at]?.id);
+  const top = at >= 0 && (post || between.length <= 1) ? ladder[at] : null;
   if (!top || state.prompts.some((x) => x.type === 'ses.nomination')) return;
   const years = state.character.age - (ses(state).since ?? state.character.age);
   if (years < 3 || job.performance < 80 || !rng.chance(0.1)) return;
