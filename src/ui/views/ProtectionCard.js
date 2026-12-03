@@ -3,7 +3,7 @@
  * (life/Protection.js). Shown on the Property tab, in office and at court.
  */
 import { esc, money, button, card, kv, meter } from '../Components.js';
-import { coverOf, threatOf, stateCover, worthGuarding, POSTURES, FIRMS, firmName, ARMOUR_FROM, PROTECTION_FACTS } from '../../modules/life/Protection.js';
+import { coverOf, threatOf, stateCover, stateAssessment, worthGuarding, POSTURES, FIRMS, firmName, ARMOUR_FROM, PROTECTION_FACTS } from '../../modules/life/Protection.js';
 import { yearNow } from '../../modules/world/Eras.js';
 import { priceLevel } from '../../modules/world/Countries.js';
 
@@ -27,6 +27,7 @@ export function protectionCard(state) {
   return card('Protection', `${meter(threat, { label: '⚠️ Threat', tone: threat >= 50 ? 'bad' : 'mid' })}${meter(cover, { label: '🛡️ Cover', tone: cover >= threat ? 'good' : 'mid' })}
     ${kv([
       ['From the state', s ? esc(s.agency) : p.declined ? 'Declined' : 'None'],
+      s ? ['The assessment', (() => { const a = stateAssessment(state); return `base ${a.base} → <b>${a.cover}</b>${a.factors.length ? ` <small class="muted">(${a.factors.map(([l, f]) => `${esc(l)} ×${f.toFixed(2)}`).join(' · ')})</small>` : ''}`; })()] : null,
       ['Your cover', parts.map(([l, v]) => `${esc(l)} <small class="muted">+${v}</small>`).join(' · ') || 'None'],
       kidnap >= 25 ? ['Kidnap risk', kidnap >= 60 ? '<span class="neg">High: kidnapping is an industry here</span>' : 'Real'] : null,
     ])}

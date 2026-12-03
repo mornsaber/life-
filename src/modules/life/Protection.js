@@ -14,7 +14,12 @@
  *   Options    posture, a private team (three tiers), an armoured car (from 1930), securing the
  *              house, vetting the household, and turning down state protection.
  *
- * state.protection = { posture, firm, armoured, secureHome, vetted, declined, kidnaps, seed }
+ * State cover is an assessment, reviewed every year: the base your role carries, scaled by the
+ * threat to you, the police budget (which follows the economy), the country's alert level (the
+ * terror campaigns of the day), the regime (autocrats guard their leaders heavily) and any recent
+ * attack or plot. Someone without office under a grave threat can be given protection too.
+ *
+ * state.protection = { posture, firm, armoured, secureHome, vetted, declined, kidnaps, seed, raisedUntil, stateLast }
  */
 import { Random, clamp } from '../../core/Random.js';
 import { netWorth } from '../../core/State.js';
@@ -25,6 +30,8 @@ import { bodyguards } from './Property.js';
 import { protectionOf as officeProtection, detailHere } from '../politics/OfficeLife.js';
 import { stateProtected, PROTECTION_COST } from '../world/CourtLife.js';
 import { OFFICES } from '../politics/Offices.js';
+import { regimeOf } from '../world/Regimes.js';
+import { budgetOf } from '../publicsafety/ServiceBudget.js';
 
 const pr = (state) => (state.protection ??= { posture: 'standard', firm: 0 });
 const cc = (state) => state.character?.countryId ?? 'US';
@@ -52,20 +59,65 @@ const secureName = (y) => (y < 1950 ? 'walls, dogs and a night watchman' : y < 1
 const KIDNAP = [['IT', 1970, 1992, 3], ['CO', 1980, 2010, 4], ['MX', 1990, 9999, 3], ['BR', 1985, 2006, 2.5], ['VE', 2000, 9999, 3], ['NG', 2005, 9999, 3], ['PH', 1990, 9999, 2], ['LB', 1982, 1992, 3], ['AR', 1970, 1982, 2.5], ['US', 1920, 1940, 1.5], ['HT', 2005, 9999, 3], ['EC', 2000, 9999, 2], ['IQ', 2004, 2012, 4]];
 export const kidnapFactor = (country, y) => KIDNAP.find(([c, a, b]) => c === country && y >= a && y < b)?.[3] ?? 1;
 
-/** Who the state sends, if anyone: { cover, agency } or null. */
-export function stateCover(state) {
-  if (pr(state).declined) return null;
+/** National alert: the campaigns of political violence of their day, [country, from, until, factor, what]. */
+const ALERTS = [
+  ['GB', 1970, 1998, 1.2, 'the Troubles'], ['GB', 2005, 2019, 1.1, 'the terror threat level'], ['IE', 1970, 1998, 1.1, 'the Troubles'],
+  ['IT', 1969, 1988, 1.3, 'the Years of Lead'], ['IT', 1979, 1995, 1.15, 'the Mafia\'s war on the state'], ['ES', 1975, 2011, 1.2, 'ETA'],
+  ['DE', 1970, 1993, 1.2, 'the Red Army Faction'], ['FR', 1982, 1996, 1.1, 'bombings in Paris'], ['FR', 2015, 2019, 1.15, 'the attacks of 2015'],
+  ['US', 2001, 2012, 1.2, 'the years after 9/11'], ['US', 1963, 1972, 1.15, 'the assassinations of the 1960s'], ['IN', 1984, 1995, 1.25, 'the Punjab and the Tamil Tigers'],
+  ['IL', 1995, 2006, 1.25, 'the intifadas'], ['CO', 1984, 2002, 1.35, 'the cartels\' war'], ['PE', 1980, 1993, 1.3, 'the Shining Path'], ['TR', 1976, 1980, 1.3, 'the street war'],
+  ['RU', 1878, 1914, 1.25, 'the anarchists and terrorists'], ['DE', 1878, 1914, 1.1, 'the anarchists'], ['FR', 1892, 1900, 1.15, 'the anarchists'], ['ES', 1890, 1923, 1.15, 'the anarchists'],
+  ['LK', 1983, 2009, 1.3, 'the civil war'], ['PK', 2001, 2015, 1.3, 'the attacks'], ['NG', 2009, 9999, 1.2, 'the insurgency'], ['MX', 2006, 9999, 1.25, 'the drug war'],
+];
+export const alertOf = (country, y) => ALERTS.filter(([c, a, b]) => c === country && y >= a && y < b).sort((x, z) => z[3] - x[3])[0] ?? null;
+
+/** The role the state protects, and its base cover. */
+function baseCover(state) {
   const o = officeProtection(state);
-  if (o?.tier === 'detail') return { cover: 60, agency: o.agency };
+  if (o?.tier === 'detail') return { base: 60, agency: o.agency };
   const r = state.royal;
   if (r && stateProtected(r)) {
     const y = yearNow(state);
     const agency = cc(state) === 'GB' ? (y >= 1883 ? 'the Metropolitan Police\'s royal protection officers' : 'the Household Cavalry and the palace police') : y < 1918 ? 'the palace guard' : detailHere(state);
-    return { cover: r.reigning ? 65 : 45, agency };
+    return { base: r.reigning ? 65 : 45, agency };
   }
-  if (o?.tier === 'officers') return { cover: 35, agency: o.agency };
-  if (state.holySee?.pope) return { cover: 70, agency: 'the Swiss Guard and the Vatican Gendarmerie' };
+  if (o?.tier === 'officers') return { base: 35, agency: o.agency };
+  if (o) return { base: 30, agency: o.agency ?? 'a protection team' };
+  if (state.holySee?.pope) return { base: 70, agency: 'the Swiss Guard and the Vatican Gendarmerie' };
+  // Anyone under a grave threat (a writer under a death sentence, a witness, a judge): a threat assessment.
+  const y = yearNow(state);
+  if (y >= 1970 && threatOf(state).threat >= 70) return { base: 22, agency: cc(state) === 'GB' ? 'Special Branch, after a threat assessment' : 'the police, after a threat assessment', assessed: true };
   return null;
+}
+
+/**
+ * The state's assessment of you this year: { base, cover, agency, factors: [[label, ×]] } or null.
+ */
+export function stateAssessment(state) {
+  if (pr(state).declined) return null;
+  const b = baseCover(state);
+  if (!b) return null;
+  const y = yearNow(state);
+  const { threat } = threatOf(state);
+  const factors = [];
+  const t = clamp(0.75 + threat / 200, 0.75, 1.25);
+  factors.push([threat >= 50 ? 'A high threat against you' : threat >= 25 ? 'The threat against you' : 'A low threat against you', t]);
+  const budget = budgetOf(state, 'police');
+  if (Math.abs(budget - 1) >= 0.03) factors.push([budget < 1 ? 'Police budget cuts' : 'A generous police budget', clamp(0.7 + 0.3 * budget, 0.85, 1.1)]);
+  const alert = alertOf(cc(state), y);
+  if (alert) factors.push([`The national alert (${alert[4]})`, alert[3]]);
+  const kind = regimeOf(cc(state))?.kind;
+  if (['junta', 'oneParty', 'personal', 'absolute', 'fragile'].includes(kind) && !b.assessed) factors.push([kind === 'fragile' ? 'A fragile state: a coup or a bullet' : 'A regime that guards its rulers heavily', kind === 'fragile' ? 1.2 : 1.15]);
+  const p = pr(state);
+  if ((p.raisedUntil ?? -1) > state.character.age) factors.push(['Raised after an attack or plot', 1.25]);
+  const mult = factors.reduce((a, [, f]) => a * f, 1);
+  return { base: b.base, cover: Math.round(clamp(b.base * mult, 5, 88)), agency: b.agency, factors };
+}
+
+/** Who the state sends, if anyone: { cover, agency } or null. */
+export function stateCover(state) {
+  const a = stateAssessment(state);
+  return a ? { cover: a.cover, agency: a.agency } : null;
 }
 
 /** All your cover, 0–95, with its parts. */
@@ -128,12 +180,20 @@ export const ProtectionModule = {
     const post = POSTURES[p.posture ?? 'standard'];
     if (post.happy) ctx.stat('happiness', post.happy);
     if (post.stress) ctx.stat('stress', post.stress);
+    // The yearly review of state protection: say so when it changes, and why.
+    const a = stateAssessment(state);
+    if (a && p.stateLast != null && Math.abs(a.cover - p.stateLast) >= 8) {
+      const why = [...a.factors].sort((x, z) => Math.abs(z[1] - 1) - Math.abs(x[1] - 1))[0]?.[0] ?? 'the annual review';
+      ctx.log(a.cover > p.stateLast ? `Your protection was stepped up at the annual review (${why.toLowerCase()}): more officers, more cars.` : `Your protection was scaled back at the annual review (${why.toLowerCase()}): fewer officers, and the night shift gone.`, '🛡️', a.cover > p.stateLast ? 'info' : 'warn');
+    } else if (a && p.stateLast == null && a.factors.length && baseCover(state)?.assessed) ctx.log(`After a threat assessment, ${a.agency.replace(/, after a threat assessment$/, '')} gave you protection.`, '🛡️', 'info');
+    p.stateLast = a?.cover ?? null;
     const { cover } = coverOf(state);
     const { threat, kidnap } = threatOf(state);
     // Kidnap: an attempt, then whether your cover stops it.
     if (kidnap >= 15 && !state.prompts.some((x) => x.type === 'protection.kidnap') && rng.chance(kidnap / 2500)) {
       if (rng.chance(cover / 100)) {
         ctx.stat('stress', 4);
+        p.raisedUntil = state.character.age + 3;
         return ctx.log(rng.pick(['Your driver spotted the same van three days running and changed the route. The police later arrested a gang who had been watching you.', 'Men tried to stop your car at a junction. Your team rammed through and were gone in seconds.', 'An informer told the police of a plan to take you. Your security had already changed everything.']), '🛡️', 'warn');
       }
       const ransom = Math.max(50000, Math.round(Math.min(netWorth(state) * 0.12, 2e7) / 1000) * 1000);
@@ -158,6 +218,7 @@ export const ProtectionModule = {
     }
     // An icon's fan with a gun: not office, not the crown (those keep their own), just fame.
     if (fameScore(state) >= 70 && !state.politics?.office && !state.royal && rng.chance(0.0025)) {
+      p.raisedUntil = state.character.age + 3;
       if (rng.chance(cover / 100 + 0.3)) {
         ctx.stat('stress', 12);
         return ctx.log('A man with a gun waited outside your building. Your protection team saw him first.', '🛡️', 'bad');

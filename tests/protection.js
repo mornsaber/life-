@@ -9,7 +9,7 @@ import { Store } from '../src/core/State.js';
 import { Random } from '../src/core/Random.js';
 import { MODULES } from '../src/modules/registry.js';
 import { VIEWS } from '../src/ui/Renderer.js';
-import { coverOf, threatOf, kidnapFactor, stateCover } from '../src/modules/life/Protection.js';
+import { coverOf, threatOf, kidnapFactor, stateCover, stateAssessment, alertOf } from '../src/modules/life/Protection.js';
 import { chauffeured, PERKS, STAFF } from '../src/modules/life/Property.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
@@ -21,6 +21,22 @@ const life = (cc, year, age = 40) => {
 };
 
 const tests = {
+  'state protection is assessed: threat, budget, the national alert, a recent attack'() {
+    const { state } = life('US', 2005);
+    state.politics.office = { id: 'president', approval: 50, termYearsLeft: 4 };
+    const a = stateAssessment(state);
+    assert.ok(a, 'a president has a detail');
+    assert.ok(alertOf('GB', 1985), 'the Troubles');
+    assert.ok(a.factors.some(([l]) => /9\/11/.test(l)), 'the years after 9/11 raise it');
+    const base = a.cover;
+    state.serviceBudget = { police: 0.65 };
+    assert.ok(stateAssessment(state).cover < base, 'budget cuts thin the detail');
+    state.serviceBudget = { police: 1 };
+    state.protection.raisedUntil = state.character.age + 2;
+    assert.ok(stateAssessment(state).cover > base, 'raised after an attack');
+    state.protection.declined = true;
+    assert.equal(stateCover(state), null, 'declined');
+  },
   'every post has a perk, and staff have skill and loyalty'() {
     for (const role of Object.keys(STAFF)) assert.ok(PERKS[role], role);
     const { engine, state } = life('GB', 1905);
