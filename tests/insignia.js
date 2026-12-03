@@ -25,6 +25,7 @@ const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ??
 const life = (cc, startYear) => { const engine = new Engine({ store: new Store(memory()), rng: new Random(1), modules: MODULES }); const state = engine.newLife({ countryId: cc, startYear }); state.character.age = 30; return { engine, state }; };
 import { branchOf, rankOf } from '../src/modules/military/MilitaryEngine.js';
 import { auditInsignia } from '../tools/insignia-audit.mjs';
+import { VIEWS } from '../src/ui/Renderer.js';
 import { insigniaCodexCard, crewCard } from '../src/ui/views/PublicSafetyView.js';
 import { showResult } from '../src/modules/life/ResultCards.js';
 import { promptModal } from '../src/ui/Components.js';
@@ -214,6 +215,8 @@ const tests = {
     assert.match(codex, /Officers/);
     assert.match(codex, /OR-3 · now/);
     assert.match(codex, /OR-1 · ✔/);
+    assert.match(VIEWS.honors(state), /Insignia Codex/, 'the codex lives under Honours');
+    assert.doesNotMatch(VIEWS.military(state), /Insignia Codex/);
     const ctx = engine.context();
     showResult(ctx, { title: 'Promoted', big: 'Corporal', rank: { code: 'OR-4', nation: 'GB', branch: 'army', title: 'Corporal' } });
     const p = state.prompts.find((q) => q.type === 'results.card');
