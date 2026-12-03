@@ -193,7 +193,8 @@ export function doctrineCard(state) {
  * The codex: every rank of your service, its badge and its code, with the ones you have worn marked.
  */
 export function insigniaCodexCard(state) {
-  const row = (badge, title, code, held, now) => `<li class="region-row"${now ? ' style="font-weight:700"' : ''}><span>${badge || '<small class="muted" style="display:inline-block;width:3.2em">no rank</small>'} ${esc(title)}</span><small>${esc(code)}${now ? ' · now' : held ? ' · ✔' : ''}</small></li>`;
+  // Badge and title side by side, even at phone width: a fixed badge box, then the title.
+  const row = (badge, title, code, held, now) => `<li class="region-row codex-row"${now ? ' style="font-weight:700"' : ''}><span style="display:flex;align-items:center;gap:.55rem;min-width:0"><span class="codex-badge" style="flex:0 0 46px;display:flex;justify-content:center">${badge || '<small class="muted" style="white-space:nowrap">—</small>'}</span><span class="codex-title" style="min-width:0">${esc(title)}</span></span><small>${esc(code)}${now ? ' · now' : held ? ' · ✔' : ''}</small></li>`;
   try {
     const svc = state.military?.service;
     if (svc) {
@@ -226,6 +227,6 @@ export function insigniaCodexCard(state) {
     if (!badges.some((x) => x.b) && !sb) return '';
     const items = badges.map(({ l, b }) => row(b, job.titleMap?.[l.id] ?? l.title, l.track === 'mgmt' ? 'command' : '', held.has(l.id), l.id === job.levelId)).join('');
     const none = !badges.some((x) => x.b);
-    return card('Insignia Codex', `${sb ? `<p>${sb.svg} <b>Service badge:</b> ${esc(sb.label)} <small class="muted">(worn at every grade; not a rank)</small></p>` : ''}${none ? '<p class="fine">This service wears no rank insignia: grades show on paper, not on the uniform.</p>' : `<h4 class="sub">Rank insignia</h4><ul class="history">${items}</ul>`}<p class="fine">As worn this year. "No rank" rungs wear the plain uniform.</p>`, { icon: '📖', summary: `${levels.length} ranks` });
+    return card('Insignia Codex', `${sb ? `<p>${sb.svg} <b>Service badge:</b> ${esc(sb.label)} <small class="muted">(worn at every grade; not a rank)</small></p>` : ''}${none ? '<p class="fine">This service wears no rank insignia: grades show on paper, not on the uniform.</p>' : `<h4 class="sub">Rank insignia</h4><ul class="history">${items}</ul>`}<p class="fine">As worn this year. A dash: no rank insignia at that grade (the plain uniform).</p>`, { icon: '📖', summary: `${levels.length} ranks` });
   } catch { return ''; }
 }

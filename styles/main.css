@@ -621,6 +621,10 @@ select:focus { border-color: var(--cyan); }
 .exam-row, .region-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
 .exam-row > div, .region-row > span { display: flex; flex-direction: column; min-width: 0; flex: 1 1 240px; }
 .exam-row small, .region-row small { color: var(--muted); }
+/* The insignia codex: the badge beside its title, even at phone width. */
+.region-row.codex-row > span { flex-direction: row; align-items: center; text-align: left; }
+.codex-row .codex-badge { flex: 0 0 46px; display: flex; justify-content: center; }
+.codex-row .codex-title { min-width: 0; flex: 1 1 auto; }
 .region-row.here { background: rgba(62, 240, 138, 0.06); }
 
 .cert .cert-action { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }

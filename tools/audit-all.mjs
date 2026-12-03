@@ -18,7 +18,7 @@ const AUDITS = [
   ['Degree gates before 1900', 'degree-gates.mjs', ['--strict']],
   ['Systems in step with the industry model', 'sync-audit.mjs', quick ? ['--quick', '--strict'] : ['--strict']],
   ['American words abroad', 'foreign-terms.mjs', quick ? ['GB:1960', 'DE:1990', 'IN:1990', '--strict'] : ['--strict']],
-  ...(quick ? [] : [['Anachronisms across many lives', 'weirdness.mjs', []]]),
+  ...(quick ? [] : [['Anachronisms across many lives', 'weirdness.mjs', []], ['Insignia codex at phone width', 'codex-shots.mjs', ['--strict']]]),
 ];
 let failed = 0;
 for (const [name, file, args] of AUDITS) {

@@ -16,6 +16,7 @@ import { MODULES } from '../src/modules/registry.js';
 import { DRAWN } from '../src/ui/InsigniaShapes.js';
 import { serviceMarks, qualBadges, uniformCard, uniformSvg, unitFlashes, peakBadge, insigniaHistoryCard } from '../src/ui/Uniform.js';
 import { actingTitle } from '../src/modules/career/Advancement.js';
+import { serviceMedal } from '../src/modules/publicservice/TopPosts.js';
 import { periodTitle } from '../src/modules/world/Eras.js';
 import { setEraYear, PRESENT, setEraState } from '../src/modules/world/Eras.js';
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
@@ -161,6 +162,15 @@ const tests = {
     assert.match(insigniaHistoryCard(state), /Unit flashes/);
     assert.ok(peakBadge(state), 'a badge for the stone');
     assert.notEqual(uniformSvg(state), uniformSvg(state, { dress: true }), 'parade dress differs');
+  },
+  'police and fire medals of their day, in the Crown\'s realms only'() {
+    assert.equal(serviceMedal(1900, 'police', 'GB'), null, 'none before 1909');
+    assert.match(serviceMedal(1920, 'police', 'GB').name, /King's Police Medal/);
+    assert.match(serviceMedal(1945, 'fire', 'GB').name, /King's Police and Fire Services Medal/);
+    assert.match(serviceMedal(1990, 'police', 'GB').name, /Queen's Police Medal/);
+    assert.match(serviceMedal(2024, 'fire', 'AU').name, /King's Fire Service Medal/);
+    assert.equal(serviceMedal(1990, 'police', 'US'), null);
+    assert.equal(serviceMedal(1990, 'police', 'IE'), null, 'not the Republic');
   },
   'women in the police before integration'() {
     life('US', 1940);
