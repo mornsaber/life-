@@ -7,8 +7,13 @@ import { nextExam, REACHABLE, systemOf, examName, schoolEligibility } from '../.
 import { eraNote } from '../../modules/publicsafety/ServiceEras.js';
 import { safetyNow } from '../../modules/publicsafety/SafetyModel.js';
 import { crewNow } from '../../modules/publicsafety/Crew.js';
+import { militaryInsignia, jobInsignia } from '../Insignia.js';
+import { getProfession } from '../../modules/career/JobTrees.js';
 import { forensicsNow, FORENSICS } from '../../modules/publicsafety/DetectiveCases.js';
 import { DOCTRINES, doctrinesNow, echelonOf } from '../../modules/military/Doctrine.js';
+import { ranksOf } from '../../modules/military/MilitaryEngine.js';
+import { periodRank } from '../../modules/world/Eras.js';
+import { serviceOfJob } from '../../modules/publicsafety/Uniformed.js';
 
 /** The town's level of crime, fire or calls, against ten years ago. */
 function townLevel(state, key, noun) {
@@ -127,10 +132,32 @@ export function fireCard(state) {
 }
 
 /** Your crew: the people you serve with, your partner, and the names on the wall. */
+/**
+ * A colleague's badge of rank: years in, as your service ranks them (a rookie's none; a few years
+ * a senior hand's; a decade a sergeant's), on your country's pattern, as drawn for you.
+ */
+function crewBadge(state, c, m) {
+  const years = Math.max(0, (state.character.birthYear + state.character.age) - m.joined);
+  try {
+    if (c.service === 'military') {
+      const svc = state.military?.service;
+      if (!svc) return '';
+      const grade = m.promoted ? 4 : Math.min(5, Math.floor(years / 3));
+      return militaryInsignia(`${svc.nation ? 'OR' : 'E'}-${grade + 1}`, svc.nation ?? null, { branch: svc.branch }) || '';
+    }
+    const job = state.career?.job;
+    const profession = job ? getProfession(job.professionId) : null;
+    const levels = (profession?.levels ?? []).filter((l) => l.track !== 'mgmt');
+    if (!levels.length) return '';
+    const level = levels[Math.min(levels.length - 1, Math.floor(years / 6))];
+    return jobInsignia({ ...job, levelId: level.id }, profession, state.character.countryId ?? 'US') || '';
+  } catch { return ''; }
+}
+
 export function crewCard(state) {
   const c = crewNow(state);
   if (!c) return '';
-  const rows = c.members.map((m) => `<li>${c.tempers[m.temper]?.icon ?? '👤'} <b>${esc(m.firstName)} ${esc(m.lastName)}</b> <small>${esc(c.tempers[m.temper]?.label ?? '')} · ${Math.max(0, (state.character.birthYear + state.character.age) - m.joined)} years in${m.id === c.partner?.id ? ' · <b>your partner</b>' : ''} · trust ${Math.round(m.trust)}</small></li>`).join('');
+  const rows = c.members.map((m) => `<li>${crewBadge(state, c, m)} ${c.tempers[m.temper]?.icon ?? '👤'} <b>${esc(m.firstName)} ${esc(m.lastName)}</b> <small>${esc(c.tempers[m.temper]?.label ?? '')} · ${Math.max(0, (state.character.birthYear + state.character.age) - m.joined)} years in${m.id === c.partner?.id ? ' · <b>your partner</b>' : ''} · trust ${Math.round(m.trust)}</small></li>`).join('');
   const wall = c.wall.length ? `<p class="fine">🕯️ On the wall at ${esc(c.house)}: ${c.wall.map((x) => `${esc(x.name)} (${x.year}, ${esc(x.how)})`).join('; ')}.</p>` : '';
   return card(`${c.unit.replace(/^./, (x) => x.toUpperCase())}`, `<ul class="history">${rows}</ul>${wall}`, { icon: '👥' });
 }
@@ -160,4 +187,43 @@ export function doctrineCard(state) {
     ['How the army fights', `${DOCTRINES[now].icon} ${esc(DOCTRINES[now].name)}`],
     ['You command', esc({ rifleman: 'yourself', section: 'a section', platoonSergeant: 'a platoon (as sergeant)', specialist: 'a specialist team', platoon: 'a platoon', company: 'a company', battalion: 'a battalion', brigade: 'a brigade', division: 'a division', theatre: 'a theatre' }[echelonOf(svc)] ?? '')],
   ])}${ops ? `<ul class="history">${ops}</ul>` : ''}`, { icon: '🗺️' });
+}
+
+/**
+ * The codex: every rank of your service, its badge and its code, with the ones you have worn marked.
+ */
+export function insigniaCodexCard(state) {
+  const row = (badge, title, code, held, now) => `<li class="region-row"${now ? ' style="font-weight:700"' : ''}><span>${badge || '<span class="muted">—</span>'} ${esc(title)}</span><small>${esc(code)}${now ? ' · now' : held ? ' · ✔' : ''}</small></li>`;
+  try {
+    const svc = state.military?.service;
+    if (svc) {
+      const ladders = ranksOf(svc);
+      const held = new Set((svc.ranks ?? []).map((r) => r.code));
+      const now = `${svc.nation ? (svc.track === 'enlisted' ? 'OR' : 'OF') : svc.track === 'officer' ? 'O' : svc.track === 'warrant' ? 'W' : 'E'}-${svc.grade + 1}`;
+      const part = (track, label) => {
+        const titles = ladders[track] ?? [];
+        if (!titles.length) return '';
+        const prefix = svc.nation ? (track === 'enlisted' ? 'OR' : 'OF') : { enlisted: 'E', warrant: 'W', officer: 'O' }[track];
+        if (svc.nation && track === 'warrant') return '';
+        const items = titles.map((t, i) => {
+          const code = `${prefix}-${i + 1}`;
+          const title = periodRank(svc.nation, svc.branch, track, i, t);
+          return row(militaryInsignia(code, svc.nation ?? null, { branch: svc.branch, title }), title, code, held.has(code) && track === svc.track, code === now && track === svc.track);
+        }).join('');
+        return `<h4 class="sub">${label}</h4><ul class="history">${items}</ul>`;
+      };
+      return card('Insignia Codex', `${part('enlisted', 'Enlisted')}${part('warrant', 'Warrant officers')}${part('officer', 'Officers')}<p class="fine">Every rank of your service as it is worn this year.</p>`, { icon: '📖', summary: `${ladders.enlisted.length + ladders.officer.length + (ladders.warrant?.length ?? 0)} ranks` });
+    }
+    const job = state.career?.job;
+    if (!job || !serviceOfJob(job)) return '';
+    const profession = getProfession(job.professionId);
+    const levels = profession?.levels ?? [];
+    if (!levels.length) return '';
+    const cc = state.character.countryId ?? 'US';
+    const held = new Set([...(job.rungs ?? []).map((r) => r.levelId), ...(state.career.history ?? []).filter((h) => h.professionId === job.professionId).flatMap((h) => (h.rungs ?? []).map((r) => r.levelId))]);
+    const badges = levels.map((l) => ({ l, b: jobInsignia({ ...job, levelId: l.id }, profession, cc) }));
+    if (!badges.some((x) => x.b)) return '';
+    const items = badges.map(({ l, b }) => row(b, l.title, l.track === 'mgmt' ? 'command' : '', held.has(l.id), l.id === job.levelId)).join('');
+    return card('Insignia Codex', `<ul class="history">${items}</ul><p class="fine">Every rank of the ${esc(profession.name)} as it is worn this year.</p>`, { icon: '📖', summary: `${levels.length} ranks` });
+  } catch { return ''; }
 }

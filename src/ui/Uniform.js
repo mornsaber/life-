@@ -16,6 +16,8 @@ import { QUALS } from '../modules/military/Schools.js';
 import { yearNow, setEraYear, periodTitle } from '../modules/world/Eras.js';
 import { getProfession } from '../modules/career/JobTrees.js';
 import { womensService } from '../modules/military/WomensServices.js';
+import { emergent, techKnown, namedWars } from '../modules/industry/IndustryEngine.js';
+import { COMMONWEALTH_FORCES } from './Insignia.js';
 
 const born = (state) => state.character.birthYear ?? yearNow(state) - state.character.age;
 const GOLD = '#d4a017';
@@ -27,17 +29,21 @@ const SILVER = '#c9ced6';
 
 /** When each badge was first awarded (American dates; others near enough), and how it's drawn. */
 const QUAL_BADGES = {
-  airborne: { from: 1941, glyph: '🪂', label: 'Parachutist wings' },
-  jumpmaster: { from: 1949, glyph: '🪂', label: 'Senior parachutist wings', star: true },
-  airAssault: { from: 1974, glyph: '🚁', label: 'Air Assault badge' },
+  airborne: { from: 1941, tech: 'aviation', glyph: '🪂', label: 'Parachutist wings' },
+  jumpmaster: { from: 1949, tech: 'aviation', glyph: '🪂', label: 'Senior parachutist wings', star: true },
+  airAssault: { from: 1974, tech: 'jet', glyph: '🚁', label: 'Air Assault badge' },
   rangerSchool: { from: 1950, tab: 'RANGER', label: 'Ranger tab' },
-  pathfinder: { from: 1964, glyph: '🧭', label: 'Pathfinder badge' },
-  freefall: { from: 1994, glyph: '🪂', label: 'Freefall parachutist badge', star: true },
+  pathfinder: { from: 1964, tech: 'aviation', glyph: '🧭', label: 'Pathfinder badge' },
+  freefall: { from: 1994, tech: 'jet', glyph: '🪂', label: 'Freefall parachutist badge', star: true },
   combatDiver: { from: 1964, glyph: '🤿', label: 'Combat diver badge' },
   expertBadge: { from: 1944, glyph: '🎯', label: 'Expert badge' },
 };
 const tab = (text, color = '#1f1f1f', fill = '#e2b52f') => `<svg class="insignia-svg" viewBox="0 0 64 18" width="64" height="18"><rect x="1" y="1" width="62" height="16" rx="3" fill="${color}"/><text x="32" y="13" font-size="10" font-weight="700" text-anchor="middle" fill="${fill}">${esc(text)}</text></svg>`;
 const glyphBadge = (glyph, star = false) => `<svg class="insignia-svg" viewBox="0 0 40 22" width="40" height="22"><path d="M2 12 Q10 4 20 9 Q30 4 38 12 Q30 10 20 14 Q10 10 2 12 Z" fill="${SILVER}"/><text x="20" y="15" font-size="11" text-anchor="middle">${glyph}</text>${star ? `<text x="20" y="6" font-size="6" text-anchor="middle" fill="${GOLD}">★</text>` : ''}</svg>`;
+
+/** In a world that runs itself, a badge exists once what it needs is invented (wings with aviation, the helicopter's air-assault badge with the jet age); on history's dates, from its year. */
+const live = (state) => Boolean(state.industry) && emergent(state);
+const badgeExists = (state, b, year) => (live(state) ? !b.tech || techKnown(state, b.tech) : year >= b.from);
 
 /** Badges earned in every spell of service: [{ label, svg, year }], each only once it existed. */
 export function qualBadges(state) {
@@ -49,23 +55,67 @@ export function qualBadges(state) {
     for (const [id, age] of Object.entries(t.schools ?? {})) {
       const b = QUAL_BADGES[id];
       const year = y0 + age;
-      if (!b || seen.has(id) || year < b.from) continue;
+      if (!b || seen.has(id) || !badgeExists(state, b, year)) continue;
       seen.add(id);
       out.push({ label: QUALS[id]?.badge ?? b.label, svg: b.tab ? tab(b.tab) : glyphBadge(b.glyph, b.star), year });
     }
     // Wings for those who flew: pilots' from 1913, aircrews' from the 1940s.
     if (t.specialty === 'aviation' && !seen.has('wings')) {
       const year = y0 + (t.startAge ?? t.joinedAge ?? 18);
-      if (year >= (t.track === 'officer' ? 1913 : 1942)) { seen.add('wings'); out.push({ label: t.track === 'officer' ? (t.branch === 'navy' ? 'Naval aviator wings' : 'Pilot wings') : 'Aircrew wings', svg: glyphBadge('✈️'), year }); }
+      if (live(state) ? techKnown(state, 'aviation') : year >= (t.track === 'officer' ? 1913 : 1942)) { seen.add('wings'); out.push({ label: t.track === 'officer' ? (t.branch === 'navy' ? 'Naval aviator wings' : 'Pilot wings') : 'Aircrew wings', svg: glyphBadge('✈️'), year }); }
     }
     // A combat infantryman's badge (from 1943), for infantry who served in combat.
     if (t.specialty === 'infantry' && (t.combatTours ?? 0) > 0 && !seen.has('cib') && !t.nation) {
-      const year = Math.max(1943, y0 + (t.startAge ?? t.joinedAge ?? 18));
-      if (year <= yearNow(state)) { seen.add('cib'); out.push({ label: 'Combat Infantryman Badge', svg: `<svg class="insignia-svg" viewBox="0 0 44 20" width="44" height="20"><rect x="2" y="5" width="40" height="9" rx="2" fill="#2456a6"/><path d="M8 10 H36" stroke="${SILVER}" stroke-width="2"/><path d="M4 16 Q22 22 40 16" fill="none" stroke="${SILVER}" stroke-width="1.5"/></svg>`, year }); }
+      const year = Math.max(live(state) ? 0 : 1943, y0 + (t.startAge ?? t.joinedAge ?? 18));
+      // Where the world runs itself, the badge comes after a great war has taught armies to honour the infantry.
+      if (year <= yearNow(state) && (!live(state) || Object.values(namedWars(state)).some((w) => w.until != null && w.until <= yearNow(state)))) { seen.add('cib'); out.push({ label: 'Combat Infantryman Badge', svg: `<svg class="insignia-svg" viewBox="0 0 44 20" width="44" height="20"><rect x="2" y="5" width="40" height="9" rx="2" fill="#2456a6"/><path d="M8 10 H36" stroke="${SILVER}" stroke-width="2"/><path d="M4 16 Q22 22 40 16" fill="none" stroke="${SILVER}" stroke-width="1.5"/></svg>`, year }); }
     }
   }
   return out;
 }
+
+/* ------------------------------------------------------------------ */
+/* Service marks: what the sleeve says about the years                 */
+/* ------------------------------------------------------------------ */
+
+const markSvg = (w, body, h = 26) => `<svg class="insignia-svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${body}</svg>`;
+/**
+ * Marks of the record, from what you actually did: service stripes (hash marks, a stripe for each
+ * three years of enlisted service in America; good-conduct chevrons, point up, for a British
+ * private or lance corporal's four, eight and twelve years), wound stripes (one for each wound,
+ * once a great war has made them a thing armies give), overseas bars (one a deployment), and the
+ * long-service badge at fifteen years. Uniformed civilians wear service bars (one each five years).
+ */
+export function serviceMarks(state) {
+  const out = [];
+  const svc = state.military?.service ?? (state.military?.history ?? []).at(-1);
+  if (svc) {
+    const yos = svc.yearsOfService ?? 0;
+    const cw = COMMONWEALTH_FORCES.includes(svc.nation ?? 'US') && svc.nation;
+    if (svc.track === 'enlisted' && yos >= 3) {
+      if (cw && (svc.grade ?? 0) <= 2 && yos >= 4) {
+        const n = Math.min(3, Math.floor(yos / 4));
+        out.push({ label: `Good-conduct chevrons (${n})`, svg: markSvg(30, Array.from({ length: n }, (_, i) => `<path d="M4 ${8 + i * 5} L15 ${16 + i * 5} L26 ${8 + i * 5}" fill="none" stroke="${GOLD}" stroke-width="2.6"/>`).join('')) });
+      } else if (!cw) {
+        const n = Math.min(10, Math.floor(yos / 3));
+        out.push({ label: `Service stripes: ${n * 3} years`, svg: markSvg(16 + Math.min(5, n) * 5, Array.from({ length: Math.min(5, n) }, (_, i) => `<path d="M${4 + i * 5} 22 L${10 + i * 5} 4" stroke="${GOLD}" stroke-width="2.4"/>`).join('')) });
+      }
+    }
+    const wounds = svc.wounds ?? 0;
+    const woundsHonoured = live(state) ? Object.values(namedWars(state)).some((w) => w.from <= yearNow(state)) : yearNow(state) >= 1916;
+    if (wounds > 0 && woundsHonoured) out.push({ label: `Wound stripe${wounds > 1 ? 's' : ''} (${wounds})`, svg: markSvg(8 + Math.min(4, wounds) * 6, Array.from({ length: Math.min(4, wounds) }, (_, i) => `<rect x="${4 + i * 6}" y="4" width="3" height="18" fill="${GOLD}"/>`).join('')) });
+    const tours = svc.deployments ?? 0;
+    if (tours > 0) out.push({ label: `Overseas bars (${tours})`, svg: markSvg(30, Array.from({ length: Math.min(4, tours) }, (_, i) => `<rect x="3" y="${4 + i * 5}" width="24" height="3" fill="${GOLD}"/>`).join('')) });
+    if (yos >= 15) out.push({ label: 'Long-service badge', svg: markSvg(26, `<circle cx="13" cy="13" r="10" fill="none" stroke="${SILVER}" stroke-width="2"/><text x="13" y="17" font-size="10" text-anchor="middle" fill="${SILVER}">${Math.floor(yos / 5) * 5}</text>`) });
+  }
+  const job = state.career?.job;
+  if (job && serviceLike(job) && (job.yearsAtEmployer ?? 0) >= 5) {
+    const n = Math.min(6, Math.floor(job.yearsAtEmployer / 5));
+    out.push({ label: `Service bars: ${n * 5} years`, svg: markSvg(30, Array.from({ length: n }, (_, i) => `<rect x="3" y="${3 + i * 4}" width="24" height="2.4" fill="${GOLD}"/>`).join('')) });
+  }
+  return out;
+}
+const serviceLike = (job) => /police|sheriff|trooper|fire|ems|corrections|jail|gendarm|border|warden/i.test(getProfession(job.professionId)?.template ?? job.professionId ?? '');
 
 /* ------------------------------------------------------------------ */
 /* Badges of rank held                                                  */
@@ -105,10 +155,11 @@ export function ranksHeld(state) {
 export function insigniaHistoryCard(state) {
   const rows = ranksHeld(state);
   const quals = qualBadges(state);
-  if (!rows.length && !quals.length) return '';
+  const marks = serviceMarks(state);
+  if (!rows.length && !quals.length && !marks.length) return '';
   const list = rows.map((r) => `<li class="region-row"><span>${r.badge || '<span class="muted">—</span>'} <b>${esc(r.title)}</b></span><small>${r.year} · ${esc(r.where)}</small></li>`).join('');
   const q = quals.map((b) => `<li class="region-row"><span>${b.svg} ${esc(b.label)}</span><small>${b.year}</small></li>`).join('');
-  return card('Badges of Rank', `${list ? `<ul class="history">${list}</ul>` : ''}${q ? `<h4 class="sub">Qualification badges</h4><ul class="history">${q}</ul>` : ''}<p class="fine">Each badge as it was worn in its year.</p>`, { icon: '🎖️', summary: rows.length ? esc(rows.at(-1).title) : '' });
+  return card('Badges of Rank', `${list ? `<ul class="history">${list}</ul>` : ''}${q ? `<h4 class="sub">Qualification badges</h4><ul class="history">${q}</ul>` : ''}${marks.length ? `<h4 class="sub">Service marks</h4><ul class="history">${marks.map((m) => `<li class="region-row"><span>${m.svg} ${esc(m.label)}</span></li>`).join('')}</ul>` : ''}<p class="fine">Each badge as it was worn in its year.</p>`, { icon: '🎖️', summary: rows.length ? esc(rows.at(-1).title) : '' });
 }
 
 /* ------------------------------------------------------------------ */
@@ -147,6 +198,22 @@ function headdress(cc, branch, y, officer, civil) {
   return cap(y < 1945 ? '#6b6b3a' : '#4f5a3a', officer ? GOLD : '#3a3a2a');
 }
 
+/** The corps you serve in: its colour (piping on the shoulder strap) and its cap badge. */
+export const CORPS = {
+  infantry: { name: 'Infantry', colour: '#2e5aac', badge: (c) => `<path d="M-5 5 L5 -5 M5 5 L-5 -5" stroke="${c}" stroke-width="1.6"/>` },
+  engineer: { name: 'Engineers', colour: '#b3202a', badge: (c) => `<path d="M-5 4 V-3 H-3 V-5 H-1 V-3 H1 V-5 H3 V-3 H5 V4 Z" fill="${c}"/>` },
+  aviation: { name: 'Aviation', colour: '#e8b923', badge: (c) => `<path d="M0 0 Q-4 -3 -7 -1 Q-4 1 0 1 Q4 1 7 -1 Q4 -3 0 0 Z" fill="${c}"/><circle cx="0" cy="0" r="1.4" fill="${c}"/>` },
+  medic: { name: 'Medical', colour: '#7a1f3d', badge: (c) => `<path d="M0 -6 V6 M-3 -3 Q0 -1 3 -3 M-3 1 Q0 3 3 1" stroke="${c}" stroke-width="1.3" fill="none"/>` },
+  medical: { name: 'Medical', colour: '#7a1f3d', badge: (c) => `<path d="M0 -6 V6 M-3 -3 Q0 -1 3 -3 M-3 1 Q0 3 3 1" stroke="${c}" stroke-width="1.3" fill="none"/>` },
+  intel: { name: 'Intelligence', colour: '#2f6b3a', badge: (c) => `<circle cx="0" cy="0" r="4" fill="none" stroke="${c}" stroke-width="1.4"/><circle cx="0" cy="0" r="1.4" fill="${c}"/>` },
+  cyber: { name: 'Signals', colour: '#3a7ab8', badge: (c) => `<path d="M-5 3 L-1 -1 L1 1 L5 -3" stroke="${c}" stroke-width="1.6" fill="none"/>` },
+  logistics: { name: 'Logistics', colour: '#1f6f8b', badge: (c) => `<circle cx="0" cy="0" r="4.5" fill="none" stroke="${c}" stroke-width="1.4" stroke-dasharray="2 1.2"/>` },
+  legal: { name: 'Legal', colour: '#4b2a7a', badge: (c) => `<path d="M-5 -2 H5 M0 -5 V5 M-4 -2 L-5 2 H-3 Z M4 -2 L5 2 H3 Z" stroke="${c}" stroke-width="1" fill="${c}"/>` },
+  chaplain: { name: 'Chaplains', colour: '#222', badge: (c) => `<path d="M0 -5 V5 M-3 -2 H3" stroke="${c}" stroke-width="1.6"/>` },
+  publicHealth: { name: 'Public Health', colour: '#7a1f3d', badge: (c) => `<path d="M0 -5 V5 M-3 -2 H3" stroke="${c}" stroke-width="1.6"/>` },
+  science: { name: 'Science', colour: '#5a5a5a', badge: (c) => `<circle cx="0" cy="0" r="1.6" fill="${c}"/><ellipse cx="0" cy="0" rx="5" ry="2" fill="none" stroke="${c}"/>` },
+};
+
 export function uniformSvg(state) {
   const svc = state.military?.service ?? null;
   const last = svc ?? (state.military?.history ?? []).at(-1) ?? null;
@@ -160,6 +227,8 @@ export function uniformSvg(state) {
   const officer = last ? last.track !== 'enlisted' : ['mgmt'].includes(job?.track);
   const female = state.character.gender === 'female';
   const c = cloth(cc, branch, y, civil);
+  // Navies and air forces wear their own badge; the army its corps' colour and badge.
+  const corps = last && branch === 'army' ? CORPS[last.specialty] ?? null : null;
   const skirt = female && y < 1980;
   // The badge of rank: on the sleeve for those below officer, on the shoulder for officers.
   let badge = '';
@@ -185,6 +254,7 @@ export function uniformSvg(state) {
     <rect x="54" y="36" width="12" height="8" fill="#e8c39e"/><circle cx="60" cy="30" r="11" fill="#e8c39e"/>
     <g transform="translate(0 -9)">${headdress(cc, branch, y, officer, civil)}</g>
     ${ribbons}${quals}
+    ${corps ? `<rect x="78" y="46" width="12" height="3" rx="1.5" fill="${corps.colour}"/><rect x="30" y="46" width="12" height="3" rx="1.5" fill="${corps.colour}"/><g transform="translate(60 20)">${corps.badge(officer ? GOLD : SILVER)}</g>` : ''}
     ${badge ? `<g transform="${place}">${badge}</g>` : ''}
   </svg>`;
 }
@@ -196,5 +266,6 @@ export function uniformCard(state) {
   let caption = '';
   try { caption = svc ? `${state.military.service ? rankOf(svc).title : svc.rankTitle}, ${branchOf(svc).name}` : state.career?.job?.title ?? ''; } catch { caption = ''; }
   const corps = svc?.female ? womensService(svc.nation ?? 'US', svc.branch, yearNow(state)) : null;
-  return card('Uniform', `<div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap">${svg}<div><b>${esc(caption)}</b><p class="fine">${state.military?.service ? 'As you wear it now' : 'As you last wore it'}, in the pattern of ${yearNow(state)}${corps ? ` (${esc(corps.name)})` : ''}.</p></div></div>`, { icon: '🪖' });
+  const arm = svc?.branch === 'army' ? CORPS[svc.specialty] : null;
+  return card('Uniform', `<div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap">${svg}<div><b>${esc(caption)}</b><p class="fine">${state.military?.service ? 'As you wear it now' : 'As you last wore it'}, in the pattern of ${yearNow(state)}${corps ? ` (${esc(corps.name)})` : ''}.</p>${arm ? `<p class="fine"><span style="display:inline-block;width:.9em;height:.9em;border-radius:2px;background:${arm.colour};vertical-align:middle"></span> ${esc(arm.name)}: the corps colour on your shoulder straps and its badge on your cap.</p>` : ''}${serviceMarks(state).length ? `<p class="fine">${serviceMarks(state).map((m) => m.svg).join(' ')}</p>` : ''}</div></div>`, { icon: '🪖' });
 }

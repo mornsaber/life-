@@ -515,6 +515,16 @@ const collarTab = (shape, count) => {
 /** Flip a drawing upside down: chevrons pointing down. */
 const pointDown = (html) => html.replace(/(<svg[^>]*viewBox="0 0 (\d+) (\d+)"[^>]*>)([\s\S]*)(<\/svg>)/, (_, open, w, h, body, close) => `${open}<g transform="translate(0 ${h}) scale(1 -1)">${body}</g>${close}`);
 
+/** A Luftwaffe collar tab (1935–45): gulls in a row, braid for NCOs, oak for officers, gold for generals. */
+const lwTab = (gulls, { braid = false, oak = 0, gold = false } = {}) => {
+  const ink = gold ? GOLD : SILVER;
+  let b = `<rect x="3" y="6" width="32" height="22" rx="3" fill="${gold ? '#f2f2f2' : '#e8c400'}"${braid ? ` stroke="${SILVER}" stroke-width="2.2"` : ''}/>`;
+  for (let i = 0; i < oak; i++) b += `<path d="M${6 + i * 5} 25 Q${8 + i * 5} 18 ${11 + i * 5} 25 Z" fill="${ink}"/>`;
+  const x0 = 19 - ((gulls - 1) * 5) / 2 + (oak ? 3 : 0);
+  for (let i = 0; i < gulls; i++) b += `<path d="M${x0 + i * 5 - 2.4} 14 Q${x0 + i * 5} 11 ${x0 + i * 5} 15 Q${x0 + i * 5} 11 ${x0 + i * 5 + 2.4} 14" fill="none" stroke="${ink}" stroke-width="1.3"/>`;
+  if (gold) b += `<path d="M7 25 Q19 31 31 25" fill="none" stroke="${GOLD}" stroke-width="2"/>`;
+  return svg(38, b);
+};
 /** Add a drawing on top of a badge. */
 const overlay = (html, body) => html.replace('</svg>', `${drawGlyphs(body)}</svg>`);
 /** The Spieß's two cuff rings (Kolbenringe), shown as rings across the strap. */
@@ -712,6 +722,13 @@ export function periodInsignia(kind, n, nation, branch) {
     }
     return undefined;
   }
+  // The Luftwaffe, 1935–45: gulls on a yellow collar tab, silver braid round it for NCOs, an oak
+  // sprig for officers, a gold wreath for generals.
+  if (cc === 'DE' && branch === 'airforce' && y >= 1935 && y < 1945) {
+    if (kind === 'E') return n <= 4 ? lwTab(n) : n >= 9 ? cuffRings(lwTab(4, { braid: true })) : lwTab(Math.min(4, n - 4), { braid: true });
+    if (kind === 'W') return lwTab(4, { braid: true });
+    return n <= 3 ? lwTab(n, { oak: 1 }) : n <= 6 ? lwTab(n - 3, { oak: 2 }) : lwTab(Math.min(4, n - 6), { gold: true });
+  }
   // Armies whose badges changed with the times (Imperial Germany and the Wehrmacht, Imperial Japan,
   // Nationalist China and the rankless PLA, Austria-Hungary).
   if (!naval && PERIOD_ARMY[cc] && !(kind === 'O' && y < 1855)) {
@@ -890,6 +907,8 @@ const OWN = {
   swissGuard: { viceCorporal: () => chevrons(1), corporal: () => chevrons(2), sergeant: () => chevrons(3), sergeantMajor: () => chevrons(3, 1), lieutenant: () => galons(2), captain: () => galons(3), ltColonel: () => galons(4), commandant: () => galons(5) },
   gurkhaContingent: { corporal: () => chevrons(2, 0, '', SILVER), sergeant: () => chevrons(3, 0, '', SILVER), staffSergeant: () => chevrons(3, 0, 'star', SILVER), seniorStaffSergeant: () => chevrons(3, 1, 'star', SILVER), stationInspector: () => pips(2, false, SILVER), asp: () => pips(3, false, SILVER), dsp: () => pips(0, true, SILVER) },
   // Contract guard forces: a lead officer's two chevrons, a supervisor's three, then officers' bars.
+  // Airport security: bars on slide-on epaulettes, gold for the federal security directors.
+  tsa: { lead: () => epaulette(1), bdo: () => epaulette(1), inspector: () => epaulette(2), airMarshal: () => epaulette(2), supervisor: () => epaulette(2), manager: () => epaulette(3), fsd_cmd1: () => epaulette(1, GOLD), fsd_cmd2: () => epaulette(2, GOLD), fsd_cmd3: () => epaulette(3, GOLD), fsd: () => epaulette(4, GOLD) },
   // Private companies use their own system: slide-on epaulettes with bars.
   privateSecurity: { lead: () => epaulette(1), supervisor: () => epaulette(2), shiftLieutenant: () => epaulette(3), siteManager: () => epaulette(4), director: () => epaulette(4, GOLD) },
   privateEms: { fto: () => epaulette(1, '#6fcf6f'), supervisor: () => epaulette(2, '#6fcf6f'), manager: () => epaulette(3, '#6fcf6f'), regional: () => epaulette(4, '#6fcf6f') },
@@ -1120,3 +1139,5 @@ export function titleInsignia(title, cc = 'US') {
   if (hit[1] === 11 && !commonwealth && !naval && !air) return stars(5, GOLD);
   return militaryInsignia(`${commonwealth ? 'OF' : 'O'}-${hit[1]}`, cc, { branch: naval ? 'navy' : air ? 'airforce' : null });
 }
+/** The forces on the Commonwealth pattern (for service marks and the like). */
+export const COMMONWEALTH_FORCES = COMMONWEALTH;

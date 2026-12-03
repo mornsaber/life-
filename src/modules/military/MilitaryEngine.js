@@ -12,6 +12,7 @@
  * }
  */
 import { fiveStarTitle } from './Wartime.js';
+import { showResult } from '../life/ResultCards.js';
 import { academyFor } from './Academies.js';
 import { releaseUnit } from '../org/MilitaryUnits.js';
 import { MOS_PIPELINE, sofRecord } from './SpecialOpsCatalog.js';
@@ -752,7 +753,8 @@ export function tryPromotion(ctx, svc) {
   svc.passovers = 0;
   const rank = rankOf(svc);
   ctx.log(`Promoted to ${rank.title} (${rank.code})${svc.wartime ? ' — wartime promotions come fast' : ''}!`, '⬆️', 'good');
-  ctx.toast(`Promoted: ${rank.title}`, 'good');
+  // The moment the new badge goes on (drawn by the result card).
+  showResult(ctx, { icon: '⬆️', title: 'Promoted', big: rank.title, sub: svc.wartime ? 'Wartime promotions come fast' : `${rank.code}`, tone: 'good', rank: { code: rank.code, nation: svc.nation ?? null, branch: svc.branch, title: rank.title } });
   ctx.stat('happiness', 8);
   return true;
 }

@@ -12,7 +12,8 @@ import { COUNTRIES, PLANNED } from '../modules/world/Countries.js';
 import { ROYAL_HOMES, SHARED_CROWN, HOUSE_HOMES } from '../core/State.js';
 import { CONTINENT } from '../modules/world/Travel.js';
 import { periodIcons } from './PeriodIcons.js';
-import { titleInsignia } from './Insignia.js';
+import { titleInsignia, militaryInsignia, jobInsignia } from './Insignia.js';
+import { getProfession } from '../modules/career/JobTrees.js';
 import { toned, TONE_LABELS } from '../modules/people/SkinTone.js';
 import { START_ERAS, eraById } from '../modules/world/Eras.js';
 import { startCountries, sortName } from '../modules/world/StartCountries.js';
@@ -332,6 +333,13 @@ export function logControls({ query = '', kind = 'all' } = {}) {
 /* Overlays                                                            */
 /* ------------------------------------------------------------------ */
 
+/** A promotion's new badge, drawn for the result card. */
+function resultBadge(r) {
+  try {
+    const html = r.rank ? militaryInsignia(r.rank.code, r.rank.nation, { branch: r.rank.branch, title: r.rank.title }) : r.job ? jobInsignia(r.job, getProfession(r.job.professionId), r.job.country) : '';
+    return html ? `<div class="result-badge" style="transform:scale(1.8);margin:.6rem auto">${html}</div>` : '';
+  } catch { return ''; }
+}
 export function promptModal(prompt, queued) {
   // A result card (life/ResultCards.js): the headline big, then one button.
   if (prompt.type === 'results.card' && prompt.data?.card) {
@@ -340,7 +348,7 @@ export function promptModal(prompt, queued) {
     <div class="modal result-modal ${esc(r.tone)}">
       <div class="modal-icon" aria-hidden="true">${r.icon}</div>
       <h2 id="prompt-title">${flagEmojiToImg(esc(r.title))}</h2>
-      <div class="result-big">${esc(r.big)}</div>
+      ${resultBadge(r)}<div class="result-big">${esc(r.big)}</div>
       ${r.sub ? `<p class="modal-text">${flagEmojiToImg(esc(r.sub))}</p>` : ''}
       <div class="modal-options"><button class="option" data-action="engine.resolve" data-prompt="${esc(prompt.id)}" data-option="ok"><kbd aria-hidden="true">1</kbd><span class="option-label">Continue</span></button></div>
       ${queued > 1 ? `<p class="modal-queue">${queued - 1} more decision${queued > 2 ? 's' : ''} waiting this year</p>` : ''}

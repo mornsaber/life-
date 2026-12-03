@@ -12,11 +12,15 @@ import { Store } from '../src/core/State.js';
 import { Random } from '../src/core/Random.js';
 import { MODULES } from '../src/modules/registry.js';
 import { DRAWN } from '../src/ui/InsigniaShapes.js';
+import { serviceMarks, qualBadges, uniformCard } from '../src/ui/Uniform.js';
 import { setEraYear, PRESENT, setEraState } from '../src/modules/world/Eras.js';
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 const life = (cc, startYear) => { const engine = new Engine({ store: new Store(memory()), rng: new Random(1), modules: MODULES }); const state = engine.newLife({ countryId: cc, startYear }); state.character.age = 30; return { engine, state }; };
 import { branchOf, rankOf } from '../src/modules/military/MilitaryEngine.js';
 import { auditInsignia } from '../tools/insignia-audit.mjs';
+import { insigniaCodexCard, crewCard } from '../src/ui/views/PublicSafetyView.js';
+import { showResult } from '../src/modules/life/ResultCards.js';
+import { promptModal } from '../src/ui/Components.js';
 
 const NATIONS = ['US', 'GB', 'CA', 'AU', 'NZ', 'IN', 'PK', 'ZA', 'MT', 'IE', 'FR', 'DE', 'IT', 'ES', 'MX', 'BR', 'RU', 'CN', 'JP', 'KR', 'IL', 'TR', 'PL', 'NL', 'SE', 'NO', 'AT', 'GR', 'EG', 'ID', 'TW', 'PH', 'TH', 'NG', 'KE'];
 const YEARS = [1820, 1880, 1916, 1940, 1970, PRESENT];
@@ -61,6 +65,35 @@ const tests = {
     queen.world.republics = { ...(queen.world.republics ?? {}), GB: { year: 1960 } };
     const r = major(queen);
     assert.notEqual(r, q, 'no crown in a republic');
+  },
+  'the sleeve tells the record: stripes, wounds, tours; wings only once there is flight'() {
+    const { state } = life('US', 1980);
+    state.military.service = { branch: 'army', track: 'enlisted', grade: 4, yearsOfService: 9, wounds: 1, deployments: 2, specialty: 'infantry', schools: { airborne: 20 }, joinedAge: 19 };
+    const marks = serviceMarks(state).map((m) => m.label).join(' · ');
+    assert.match(marks, /Service stripes: 9 years/);
+    assert.match(marks, /Overseas bars \(2\)/);
+    assert.match(marks, /Wound stripe/);
+    assert.ok(qualBadges(state).some((b) => /Parachut/.test(b.label)), 'jump wings in an age of flight');
+    assert.match(uniformCard(state), /Infantry: the corps colour/);
+    // A world without aircraft has no jump wings, whatever the course was called.
+    const early = life('GB', 1820).state;
+    early.military.service = { branch: 'army', nation: 'GB', track: 'enlisted', grade: 1, yearsOfService: 9, specialty: 'infantry', schools: { airborne: 20 }, joinedAge: 19 };
+    assert.ok(!qualBadges(early).some((b) => /Parachut/.test(b.label)), 'no wings before flight');
+    assert.match(serviceMarks(early).map((m) => m.label).join(' '), /Good-conduct chevrons/);
+  },
+  'the codex shows the whole ladder; a promotion card carries the new badge'() {
+    const { engine, state } = life('GB', 1990);
+    state.military.service = { branch: 'army', nation: 'GB', track: 'enlisted', grade: 2, yearsOfService: 6, specialty: 'infantry', joinedAge: 19, ranks: [{ code: 'OR-1' }, { code: 'OR-3' }] };
+    const codex = insigniaCodexCard(state);
+    assert.match(codex, /Insignia Codex/);
+    assert.match(codex, /Officers/);
+    assert.match(codex, /OR-3 · now/);
+    assert.match(codex, /OR-1 · ✔/);
+    const ctx = engine.context();
+    showResult(ctx, { title: 'Promoted', big: 'Corporal', rank: { code: 'OR-4', nation: 'GB', branch: 'army', title: 'Corporal' } });
+    const p = state.prompts.find((q) => q.type === 'results.card');
+    assert.ok(p, 'a card');
+    assert.match(promptModal(p), /result-badge[\s\S]*<svg/);
   },
 };
 let failed = 0;

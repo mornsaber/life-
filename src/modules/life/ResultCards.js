@@ -8,9 +8,10 @@
  *
  * state.results = [{ age, icon, title, big, sub, tone }]   (the last 12)
  */
-export function showResult(ctx, { icon = '🏁', title, big, sub = '', tone = 'info', popup = true }) {
+export function showResult(ctx, { icon = '🏁', title, big, sub = '', tone = 'info', popup = true, rank = null, job = null }) {
   const { state } = ctx;
-  const r = { age: state.character.age, icon, title, big: String(big), sub, tone };
+  // A promotion carries the rank (or the uniformed job's rung) so the card can draw the new badge.
+  const r = { age: state.character.age, icon, title, big: String(big), sub, tone, ...(rank ? { rank } : {}), ...(job ? { job } : {}) };
   state.results = [...(state.results ?? []).slice(-11), r];
   // One pop-up at a time: a second result in the same year waits in the year in review.
   if (popup && !state.prompts.some((p) => p.type === 'results.card')) {
@@ -20,8 +21,16 @@ export function showResult(ctx, { icon = '🏁', title, big, sub = '', tone = 'i
 }
 export const resultsThisYear = (state) => (state.results ?? []).filter((r) => r.age === state.character.age);
 
+const UNIFORMED = /police|sheriff|trooper|fire|ems|corrections|jail|gendarm|border|warden|tsa|merchantMarine|aviation/i;
 export const ResultCardsModule = {
   id: 'results',
   order: 0.5,
+  setup(engine) {
+    // A promotion in a uniformed service: the new badge, as a card.
+    engine.bus.on('career:promoted', ({ ctx, job }) => {
+      if (!ctx || !job || !UNIFORMED.test(job.professionId ?? '')) return;
+      showResult(ctx, { icon: '⬆️', title: 'Promoted', big: job.title, sub: job.employer?.name ?? '', tone: 'good', job: { professionId: job.professionId, levelId: job.levelId, country: ctx.state.character.countryId ?? 'US' } });
+    });
+  },
   resolvers: { card() { return undefined; } },
 };
