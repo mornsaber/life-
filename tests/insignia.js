@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import '../src/modules/registry.js';
 import { militaryInsignia, syncCrown, jobInsignia, serviceBadge } from '../src/ui/Insignia.js';
 import { PROFESSION_LIST, getProfession } from '../src/modules/career/JobTrees.js';
+import { ladderFor, nextLevels } from '../src/modules/career/Ladder.js';
 import { Engine } from '../src/core/Engine.js';
 import { Store } from '../src/core/State.js';
 import { Random } from '../src/core/Random.js';
@@ -121,6 +122,27 @@ const tests = {
     }
     const old = getProfession('police').levels.map((l) => at(1880, 'police', l.id, 'GB')).filter((b) => b && /rect x="3"/.test(b));
     assert.ok(old.length >= 6, 'Victorian braid');
+  },
+  'generals cross a drawn sabre and baton; a field marshal\'s batons sit in a laurel wreath'() {
+    setEraYear(PRESENT);
+    const gen = militaryInsignia('OF-9', 'GB', { branch: 'army' });
+    assert.match(gen, /<circle[^>]*r="1\.\d+"/, 'a sword with a pommel');
+    assert.match(gen, /#9b1c26/, 'a red baton');
+    const fm = militaryInsignia('OF-11', 'GB', { branch: 'army' });
+    assert.match(fm, /<ellipse/, 'laurel leaves');
+    assert.ok(!/M8 28 L30 6/.test(gen), 'not two plain lines');
+  },
+  'big forces keep their command ranks: no jump from captain straight to chief'() {
+    for (const id of ['police', 'sheriff', 'airportPolice', 'probation', 'dispatch', 'fire']) {
+      const p = getProfession(id);
+      for (const size of ['enterprise', 'mega']) {
+        const L = ladderFor(p, size);
+        const cmd = L.filter((l) => /_cmd\d$/.test(l.id));
+        assert.ok(cmd.length >= 2, `${id} ${size}: ${cmd.length} command ranks`);
+        // Each command rank leads to the next, in order.
+        for (const c of cmd.slice(0, -1)) assert.match(nextLevels(p, size, c.id)[0]?.id ?? '', /_cmd\d$/, `${id} ${size} ${c.id}`);
+      }
+    }
   },
   'the codex shows the whole ladder; a promotion card carries the new badge'() {
     const { engine, state } = life('GB', 1990);

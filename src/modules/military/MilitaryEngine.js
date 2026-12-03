@@ -248,7 +248,7 @@ export function noteRank(state, svc) {
   const ranks = (svc.ranks ??= []);
   if (ranks.at(-1)?.title === title) return;
   ranks.push({ title, age: state.character.age, code: rankOf(svc).code, branch: svc.branch, ...(svc.nation ? { nation: svc.nation } : {}) });
-  if (ranks.length > 14) ranks.splice(1, ranks.length - 14);
+  if (ranks.length > 40) ranks.splice(1, ranks.length - 40);
 }
 
 export function rankOf(svc) {
@@ -684,7 +684,8 @@ export function tryPromotion(ctx, svc) {
   // Conscripts climb the four conscript ranks on a fixed schedule and go home.
   if (svc.conscript) {
     if (svc.grade < 3) {
-      svc.grade = Math.min(3, svc.grade + 2);
+      // One rank at a time: private, then lance corporal (or the nation's equivalent), then corporal.
+      svc.grade = Math.min(3, svc.grade + 1);
       svc.yearsInGrade = 0;
       ctx.log(`Promoted to ${rankOf(svc).title}.`, '⬆️', 'military');
     }

@@ -11,7 +11,7 @@
  *                 more for the chiefs
  */
 import { localAgency } from '../modules/world/LocalAgencies.js';
-import { drawGlyphs, setCrownStyle } from './InsigniaShapes.js';
+import { drawGlyphs, setCrownStyle, swordAlong, batonAlong } from './InsigniaShapes.js';
 import { crownOf } from '../modules/world/Crown.js';
 import { eraYear, PRESENT, getEraState } from '../modules/world/Eras.js';
 import { colonialRuler } from '../modules/world/ColonialForces.js';
@@ -36,7 +36,11 @@ const leaf = (color) => svg(30, `<path d="M15 3 C26 9 26 22 15 31 C4 22 4 9 15 3
 const eagle = () => svg(36, `<text x="18" y="25" font-size="22" text-anchor="middle" fill="${SILVER}">🦅</text>`);
 const stars = (n, color = SILVER) => svg(Math.max(16, n * 13 + 4), Array.from({ length: n }, (_, i) => `<text x="${9 + i * 13}" y="23" font-size="15" text-anchor="middle" fill="${color}">★</text>`).join(''));
 const pips = (n, crown = false, color = GOLD, emblem = '♛', pip = '✦') => svg(10 + (n + (crown ? 1 : 0)) * 12, `${crown ? `<text x="11" y="23" font-size="15" text-anchor="middle" fill="${color}">${emblem}</text>` : ''}${Array.from({ length: n }, (_, i) => `<text x="${(crown ? 23 : 11) + i * 12}" y="23" font-size="13" text-anchor="middle" fill="${color}">${pip}</text>`).join('')}`);
-const swordBaton = (extra = '') => svg(38, `<path d="M8 28 L30 6 M30 28 L8 6" stroke="${GOLD}" stroke-width="3" stroke-linecap="round"/>${extra}`);
+/** A field marshal: two batons crossed in a wreath of laurel, the crown (or the nation's emblem) above. */
+const laurel = (side) => { const k = side < 0 ? -1 : 1; let d = `<path d="M19 38 Q${19 + k * 17} 33 ${19 + k * 15} 14" fill="none" stroke="${GOLD}" stroke-width="1.3"/>`; for (let i = 0; i < 5; i++) { const t = 0.15 + i * 0.18; const x = 19 + k * (17 * 2 * t * (1 - t) + 15 * t * t); const y = 38 * (1 - t) * (1 - t) + 33 * 2 * t * (1 - t) + 14 * t * t; d += `<ellipse cx="${(x + k * 2).toFixed(1)}" cy="${(y - 1).toFixed(1)}" rx="1.4" ry="2.8" transform="rotate(${k * (40 - i * 12)} ${(x + k * 2).toFixed(1)} ${(y - 1).toFixed(1)})" fill="${GOLD}"/>`; } return d; };
+const marshalWreath = (emblem = '♛') => svg(38, `${laurel(-1)}${laurel(1)}${batonAlong(28, 33, 10, 15, GOLD)}${batonAlong(10, 33, 28, 15, GOLD)}<text x="19" y="12" font-size="11" text-anchor="middle" fill="${GOLD}">${emblem}</text>`, 40);
+/** A general officer's crossed sabre and baton (any star or crown for the grade goes beneath). */
+const swordBaton = (extra = '') => svg(38, `${batonAlong(29, 22, 9, 4, GOLD)}${swordAlong(9, 23, 30, 2, GOLD)}${extra}`, extra ? 38 : 26);
 /** A fire service bugle (speaking trumpet): mouthpiece, tube and bell. */
 const bugle = (x, y, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M-11 -1.5 L5 -2.5 L11 -7 L11 7 L5 2.5 L-11 1.5 Z" fill="${GOLD}"/><rect x="-13" y="-2.5" width="3" height="5" rx="1" fill="${GOLD}"/></g>`;
 const bugles = (n, crossed = false) => {
@@ -233,7 +237,7 @@ const arabStyle = (emblem) => (k, n) => {
   if (k === 'W') return pips(1, true, SILVER, emblem, '★');
   if (n <= 3) return pips(n, false, GOLD, emblem, '★');
   if (n <= 7) return pips(n - 4, true, GOLD, emblem, '★');
-  if (n >= 11) return swordBaton(`<circle cx="19" cy="17" r="13" fill="none" stroke="#5fa35a" stroke-width="2"/><text x="19" y="12" font-size="8" text-anchor="middle" fill="${GOLD}">${emblem}</text>`);
+  if (n >= 11) return marshalWreath(emblem);
   return swordBaton(`<text x="19" y="33" font-size="8" text-anchor="middle" fill="${GOLD}">${emblem}${'★'.repeat(n - 8)}</text>`);
 };
 /**
@@ -464,8 +468,8 @@ export function militaryInsignia(code, nation = null, { branch = null, title = n
     // Major-general a pip, lieutenant-general a crown, general a crown and pip, over the crossed sword and baton.
     // OF-1 second lieutenant … OF-7 brigadier; OF-8 major-general and up.
     // A field marshal: crossed batons in a wreath under the crown.
-    if (n >= 11) return swordBaton(`<circle cx="19" cy="17" r="13" fill="none" stroke="#5fa35a" stroke-width="2"/><text x="19" y="9" font-size="9" text-anchor="middle" fill="${GOLD}">♛</text>`);
     const em = cwEmblem(nation);
+    if (n >= 11) return marshalWreath(em);
     if (n >= 8) return swordBaton(`<text x="19" y="33" font-size="9" text-anchor="middle" fill="${GOLD}">${['✦', em, `${em}✦`][Math.min(2, n - 8)]}</text>`);
     return [pips(1), pips(1), pips(2), pips(3), pips(0, true, GOLD, em), pips(1, true, GOLD, em), pips(2, true, GOLD, em), pips(3, true, GOLD, em)][n];
   }
@@ -543,7 +547,8 @@ const germanStrap = (kind, pips = 0) => {
   if (kind === 'twist') for (let i = 0; i < 8; i++) b += `<path d="M9 ${5 + i * 3.8} Q16 ${2 + i * 3.8} 23 ${5 + i * 3.8}" stroke="${SILVER}" stroke-width="2.2" fill="none"/>`;
   if (kind === 'general') for (let i = 0; i < 8; i++) b += `<path d="M9 ${5 + i * 3.8} Q16 ${2 + i * 3.8} 23 ${5 + i * 3.8}" stroke="${i % 2 ? SILVER : GOLD}" stroke-width="2.4" fill="none"/>`;
   if (kind === 'tresse') b += `<rect x="7.5" y="2.5" width="17" height="33" rx="8" fill="none" stroke="${SILVER}" stroke-width="2.4"/>`;
-  if (kind === 'batons') b += `<path d="M10 30 L22 8 M22 30 L10 8" stroke="${SILVER}" stroke-width="2.4"/>`;
+  // A Generalfeldmarschall's crossed batons.
+  if (kind === 'batons') b += `${batonAlong(10, 30, 22, 8, SILVER, '#a01e2a', 0.7)}${batonAlong(22, 30, 10, 8, SILVER, '#a01e2a', 0.7)}`;
   const at = [[16, 24], [16, 16], [16, 8]];
   for (let i = 0; i < Math.min(3, pips); i++) b += `<rect x="${at[i][0] - 3}" y="${at[i][1] - 3}" width="6" height="6" transform="rotate(45 ${at[i][0]} ${at[i][1]})" fill="${kind === 'general' ? SILVER : GOLD}"/>`;
   return svg(32, b, 40);
@@ -974,7 +979,9 @@ function colonialInsignia(key, id, country) {
 /* ------------------------------------------------------------------ */
 
 /** Crossed tipstaves in a wreath: a British chief police officer (with a pip or crown above for the senior two). */
-const tipstaves = (above = '') => svg(40, `${above ? `<text x="20" y="11" font-size="9" text-anchor="middle" fill="${SILVER}">${above}</text>` : ''}<path d="M10 14 L30 30 M30 14 L10 30" stroke="${SILVER}" stroke-width="2.4" stroke-linecap="round"/><path d="M6 20 Q4 30 14 33 M34 20 Q36 30 26 33" fill="none" stroke="${SILVER}" stroke-width="1.6"/>`);
+/** Crossed tipstaves in a wreath: a British chief police officer (with a pip or crown above for the senior two). A tipstaff is a short staff with a crowned head. */
+const tipstaff = (x1, y1, x2, y2) => { const dx = x2 - x1; const dy = y2 - y1; const L = Math.hypot(dx, dy); const ux = dx / L; const uy = dy / L; return `<path d="M${x1} ${y1} L${x2 - ux * 3} ${y2 - uy * 3}" stroke="rgba(0,0,0,.35)" stroke-width="2.9" stroke-linecap="round"/><path d="M${x1} ${y1} L${x2 - ux * 3} ${y2 - uy * 3}" stroke="${SILVER}" stroke-width="2.2" stroke-linecap="round"/><circle cx="${x2 - ux * 1.6}" cy="${y2 - uy * 1.6}" r="2.3" fill="${SILVER}" stroke="rgba(0,0,0,.35)" stroke-width=".4"/><path d="M${x1 + ux * 6 - uy * 1.3} ${y1 + uy * 6 + ux * 1.3} L${x1 + ux * 6 + uy * 1.3} ${y1 + uy * 6 - ux * 1.3}" stroke="rgba(0,0,0,.35)" stroke-width=".6"/>`; };
+const tipstaves = (above = '') => svg(40, `${above ? `<text x="20" y="11" font-size="9" text-anchor="middle" fill="${SILVER}">${above}</text>` : ''}${tipstaff(11, 31, 29, 13)}${tipstaff(29, 31, 11, 13)}<path d="M6 19 Q3 30 14 34 M34 19 Q37 30 26 34" fill="none" stroke="${SILVER}" stroke-width="1.6"/><path d="M5.5 22 l-2 -1 M5 26 l-2 0 M7 30 l-2 1 M34.5 22 l2 -1 M35 26 l2 0 M33 30 l2 1" stroke="${SILVER}" stroke-width="1.1" stroke-linecap="round"/>`);
 /** British police from sergeant to chief constable. */
 const GB_POLICE = {
   sergeant: () => chevrons(3, 0, '', SILVER), detSergeant: () => chevrons(3, 0, '', SILVER),

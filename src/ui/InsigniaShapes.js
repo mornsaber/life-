@@ -69,7 +69,28 @@ const maple = (cx, cy, r, c) => {
   const P = [[0, -1], [0.15, -0.65], [0.45, -0.75], [0.35, -0.35], [0.85, -0.45], [0.7, -0.2], [0.95, 0.05], [0.4, 0.25], [0.5, 0.45], [0.06, 0.4], [0.06, 1], [-0.06, 1], [-0.06, 0.4], [-0.5, 0.45], [-0.4, 0.25], [-0.95, 0.05], [-0.7, -0.2], [-0.85, -0.45], [-0.35, -0.35], [-0.45, -0.75], [-0.15, -0.65]];
   return `<polygon points="${P.map(([x, y]) => `${f(cx + x * r)},${f(cy + y * r)}`).join(' ')}" fill="${c}"/>`;
 };
-const swords = (cx, cy, r, c) => `<path d="M${f(cx - r * 0.8)} ${f(cy + r * 0.8)} L${f(cx + r * 0.8)} ${f(cy - r * 0.8)} M${f(cx + r * 0.8)} ${f(cy + r * 0.8)} L${f(cx - r * 0.8)} ${f(cy - r * 0.8)}" stroke="${c}" stroke-width="${f(r * 0.16)}" stroke-linecap="round"/><path d="M${f(cx - r * 0.75)} ${f(cy + r * 0.35)} L${f(cx - r * 0.35)} ${f(cy + r * 0.75)} M${f(cx + r * 0.75)} ${f(cy + r * 0.35)} L${f(cx + r * 0.35)} ${f(cy + r * 0.75)}" stroke="${c}" stroke-width="${f(r * 0.14)}"/>`;
+/**
+ * A sword drawn along a line: hilt at (x1,y1), point at (x2,y2). A tapered blade with a fuller, a curved
+ * crossguard, a grip and a round pommel (the sabre of general officers' badges).
+ */
+export function swordAlong(x1, y1, x2, y2, c, w = 1) {
+  const dx = x2 - x1; const dy = y2 - y1; const L = Math.hypot(dx, dy); const ux = dx / L; const uy = dy / L; const nx = -uy; const ny = ux;
+  const at = (t, o = 0) => `${f(x1 + ux * t + nx * o)} ${f(y1 + uy * t + ny * o)}`;
+  const g = L * 0.2; const bw = 1.3 * w;
+  const blade = `<path d="M${at(g, -bw)} L${at(L * 0.9, -bw * 0.75)} L${at(L)} L${at(L * 0.9, bw * 0.75)} L${at(g, bw)} Z" fill="${c}" stroke="rgba(0,0,0,.35)" stroke-width=".35"/><path d="M${at(g + 1)} L${at(L * 0.86)}" stroke="rgba(0,0,0,.28)" stroke-width="${f(0.45 * w)}"/>`;
+  const guard = `<path d="M${at(g, -3.6 * w)} Q${at(g + 1.4, 0)} ${at(g, 3.6 * w)}" fill="none" stroke="${c}" stroke-width="${f(1.3 * w)}" stroke-linecap="round"/>`;
+  const grip = `<path d="M${at(g * 0.25)} L${at(g)}" stroke="${c}" stroke-width="${f(1.9 * w)}" stroke-linecap="round"/><path d="M${at(g * 0.45, -0.8 * w)} L${at(g * 0.55, 0.8 * w)} M${at(g * 0.7, -0.8 * w)} L${at(g * 0.8, 0.8 * w)}" stroke="rgba(0,0,0,.3)" stroke-width=".4"/>`;
+  const pommel = `<circle cx="${f(x1 + ux * g * 0.12)}" cy="${f(y1 + uy * g * 0.12)}" r="${f(1.35 * w)}" fill="${c}" stroke="rgba(0,0,0,.35)" stroke-width=".3"/>`;
+  return `<g>${blade}${guard}${grip}${pommel}</g>`;
+}
+/** A field marshal's or general's baton: a short cylinder with gilt end caps (and a red velvet body). */
+export function batonAlong(x1, y1, x2, y2, c, body = '#9b1c26', w = 1) {
+  const dx = x2 - x1; const dy = y2 - y1; const L = Math.hypot(dx, dy); const ux = dx / L; const uy = dy / L;
+  const p = (t) => `${f(x1 + ux * t)} ${f(y1 + uy * t)}`;
+  return `<g><path d="M${p(0)} L${p(L)}" stroke="rgba(0,0,0,.4)" stroke-width="${f(3.9 * w)}" stroke-linecap="round"/><path d="M${p(0)} L${p(L)}" stroke="${body}" stroke-width="${f(3.2 * w)}" stroke-linecap="round"/><path d="M${p(0)} L${p(L * 0.12)} M${p(L * 0.88)} L${p(L)}" stroke="${c}" stroke-width="${f(3.6 * w)}" stroke-linecap="round"/><path d="M${p(L * 0.35)} L${p(L * 0.37)} M${p(L * 0.63)} L${p(L * 0.65)}" stroke="${c}" stroke-width="${f(3.3 * w)}"/></g>`;
+}
+/** Two sabres crossed, hilts down. */
+const swords = (cx, cy, r, c) => `${swordAlong(cx - r * 0.78, cy + r * 0.78, cx + r * 0.82, cy - r * 0.82, c, r / 9)}${swordAlong(cx + r * 0.78, cy + r * 0.78, cx - r * 0.82, cy - r * 0.82, c, r / 9)}`;
 const anchor = (cx, cy, r, c) => `<circle cx="${f(cx)}" cy="${f(cy - r * 0.78)}" r="${f(r * 0.18)}" fill="none" stroke="${c}" stroke-width="${f(r * 0.1)}"/><path d="M${f(cx)} ${f(cy - r * 0.6)} V${f(cy + r * 0.85)} M${f(cx - r * 0.45)} ${f(cy - r * 0.4)} H${f(cx + r * 0.45)} M${f(cx - r * 0.75)} ${f(cy + r * 0.3)} Q${f(cx - r * 0.6)} ${f(cy + r * 0.95)} ${f(cx)} ${f(cy + r * 0.88)} Q${f(cx + r * 0.6)} ${f(cy + r * 0.95)} ${f(cx + r * 0.75)} ${f(cy + r * 0.3)}" stroke="${c}" stroke-width="${f(r * 0.13)}" fill="none" stroke-linecap="round"/>`;
 const leaf = (cx, cy, r, c) => `<path d="M${f(cx)} ${f(cy - r)} C${f(cx + r * 0.9)} ${f(cy - r * 0.4)} ${f(cx + r * 0.7)} ${f(cy + r * 0.6)} ${f(cx)} ${f(cy + r)} C${f(cx - r * 0.7)} ${f(cy + r * 0.6)} ${f(cx - r * 0.9)} ${f(cy - r * 0.4)} ${f(cx)} ${f(cy - r)} Z" fill="${c}"/>`;
 

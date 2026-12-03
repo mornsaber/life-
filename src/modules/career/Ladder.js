@@ -191,9 +191,13 @@ export function addGovernmentTiers(profession) {
   // its section chiefs and assistant directors sit above, not below.
   const hq = FEDERAL_LE.includes(profession.id) && /in Charge/.test(top.title);
   const at = levels.indexOf(top) + (hq ? 1 : 0);
+  // The first command ranks exist in large and enterprise agencies too (so a big force doesn't jump from
+  // its highest rung straight to the head); the full chain only in the biggest.
+  const midSized = levels.some((l) => l.track === 'mgmt' && ['large', 'enterprise'].includes(l.minSize));
+  const cmdSize = (i) => (i === 0 ? (midSized ? 'enterprise' : 'large') : i === 1 ? 'enterprise' : 'mega');
   const added = titles.map((title, i) => ({
     id: `${top.id}_cmd${i + 1}`, title, grade: Math.min(top.grade, below.grade + 1 + Math.floor(i / 2)), track: 'mgmt', years: 3,
-    abilities: [...new Set([...below.abilities, 'supervise', 'budget'])], minSize: 'mega', reports: (below.reports ?? 6) + 4 * (i + 1),
+    abilities: [...new Set([...below.abilities, 'supervise', 'budget'])], minSize: cmdSize(i), reports: (below.reports ?? 6) + 4 * (i + 1),
     ...(below.req ? { req: below.req } : {}), command: true,
     // Ranks that share a grade still pay more the higher they sit.
     rankPay: Math.round((1 + 0.04 * (i + 1)) * 100) / 100,

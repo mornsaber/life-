@@ -356,7 +356,8 @@ export function logRung(state, job, kind) {
   const rungs = (job.rungs ??= []);
   if (rungs.at(-1)?.title === title) return;
   rungs.push({ title, age: state.character.age, kind, levelId: job.levelId });
-  if (rungs.length > 12) rungs.splice(1, rungs.length - 12);
+  // Keep every rank held (a long career's history is the point); only a runaway list is trimmed, oldest first after the first.
+  if (rungs.length > 40) rungs.splice(1, rungs.length - 40);
 }
 
 export function applyLevel(job, level) {

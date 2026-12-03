@@ -113,7 +113,7 @@ const tests = {
     const prof = getProfession('publicHealth');
     // Once, on the way into the senior grades (G8+): a supervisor up for director.
     const below = prof.levels.find((l) => l.id === 'supervisor');
-    const { engine, state, job } = worker('publicHealth', below.id, { size: 'large' });
+    const { engine, state, job } = worker('publicHealth', below.id, { size: 'medium' });
     state.education.degrees.push({ type: 'master', programId: 'mph', major: null, year: 24 });
     job.yearsInLevel = 10; job.performance = 80;
     // The management course its ladder asks of every manager, done.
