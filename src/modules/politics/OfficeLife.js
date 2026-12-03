@@ -58,13 +58,32 @@ export const DISTRICT = {
   lots: { label: 'Every week, every event', approval: 3, stress: 4, cost: 6000, recognition: 2 },
 };
 
+/**
+ * How long a former leader keeps protection: a US president for life from 1965 (ten years for those
+ * who took office from 1997, until lifetime protection came back in 2013), nothing before 1965;
+ * Britain's former prime ministers by threat assessment (in practice years, longer for the Troubles
+ * years); elsewhere a few years. Returns the age it ends at, or null for life.
+ */
+export function formerLeaderUntil(state, kept) {
+  const y = yearNow(state);
+  const age = state.character.age;
+  const c = cc(state);
+  if (c === 'US' && kept.president) {
+    if (y < 1965) return age;
+    return y >= 1997 && y < 2013 ? age + 10 : null;
+  }
+  if (c === 'GB') return age + (y >= 1970 && y < 2000 ? 15 : 8);
+  if (['FR', 'DE', 'IT', 'ES', 'IL'].includes(c)) return age + 10;
+  return age + 5;
+}
+
 function security(ctx, rng) {
   const { state } = ctx;
   const ol = state.officeLife;
   const p = protectionOf(state);
   const o = state.politics?.office;
   // Leaving office: a former US president keeps the detail for life; others for a few years.
-  if (!o && ol.protection && ol.protection.until === undefined) ol.protection.until = cc(state) === 'US' && ol.protection.president ? null : state.character.age + 5;
+  if (!o && ol.protection && ol.protection.until === undefined) ol.protection.until = formerLeaderUntil(state, ol.protection);
   if (o && p?.tier === 'detail') ol.protection = { ...p, president: o.id === 'president' };
   if (!o && !p) return;
   if (!o) return;

@@ -22,7 +22,7 @@
  * state.protection = { posture, firm, armoured, secureHome, vetted, declined, kidnaps, seed, raisedUntil, stateLast }
  */
 import { Random, clamp } from '../../core/Random.js';
-import { netWorth } from '../../core/State.js';
+import { netWorth, randomName } from '../../core/State.js';
 import { yearNow } from '../world/Eras.js';
 import { priceLevel } from '../world/Countries.js';
 import { fameScore } from './Fame.js';
@@ -120,6 +120,26 @@ export function stateCover(state) {
   return a ? { cover: a.cover, agency: a.agency } : null;
 }
 
+/**
+ * Your state detail as people: a principal protection officer (the detail leader), officers, a driver.
+ * They rotate out after a few years; a loyal one saves you, a sour one talks to the papers.
+ */
+const DETAIL_ROLES = ['Principal protection officer', 'Protection officer', 'Driver', 'Protection officer', 'Protection officer', 'Advance officer'];
+function syncDetail(state, cover, rng, ctx) {
+  const p = pr(state);
+  const size = cover ? clamp(Math.round(cover / 12), 1, 6) : 0;
+  p.detail = (p.detail ?? []).filter((m) => (m.years ?? 0) < m.tour || (ctx && ctx.log(`${m.name}, your ${m.role.toLowerCase()} of ${m.years} years, rotated out to another post.`, '🛡️', 'info') && false));
+  while (p.detail.length > size) p.detail.pop();
+  while (p.detail.length < size) {
+    const role = DETAIL_ROLES[p.detail.length] ?? 'Protection officer';
+    const g = rng.chance(yearNow(state) >= 1975 ? 0.25 : 0.03) ? 'female' : 'male';
+    const n = randomName(rng, g);
+    p.detail.push({ name: `${n.firstName} ${n.lastName}`, role, years: 0, tour: rng.int(3, 7), loyalty: rng.int(45, 75) });
+  }
+  for (const m of p.detail) m.years += 1;
+}
+export const detailOf = (state) => pr(state).detail ?? [];
+
 /** All your cover, 0–95, with its parts. */
 export function coverOf(state) {
   const p = pr(state);
@@ -138,6 +158,23 @@ export function coverOf(state) {
   return { cover: Math.round(clamp(raw * (POSTURES[p.posture ?? 'standard']?.cover ?? 1), 0, 95)), parts };
 }
 
+/**
+ * Enemies you made yourself (0–40), with their sources: laws you pushed through in the last ten years,
+ * strikes you broke and riots you put down, and the people you convicted or put away.
+ */
+export function enmityOf(state) {
+  const parts = [];
+  const age = state.character.age;
+  const y = yearNow(state);
+  const laws = (state.laws?.enacted ?? []).filter((r) => r.sponsor === 'you' && age - (r.age ?? 0) <= 10).length;
+  if (laws) parts.push(['Laws you pushed through', Math.min(18, laws * 5)]);
+  const broken = (state.civilPower?.strikes ?? []).filter((yy) => y - yy <= 10).length;
+  if (broken) parts.push(['Strikes and riots you put down', Math.min(12, broken * 4)]);
+  const convicted = (state.docket?.closed ?? []).filter((d) => ['prosecutor', 'judge', 'detective', 'officer'].includes(d.role) && /convict|guilty|sentenc/i.test(d.result ?? '') && age - (d.age ?? 0) <= 10).length + Math.min(10, state.investigations?.solved ?? 0);
+  if (convicted) parts.push(['People you put away', Math.min(14, convicted * 2)]);
+  return { enmity: Math.min(40, parts.reduce((a, [, v]) => a + v, 0)), parts };
+}
+
 /** How much danger your name draws (0–100), and how much of it is kidnap risk. */
 export function threatOf(state) {
   const y = yearNow(state);
@@ -148,7 +185,7 @@ export function threatOf(state) {
   const royal = r ? (r.reigning ? 60 : r.line != null && r.line <= 3 ? 45 : 25) : 0;
   // The anarchists' decades: kings, empresses and presidents shot and bombed (1878–1914).
   const anarchy = y >= 1878 && y <= 1914 && (r?.reigning || level >= 5) ? 15 : 0;
-  const base = Math.max(fameScore(state) * 0.8, money, level * 10, royal) + anarchy;
+  const base = Math.max(fameScore(state) * 0.8, money, level * 10, royal) + anarchy + enmityOf(state).enmity;
   const kidnap = clamp(Math.max(money, fameScore(state) * 0.5, royal * 0.5) * kidnapFactor(cc(state), y), 0, 100);
   return { threat: Math.round(clamp(base, 0, 100)), kidnap: Math.round(kidnap) };
 }
@@ -187,6 +224,11 @@ export const ProtectionModule = {
       ctx.log(a.cover > p.stateLast ? `Your protection was stepped up at the annual review (${why.toLowerCase()}): more officers, more cars.` : `Your protection was scaled back at the annual review (${why.toLowerCase()}): fewer officers, and the night shift gone.`, '🛡️', a.cover > p.stateLast ? 'info' : 'warn');
     } else if (a && p.stateLast == null && a.factors.length && baseCover(state)?.assessed) ctx.log(`After a threat assessment, ${a.agency.replace(/, after a threat assessment$/, '')} gave you protection.`, '🛡️', 'info');
     p.stateLast = a?.cover ?? null;
+    syncDetail(state, a?.cover ?? 0, rng, a ? ctx : null);
+    // A sour officer talks to the papers; a devoted one becomes something like family.
+    const sour = (p.detail ?? []).find((m) => m.loyalty < 30);
+    if (sour && rng.chance(0.2)) { sour.left = true; p.detail = p.detail.filter((m) => m !== sour); ctx.stat('stress', 4); ctx.emit('fame:buzz', { amount: -3 }); ctx.log(`${sour.name}, once on your detail, sold a story about your private life to a newspaper and was removed.`, '📰', 'warn'); }
+    for (const m of p.detail ?? []) m.loyalty = clamp(m.loyalty + (post.happy > 0 ? 2 : post.stress > 0 ? -3 : 0) + rng.int(-2, 2), 0, 100);
     const { cover } = coverOf(state);
     const { threat, kidnap } = threatOf(state);
     // Kidnap: an attempt, then whether your cover stops it.
@@ -194,6 +236,8 @@ export const ProtectionModule = {
       if (rng.chance(cover / 100)) {
         ctx.stat('stress', 4);
         p.raisedUntil = state.character.age + 3;
+        const ppo = detailOf(state)[0];
+        if (ppo) { ppo.loyalty = clamp(ppo.loyalty + 10, 0, 100); ctx.log(`It was ${ppo.name}, your ${ppo.role.toLowerCase()}, who saw it coming.`, '🛡️', 'info'); }
         return ctx.log(rng.pick(['Your driver spotted the same van three days running and changed the route. The police later arrested a gang who had been watching you.', 'Men tried to stop your car at a junction. Your team rammed through and were gone in seconds.', 'An informer told the police of a plan to take you. Your security had already changed everything.']), '🛡️', 'warn');
       }
       const ransom = Math.max(50000, Math.round(Math.min(netWorth(state) * 0.12, 2e7) / 1000) * 1000);
@@ -271,6 +315,15 @@ export const ProtectionModule = {
       p.vetted = true;
       for (const s of state.property?.staff ?? []) s.loyalty = Math.min(100, (s.loyalty ?? 65) + 5);
       return ctx.log('Everyone who works for you has been checked. One driver turned out to have a second name.', '🔍', 'info');
+    },
+    /** A gesture to your detail: Christmas gifts, a dinner, remembering their children's names. */
+    thankDetail(ctx) {
+      const { state } = ctx;
+      const d = detailOf(state);
+      if (!d.length) return undefined;
+      if (!ctx.spend(Math.round(300 * d.length * priceLevel(state)), 'Gifts for your protection detail', { credit: false })) return ctx.toast('Not enough cash.', 'warn');
+      for (const m of d) m.loyalty = clamp(m.loyalty + 8, 0, 100);
+      return ctx.log('You took your detail and their families to dinner. Officers notice who treats them as furniture and who does not.', '🍽️', 'good');
     },
     /** Turn down (or accept again) the state's protection. */
     decline(ctx) {

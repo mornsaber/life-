@@ -9,7 +9,12 @@ import { Store } from '../src/core/State.js';
 import { Random } from '../src/core/Random.js';
 import { MODULES } from '../src/modules/registry.js';
 import { VIEWS } from '../src/ui/Renderer.js';
-import { coverOf, threatOf, kidnapFactor, stateCover, stateAssessment, alertOf } from '../src/modules/life/Protection.js';
+import { coverOf, threatOf, kidnapFactor, stateCover, stateAssessment, alertOf, enmityOf, detailOf } from '../src/modules/life/Protection.js';
+import { formerLeaderUntil } from '../src/modules/politics/OfficeLife.js';
+import { ProtectionDutyModule, onProtection, principalThreat } from '../src/modules/publicsafety/ProtectionDuty.js';
+import { hire } from '../src/modules/career/CareerEngine.js';
+import { getProfession } from '../src/modules/career/JobTrees.js';
+import { createEmployer } from '../src/modules/career/Employers.js';
 import { chauffeured, PERKS, STAFF } from '../src/modules/life/Property.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
@@ -21,6 +26,31 @@ const life = (cc, year, age = 40) => {
 };
 
 const tests = {
+  'your detail are people; enemies you made raise the threat; ex-presidents by the law of the day'() {
+    const { engine, state } = life('US', 2005);
+    state.politics.office = { id: 'president', approval: 50, termYearsLeft: 4 };
+    engine.ageUp();
+    assert.ok(detailOf(state).length >= 3, 'a detail with names');
+    assert.ok(detailOf(state)[0].role.startsWith('Principal'));
+    const before = threatOf(state).threat;
+    state.laws.enacted.push({ age: state.character.age, lawId: 'x', sponsor: 'you' }, { age: state.character.age, lawId: 'y', sponsor: 'you' });
+    assert.ok(enmityOf(state).enmity >= 10 && threatOf(state).threat >= Math.min(100, before), 'laws you pushed make enemies');
+    const at = (y) => { const s = life('US', y).state; return formerLeaderUntil(s, { president: true }); };
+    assert.equal(at(1990), null, 'for life');
+    assert.equal(at(2005) - 40, 10, 'ten years, 1997–2012');
+    assert.equal(at(2020), null, 'for life again from 2013');
+    assert.equal(at(1955), 40, 'nothing before 1965');
+  },
+  'guarding a principal: assigned, overtime by budget, the threat by alert'() {
+    const { engine, state } = life('US', 2005, 30);
+    const p = getProfession('usss');
+    const ctx = engine.context();
+    hire(ctx, { professionId: 'usss', levelId: p.levels[1].id, employer: createEmployer(ctx.rng, state, p, state.character.regionId) });
+    assert.ok(onProtection(state));
+    ProtectionDutyModule.onAgeUp(engine.context());
+    assert.ok(state.protectionDuty.principal, 'a principal');
+    assert.ok(principalThreat(state) > 0);
+  },
   'state protection is assessed: threat, budget, the national alert, a recent attack'() {
     const { state } = life('US', 2005);
     state.politics.office = { id: 'president', approval: 50, termYearsLeft: 4 };

@@ -14,6 +14,7 @@ import { DOCTRINES, doctrinesNow, echelonOf } from '../../modules/military/Doctr
 import { ranksOf } from '../../modules/military/MilitaryEngine.js';
 import { periodRank } from '../../modules/world/Eras.js';
 import { serviceOfJob } from '../../modules/publicsafety/Uniformed.js';
+import { onProtection, principalThreat } from '../../modules/publicsafety/ProtectionDuty.js';
 
 /** The town's level of crime, fire or calls, against ten years ago. */
 function townLevel(state, key, noun) {
@@ -229,4 +230,18 @@ export function insigniaCodexCard(state) {
     const none = !badges.some((x) => x.b);
     return card('Insignia Codex', `${sb ? `<p>${sb.svg} <b>Service badge:</b> ${esc(sb.label)} <small class="muted">(worn at every grade; not a rank)</small></p>` : ''}${none ? '<p class="fine">This service wears no rank insignia: grades show on paper, not on the uniform.</p>' : `<h4 class="sub">Rank insignia</h4><ul class="history">${items}</ul>`}<p class="fine">As worn this year. A dash: no rank insignia at that grade (the plain uniform).</p>`, { icon: '📖', summary: `${levels.length} ranks` });
   } catch { return ''; }
+}
+
+/** Protection work: your principal, the danger to them, and your record. */
+export function principalCard(state) {
+  if (!onProtection(state) || !state.protectionDuty?.principal) return '';
+  const d = state.protectionDuty;
+  const t = principalThreat(state);
+  return card('Your Principal', kv([
+    ['Protecting', esc(d.principal.name)],
+    ['Threat to them', `${t >= 60 ? '<span class="neg">High</span>' : t >= 35 ? 'Real' : 'Low'} <small class="muted">(${t})</small>`],
+    ['On the detail since', `age ${d.assignedAge ?? d.since}`],
+    d.saves ? ['Times you shielded them', d.saves] : null,
+    d.injuries ? ['Wounded on duty', d.injuries] : null,
+  ].filter(Boolean)), { icon: '🕴️', summary: esc(d.principal.kind) });
 }
