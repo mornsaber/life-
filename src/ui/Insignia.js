@@ -897,6 +897,12 @@ const FORESTER = { forester: () => deStars(1, FOREST_GREEN), senior: () => deSta
 /** Nurses' epaulettes (Britain, Ireland and the Commonwealth services that copied them): bands for the grade. */
 const NURSE_BLUE = '#9fc3ea';
 const NURSING = { rn: () => epaulette(1, NURSE_BLUE), seniorRn: () => epaulette(2, NURSE_BLUE), icu: () => epaulette(2, NURSE_BLUE), flightNurse: () => epaulette(2, NURSE_BLUE), cns: () => epaulette(3, NURSE_BLUE), np: () => epaulette(3, NURSE_BLUE), charge: () => epaulette(3, '#ffffff'), manager: () => epaulette(4, '#ffffff'), director: () => epaulette(2, GOLD), cno: () => epaulette(3, GOLD) };
+/**
+ * Before epaulettes (to about 1990) a nurse's grade was her belt and buckle: a staff nurse's petersham
+ * belt, a sister's navy belt and silver buckle, a matron's ornate one.
+ */
+const belt = (color, buckle = null, ornate = false) => svg(44, `<rect x="2" y="13" width="40" height="8" rx="1.5" fill="${color}"/>${buckle ? `<ellipse cx="22" cy="17" rx="${ornate ? 8 : 6}" ry="${ornate ? 6.5 : 5}" fill="${buckle}" stroke="rgba(0,0,0,.35)" stroke-width=".5"/><ellipse cx="22" cy="17" rx="${ornate ? 5 : 3.6}" ry="${ornate ? 3.8 : 2.6}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width=".6"/>${ornate ? `<path d="M15 17 h-3 M29 17 h3" stroke="${buckle}" stroke-width="1.6"/>` : ''}` : ''}`);
+const NURSE_BELT = { rn: () => belt('#4f7fbf'), seniorRn: () => belt('#2f5f9f'), icu: () => belt('#1d2b4f', SILVER), cns: () => belt('#1d2b4f', SILVER), np: () => belt('#2f5f9f', SILVER), charge: () => belt('#1d2b4f', SILVER), manager: () => belt('#1d2b4f', SILVER, true), director: () => belt('#1d2b4f', GOLD, true), cno: () => belt('#5a1d4f', GOLD, true) };
 const NURSE_EPAULETTES = ['GB', 'IE', 'AU', 'NZ', 'ZA', 'MT'];
 
 /** An agency badge (plain-clothes federal agents carry a badge, not rank): gold shield, or the Marshals' star in a ring. */
@@ -909,6 +915,10 @@ const slide = (word, bars = 0, barColor = SILVER) => svg(46, `<rect x="2" y="9" 
 const EMS_SLIDES = { emt: () => slide('ECA'), paramedic: () => slide('PARAMEDIC'), criticalCare: () => slide('CRIT CARE'), flight: () => slide('HEMS'), fto: () => slide('EDUCATOR'),
   supervisor: () => slide('', 1), captain: () => slide('', 2), deputy: () => slide('', 3), chief_cmd1: () => slide('', 1, GOLD), chief_cmd2: () => slide('', 2, GOLD), chief_cmd3: () => slide('', 3, GOLD), chief: () => slide('', 4, GOLD) };
 const SLIDE_EMS = ['GB', 'IE', 'AU', 'NZ', 'ZA'];
+const navySlide = (word, bars = 0) => svg(46, `<rect x="2" y="9" width="42" height="16" rx="4" fill="#1d2b4f"/>${word ? `<text x="23" y="${bars ? 16.5 : 19.6}" font-size="5.6" font-weight="700" text-anchor="middle" fill="#fff" font-family="sans-serif">${word}</text>` : ''}${Array.from({ length: bars }, (_, i) => `<rect x="${23 - bars * 4 + i * 8 + 1}" y="${word ? 19 : 14}" width="6" height="${word ? 3 : 6}" rx="1" fill="${GOLD}"/>`).join('')}`);
+const CA_EMS = { emt: () => navySlide('PCP'), paramedic: () => navySlide('ACP'), criticalCare: () => navySlide('CCP'), flight: () => navySlide('FLIGHT'), fto: () => navySlide('EDUCATOR'),
+  supervisor: () => navySlide('', 1), captain: () => navySlide('', 2), deputy: () => navySlide('', 3), chief_cmd1: () => navySlide('', 3), chief_cmd2: () => navySlide('DEP CHIEF', 2), chief_cmd3: () => navySlide('DEP CHIEF', 3), chief: () => navySlide('CHIEF', 4) };
+const EMS_AS_FIRE = { emt: 'firefighter', paramedic: 'engineer', criticalCare: 'lieutenant', flight: 'lieutenant', fto: 'lieutenant', supervisor: 'captain', captain: 'battalion', deputy: 'deputyChief', chief_cmd1: 'chief_cmd1', chief_cmd2: 'chief_cmd2', chief_cmd3: 'chief_cmd3', chief: 'chief' };
 /** British prison service: officers' epaulettes, then governors' crowns and pips. */
 const GB_PRISON = {
   senior: () => epaulette(1), sergeant: () => epaulette(2), lieutenant: () => epaulette(3),
@@ -919,6 +929,8 @@ const GB_PRISON = {
   director_cmd2: () => tipstaves(), director_cmd3: () => tipstaves(), administrator_cmd3: () => tipstaves(), regional_cmd2: () => tipstaves(), regional_cmd3: () => tipstaves(), vpOps: () => tipstaves(),
   director: () => tipstaves('♛'), administrator: () => tipstaves('♛'), regional: () => tipstaves('♛'),
 };
+/** HM Prison Service (the national ladder): a Senior/Supervising Officer's two bars, a Principal Officer's or Custodial Manager's three; governors' pips and crowns. */
+const GB_PRISON_HMPS = { ...GB_PRISON, senior: () => epaulette(1), lieutenant: () => epaulette(2), captain: () => epaulette(3), associateWarden: () => pips(2, false, SILVER), warden: () => pips(0, true, SILVER), regional_cmd1: () => pips(1, true, SILVER), regional_cmd2: () => tipstaves(), regional_cmd3: () => tipstaves('✦'), regional: () => tipstaves('♛') };
 const PRISON_LIKE = ['corrections', 'jail', 'federalPrisons', 'privatePrisons'];
 /** Forest services that wear rank (India's Forest Service and the Russian forest guard): their country's officer pattern. */
 const FOREST_RANK = { forester: 'lt', senior: 'capt', fmo: 'major', district: 'col', state_cmd1: '1star', state_cmd2: '2star', state_cmd3: '3star', state: '3star' };
@@ -1121,8 +1133,16 @@ export function jobInsignia(job, profession, country = 'US') {
   if (key === 'forester') return ['DE', 'AT', 'CH', 'LI'].includes(country) ? FORESTER[id]?.() ?? null : ['IN', 'RU'].includes(country) || SHOULDER.includes(country) ? draw(FOREST_RANK[id], country) || null : null;
   if (key === 'transit') return transitCap(id);
   if (EMS_LIKE.includes(key) && SLIDE_EMS.includes(country) && eraYear() >= 1970) return EMS_SLIDES[id]?.() ?? null;
+  // Canada's paramedic services: navy slides, gold bars for the superintendents and chiefs.
+  if (EMS_LIKE.includes(key) && country === 'CA' && eraYear() >= 1975) return CA_EMS[id]?.() ?? null;
+  // Japan's ambulance crews are firefighters: they wear the fire service's ranks.
+  if (EMS_LIKE.includes(key) && country === 'JP' && eraYear() >= 1962) return JP_FIRE[EMS_AS_FIRE[id]]?.() ?? null;
+  // Germany's Rettungsdienst and France's SAMU are civilian (hospital and aid-society) staff: no rank insignia.
+  if (EMS_LIKE.includes(key) && ['DE', 'AT', 'CH', 'FR'].includes(country)) return null;
   if (EMS_LIKE.includes(key) && SLIDE_EMS.includes(country)) return null;
+  if (key === 'federalPrisons' && BRITISH_POLICE.includes(country) && GB_PRISON_HMPS[id]) return GB_PRISON_HMPS[id]();
   if (PRISON_LIKE.includes(key) && BRITISH_POLICE.includes(country) && GB_PRISON[id]) return GB_PRISON[id]();
+  if (key === 'nursing' && NURSE_EPAULETTES.includes(country) && eraYear() < 1990) return NURSE_BELT[id]?.() ?? null;
   if (key === 'nursing') return NURSE_EPAULETTES.includes(country) ? NURSING[id]?.() ?? null : null;
   const own = OWN[key]?.[id];
   if (own) return (typeof own === 'function' ? own() : draw(own, key === 'vaticanGendarmerie' ? 'VA' : country)) || null;
@@ -1138,7 +1158,7 @@ export function jobInsignia(job, profession, country = 'US') {
   const old = periodCivilBadge(key, id, country);
   if (old !== undefined) return old;
   if (POLICE_LIKE.includes(key) && country === 'GB') return GB_POLICE[id]?.() ?? (draw(policeRank(id, key), country) || null);
-  if (POLICE_LIKE.includes(key) && ['DE', 'AT'].includes(country)) return DE_POLICE[id]?.() ?? null;
+  if (POLICE_LIKE.includes(key) && ['DE', 'AT'].includes(country)) return DE_POLICE[id]?.() ?? (draw(policeRank(id, key), country) || null);
   // Brazil's Civil Police (the detective rungs) wear no military rank; India's inspectors wear stars.
   if (POLICE_LIKE.includes(key) && country === 'BR' && profession?.levels?.find((l) => l.id === id)?.track === 'ic') return null;
   if (POLICE_LIKE.includes(key) && country === 'IN' && IN_POLICE[id]) return IN_POLICE[id]();
@@ -1158,6 +1178,10 @@ export function jobInsignia(job, profession, country = 'US') {
 /* --- civilian ranks of their day ----------------------------------- */
 /** An American officer's breast shield before collar insignia (to about 1900): gold, with his rank's bars on it. */
 const officerShield = (n = 1, color = GOLD) => svg(30, `<path d="M15 3 L26 7 V17 Q26 27 15 32 Q4 27 4 17 V7 Z" fill="${color}" stroke="#7a5a10" stroke-width=".8"/>${Array.from({ length: n }, (_, i) => `<rect x="${15 - (n * 4 - 1.5) + i * 8}" y="12" width="5" height="12" rx="1" fill="#fff8e0"/>`).join('')}`, 36);
+/** A Prussian NCO's collar lace (Tresse), with the senior grade's button. */
+const collarLace = (n, button = false) => svg(36, `<rect x="3" y="10" width="30" height="16" rx="3" fill="#1d2b4f"/>${Array.from({ length: n }, (_, i) => `<rect x="3" y="${12 + i * 5}" width="30" height="2.6" fill="${GOLD}"/>`).join('')}${button ? `<circle cx="26" cy="20" r="2.6" fill="${GOLD}"/>` : ''}`);
+/** Imperial Japanese police: gold lines on the cuff, a star above for the inspectors (keibu) and up. */
+const jpSleeve = (n, stars) => svg(34, `${Array.from({ length: stars }, (_, i) => `<text x="${17 - (stars - 1) * 4 + i * 8}" y="10" font-size="8" text-anchor="middle" fill="${GOLD}">★</text>`).join('')}${Array.from({ length: n }, (_, i) => `<rect x="3" y="${14 + i * 4.5}" width="28" height="2.2" fill="${GOLD}"/>`).join('')}`);
 /** British police officers' cuff braid before shoulder pips (to about 1930): silver rings. */
 const cuffBraid = (n, mark = '') => svg(36, `${mark ? `<text x="18" y="9" font-size="8" text-anchor="middle" fill="${SILVER}">${mark}</text>` : ''}${Array.from({ length: n }, (_, i) => `<rect x="3" y="${(mark ? 12 : 10) + i * (n > 4 ? 4.6 : 6)}" width="30" height="${n > 4 ? 2.4 : 3}" rx="1" fill="${SILVER}"/>`).join('')}`, mark ? 38 : 36);
 /** A fireman's rank before bugles (to about 1870, the volunteer companies): a foreman's speaking-trumpet badge. */
@@ -1173,6 +1197,19 @@ function periodCivilBadge(key, id, country) {
   if (y >= PRESENT) return undefined;
   const us = !['GB', 'IE', 'AU', 'NZ', 'DE', 'AT', 'FR', 'IT', 'ES', 'IN', 'BR', 'JP', 'CN', 'KR', 'RU'].includes(country);
   if (POLICE_LIKE.includes(key)) {
+    // The Kaiser's Schutzmannschaft (to 1919): a Wachtmeister's collar lace; officers the army's shoulder cords and stars.
+    if (['DE', 'AT'].includes(country) && y < 1919) {
+      const r = policeRank(id, key);
+      if (!r) return undefined;
+      return { cpl: () => collarLace(1), sgt: () => collarLace(2), ssgt: () => collarLace(2, true), lt: () => germanStrap('flat', 0), capt: () => germanStrap('flat', 2), major: () => germanStrap('twist', 0), col: () => germanStrap('twist', 2) }[r]?.() ?? germanStrap('general', 0);
+    }
+    // Imperial Japan's police (to 1946): gold sleeve lines by grade, a star for the inspectors' grades.
+    if (country === 'JP' && y < 1946) {
+      const r = policeRank(id, key);
+      if (!r) return undefined;
+      const [n, stars] = { cpl: [1, 0], sgt: [2, 0], ssgt: [3, 0], lt: [1, 1], capt: [2, 1], major: [3, 1], col: [3, 2], '1star': [3, 3], '2star': [4, 3], '3star': [4, 3], '4star': [4, 4] }[r] ?? [4, 4];
+      return jpSleeve(n, stars);
+    }
     // America before about 1900: sergeants wore chevrons; officers a gold shield on the breast.
     if (us && y < 1900) {
       const r = policeRank(id, key);

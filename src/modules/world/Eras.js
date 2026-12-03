@@ -1102,9 +1102,22 @@ function periodRungs(t, professionId = null) {
   for (const [re, old, until] of RUNG_RES) if (ERA_YEAR < until) t = t.replace(re, old);
   return t;
 }
+/**
+ * Women in the police before integration: America's police matrons (from the 1880s) and policewomen
+ * (to the 1970s); Britain's and the Commonwealth's Woman Police Constables and Sergeants (to 1999).
+ */
+const WOMEN_POLICE_PROFESSIONS = /^(?:[a-z]{2}_)?(police|sheriff|statePolice|transitPolice|airportPolice|universityPolice)$/;
+function womensPoliceTitle(title, gender, professionId) {
+  if (gender !== 'female' || !WOMEN_POLICE_PROFESSIONS.test(professionId ?? '')) return title;
+  const cc = getEraState()?.character?.countryId ?? 'US';
+  if (['GB', 'IE', 'AU', 'NZ'].includes(cc) && ERA_YEAR < 1999) return title.replace(/^(?:Probationer |Student )?Police Constable\b/, 'Woman Police Constable').replace(/^Sergeant$/, 'Woman Police Sergeant').replace(/^Inspector$/, 'Woman Police Inspector');
+  if (cc === 'US' && ERA_YEAR < 1975) return title.replace(/^Police Officer$/, ERA_YEAR < 1910 ? 'Police Matron' : 'Policewoman').replace(/^Police Recruit$/, ERA_YEAR < 1910 ? 'Assistant Matron' : 'Policewoman (probationary)');
+  return title;
+}
 export function periodTitle(title, gender = getEraState()?.character?.gender, professionId = null) {
   if (!title) return title;
   title = genderedTitle(title, gender);
+  title = womensPoliceTitle(title, gender, professionId);
   if (ERA_YEAR >= PRESENT) return countryRungs(title);
   let t = periodRungs(title, professionId);
   for (const [re, old, until] of OLD_TITLES) if (ERA_YEAR < until) t = t.replace(re, old);
@@ -1673,6 +1686,9 @@ const RENAMES = [
   [/Fire and Rescue Service/g, 2004, () => 'Fire Brigade'],
   [/\bCrew Manager\b/g, 2006, () => 'Leading Firefighter'], [/\bWatch Manager\b/g, 2006, () => 'Sub-Officer'],
   [/\bStation Manager\b/g, 2006, () => 'Assistant Divisional Officer'], [/\bGroup Manager\b/g, 2006, () => 'Divisional Officer'], [/\bArea Manager\b/g, 2006, () => 'Senior Divisional Officer'],
+  // HM Prison Service before Fresh Start (1987) and the governor grades' old names.
+  [/\bSupervising Officer\b/g, 1987, () => 'Senior Officer'], [/\bCustodial Manager\b/g, 1987, () => 'Principal Officer'], [/\bGoverning Governor\b/g, 1990, () => 'Governor'],
+  [/\bPrison Group Director\b/g, 2017, (y) => (y >= 1990 ? 'Area Manager (Prison Service)' : 'Regional Director (Prisons)')], [/\bChief Executive of the Prison Service\b/g, 1993, (y) => (y >= 1963 ? 'Director General of the Prison Service' : 'Chairman of the Prison Commission')],
   [/Ambulance Service NHS Trust/g, 1992, () => 'Ambulance Service'], [/\bEmergency Care Assistant\b/g, 2005, (y) => (y >= 1970 ? 'Ambulance Technician' : 'Ambulanceman')],
   [/\bStudent Police Constable\b/g, 2006, () => 'Probationer Constable'], [/\bPolice Scotland\b/g, 2013, (y) => (y >= 1975 ? 'the regional police' : 'the burgh police')],
   [/SDIS — centre de secours de/g, 1996, () => 'Corps de sapeurs-pompiers de'],
