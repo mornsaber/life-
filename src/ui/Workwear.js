@@ -27,20 +27,20 @@ const SILVER_BTN = '#c9ced6';
 const CROWN = ['GB', 'IE', 'AU', 'NZ', 'IN', 'ZA'];
 
 /* Hats (headdress frame: the head's top is at y≈28). */
-const peaked = (crown, band = crown, badge = GOLD, peak = '#1d1d1d') => `<path d="M42 30 Q60 18 78 30 Z" fill="${crown}"/><rect x="42" y="29" width="36" height="5" fill="${band}"/><path d="M44 34 Q60 40 74 34 Z" fill="${peak}"/>${badge ? `<circle cx="60" cy="27" r="2.2" fill="${badge}"/>` : ''}`;
+const peaked = (crown, band = crown, badge = GOLD, peak = '#1d1d1d') => `<path d="M41 28 Q60 14 79 28 Q76 31 72 32 H48 Q44 31 41 28 Z" fill="${crown}"/><rect x="48" y="31" width="24" height="5" fill="${band}"/><path d="M48 36 Q60 42 72 36 Z" fill="${peak}"/>${badge ? `<circle cx="60" cy="27" r="2.2" fill="${badge}"/>` : ''}`;
 const flatCap = (c = '#4a4038') => `<path d="M45 31 Q57 20 75 25 L79 30 Q62 34 45 31 Z" fill="${c}"/>`;
 const topHat = (c = '#16161a', cockade = false) => `<rect x="49" y="12" width="22" height="20" rx="1" fill="${c}"/><rect x="45" y="30" width="30" height="4" rx="1" fill="${c}"/>${cockade ? `<circle cx="51" cy="24" r="2.6" fill="#222" stroke="#888" stroke-width=".6"/>` : ''}`;
 const bowler = (c = '#1a1a1a') => `<path d="M47 31 Q47 16 60 16 Q73 16 73 31 Z" fill="${c}"/><rect x="43" y="29" width="34" height="4" rx="2" fill="${c}"/>`;
 const hardHat = (c, lamp = false) => `<path d="M45 32 Q45 15 60 14 Q75 15 75 32 Z" fill="${c}"/><rect x="41" y="30" width="38" height="3.4" rx="1.7" fill="${c}"/><path d="M60 14 V30" stroke="rgba(0,0,0,.18)" stroke-width="2"/>${lamp ? `<rect x="56" y="22" width="8" height="5" rx="1" fill="#555"/><circle cx="60" cy="24.5" r="2" fill="#ffe27a"/>` : ''}`;
 const knit = (c) => `<path d="M47 31 Q47 15 60 15 Q73 15 73 31 Z" fill="${c}"/><rect x="47" y="27" width="26" height="4" fill="${c}" opacity=".75"/>`;
 const flatBrim = (c) => `<ellipse cx="60" cy="31" rx="21" ry="3.6" fill="${c}"/><path d="M50 31 L51 17 Q55 14 60 17 Q65 14 69 17 L70 31 Z" fill="${c}"/><rect x="50" y="27" width="20" height="2" fill="#3a2a1a"/>`;
-const pillbox = (c) => `<rect x="51" y="24" width="18" height="8" rx="2" fill="${c}"/>`;
-const sideCap = (c) => `<path d="M47 33 L73 33 L69 25 L51 27 Z" fill="${c}"/>`;
-const nurseCap = () => `<path d="M48 30 L72 30 L68 21 L52 21 Z" fill="${WHITE}" stroke="#ccc" stroke-width=".5"/>`;
-const maidCap = () => `<path d="M50 28 Q60 20 70 28 Q60 25 50 28 Z" fill="${WHITE}" stroke="#ddd" stroke-width=".5"/>`;
-const toque = (h) => `<rect x="49" y="${30 - h}" width="22" height="${h}" rx="${Math.min(7, h / 2)}" fill="${WHITE}" stroke="#ddd" stroke-width=".5"/><rect x="49" y="27" width="22" height="4" fill="#eee"/>`;
-const zucchetto = (c) => `<path d="M52 26 Q60 19 68 26 Z" fill="${c}"/>`;
-const beret = (c) => `<ellipse cx="57" cy="28" rx="15" ry="5" fill="${c}"/>`;
+const pillbox = (c) => `<path d="M50 34 L51 24 Q60 22 69 24 L70 34 Z" fill="${c}"/><rect x="50" y="31" width="20" height="2" fill="${GOLD}"/>`;
+const sideCap = (c) => `<path d="M47 35 L73 35 L70 26 Q60 22 50 27 Z" fill="${c}"/>`;
+const nurseCap = () => `<path d="M47 34 Q47 23 60 22 Q73 23 73 34 Z" fill="#fbfbfb" stroke="#8a96a3" stroke-width=".8"/><rect x="46" y="31" width="28" height="3" fill="#fbfbfb" stroke="#8a96a3" stroke-width=".6"/>`;
+const maidCap = () => `<path d="M48 33 Q60 21 72 33 Z" fill="#fbfbfb" stroke="#8a96a3" stroke-width=".7"/>${[50, 54, 58, 62, 66, 70].map((x) => `<circle cx="${x}" cy="33" r="2" fill="#fbfbfb" stroke="#8a96a3" stroke-width=".4"/>`).join('')}`;
+const toque = (h) => `<rect x="49" y="${30 - h}" width="22" height="${h}" rx="${Math.min(7, h / 2)}" fill="${WHITE}" stroke="#9aa3ad" stroke-width=".6"/><rect x="49" y="27" width="22" height="4" fill="#eee" stroke="#9aa3ad" stroke-width=".4"/>`;
+const zucchetto = (c) => `<path d="M51 31 Q60 22 69 31 Z" fill="${c}"/>`;
+const beret = (c) => `<path d="M46 34 Q44 20 60 18 Q79 18 79 27 Q76 32 70 34 Z" fill="${c}"/>`;
 const souwester = (c) => `<path d="M46 31 Q46 15 60 15 Q74 15 74 31 Z" fill="${c}"/><path d="M40 31 Q60 26 80 31 L84 38 Q60 33 36 38 Z" fill="${c}"/>`;
 const morion = () => `<path d="M44 30 Q46 15 60 13 Q74 15 76 30 Q80 25 83 29 Q60 37 37 29 Q40 25 44 30 Z" fill="#c9ced6" stroke="#8a8f96" stroke-width=".6"/><path d="M56 13 Q52 0 60 2 Q68 0 64 13 Z" fill="#c0242f"/>`;
 const leatherHelmet = () => `<path d="M46 34 Q46 15 60 15 Q74 15 74 34 L70 36 Q60 32 50 36 Z" fill="#6b4a2b"/><rect x="50" y="22" width="20" height="4" rx="2" fill="#9ab"/>`;

@@ -257,7 +257,10 @@ function cloth(cc, branch, y, civil) {
  * Pickelhaube (to 1919) and shako (to 1970) in Germany; the kepi in France and Imperial Japan; America's
  * helmets and bell-crowned caps before the peaked cap.
  */
-function policeHat(cc, y, officer, cap) {
+function policeHat(cc, y, officer, cap, female = false) {
+  // Policewomen never wore the custodian helmet or the Pickelhaube: a brimmed felt hat (from 1915),
+  // then a bowler-style cap with a peak (from the 1970s).
+  if (female) return y < 1970 ? `<path d="M48 33 Q48 20 60 20 Q72 20 72 33 Z" fill="#1d2540"/><path d="M41 33 Q60 29 79 33 Q60 38 41 33 Z" fill="#1d2540"/><rect x="48" y="30" width="24" height="2.4" fill="#141414"/>` : `<path d="M47 34 Q47 19 60 19 Q73 19 73 34 Z" fill="#1d2540"/><rect x="47" y="30" width="26" height="4" fill="${['GB', 'IE', 'AU', 'NZ'].includes(cc) && y >= 1972 ? '#e8e8e8' : '#141414'}"/><path d="M48 34 Q60 39 72 34 Z" fill="#141414"/>`;
   const custodian = `<path d="M46 34 Q46 10 60 8 Q74 10 74 34 Z" fill="#1d2540"/><circle cx="60" cy="9" r="2.4" fill="${SILVER}"/><text x="60" y="27" font-size="8" text-anchor="middle" fill="${SILVER}">✶</text>`;
   const topHat = `<rect x="49" y="6" width="22" height="26" rx="1" fill="#16161a"/><rect x="45" y="30" width="30" height="4" rx="1" fill="#16161a"/>`;
   const pickel = `<path d="M44 34 Q44 16 60 14 Q76 16 76 34 Z" fill="#1d1d1d"/><path d="M60 14 L60 4" stroke="${SILVER}" stroke-width="3"/><circle cx="60" cy="24" r="4" fill="${SILVER}"/>`;
@@ -283,16 +286,16 @@ function fireHelmet(cc, y, officer) {
   return crest(y < 1960 ? GOLD : y < 1990 ? '#c0242f' : '#e8c21a');
 }
 /** The headdress of the day. */
-function headdress(cc, branch, y, officer, civil) {
-  const cap = (crown, band, peak = '#1d1d1d') => `<path d="M42 30 Q60 18 78 30 Z" fill="${crown}"/><rect x="42" y="29" width="36" height="5" fill="${band}"/><path d="M44 34 Q60 40 74 34 Z" fill="${peak}"/>`;
-  if (civil === 'police') return policeHat(cc, y, officer, cap);
+function headdress(cc, branch, y, officer, civil, female = false) {
+  const cap = (crown, band, peak = '#1d1d1d') => `<path d="M41 28 Q60 14 79 28 Q76 31 72 32 H48 Q44 31 41 28 Z" fill="${crown}"/><rect x="48" y="31" width="24" height="5" fill="${band}"/><path d="M48 36 Q60 42 72 36 Z" fill="${peak}"/>`;
+  if (civil === 'police') return policeHat(cc, y, officer, cap, female);
   if (civil === 'fire') return fireHelmet(cc, y, officer);
   if (civil === 'ems') return y < 1990 ? cap('#1f2f4f', '#1f2f4f') : '';
-  if (['navy', 'coastguard'].includes(branch)) return officer || y < 1880 ? cap('#1d2b4f', GOLD) : `<ellipse cx="60" cy="28" rx="17" ry="6" fill="#f4f1ea"/><rect x="43" y="28" width="34" height="5" fill="#1d1d1d"/>`;
+  if (['navy', 'coastguard'].includes(branch)) return officer || y < 1880 ? cap('#1d2b4f', GOLD) : (cc === 'US' ? `<path d="M48 35 L49 23 Q60 19 71 23 L72 35 Z" fill="#f4f1ea" stroke="#cfcac0" stroke-width=".6"/><rect x="45" y="31" width="30" height="4.5" rx="2" fill="#f4f1ea" stroke="#cfcac0" stroke-width=".6"/>` : `<ellipse cx="60" cy="27" rx="15" ry="5" fill="${y >= 1956 ? '#f4f1ea' : '#1d1d2b'}"/><path d="M47 27 L48 35 H72 L73 27 Z" fill="#1d1d2b"/><rect x="48" y="31" width="24" height="3" fill="#1d1d1d"/><text x="60" y="33.6" font-size="2.6" text-anchor="middle" fill="${GOLD}">H.M.S.</text>`);
   if (y < 1870) return `<rect x="47" y="8" width="26" height="26" rx="2" fill="#1d1d22"/><rect x="47" y="30" width="26" height="4" fill="${GOLD}"/><circle cx="60" cy="18" r="3" fill="${GOLD}"/>`;
   if (y < 1902 && cc === 'DE') return `<path d="M44 34 Q44 16 60 14 Q76 16 76 34 Z" fill="#1d1d1d"/><path d="M60 14 L60 4" stroke="${GOLD}" stroke-width="3"/><circle cx="60" cy="24" r="4" fill="${GOLD}"/>`;
   if (y < 1902 && ['FR', 'US'].includes(cc)) return `<path d="M46 34 L48 14 Q60 10 72 14 L74 34 Z" fill="${cc === 'FR' ? '#b3202a' : '#22335e'}"/><rect x="45" y="31" width="30" height="4" fill="#1d1d1d"/>`;
-  if (y >= 1980 && !officer) return `<path d="M42 30 Q56 18 76 26 Q70 32 42 32 Z" fill="${cc === 'GB' ? '#2f2f5f' : '#1d1d1d'}"/>`;
+  if (y >= 1980 && !officer) return cc === 'US' && y < 2001 ? `<path d="M48 35 L49 21 H71 L72 35 Z" fill="${y >= 1985 ? '#5a6648' : '#4f5a3a'}"/><path d="M48 35 Q60 40 72 35 Z" fill="#3f4a2f"/>` : `<path d="M46 34 Q44 20 60 18 Q79 18 79 27 Q76 32 70 34 Z" fill="${cc === 'GB' ? '#2f2f5f' : '#1d1d1d'}"/><rect x="47" y="32" width="24" height="2.4" rx="1" fill="#3a2a1a"/>`;
   return cap(y < 1945 ? '#6b6b3a' : '#4f5a3a', officer ? GOLD : '#3a3a2a');
 }
 
@@ -376,9 +379,9 @@ export function uniformSvg(state, { dress = false } = {}) {
     <circle cx="34" cy="96" r="5" fill="#e8c39e"/><circle cx="86" cy="96" r="5" fill="#e8c39e"/>
     ${work && !work.buttons ? '' : [60, 70, 80, 90].map((yy) => `<circle cx="60" cy="${yy}" r="1.4" fill="${work?.buttons ?? GOLD}"/>`).join('')}${dress && !work ? dressExtras(state, officer, c, civil) : ''}
     <rect x="54" y="36" width="12" height="8" fill="#e8c39e"/>${work ? (dress && work.gala ? work.gala.over : work.over) : ''}<circle cx="60" cy="30" r="11" fill="#e8c39e"/>
-    <g transform="translate(0 -9)">${work ? (dress && work.gala ? work.gala.hat : work.hat) : headdress(cc, branch, y, officer, civil)}</g>
+    <g transform="translate(0 -9)">${work ? (dress && work.gala ? work.gala.hat : work.hat) : headdress(cc, branch, y, officer, civil, female)}</g>
     ${ribbons}${work ? '' : quals}
-    ${corps ? `<rect x="78" y="46" width="12" height="3" rx="1.5" fill="${corps.colour}"/><rect x="30" y="46" width="12" height="3" rx="1.5" fill="${corps.colour}"/><g transform="translate(60 20)">${corps.badge(officer ? GOLD : SILVER)}</g>` : ''}
+    ${corps ? `<rect x="78" y="46" width="12" height="3" rx="1.5" fill="${corps.colour}"/><rect x="30" y="46" width="12" height="3" rx="1.5" fill="${corps.colour}"/>${y >= 1902 ? `<g transform="translate(60 17) scale(.7)">${corps.badge(officer ? GOLD : SILVER)}</g>` : ''}` : ''}
     ${straps}${badge ? rankOn(badge) : ''}${sbSvg}${!last ? unitFlashes(state).slice(0, 1).map((f) => fitInto(f.svg, 28.8, 48.5, 10.4, 7)).join('') : ''}
   </svg>`;
 }
