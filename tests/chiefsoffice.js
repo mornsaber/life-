@@ -13,6 +13,9 @@ import { hire } from '../src/modules/career/CareerEngine.js';
 import { createEmployer } from '../src/modules/career/Employers.js';
 import { ChiefsOfficeModule, isServiceHead, masterOf, chiefOf } from '../src/modules/publicsafety/ChiefsOffice.js';
 import { VIEWS } from '../src/ui/Renderer.js';
+import { ChiefPoliticsModule, STANCES, inquiryBody, budgetMeasure } from '../src/modules/publicsafety/ChiefPolitics.js';
+import { ServiceYearModule } from '../src/modules/publicsafety/ServiceYear.js';
+import { leaveJob } from '../src/modules/career/CareerEngine.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 function chief(professionId = 'police', countryId = 'US', startYear = 1960) {
@@ -61,6 +64,53 @@ const tests = {
     assert.ok(p, 'asked to resign');
     engine.resolvePrompt(p.id, 'resign');
     assert.equal(state.career.job, null);
+  },
+  'your master is a person with a line, and the budget measure is the real budget'() {
+    const { state, ctx } = chief();
+    ChiefPoliticsModule.onAgeUp(ctx);
+    const c = chiefOf(state);
+    assert.ok(c.master?.name && STANCES[c.master.stance], 'a named master with a stance');
+    assert.equal(c.budget, budgetMeasure(state, 'police'));
+    const before = state.serviceBudget.police;
+    c.record.push({ age: state.character.age, id: 'budget', choice: 'close' });
+    state.character.age += 1;
+    c.master.stance = 'savings';
+    const conf = c.confidence;
+    ChiefPoliticsModule.onAgeUp(ctx);
+    assert.ok(c.confidence > conf, 'a cost-cutter liked the station closures');
+    assert.equal(c.budget, budgetMeasure(state, 'police'), 'still the real budget');
+    assert.ok(before > 0);
+  },
+  'lobbying for money can move the real budget'() {
+    const { engine, state, ctx } = chief();
+    state.serviceBudget.police = 0.8;
+    let p = null;
+    for (let i = 0; i < 40 && !p; i++) { state.world.seed += 1; state.prompts = []; chiefOf(state).lobbied = -99; chiefOf(state).inquiry = 9999; ChiefPoliticsModule.onAgeUp(ctx); p = state.prompts.find((x) => x.type === 'chiefPolitics.lobby'); }
+    assert.ok(p, 'the case for money');
+    let moved = false;
+    for (let i = 0; i < 30 && !moved; i++) { state.world.seed += 1; chiefOf(state).confidence = 100; const b = state.serviceBudget.police; ctx.state.prompts = []; ChiefPoliticsModule.resolvers.lobby(ctx, p.data, 'private'); moved = state.serviceBudget.police > b; }
+    assert.ok(moved);
+    assert.equal(inquiryBody('GB'), 'A Royal Commission');
+    assert.equal(inquiryBody('US'), 'A blue-ribbon commission');
+  },
+  'a popular chief is asked to stand for office, where elections are free'() {
+    const { state, ctx } = chief('police', 'US', 1960);
+    chiefOf(state).public = 80;
+    leaveJob(ctx, 'Retired');
+    const p = state.prompts.find((x) => x.type === 'chiefPolitics.stand');
+    assert.ok(p, 'asked to stand');
+    assert.match(p.data.office, /mayor/);
+  },
+  'a year in uniform ends with a service-year card'() {
+    const { state, ctx } = chief('fire', 'GB', 1960);
+    ServiceYearModule.onAgeUp(ctx);
+    state.fireLife.runs = (state.fireLife.runs ?? 0) + 120;
+    state.character.age += 1;
+    ServiceYearModule.onAgeUp(ctx);
+    const card = state.results.at(-1);
+    assert.equal(card.title, 'Your Year in Service');
+    assert.match(card.sub, /120 runs/);
+    assert.match(card.sub, /budget \d+%/);
   },
   'a cover-up can come out later'() {
     const { state, ctx } = chief();
