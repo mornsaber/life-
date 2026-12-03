@@ -346,6 +346,9 @@ export function uniformSvg(state, { dress = false } = {}) {
   try {
     badge = last ? (svc ? militaryInsignia(rankOf(svc).code, svc.nation ?? null, { branch: svc.branch, title: rankOf(svc).title }) : militaryInsignia(last.rankCode, last.nation ?? null, { branch: last.branch, title: last.rankTitle })) : jobInsignia(job.acting?.levelId ? { ...job, levelId: job.acting.levelId } : job, getProfession(job.professionId), state.character.countryId ?? 'US');
   } catch { badge = ''; }
+  // The WRNS wore their rank in light blue (the curl a diamond) until the 1990s, not the navy's gold.
+  const wrns = last?.female && /Women's Royal (Australian )?(Naval|Canadian Naval|New Zealand Naval)? ?Service|Women's Royal Naval Service/.test(womensService(last.nation ?? 'US', last.branch, y)?.name ?? '');
+  if (wrns && badge) badge = badge.replace(/#d4a017/gi, '#7fb2e0');
   // Officers wear rank on shoulder straps (drawn on both shoulders); the ranks below on both upper sleeves.
   const straps = officer ? `<path d="M41 47 L53 44 L54 49 L42 52 Z" fill="${c.coat}" stroke="rgba(0,0,0,.35)" stroke-width=".5"/><path d="M79 47 L67 44 L66 49 L78 52 Z" fill="${c.coat}" stroke="rgba(0,0,0,.35)" stroke-width=".5"/>` : '';
   const rankOn = (b) => (officer ? `${fitInto(b, 42.5, 43.6, 11, 7.2)}${fitInto(b, 66.5, 43.6, 11, 7.2)}` : `${fitInto(b, 28.6, 56, 10.8, 13)}${fitInto(b, 80.6, 56, 10.8, 13)}`);

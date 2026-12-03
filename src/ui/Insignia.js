@@ -1277,7 +1277,6 @@ function volunteerFor(serviceId, i, cc) {
       if (cc === 'FR') return draw([null, null, 'cpl', 'sgt', 'ssgt', 'lt', 'capt'][i], 'FR') || '';
       return draw([null, null, null, 'cpl', 'sgt', 'lt', 'capt'][i], cc) || '';
     case 'sar':
-      if (cc === 'DE') return [null, null, () => thw(1), () => thw(2), () => thw(3), () => thw(0, 1), () => thw(0, 2)][i]?.() ?? '';
       if (cc === 'AU') return [null, null, () => bandEp(1, '#e8731a', '#fff'), () => bandEp(2, '#e8731a', '#fff'), () => bandEp(3, '#e8731a', '#fff'), () => bandEp(4, '#e8731a', '#fff'), () => bandEp(4, '#e8731a', GOLD)][i]?.() ?? '';
       return [null, null, null, () => roleTab('TEAM LEADER', '#e8c21a'), () => roleTab('FIELD COORD', '#e8731a'), () => roleTab('OPERATIONS', '#c0242f', '#fff'), () => roleTab('COMMAND', '#1d1d1d', '#fff')][i]?.() ?? '';
     case 'ambulance':
@@ -1294,7 +1293,11 @@ function volunteerFor(serviceId, i, cc) {
       if (cc !== 'US') return '';
       // Cadets wear Air Force-style stripes; senior members Air Force officer grades.
       return [null, () => chevrons(3, 1, '', SILVER), () => bars(1, GOLD), () => bars(1, SILVER), () => bars(2, SILVER), () => leaf(GOLD)][i]?.() ?? '';
-    case 'cert': return [null, () => roleTab('TEAM LEAD', '#3f9b3f', '#fff'), () => roleTab('SECTION', '#e8731a'), () => roleTab('COORDINATOR', '#1d1d1d', '#fff')][i]?.() ?? '';
+    // Germany's THW: blue epaulettes, bars for the leaders, stars for the local and regional heads.
+    case 'cert': if (cc === 'DE') return [null, () => thw(1), () => thw(3), () => thw(0, 1)][i]?.() ?? '';
+      // Australia's SES: orange epaulettes with white bars.
+      if (cc === 'AU') return [null, () => bandEp(1, '#e8731a', '#fff'), () => bandEp(2, '#e8731a', '#fff'), () => bandEp(3, '#e8731a', '#fff')][i]?.() ?? '';
+      return [null, () => roleTab('TEAM LEAD', '#3f9b3f', '#fff'), () => roleTab('SECTION', '#e8731a'), () => roleTab('COORDINATOR', '#1d1d1d', '#fff')][i]?.() ?? '';
     case 'redcross': return y < 1863 ? '' : [null, () => redCross('LEAD'), () => redCross('SHELTER'), () => redCross('MANAGER')][i]?.() ?? '';
     case 'mrc': return [null, () => roleTab('CLINIC LEAD', '#2f6b9b', '#fff'), () => roleTab('MED BRANCH', '#7a1f3d', '#fff'), () => roleTab('COORDINATOR', '#1d1d1d', '#fff')][i]?.() ?? '';
     case 'skiPatrol': return [null, null, () => skiCross(true), () => skiCross(true, 1), () => skiCross(true, 2)][i]?.() ?? '';

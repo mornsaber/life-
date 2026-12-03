@@ -460,6 +460,7 @@ export const VOLUNTEER_PARENTS = {
     auxiliary: { name: 'Coastguard New Zealand', level: 'national', funds: 0.4, grant: 'a Lottery Grants Board grant' },
   },
   AU: {
+    cert: ['Volunteer Member', 'Team Leader', 'Deputy Unit Commander', 'Unit Commander'],
     fire: { name: { 'AU-NSW': 'NSW Rural Fire Service', 'AU-VIC': 'the Country Fire Authority (CFA)', 'AU-QLD': 'Queensland Rural Fire Service', 'AU-SA': 'the SA Country Fire Service', 'AU-WA': 'DFES (WA)', 'AU-TAS': 'the Tasmania Fire Service', 'AU-NT': 'NT Fire and Rescue Service', '*': 'the state rural fire service' }, level: 'state', funds: 0.9, grant: 'a state fire-service brigade grant' },
     wildland: { name: { 'AU-NSW': 'NSW Rural Fire Service', 'AU-VIC': 'Forest Fire Management Victoria', '*': 'the state rural fire service' }, level: 'state', funds: 1, grant: null },
     sar: { name: { 'AU-NSW': 'NSW State Emergency Service', 'AU-VIC': 'VICSES', 'AU-QLD': 'Queensland SES', '*': 'the State Emergency Service' }, level: 'state', funds: 0.9, grant: null },
@@ -602,7 +603,9 @@ export const VOLUNTEER_RANKS = {
   },
   DE: {
     fire: ['Feuerwehrmann-Anwärter', 'Feuerwehrmann', 'Oberfeuerwehrmann', 'Maschinist', 'Löschmeister', 'Brandmeister', 'Wehrführer'],
-    sar: ['Helferanwärter', 'Helfer', 'Truppführer', 'Gruppenführer', 'Zugführer', 'Ortsbeauftragter', 'Landesbeauftragter'],
+    // The Bergwacht (mountain rescue); the THW (the federal disaster-relief agency) is the 'cert' service.
+    sar: ['Anwärter', 'Einsatzkraft', 'Bergretter', 'Einsatzleiter', 'Stellvertretender Bereitschaftsleiter', 'Bereitschaftsleiter', 'Landesleiter'],
+    cert: ['Helfer', 'Truppführer', 'Zugführer', 'Ortsbeauftragter'],
   },
   FR: {
     fire: ['Sapeur de 2e classe (volontaire)', 'Sapeur de 1re classe', 'Caporal', 'Caporal-chef', 'Sergent', 'Adjudant', 'Chef de centre'],

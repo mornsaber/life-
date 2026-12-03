@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import '../src/modules/registry.js';
 import { militaryInsignia, syncCrown, jobInsignia, serviceBadge, volunteerInsignia } from '../src/ui/Insignia.js';
 import { SERVICES } from '../src/modules/emergency/EmergencyEngine.js';
+import { VolunteerHonoursModule } from '../src/modules/emergency/VolunteerHonours.js';
 import { PROFESSION_LIST, getProfession } from '../src/modules/career/JobTrees.js';
 import { ladderFor, nextLevels } from '../src/modules/career/Ladder.js';
 import { Engine } from '../src/core/Engine.js';
@@ -182,9 +183,19 @@ const tests = {
       for (const b of worn) assert.deepEqual(glyphLeft(b), [], `${cc} ${id}`);
       assert.equal(new Set(worn).size, worn.length, `${cc} ${id}: each rung its own badge`);
     }
-    assert.ok(volunteerInsignia('sar', 3, 'DE').includes('#1d3a8b'), 'THW blue');
+    assert.ok(volunteerInsignia('cert', 2, 'DE').includes('#1d3a8b'), 'THW blue');
     assert.match(volunteerInsignia('police', 3, 'GB'), />SC</, 'Special Constabulary');
     assert.equal(volunteerInsignia('auxiliary', 3, 'GB'), '', 'the RNLI wears no rank');
+  },
+  'volunteers are honoured for long service, the way their country does it'() {
+    const { engine, state } = life('AU', 2000);
+    state.emergency.fire = { years: 16, rankIndex: 3 };
+    VolunteerHonoursModule.onAgeUp(engine.context());
+    assert.ok(state.honors.some((h) => h.name === 'National Medal'), 'Australia: the National Medal at fifteen years');
+    const gb = life('GB', 1990);
+    gb.state.emergency.police = { years: 10, rankIndex: 1 };
+    VolunteerHonoursModule.onAgeUp(gb.engine.context());
+    assert.ok(gb.state.honors.some((h) => /Special Constabulary Long Service/.test(h.name)));
   },
   'women in the police before integration'() {
     life('US', 1940);

@@ -14,6 +14,8 @@ import { CONTINENT } from '../modules/world/Travel.js';
 import { periodIcons } from './PeriodIcons.js';
 import { titleInsignia, militaryInsignia, jobInsignia, serviceBadge } from './Insignia.js';
 import { getProfession } from '../modules/career/JobTrees.js';
+import { uniformSvg } from './Uniform.js';
+import { getEraState } from '../modules/world/Eras.js';
 import { toned, TONE_LABELS } from '../modules/people/SkinTone.js';
 import { START_ERAS, eraById } from '../modules/world/Eras.js';
 import { startCountries, sortName } from '../modules/world/StartCountries.js';
@@ -336,6 +338,8 @@ export function logControls({ query = '', kind = 'all' } = {}) {
 /** A promotion's new badge, drawn for the result card. */
 function resultBadge(r) {
   try {
+    // A ceremony (an investiture, a wedding in uniform): you, in parade dress.
+    if (r.dress) { const st = getEraState(); const fig = st ? uniformSvg(st, { dress: true }) : ''; if (fig) return `<div class="result-figure" style="margin:.4rem auto;max-width:150px">${fig}</div><div class="fine muted">In parade dress</div>`; }
     const html = r.rank ? militaryInsignia(r.rank.code, r.rank.nation, { branch: r.rank.branch, title: r.rank.title }) : r.job ? jobInsignia(r.job, getProfession(r.job.professionId), r.job.country) : '';
     if (html) return `<div class="result-badge" style="transform:scale(1.8);margin:.6rem auto">${html}</div><div class="fine muted">New rank insignia</div>`;
     // No rank to wear (plain-clothes agents, rangers): the service badge, which a promotion may turn gold.

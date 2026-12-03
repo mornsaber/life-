@@ -6,6 +6,7 @@
  * Awarded medals are stored in the shared `state.honors` list (source:
  * 'military') so they outlive the service record and appear on the tombstone.
  */
+import { showResult } from '../life/ResultCards.js';
 import { addHonor } from '../../core/State.js';
 import { localMedal } from '../world/Honours.js';
 import { warMedalKey, grantWarMedals } from './WarMedals.js';
@@ -125,6 +126,8 @@ export function awardMedal(ctx, medalId, { branch, citation, valorDevice = false
   const label = `${name}${valorDevice ? ' with "V" device' : ''}${posthumous ? ' (posthumously)' : ''}`;
   ctx.log(`${/^(Mentioned|Brevet|Thanks|Letter|Cited)/.test(name) ? `${label}.` : `Awarded the ${label}.`} ${citation ?? ''}`.trim(), local?.icon ?? medal.icon, 'honor');
   if (!posthumous) ctx.toast(`🎖️ ${label}`, 'honor');
+  // A decoration for gallantry or distinguished service (not a campaign or service medal): the investiture, in parade dress.
+  if (!posthumous && medal.tier !== 'service' && (medal.prestige ?? 0) >= 10) showResult(ctx, { icon: local?.icon ?? medal.icon, title: 'Decorated', big: label, sub: citation ?? '', tone: 'good', dress: true });
   return name;
 }
 
