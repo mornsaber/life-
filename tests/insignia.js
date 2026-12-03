@@ -6,7 +6,8 @@
  */
 import assert from 'node:assert/strict';
 import '../src/modules/registry.js';
-import { militaryInsignia, syncCrown, jobInsignia, serviceBadge } from '../src/ui/Insignia.js';
+import { militaryInsignia, syncCrown, jobInsignia, serviceBadge, volunteerInsignia } from '../src/ui/Insignia.js';
+import { SERVICES } from '../src/modules/emergency/EmergencyEngine.js';
 import { PROFESSION_LIST, getProfession } from '../src/modules/career/JobTrees.js';
 import { ladderFor, nextLevels } from '../src/modules/career/Ladder.js';
 import { Engine } from '../src/core/Engine.js';
@@ -171,6 +172,19 @@ const tests = {
     assert.match(serviceMedal(2024, 'fire', 'AU').name, /King's Fire Service Medal/);
     assert.equal(serviceMedal(1990, 'police', 'US'), null);
     assert.equal(serviceMedal(1990, 'police', 'IE'), null, 'not the Republic');
+  },
+  'every volunteer service has its badges, entry ranks bare, each rung its own, drawn as shapes'() {
+    setEraYear(PRESENT);
+    for (const cc of ['US', 'GB', 'DE', 'AU', 'FR', 'JP']) for (const [id, svc] of Object.entries(SERVICES)) {
+      const badges = svc.ranks.map((_, i) => volunteerInsignia(id, i, cc));
+      assert.equal(badges[0], '', `${cc} ${id}: the entry rank wears nothing`);
+      const worn = badges.filter(Boolean);
+      for (const b of worn) assert.deepEqual(glyphLeft(b), [], `${cc} ${id}`);
+      assert.equal(new Set(worn).size, worn.length, `${cc} ${id}: each rung its own badge`);
+    }
+    assert.ok(volunteerInsignia('sar', 3, 'DE').includes('#1d3a8b'), 'THW blue');
+    assert.match(volunteerInsignia('police', 3, 'GB'), />SC</, 'Special Constabulary');
+    assert.equal(volunteerInsignia('auxiliary', 3, 'GB'), '', 'the RNLI wears no rank');
   },
   'women in the police before integration'() {
     life('US', 1940);

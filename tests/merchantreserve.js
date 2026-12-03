@@ -169,7 +169,7 @@ const tests = {
     // Elsewhere: RAF lace, volunteer officers, honorary titles in the right order.
     assert.match(militaryInsignia('OF-5', 'GB', { branch: 'airforce' }), /#a9c4e8/);
     assert.match(titleInsignia('Honorary Air Commodore', 'GB'), /#a9c4e8/);
-    assert.ok(volunteerInsignia('fire', 6) && volunteerInsignia('police', 4, 'GB') && !volunteerInsignia('fire', 0) && !volunteerInsignia('redcross', 3));
+    assert.ok(volunteerInsignia('fire', 6) && volunteerInsignia('police', 4, 'GB') && !volunteerInsignia('fire', 0) && !volunteerInsignia('redcross', 0) && !volunteerInsignia('cap', 2, 'GB'));
   },
 };
 

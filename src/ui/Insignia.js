@@ -1234,20 +1234,76 @@ function periodCivilBadge(key, id, country) {
   return undefined;
 }
 
-/** Volunteer emergency services: the ranks that wear insignia (by rank index), on the country's pattern. */
-const VOLUNTEER = {
-  fire: { 4: () => FIRE_DRAW.f1(), 5: () => FIRE_DRAW.f2(), 6: () => FIRE_DRAW.f5() },
-  ambulance: { 3: 'sgt', 4: 'lt', 5: 'capt', 6: 'major' },
-  police: { 3: 'cpl', 4: 'sgt', 5: 'lt', 6: 'capt' },
-  // Coast Guard Auxiliary officers wear silver lace on the Coast Guard pattern.
-  auxiliary: { 3: () => sleeve(2, SILVER), 4: () => sleeve(3, SILVER) },
-  cap: { 1: () => chevrons(3, 1, '', SILVER) },
-};
+/**
+ * Volunteer services' insignia, by rank index (the ladders in emergency/*.js, with local titles from
+ * world/CountryLaw.js), on the pattern of the country and the service:
+ *   fire        the country's own fire service pattern (bugles, a Crew Manager's bars, German red
+ *               stars, French galons, Japanese plates…); Australia's Rural Fire Service bars
+ *   police      reserves on the police pattern; Britain's Special Constabulary bars on an "SC"
+ *               epaulette; France's reservists in gendarmerie galons
+ *   sar         Germany's THW blue epaulettes; Australia's SES orange bars; elsewhere role tabs
+ *   ambulance   St John Ambulance's black slides with the white cross (Britain and the Commonwealth)
+ *   wildland    helmet colours (yellow crews, white bosses); Australia's RFS bars
+ *   auxiliary   the Coast Guard Auxiliary's silver lace; Britain's RNLI wears none
+ *   cap         Civil Air Patrol cadet stripes and senior members' Air Force-style grades
+ *   cert, redcross, mrc, skiPatrol   role tabs and patches, not rank: what they wear on the vest
+ * Entry ranks wear nothing.
+ */
+// A driver isn't a rank in most services (no badge of its own); Germany's and Japan's volunteer ladders step through more grades.
+const FIRE_IDS = ['recruit', 'firefighter', 'engineer', null, 'lieutenant', 'captain', 'chief'];
+const FIRE_IDS_LONG = ['recruit', 'firefighter', 'engineer', 'lieutenant', 'captain', 'battalion', 'deputyChief'];
+/** A vest or helmet role tab (no rank: what the team leader wears so others can find them). */
+const roleTab = (word, color, text = '#111') => svg(46, `<rect x="2" y="10" width="42" height="14" rx="2" fill="${color}"/><text x="23" y="19.6" font-size="${word.length > 8 ? 5 : 6}" font-weight="700" text-anchor="middle" fill="${text}" font-family="sans-serif">${word}</text>`);
+const bandEp = (n, base, bar = SILVER, mark = '') => svg(26, `<rect x="5" y="2" width="16" height="32" rx="3" fill="${base}" stroke="#666"/>${mark ? `<text x="13" y="11" font-size="5.5" font-weight="700" text-anchor="middle" fill="${bar}" font-family="sans-serif">${mark}</text>` : ''}${Array.from({ length: n }, (_, i) => `<rect x="7" y="${28 - i * 5}" width="12" height="3" fill="${bar}"/>`).join('')}`, 36);
+const thw = (bars, stars = 0) => svg(26, `<rect x="5" y="2" width="16" height="32" rx="3" fill="#1d3a8b"/>${Array.from({ length: bars }, (_, i) => `<rect x="7" y="${28 - i * 4.5}" width="12" height="2.4" fill="${SILVER}"/>`).join('')}${Array.from({ length: stars }, (_, i) => `<text x="13" y="${12 + i * 7}" font-size="7" text-anchor="middle" fill="${SILVER}">✶</text>`).join('')}`, 36);
+const helmetTop = (color, stripe = null) => svg(36, `<path d="M4 26 Q4 8 18 7 Q32 8 32 26 Z" fill="${color}" stroke="#333" stroke-width=".8"/><rect x="2" y="25" width="32" height="4" rx="1.5" fill="${color}" stroke="#333" stroke-width=".8"/>${stripe ? `<path d="M5 20 H31" stroke="${stripe}" stroke-width="2.6"/>` : ''}`, 32);
+const stJohn = (bars, crest = false) => svg(26, `<rect x="5" y="2" width="16" height="32" rx="3" fill="#141414"/><path d="M13 6 L15.5 9 L13 12 L10.5 9 Z M9 9 L13 9 L13 13 L9 11 Z" fill="#f4f4f4"/>${Array.from({ length: bars }, (_, i) => `<rect x="7" y="${28 - i * 5}" width="12" height="3" fill="${SILVER}"/>`).join('')}${crest ? `<circle cx="13" cy="18" r="3.4" fill="none" stroke="${SILVER}" stroke-width="1.2"/>` : ''}`, 36);
+const skiCross = (gold = false, bars = 0) => svg(30, `<rect x="3" y="3" width="24" height="24" rx="4" fill="#c0242f"/><path d="M15 6 V24 M6 15 H24" stroke="${gold ? GOLD : '#fff'}" stroke-width="5"/>${Array.from({ length: bars }, (_, i) => `<rect x="5" y="${29 + i * 3}" width="20" height="2" fill="${GOLD}"/>`).join('')}`, 36);
+const redCross = (word) => svg(46, `<rect x="2" y="9" width="42" height="16" rx="2" fill="#f4f4f4" stroke="#c0242f"/><path d="M9 13 V21 M5 17 H13" stroke="#c0242f" stroke-width="2.6"/><text x="29" y="19.6" font-size="${word.length > 6 ? 4.6 : 5.6}" font-weight="700" text-anchor="middle" fill="#c0242f" font-family="sans-serif">${word}</text>`);
+
+function volunteerFor(serviceId, i, cc) {
+  if (!i) return '';
+  const y = eraYear();
+  switch (serviceId) {
+    case 'fire':
+      // Australia's Rural Fire Service: a Deputy Captain one bar, a Captain two, a Group Captain three.
+      if (cc === 'AU') return [null, null, null, null, () => bandEp(1, '#1d1d1d', SILVER), () => bandEp(2, '#1d1d1d', SILVER), () => bandEp(3, '#1d1d1d', SILVER)][i]?.() ?? '';
+      if (cc === 'US' || cc === 'CA') return { 4: () => FIRE_DRAW.f1(), 5: () => FIRE_DRAW.f2(), 6: () => FIRE_DRAW.f5() }[i]?.() ?? '';
+      if (cc === 'FR' && i === 3) return chevrons(3, 0, '', RED_CHEVRON);
+      { const id = (['DE', 'AT', 'CH', 'JP'].includes(cc) ? FIRE_IDS_LONG : FIRE_IDS)[i]; return id ? fireInsignia(id, cc) ?? '' : ''; }
+    case 'police':
+      // Britain's Special Constabulary: "SC" on the epaulette, bars by grade.
+      if (['GB', 'IE', 'AU', 'NZ'].includes(cc)) return [null, null, null, () => bandEp(2, '#1d2540', SILVER, 'SC'), () => bandEp(3, '#1d2540', SILVER, 'SC'), () => bandEp(4, '#1d2540', SILVER, 'SC'), () => bandEp(4, '#1d2540', GOLD, 'SC')][i]?.() ?? '';
+      if (cc === 'FR') return draw([null, null, 'cpl', 'sgt', 'ssgt', 'lt', 'capt'][i], 'FR') || '';
+      return draw([null, null, null, 'cpl', 'sgt', 'lt', 'capt'][i], cc) || '';
+    case 'sar':
+      if (cc === 'DE') return [null, null, () => thw(1), () => thw(2), () => thw(3), () => thw(0, 1), () => thw(0, 2)][i]?.() ?? '';
+      if (cc === 'AU') return [null, null, () => bandEp(1, '#e8731a', '#fff'), () => bandEp(2, '#e8731a', '#fff'), () => bandEp(3, '#e8731a', '#fff'), () => bandEp(4, '#e8731a', '#fff'), () => bandEp(4, '#e8731a', GOLD)][i]?.() ?? '';
+      return [null, null, null, () => roleTab('TEAM LEADER', '#e8c21a'), () => roleTab('FIELD COORD', '#e8731a'), () => roleTab('OPERATIONS', '#c0242f', '#fff'), () => roleTab('COMMAND', '#1d1d1d', '#fff')][i]?.() ?? '';
+    case 'ambulance':
+      if (['GB', 'AU', 'NZ', 'IE', 'ZA', 'MT'].includes(cc)) return [null, null, null, () => stJohn(1), () => stJohn(2), () => stJohn(3), () => stJohn(3, true)][i]?.() ?? '';
+      return draw([null, null, null, 'sgt', 'lt', 'capt', 'major'][i], cc) || '';
+    case 'wildland':
+      if (cc === 'AU') return [null, null, null, () => bandEp(1, '#1d1d1d', SILVER), () => bandEp(2, '#1d1d1d', SILVER), () => bandEp(3, '#1d1d1d', SILVER), () => bandEp(3, '#1d1d1d', GOLD)][i]?.() ?? '';
+      // Hard hats: yellow for the crews, a stripe for squad bosses, white for crew bosses and above.
+      return [null, null, () => helmetTop('#e8c21a', '#1d1d1d'), () => helmetTop('#e8c21a', '#c0242f'), () => helmetTop('#f4f4f4'), () => helmetTop('#f4f4f4', '#c0242f'), () => helmetTop('#f4f4f4', GOLD)][i]?.() ?? '';
+    case 'auxiliary':
+      if (cc !== 'US' && cc !== 'CA') return '';
+      return { 3: () => sleeve(2, SILVER), 4: () => sleeve(3, SILVER) }[i]?.() ?? '';
+    case 'cap':
+      if (cc !== 'US') return '';
+      // Cadets wear Air Force-style stripes; senior members Air Force officer grades.
+      return [null, () => chevrons(3, 1, '', SILVER), () => bars(1, GOLD), () => bars(1, SILVER), () => bars(2, SILVER), () => leaf(GOLD)][i]?.() ?? '';
+    case 'cert': return [null, () => roleTab('TEAM LEAD', '#3f9b3f', '#fff'), () => roleTab('SECTION', '#e8731a'), () => roleTab('COORDINATOR', '#1d1d1d', '#fff')][i]?.() ?? '';
+    case 'redcross': return y < 1863 ? '' : [null, () => redCross('LEAD'), () => redCross('SHELTER'), () => redCross('MANAGER')][i]?.() ?? '';
+    case 'mrc': return [null, () => roleTab('CLINIC LEAD', '#2f6b9b', '#fff'), () => roleTab('MED BRANCH', '#7a1f3d', '#fff'), () => roleTab('COORDINATOR', '#1d1d1d', '#fff')][i]?.() ?? '';
+    case 'skiPatrol': return [null, null, () => skiCross(true), () => skiCross(true, 1), () => skiCross(true, 2)][i]?.() ?? '';
+    default: return '';
+  }
+}
 export function volunteerInsignia(serviceId, rankIndex, cc = 'US') {
   syncCrown(cc);
-  const r = VOLUNTEER[serviceId]?.[rankIndex];
-  if (!r) return '';
-  return typeof r === 'function' ? r() : draw(r, cc);
+  try { return volunteerFor(serviceId, rankIndex, insigniaNation(cc, { police: true }) ?? cc) || ''; } catch { return ''; }
 }
 
 /** For the insignia sheet: a rank key drawn in a country's style. */
