@@ -6,7 +6,8 @@
  */
 import assert from 'node:assert/strict';
 import '../src/modules/registry.js';
-import { militaryInsignia, syncCrown } from '../src/ui/Insignia.js';
+import { militaryInsignia, syncCrown, jobInsignia } from '../src/ui/Insignia.js';
+import { PROFESSION_LIST, getProfession } from '../src/modules/career/JobTrees.js';
 import { Engine } from '../src/core/Engine.js';
 import { Store } from '../src/core/State.js';
 import { Random } from '../src/core/Random.js';
@@ -80,6 +81,30 @@ const tests = {
     early.military.service = { branch: 'army', nation: 'GB', track: 'enlisted', grade: 1, yearsOfService: 9, specialty: 'infantry', schools: { airborne: 20 }, joinedAge: 19 };
     assert.ok(!qualBadges(early).some((b) => /Parachut/.test(b.label)), 'no wings before flight');
     assert.match(serviceMarks(early).map((m) => m.label).join(' '), /Good-conduct chevrons/);
+  },
+  'every uniformed civilian service renders its badges in every country and period'() {
+    const SERVICES = /police|sheriff|trooper|fire|ems|corrections|jail|prison|border|warden|forester|park|transit|probation|tsa|security|usms|atf|gendarm/i;
+    let n = 0;
+    try {
+      for (const y of [1850, 1890, 1925, 1960, PRESENT]) {
+        setEraYear(y);
+        for (const p of PROFESSION_LIST.filter((x) => SERVICES.test(x.id))) for (const cc of ['US', 'GB', 'CA', 'AU', 'IE', 'FR', 'DE', 'IT', 'JP', 'IN', 'BR', 'RU', 'ZA']) for (const l of p.levels ?? []) {
+          const b = jobInsignia({ professionId: p.id, levelId: l.id }, p, cc);
+          if (!b) continue;
+          n++;
+          assert.deepEqual(glyphLeft(b), [], `${p.id}/${l.id} ${cc} ${y}`);
+        }
+      }
+    } finally { setEraYear(PRESENT); }
+    assert.ok(n > 5000, `${n} badges`);
+    const at = (y, id, lv, cc) => { setEraYear(y); try { return jobInsignia({ professionId: id, levelId: lv }, getProfession(id), cc); } finally { setEraYear(PRESENT); } };
+    assert.ok(at(1880, 'police', 'officer', 'GB'), 'a Victorian constable wears his collar number');
+    assert.ok(!at(PRESENT, 'police', 'officer', 'GB'), 'a constable today wears no rank');
+    assert.ok(at(1860, 'fire', 'firefighter', 'US'), 'a volunteer fireman\'s helmet front');
+    assert.ok(at(1920, 'transit', 'operator', 'GB') && !at(PRESENT, 'transit', 'operator', 'GB'), 'the tram driver\'s cap plate went with the cap');
+    assert.ok(at(PRESENT, 'ems', 'paramedic', 'GB') && !at(PRESENT, 'ems', 'paramedic', 'US'), 'paramedic slides in Britain');
+    assert.ok(at(PRESENT, 'corrections', 'warden', 'GB') && at(PRESENT, 'usms', 'agent', 'US') && at(PRESENT, 'parkService', 'ranger', 'US'));
+    assert.notEqual(at(PRESENT, 'fire', 'firefighter', 'FR'), at(PRESENT, 'fire', 'engineer', 'FR'));
   },
   'the codex shows the whole ladder; a promotion card carries the new badge'() {
     const { engine, state } = life('GB', 1990);

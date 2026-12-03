@@ -894,6 +894,34 @@ const NURSE_BLUE = '#9fc3ea';
 const NURSING = { rn: () => epaulette(1, NURSE_BLUE), seniorRn: () => epaulette(2, NURSE_BLUE), icu: () => epaulette(2, NURSE_BLUE), flightNurse: () => epaulette(2, NURSE_BLUE), cns: () => epaulette(3, NURSE_BLUE), np: () => epaulette(3, NURSE_BLUE), charge: () => epaulette(3, '#ffffff'), manager: () => epaulette(4, '#ffffff'), director: () => epaulette(2, GOLD), cno: () => epaulette(3, GOLD) };
 const NURSE_EPAULETTES = ['GB', 'IE', 'AU', 'NZ', 'ZA', 'MT'];
 
+/** An agency badge (plain-clothes federal agents carry a badge, not rank): gold shield, or the Marshals' star in a ring. */
+const agencyShield = (color = GOLD, mark = '♛') => svg(30, `<path d="M15 3 L26 7 V17 Q26 27 15 32 Q4 27 4 17 V7 Z" fill="${color}" stroke="#7a5a10" stroke-width=".8"/><circle cx="15" cy="16" r="5" fill="#1d2b4f"/><text x="15" y="19" font-size="7" text-anchor="middle" fill="${color}">${mark === '♛' ? '★' : mark}</text>`, 36);
+const marshalStar = (color = SILVER) => svg(34, `<circle cx="17" cy="17" r="14" fill="none" stroke="${color}" stroke-width="2.6"/><text x="17" y="24" font-size="20" text-anchor="middle" fill="${color}">★</text>`);
+/** The National Park Service: the ranger's flat hat badge, silver for rangers, gold for superintendents. */
+const rangerBadge = (color = SILVER) => svg(32, `<path d="M16 3 L27 9 L24 27 L16 32 L8 27 L5 9 Z" fill="${color}" stroke="#555" stroke-width=".8"/><path d="M16 9 L21 22 H11 Z" fill="#5a4a2a"/><circle cx="16" cy="15" r="2" fill="#2f6b3a"/>`, 36);
+/** Paramedics in Britain and the Commonwealth: green epaulette slides with the clinical grade on them. */
+const slide = (word, color = '#2f6b3a', text = '#fff', bars = 0) => svg(28, `<rect x="4" y="2" width="20" height="32" rx="3" fill="${color}"/>${Array.from({ length: bars }, (_, i) => `<rect x="6" y="${26 - i * 4}" width="16" height="2.4" fill="${SILVER}"/>`).join('')}<text x="14" y="${bars ? 18 : 22}" font-size="5" text-anchor="middle" fill="${text}" font-family="sans-serif" transform="rotate(-90 14 ${bars ? 16 : 20})">${word}</text>`, 36);
+const EMS_SLIDES = { emt: () => slide('TECH'), paramedic: () => slide('PARAMEDIC'), criticalCare: () => slide('CRIT CARE'), flight: () => slide('HEMS'), fto: () => slide('EDUCATOR') };
+const SLIDE_EMS = ['GB', 'IE', 'AU', 'NZ', 'ZA'];
+/** British prison service: officers' epaulettes, then governors' crowns and pips. */
+const GB_PRISON = {
+  senior: () => epaulettebars(1), sergeant: () => epaulettebars(2), lieutenant: () => epaulettebars(3),
+  captain: () => pips(1, false, SILVER), commander: () => pips(1, false, SILVER), chiefOfSecurity: () => pips(1, false, SILVER),
+  deputyWarden: () => pips(2, false, SILVER), associateWarden: () => pips(2, false, SILVER),
+  warden: () => pips(0, true, SILVER), administrator_cmd1: () => pips(0, true, SILVER),
+  director_cmd1: () => pips(1, true, SILVER), administrator_cmd2: () => pips(1, true, SILVER), regional_cmd1: () => pips(1, true, SILVER),
+  director_cmd2: () => tipstaves(), director_cmd3: () => tipstaves(), administrator_cmd3: () => tipstaves(), regional_cmd2: () => tipstaves(), regional_cmd3: () => tipstaves(), vpOps: () => tipstaves(),
+  director: () => tipstaves('♛'), administrator: () => tipstaves('♛'), regional: () => tipstaves('♛'),
+};
+const PRISON_LIKE = ['corrections', 'jail', 'federalPrisons', 'privatePrisons'];
+/** Forest services that wear rank (India's Forest Service and the Russian forest guard): their country's officer pattern. */
+const FOREST_RANK = { forester: 'lt', senior: 'capt', fmo: 'major', district: 'col', state_cmd1: '1star', state_cmd2: '2star', state_cmd3: '3star', state: '3star' };
+/** Trams and buses: a cap plate for the platform staff in the age of caps, braid for the inspectors and the management. */
+const transitCap = (id) => {
+  const y = eraYear();
+  if (['trainee', 'operator', 'senior', 'rail'].includes(id)) return y < 1970 ? capPlate(id === 'rail' ? 'MOTORMAN' : y < 1930 ? 'MOTORMAN' : 'DRIVER') : null;
+  return { controller: () => capBand(1), streetSupervisor: () => capBand(1), superintendent: () => capBand(2), gm_cmd1: () => capBand(2), gm_cmd2: () => capBand(3), gm_cmd3: () => capBand(3), gm: () => capBand(3) }[id]?.() ?? null;
+};
 const OWN = {
   // National gendarmeries (the Carabinieri, the Gendarmerie nationale, the Guardia Civil, the Jandarma, the Marechaussee):
   // military ranks on their country's pattern.
@@ -911,7 +939,7 @@ const OWN = {
   tsa: { lead: () => epaulette(1), bdo: () => epaulette(1), inspector: () => epaulette(2), airMarshal: () => epaulette(2), supervisor: () => epaulette(2), manager: () => epaulette(3), fsd_cmd1: () => epaulette(1, GOLD), fsd_cmd2: () => epaulette(2, GOLD), fsd_cmd3: () => epaulette(3, GOLD), fsd: () => epaulette(4, GOLD) },
   // Private companies use their own system: slide-on epaulettes with bars.
   privateSecurity: { lead: () => epaulette(1), supervisor: () => epaulette(2), shiftLieutenant: () => epaulette(3), siteManager: () => epaulette(4), director: () => epaulette(4, GOLD) },
-  privateEms: { fto: () => epaulette(1, '#6fcf6f'), supervisor: () => epaulette(2, '#6fcf6f'), manager: () => epaulette(3, '#6fcf6f'), regional: () => epaulette(4, '#6fcf6f') },
+  privateEms: { fto: () => epaulette(1, '#6fcf6f'), supervisor: () => epaulette(2, '#6fcf6f'), manager: () => epaulette(3, '#6fcf6f'), regional: () => epaulette(4, '#6fcf6f'), director: () => epaulette(4, GOLD) },
   privateMilitary: { teamLead: () => epaulette(2, '#c2a46a'), detailLead: () => epaulette(3, '#c2a46a'), programManager: () => epaulette(4, '#c2a46a') },
   // Uniformed probation departments and animal services wear police-pattern rank.
   probation: { supervisor: 'lt', chief_cmd1: 'major', chief_cmd2: 'col', chief_cmd3: '1star', chief: '2star' },
@@ -1019,7 +1047,15 @@ const DE_FIRE = {
 const FIRE_AS_RANK = { lieutenant: 'sgt', captain: 'lt', battalion: 'capt', deputyChief: 'major', chief_cmd1: 'col', chief_cmd2: '1star', chief_cmd3: '2star', chief: '3star' };
 const RANKED_FIRE = ['JP', 'KR', 'CN', 'TW', 'IN', 'RU'];
 /** The fire insignia for a rung in this country (bugles are the American and Canadian pattern). */
+const FIRE_ALIAS = { helitack: 'lieutenant', division: 'battalion', unitChief: 'deputyChief', siteChief: 'battalion', director: 'chief', vp: 'chief', director_cmd1: 'chief_cmd1', director_cmd2: 'chief_cmd2', director_cmd3: 'chief_cmd3' };
 function fireInsignia(id, country) {
+  // A plain firefighter wears rank where the fire service is a ranked (state or galon) service.
+  if (id === 'firefighter' || id === 'engineer') {
+    if (RANKED_FIRE.includes(country) || SHOULDER.includes(country)) return id === 'engineer' ? draw('cpl', country) || null : null;
+    if (GALONS.includes(country)) return id === 'engineer' ? GALON_FIRE.engineer() : chevrons(1, 0, '', RED_CHEVRON);
+  }
+  if (!['GB', 'IE', 'DE', 'AT', 'CH'].includes(country) && !GALONS.includes(country) && !RANKED_FIRE.includes(country) && !SHOULDER.includes(country) && fireRank(id)) return FIRE_DRAW[fireRank(id)]();
+  id = FIRE_ALIAS[id] ?? id;
   if (['GB', 'IE'].includes(country)) return GB_FIRE[id]?.() ?? null;
   if (['DE', 'AT', 'CH'].includes(country)) return DE_FIRE[id]?.() ?? null;
   if (GALONS.includes(country)) return GALON_FIRE[id]?.() ?? null;
@@ -1036,7 +1072,13 @@ export function jobInsignia(job, profession, country = 'US') {
   if (!key || !id) return null;
   if (COLONIAL_RANKS[key]) return colonialInsignia(key, id, country);
   if (RAILWAY[key]) return RAILWAY[key][id]?.() ?? null;
-  if (key === 'forester') return ['DE', 'AT', 'CH', 'LI'].includes(country) ? FORESTER[id]?.() ?? null : null;
+  if (key === 'forester') return ['DE', 'AT', 'CH', 'LI'].includes(country) ? FORESTER[id]?.() ?? null : ['IN', 'RU'].includes(country) || SHOULDER.includes(country) ? draw(FOREST_RANK[id], country) || null : null;
+  if (key === 'transit') return transitCap(id);
+  // Plain-clothes federal agents at home: the agency's badge (the same for every grade), gold from supervisor up.
+  if (['usms', 'atf', 'fbi', 'dea', 'usss'].includes(key) && country === 'US' && id !== 'trainee') return key === 'usms' ? marshalStar(/^(ssa|asac|sac|usMarshal)/.test(id) ? GOLD : SILVER) : agencyShield(GOLD, key === 'usss' ? '★' : '♛');
+  if (key === 'parkService' && ['US'].includes(country) && id !== 'seasonal') return rangerBadge(/^(district|chief|superintendent)/.test(id) ? GOLD : SILVER);
+  if (EMS_LIKE.includes(key) && SLIDE_EMS.includes(country) && EMS_SLIDES[id] && eraYear() >= 1970) return EMS_SLIDES[id]();
+  if (PRISON_LIKE.includes(key) && BRITISH_POLICE.includes(country) && GB_PRISON[id]) return GB_PRISON[id]();
   if (key === 'nursing') return NURSE_EPAULETTES.includes(country) ? NURSING[id]?.() ?? null : null;
   const own = OWN[key]?.[id];
   if (own) return (typeof own === 'function' ? own() : draw(own, key === 'vaticanGendarmerie' ? 'VA' : country)) || null;
@@ -1051,7 +1093,7 @@ export function jobInsignia(job, profession, country = 'US') {
   // Badges of their day (civilian services changed theirs too).
   const old = periodCivilBadge(key, id, country);
   if (old !== undefined) return old;
-  if (POLICE_LIKE.includes(key) && country === 'GB') return GB_POLICE[id]?.() ?? null;
+  if (POLICE_LIKE.includes(key) && country === 'GB') return GB_POLICE[id]?.() ?? (draw(policeRank(id, key), country) || null);
   if (POLICE_LIKE.includes(key) && ['DE', 'AT'].includes(country)) return DE_POLICE[id]?.() ?? null;
   // Brazil's Civil Police (the detective rungs) wear no military rank; India's inspectors wear stars.
   if (POLICE_LIKE.includes(key) && country === 'BR' && profession?.levels?.find((l) => l.id === id)?.track === 'ic') return null;
@@ -1076,11 +1118,22 @@ const officerShield = (n = 1, color = GOLD) => svg(30, `<path d="M15 3 L26 7 V17
 const cuffBraid = (n) => svg(36, Array.from({ length: n }, (_, i) => `<rect x="3" y="${10 + i * 6}" width="30" height="3" rx="1" fill="${SILVER}"/>`).join(''));
 /** A fireman's rank before bugles (to about 1870, the volunteer companies): a foreman's speaking-trumpet badge. */
 const BRITISH_POLICE = ['GB', 'IE', 'AU', 'NZ'];
+/** A British constable's collar number (worn on the high collar until shoulder numbers replaced it). */
+const collarNumber = () => svg(34, `<rect x="3" y="10" width="28" height="14" rx="2" fill="#1d2540"/><text x="17" y="21" font-size="9" text-anchor="middle" fill="${SILVER}" font-family="serif">${eraYear() % 97 + 101}</text>`);
+/** An American patrolman's six-pointed breast star (before the shield badge). */
+const patrolStar = () => svg(32, `<path d="M16 2 L20 10 L29 10 L23 16 L29 24 L20 23 L16 31 L12 23 L3 24 L9 16 L3 10 L12 10 Z" fill="${SILVER}" stroke="#666" stroke-width=".8"/><circle cx="16" cy="16" r="3" fill="#ddd"/>`, 34);
+/** A volunteer fire company's leather helmet front. */
+const helmetFront = () => svg(32, `<path d="M4 6 H28 L26 28 Q16 33 6 28 Z" fill="#1d1d1d" stroke="${GOLD}" stroke-width="1"/><text x="16" y="21" font-size="10" text-anchor="middle" fill="${GOLD}" font-family="serif">${eraYear() % 9 + 1}</text>`, 34);
 function periodCivilBadge(key, id, country) {
   const y = eraYear();
   if (y >= PRESENT) return undefined;
   const us = !['GB', 'IE', 'AU', 'NZ', 'DE', 'AT', 'FR', 'IT', 'ES', 'IN', 'BR', 'JP', 'CN', 'KR', 'RU'].includes(country);
   if (POLICE_LIKE.includes(key)) {
+    // The constable's own badge before rank reached him: a British collar number, an American patrolman's star.
+    if (['officer', 'senior', 'trooper'].includes(id)) {
+      if (BRITISH_POLICE.includes(country) && y < 1930) return collarNumber();
+      if (us && y < 1900) return patrolStar();
+    }
     // America before about 1900: sergeants wore chevrons; officers a gold shield on the breast.
     if (us && y < 1900) {
       const r = policeRank(id, key);
@@ -1093,6 +1146,8 @@ function periodCivilBadge(key, id, country) {
       return n ? cuffBraid(n) : undefined;
     }
   }
+  // A volunteer fireman's leather helmet front, with his company's number.
+  if (FIRE_LIKE.includes(key) && us && y < 1870 && ['firefighter', 'engineer'].includes(id)) return helmetFront();
   if (FIRE_LIKE.includes(key) && us && y < 1870) {
     // The volunteer companies: the foreman carried a speaking trumpet; the chief engineer a gilt one.
     const r = FIRE_AS_RANK[id];
