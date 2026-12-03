@@ -15,6 +15,7 @@ import { rankOf, branchOf } from '../modules/military/MilitaryEngine.js';
 import { QUALS } from '../modules/military/Schools.js';
 import { yearNow, setEraYear, periodTitle } from '../modules/world/Eras.js';
 import { getProfession } from '../modules/career/JobTrees.js';
+import { workOutfit } from './Workwear.js';
 import { womensService } from '../modules/military/WomensServices.js';
 import { emergent, techKnown, namedWars } from '../modules/industry/IndustryEngine.js';
 import { COMMONWEALTH_FORCES } from './Insignia.js';
@@ -330,17 +331,20 @@ export function uniformSvg(state, { dress = false } = {}) {
   const last = svc ?? (state.military?.history ?? []).at(-1) ?? null;
   const job = state.career?.job;
   const pid = job ? getProfession(job.professionId)?.template ?? job.professionId : null;
-  const civil = !last && pid ? (/police|sheriff|trooper|warden|marshal|corrections|jail|prison/i.test(pid) ? 'police' : /fire/i.test(pid) ? 'fire' : /^ems$|privateEms/i.test(pid) ? 'ems' : null) : null;
-  if (!last && !civil) return '';
+  const civil = !last && pid ? (/police|sheriff|trooper|marshal|corrections|jail|prison|gendarm|borderPatrol/i.test(pid) ? 'police' : /fire/i.test(pid) ? 'fire' : /^ems$|privateEms/i.test(pid) ? 'ems' : null) : null;
+  const work = !last && !civil ? workOutfit(state, job) : null;
+  if (!last && !civil && !work) return '';
   const y = yearNow(state);
   const cc = last?.nation ?? (last ? 'US' : state.character.countryId ?? 'US');
   const branch = last?.branch ?? null;
-  const officer = last ? last.track !== 'enlisted' : ['mgmt'].includes(job?.track);
+  const officer = last ? last.track !== 'enlisted' : work ? work.rank === 'shoulder' : ['mgmt'].includes(job?.track);
   const female = state.character.gender === 'female';
-  const c = dress ? dressCloth(cc, branch, y, civil) : cloth(cc, branch, y, civil);
+  let c = work ? { coat: work.coat, legs: work.legs } : dress ? dressCloth(cc, branch, y, civil) : cloth(cc, branch, y, civil);
+  // The Border Patrol's green.
+  if (pid === 'borderPatrol' && !dress) c = { coat: '#46603f', legs: '#46603f' };
   // Navies and air forces wear their own badge; the army its corps' colour and badge.
   const corps = last && branch === 'army' ? CORPS[last.specialty] ?? null : null;
-  const skirt = female && y < 1980;
+  const skirt = work ? Boolean(work.skirt) : female && y < 1980;
   // The badge of rank: on the sleeve for those below officer, on the shoulder for officers.
   let badge = '';
   try {
@@ -351,13 +355,13 @@ export function uniformSvg(state, { dress = false } = {}) {
   if (wrns && badge) badge = badge.replace(/#d4a017/gi, '#7fb2e0');
   // Officers wear rank on shoulder straps (drawn on both shoulders); the ranks below on both upper sleeves.
   const straps = officer ? `<path d="M41 47 L53 44 L54 49 L42 52 Z" fill="${c.coat}" stroke="rgba(0,0,0,.35)" stroke-width=".5"/><path d="M79 47 L67 44 L66 49 L78 52 Z" fill="${c.coat}" stroke="rgba(0,0,0,.35)" stroke-width=".5"/>` : '';
-  const rankOn = (b) => (officer ? `${fitInto(b, 42.5, 43.6, 11, 7.2)}${fitInto(b, 66.5, 43.6, 11, 7.2)}` : `${fitInto(b, 28.6, 56, 10.8, 13)}${fitInto(b, 80.6, 56, 10.8, 13)}`);
+  const rankOn = (b) => (work?.rank === 'cuff' ? `${fitInto(b, 28.4, 82, 11.2, 7)}${fitInto(b, 80.4, 82, 11.2, 7)}` : work?.rank === 'cap' ? fitInto(b, 50, 20, 20, 5) : work && !work.rank ? '' : officer ? `${fitInto(b, 42.5, 43.6, 11, 7.2)}${fitInto(b, 66.5, 43.6, 11, 7.2)}` : `${fitInto(b, 28.6, 56, 10.8, 13)}${fitInto(b, 80.6, 56, 10.8, 13)}`);
   // The service badge (not rank) on the breast, or the cap plate on the cap.
   let sb = null;
   try { sb = !last && job ? serviceBadge(job, getProfession(job.professionId), state.character.countryId ?? 'US') : null; } catch { sb = null; }
   const sbSvg = sb ? (/plate/i.test(sb.label) ? fitInto(sb.svg, 51, 20, 18, 5) : fitInto(sb.svg, 44, 53, 9, 10)) : '';
   // Ribbons on the left breast, three to a row.
-  const ribbons = (state.honors ?? []).filter((h) => h.ribbon).slice(0, 9).map((h, i) => {
+  const ribbons = work && !work.ribbons ? '' : (state.honors ?? []).filter((h) => h.ribbon).slice(0, 9).map((h, i) => {
     const stripes = Array.isArray(h.ribbon) ? h.ribbon.map((s) => (Array.isArray(s) ? s[0] : s)) : ['#8b0a1d'];
     const x = 63 + (i % 3) * 7; const yy = 58 - Math.floor(i / 3) * 4;
     return stripes.map((col, k) => `<rect x="${x + (k * 6) / stripes.length}" y="${yy}" width="${6 / stripes.length}" height="3" fill="${col}"/>`).join('');
@@ -367,13 +371,13 @@ export function uniformSvg(state, { dress = false } = {}) {
   const legs = skirt ? `<path d="M44 104 L76 104 L80 134 L40 134 Z" fill="${c.coat}"/><rect x="47" y="134" width="8" height="18" fill="#d9c2a3"/><rect x="65" y="134" width="8" height="18" fill="#d9c2a3"/>` : `<rect x="45" y="104" width="13" height="48" fill="${c.legs}"/><rect x="62" y="104" width="13" height="48" fill="${c.legs}"/>`;
   return `<svg class="uniform-svg" viewBox="0 0 120 160" width="150" height="200" role="img" aria-label="Uniform">
     ${legs}<rect x="44" y="152" width="14" height="6" rx="2" fill="#1d1d1d"/><rect x="62" y="152" width="14" height="6" rx="2" fill="#1d1d1d"/>
-    <path d="M40 46 Q60 38 80 46 L82 106 L38 106 Z" fill="${c.coat}"/>${camo}
+    <path d="M40 46 Q60 38 80 46 L82 106 L38 106 Z" fill="${c.coat}"/>${work?.long ? `<path d="M38 104 L82 104 L${skirt ? 84 : 86} 140 L${skirt ? 36 : 34} 140 Z" fill="${c.coat}"/>` : ''}${camo}
     <rect x="28" y="48" width="12" height="44" rx="5" fill="${c.coat}"/><rect x="80" y="48" width="12" height="44" rx="5" fill="${c.coat}"/>
     <circle cx="34" cy="96" r="5" fill="#e8c39e"/><circle cx="86" cy="96" r="5" fill="#e8c39e"/>
-    ${[60, 70, 80, 90].map((yy) => `<circle cx="60" cy="${yy}" r="1.4" fill="${GOLD}"/>`).join('')}${dress ? dressExtras(state, officer, c, civil) : ''}
-    <rect x="54" y="36" width="12" height="8" fill="#e8c39e"/><circle cx="60" cy="30" r="11" fill="#e8c39e"/>
-    <g transform="translate(0 -9)">${headdress(cc, branch, y, officer, civil)}</g>
-    ${ribbons}${quals}
+    ${work && !work.buttons ? '' : [60, 70, 80, 90].map((yy) => `<circle cx="60" cy="${yy}" r="1.4" fill="${work?.buttons ?? GOLD}"/>`).join('')}${dress && !work ? dressExtras(state, officer, c, civil) : ''}
+    <rect x="54" y="36" width="12" height="8" fill="#e8c39e"/>${work ? (dress && work.gala ? work.gala.over : work.over) : ''}<circle cx="60" cy="30" r="11" fill="#e8c39e"/>
+    <g transform="translate(0 -9)">${work ? (dress && work.gala ? work.gala.hat : work.hat) : headdress(cc, branch, y, officer, civil)}</g>
+    ${ribbons}${work ? '' : quals}
     ${corps ? `<rect x="78" y="46" width="12" height="3" rx="1.5" fill="${corps.colour}"/><rect x="30" y="46" width="12" height="3" rx="1.5" fill="${corps.colour}"/><g transform="translate(60 20)">${corps.badge(officer ? GOLD : SILVER)}</g>` : ''}
     ${straps}${badge ? rankOn(badge) : ''}${sbSvg}${!last ? unitFlashes(state).slice(0, 1).map((f) => fitInto(f.svg, 28.8, 48.5, 10.4, 7)).join('') : ''}
   </svg>`;
@@ -382,7 +386,8 @@ export function uniformSvg(state, { dress = false } = {}) {
 export function uniformCard(state) {
   const svg = uniformSvg(state);
   if (!svg) return '';
-  const parade = uniformSvg(state, { dress: true });
+  const work = state.military?.service || (state.military?.history ?? []).length ? null : workOutfit(state, state.career?.job);
+  const parade = !work || work.gala ? uniformSvg(state, { dress: true }) : '';
   const svc = state.military?.service ?? (state.military?.history ?? []).at(-1);
   let caption = '';
   try { caption = svc ? `${state.military.service ? rankOf(svc).title : svc.rankTitle}, ${branchOf(svc).name}` : state.career?.job?.title ?? ''; } catch { caption = ''; }
@@ -392,6 +397,6 @@ export function uniformCard(state) {
   let sb = null; let rank = '';
   try { if (job) { const p = getProfession(job.professionId); const cc = state.character.countryId ?? 'US'; sb = serviceBadge(job, p, cc); rank = jobInsignia(job, p, cc) ?? ''; } } catch { sb = null; }
   const parts = job ? `<p class="fine"><b>Rank insignia:</b> ${rank || '<span class="muted">none at this grade</span>'}${sb ? ` · <b>Service badge:</b> ${sb.svg} ${esc(sb.label)}` : ''}</p><p class="fine muted">Rank changes with each promotion; the service badge says who you serve with and stays the same.</p>` : '';
-  const pair = `<figure style="margin:0;text-align:center">${svg}<figcaption class="fine">Service dress</figcaption></figure><figure style="margin:0;text-align:center">${parade}<figcaption class="fine">Parade dress</figcaption></figure>`;
-  return card('Uniform', `<div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap">${pair}<div><b>${esc(caption)}</b>${parts}<p class="fine">${state.military?.service ? 'As you wear it now' : 'As you last wore it'}, in the pattern of ${yearNow(state)}${corps ? ` (${esc(corps.name)})` : ''}.</p>${arm ? `<p class="fine"><span style="display:inline-block;width:.9em;height:.9em;border-radius:2px;background:${arm.colour};vertical-align:middle"></span> ${esc(arm.name)}: the corps colour on your shoulder straps and its badge on your cap.</p>` : ''}${serviceMarks(state).length ? `<p class="fine">${serviceMarks(state).map((m) => m.svg).join(' ')}</p>` : ''}</div></div>`, { icon: '🪖' });
+  const pair = `<figure style="margin:0;text-align:center">${svg}<figcaption class="fine">${work ? (work.gala ? 'On duty' : work.kind === 'vestments' ? 'As worn' : 'At work') : 'Service dress'}</figcaption></figure>${parade ? `<figure style="margin:0;text-align:center">${parade}<figcaption class="fine">${work ? 'Gala dress' : 'Parade dress'}</figcaption></figure>` : ''}`;
+  return card(work ? (work.kind === 'vestments' ? 'Vestments' : work.kind === 'work' ? 'Work Clothes' : 'Uniform') : 'Uniform', `<div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap">${pair}<div><b>${esc(caption)}</b>${parts}<p class="fine">${work ? `${esc(work.note)} ` : ''}${state.military?.service || work ? 'As you wear it now' : 'As you last wore it'}, in the pattern of ${yearNow(state)}${corps ? ` (${esc(corps.name)})` : ''}.</p>${arm ? `<p class="fine"><span style="display:inline-block;width:.9em;height:.9em;border-radius:2px;background:${arm.colour};vertical-align:middle"></span> ${esc(arm.name)}: the corps colour on your shoulder straps and its badge on your cap.</p>` : ''}${serviceMarks(state).length ? `<p class="fine">${serviceMarks(state).map((m) => m.svg).join(' ')}</p>` : ''}</div></div>`, { icon: work ? (work.kind === 'vestments' ? '⛪' : work.kind === 'work' ? '🧥' : '👔') : '🪖' });
 }

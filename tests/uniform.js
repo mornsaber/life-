@@ -17,6 +17,7 @@ import { PROFESSIONS } from '../src/modules/career/JobTrees.js';
 import { setEraYear } from '../src/modules/world/Eras.js';
 import { sync } from '../src/modules/world/History.js';
 import { auditInsignia } from '../tools/insignia-audit.mjs';
+import { workOutfit } from '../src/ui/Workwear.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 const life = (cc, year, age, gender) => {
@@ -85,6 +86,25 @@ const tests = {
     const w = life('GB', 1943, 22, 'female');
     w.military.service = { nation: 'GB', branch: 'army', track: 'enlisted', grade: 1, female: true, joinedAge: 20 };
     assert.match(uniformSvg(w), /L80 134/);
+  },
+  'more careers dress for work, as their day did'() {
+    const wear = (pid, levelId, cc, y, g = 'male') => {
+      const state = { character: { countryId: cc, gender: g, age: 40, birthYear: y - 40, alive: true }, career: { job: { professionId: pid, levelId, title: levelId } }, honors: [], military: null, world: { seed: 1 } };
+      return { spec: workOutfit(state, state.career.job), svg: uniformSvg(state), card: uniformCard(state) };
+    };
+    assert.equal(wear('aviation', 'majorCaptain', 'US', 1912).spec, null, 'no airline uniforms before the airlines');
+    assert.equal(wear('aviation', 'majorCaptain', 'US', 1965).spec.rank, 'cuff', 'rings on the cuff');
+    assert.equal(wear('tsa', 'officer', 'US', 1995).spec, null, 'no TSA before 2002');
+    assert.match(wear('nursing', 'rn', 'GB', 1950, 'female').spec.hat, /path/, 'the nurse\'s cap');
+    assert.equal(wear('nursing', 'rn', 'US', 2010, 'female').spec.hat, '', 'scrubs, no cap');
+    assert.match(wear('medical', 'attending', 'GB', 1870).spec.note, /frock coat/);
+    assert.match(wear('catholicClergy', 'cardinal', 'IT', 1950).card, /Vestments/);
+    assert.match(wear('coalMining', 'collier', 'GB', 1950).card, /Work Clothes/);
+    assert.match(wear('swissGuard', 'halberdier', 'VA', 2000).card, /Gala dress/);
+    assert.equal(wear('postal', 'carrier', 'US', 1850).spec, null, 'American letter carriers in uniform from 1868');
+    assert.match(wear('postal', 'carrier', 'GB', 1840).spec.coat, /#b3202a/i, 'the GPO\'s scarlet');
+    for (const [pid, lv] of [['culinary', 'exec'], ['domesticService', 'housemaid'], ['railroad', 'conductor'], ['merchantMarine', 'master'], ['gendarmerie', 'gendarme']]) assert.match(wear(pid, lv, 'FR', 1950).svg, /uniform-svg/, pid);
+    assert.equal(wear('corporate', 'analyst', 'US', 2000).svg, '', 'an office job has no uniform');
   },
   'the audit runs and finds no period title wearing a badge from the wrong grade in the US Army'() {
     const flags = auditInsignia(['US'], [1900, 1940]).filter((f) => /US army enlisted/.test(f) && /wears/.test(f));
