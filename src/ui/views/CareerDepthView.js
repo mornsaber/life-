@@ -48,7 +48,7 @@ export function advancementCard(state) {
   if (rep > 0) rows.push(['Name in the field', `${reputationLabel(rep)} (${rep}/100)${rep >= 30 ? ': headhunters call, offers pay more' : ''}`]);
   if (job.calibration) rows.push(['Calibration', `${RATINGS[job.calibration.rating].icon} ${RATINGS[job.calibration.rating].label} (age ${job.calibration.age})`]);
   if (job.pip) rows.push(['Improvement plan', `📋 Until age ${job.pip.until}: you need a record of 50+`]);
-  if (job.acting) rows.push(['Acting', `🪪 ${esc(job.acting.title)} until age ${job.acting.until} · ${Math.round(confirmOdds(job) * 100)}% to be confirmed`]);
+  if (job.acting) rows.push(['Acting', `🪪 ${esc(job.acting.styled ?? job.acting.title)} until age ${job.acting.until} · ${Math.round(confirmOdds(job) * 100)}% to be confirmed`]);
   if (job.scheme && !job.scheme.done) rows.push(['Graduate scheme', `🚀 ${esc(job.scheme.name)} until age ${job.scheme.until}`]);
   if (job.womensRate) rows.push(['Women\'s rate', `💷 ${Math.round(job.womensRate * 100)}% of a man's pay for the job${equalPayYear(state, job) > yearNow(state) ? '' : ' (equal pay is closing it)'}`]);
   const bar = state.character.gender === 'female' ? marriageBar(state, getProfession(job.professionId)) : null;

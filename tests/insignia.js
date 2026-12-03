@@ -14,7 +14,9 @@ import { Store } from '../src/core/State.js';
 import { Random } from '../src/core/Random.js';
 import { MODULES } from '../src/modules/registry.js';
 import { DRAWN } from '../src/ui/InsigniaShapes.js';
-import { serviceMarks, qualBadges, uniformCard } from '../src/ui/Uniform.js';
+import { serviceMarks, qualBadges, uniformCard, uniformSvg, unitFlashes, peakBadge, insigniaHistoryCard } from '../src/ui/Uniform.js';
+import { actingTitle } from '../src/modules/career/Advancement.js';
+import { periodTitle } from '../src/modules/world/Eras.js';
 import { setEraYear, PRESENT, setEraState } from '../src/modules/world/Eras.js';
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 const life = (cc, startYear) => { const engine = new Engine({ store: new Store(memory()), rng: new Random(1), modules: MODULES }); const state = engine.newLife({ countryId: cc, startYear }); state.character.age = 30; return { engine, state }; };
@@ -143,6 +145,31 @@ const tests = {
         for (const c of cmd.slice(0, -1)) assert.match(nextLevels(p, size, c.id)[0]?.id ?? '', /_cmd\d$/, `${id} ${size} ${c.id}`);
       }
     }
+  },
+  'acting and temporary ranks, unit flashes, exams passed, parade dress and the gravestone badge'() {
+    const { state } = life('GB', 1990);
+    const p = getProfession('police');
+    const job = { professionId: 'police', levelId: 'sergeant', grade: 5, track: 'mgmt', title: 'Sergeant', employer: { name: 'Thames Valley Police', size: 'large' } };
+    assert.equal(actingTitle(state, job, p.levels.find((l) => l.id === 'lieutenant')), 'Temporary Inspector'.replace('Inspector', p.levels.find((l) => l.id === 'lieutenant').title));
+    const us = life('US', 1990).state;
+    assert.match(actingTitle(us, job, p.levels.find((l) => l.id === 'lieutenant')), /^Acting /);
+    state.police = { unit: 'swat' };
+    state.fireLife = { teams: { hazmat: 30 } };
+    assert.deepEqual(unitFlashes(state).map((f) => f.label), ['SWAT', 'HAZMAT']);
+    state.career.job = { ...job, qualified: { lieutenant: 28 }, rungs: [{ levelId: 'officer', age: 22 }, { levelId: 'sergeant', age: 27 }] };
+    assert.match(insigniaHistoryCard(state), /Promotion exams passed/);
+    assert.match(insigniaHistoryCard(state), /Unit flashes/);
+    assert.ok(peakBadge(state), 'a badge for the stone');
+    assert.notEqual(uniformSvg(state), uniformSvg(state, { dress: true }), 'parade dress differs');
+  },
+  'women in the police before integration'() {
+    life('US', 1940);
+    setEraYear(1950);
+    try {
+      assert.equal(periodTitle('Police Officer', 'female', 'police'), 'Policewoman');
+      setEraYear(1895);
+      assert.equal(periodTitle('Police Officer', 'female', 'police'), 'Police Matron');
+    } finally { setEraYear(PRESENT); }
   },
   'the codex shows the whole ladder; a promotion card carries the new badge'() {
     const { engine, state } = life('GB', 1990);

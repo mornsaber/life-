@@ -30,6 +30,19 @@ import { nextLevels, levelById } from './Ladder.js';
 import { PROMO_GATES, PROMO_FACTORS, promote, leaveJob, levelCheck, PLATEAU_AFTER } from './CareerEngine.js';
 import { EXAM_RANKS } from '../publicsafety/CivilService.js';
 import { atHeadOffice } from './CompanyLife.js';
+import { serviceOfJob } from '../publicsafety/Uniformed.js';
+
+/**
+ * What an acting rank is called: uniformed services act up all the time (an acting sergeant on every
+ * relief), and British and Commonwealth police make inspectors and above "temporary", not acting.
+ */
+export function actingTitle(state, job, level) {
+  const cc = state.character?.countryId ?? 'US';
+  const service = serviceOfJob(job);
+  const t = level.title;
+  if (service === 'police' && ['GB', 'IE', 'AU', 'NZ'].includes(cc) && level.grade >= (job.grade ?? 0) && !/Sergeant/i.test(t) && level.track !== 'ic') return `Temporary ${t}`;
+  return `Acting ${t}`;
+}
 
 const money = (n) => `$${Math.round(n).toLocaleString()}`;
 const sideRng = (state) => new Random(((state.world?.seed ?? 1) * 3301 + state.character.age * 457 + 0xad7) >>> 0);
@@ -116,14 +129,15 @@ function actingYear(ctx, job, rng) {
     return ctx.log(`They appointed someone else as ${a.title}, and you went back to your old job. You're first in line next time.`, '🪪', 'warn');
   }
   if ((job.grade ?? 1) < 2 || (job.performance ?? 55) < 65 || !sizeable(job) || state.prompts.some((p) => p.type === 'advancement.acting')) return;
-  if (!rng.chance(0.06)) return;
+  // Uniformed services cover vacancies with acting ranks far more often (every relief has one).
+  if (!rng.chance(serviceOfJob(job) ? 0.14 : 0.06)) return;
   const next = nextRung(state, job);
   if (!next) return;
   ctx.prompt({ type: 'advancement.acting', icon: '🪪', title: 'Acting Up', text: `The ${next.title} post above you is vacant while they recruit. Your manager asks you to cover it, with an acting allowance, for a year or two.`,
     options: [
       { id: 'accept', label: `🪪 Act up as ${next.title}`, hint: `${Math.round(confirmOdds(job) * 100)}% to be confirmed in it, on today's record` },
       { id: 'decline', label: '🙅 Stay in your own job' },
-    ], data: { levelId: next.id, title: next.title } });
+    ], data: { levelId: next.id, title: next.title, acting: actingTitle(state, job, next) } });
 }
 
 /* ------------------------------------------------------------------ */
@@ -273,8 +287,8 @@ export const AdvancementModule = {
       const { state, rng } = ctx;
       const job = state.career.job;
       if (!job || optionId !== 'accept') return;
-      job.acting = { levelId: data.levelId, title: data.title, until: state.character.age + rng.int(1, 2) };
-      ctx.log(`You're acting ${data.title} while they recruit.`, '🪪', 'good');
+      job.acting = { levelId: data.levelId, title: data.title, styled: data.acting ?? `Acting ${data.title}`, until: state.character.age + rng.int(1, 2) };
+      ctx.log(`You're ${data.acting ?? `acting ${data.title}`} while they recruit${serviceOfJob(job) ? ', wearing the rank on your shoulders' : ''}.`, '🪪', 'good');
     },
     partner(ctx, data, optionId) {
       const { state, rng } = ctx;

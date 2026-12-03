@@ -14,6 +14,7 @@ const AUDITS = [
   ['Org charts across careers', 'orgchart-audit.mjs', quick ? ['--quick', '--strict'] : ['--strict']],
   ['Modern things on period screens', 'card-inventory.mjs', ['--terms', '--strict']],
   ['Rank badges against titles', 'insignia-audit.mjs', []],
+  ['Ranks skipped on the way up', 'rank-skip-audit.mjs', ['--strict']],
   ['Degree gates before 1900', 'degree-gates.mjs', ['--strict']],
   ['Systems in step with the industry model', 'sync-audit.mjs', quick ? ['--quick', '--strict'] : ['--strict']],
   ['American words abroad', 'foreign-terms.mjs', quick ? ['GB:1960', 'DE:1990', 'IN:1990', '--strict'] : ['--strict']],

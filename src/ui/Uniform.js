@@ -161,16 +161,45 @@ export function peakBadge(state) {
   } catch { return null; }
 }
 
+/** Specialist units wear a shoulder flash: police units (SWAT, K-9, traffic…) and fire service teams (hazmat, rope rescue…). */
+const UNIT_FLASH = {
+  k9: ['K-9', '#3a2a1a'], swat: ['SWAT', '#1a1a1a'], traffic: ['TRAFFIC', '#1d3a6b'], narcotics: null, gang: ['GANG UNIT', '#2a2a2a'], negotiator: ['CNT', '#3a2a5a'],
+  sro: ['SRO', '#1d3a6b'], instructor: ['ACADEMY', '#2f4f3a'], ia: null, protection: ['PROTECTION', '#1a1a1a'],
+  medic: ['MEDIC', '#2f6b3a'], hazmat: ['HAZMAT', '#b38a00'], techRescue: ['RESCUE', '#b3202a'], dive: ['DIVE', '#1d5a8b'], strike: ['STRIKE TEAM', '#8b3a1a'], training: ['TRAINING', '#2f4f3a'], union: null,
+};
+const flash = (word, color) => `<svg class="insignia-svg" viewBox="0 0 40 34" width="40" height="34" aria-hidden="true"><path d="M4 4 H36 V22 Q20 34 4 22 Z" fill="${color}" stroke="${GOLD}" stroke-width="1.2"/><text x="20" y="${word.length > 7 ? 16 : 17}" font-size="${word.length > 7 ? 5.2 : 7}" font-weight="700" text-anchor="middle" fill="#fff" font-family="sans-serif">${esc(word)}</text></svg>`;
+export function unitFlashes(state) {
+  const ids = [state.police?.unit, ...Object.keys(state.fireLife?.teams ?? {})].filter(Boolean);
+  // Plain-clothes work (narcotics, internal affairs) and union posts wear no flash.
+  return ids.map((id) => UNIT_FLASH[id] && { id, svg: flash(...UNIT_FLASH[id]), label: UNIT_FLASH[id][0] }).filter(Boolean);
+}
+/** Promotion exams passed (the sergeants' and inspectors' exams, the lists, the concours). */
+function examsPassed(state) {
+  const out = [];
+  const jobs = [...(state.career?.history ?? []), ...(state.career?.job ? [state.career.job] : [])];
+  const y0 = state.character.birthYear;
+  for (const j of jobs) {
+    const p = getProfession(j.professionId);
+    for (const [levelId, age] of Object.entries(j.qualified ?? {})) {
+      const level = p?.levels.find((l) => l.id === levelId);
+      if (level) out.push({ year: y0 + age, label: `Qualified for ${periodTitle(j.titleMap?.[levelId] ?? level.title, state.character.gender, j.professionId)}` });
+    }
+  }
+  return out.sort((a, b) => a.year - b.year);
+}
+
 export function insigniaHistoryCard(state) {
   const rows = ranksHeld(state);
   const quals = qualBadges(state);
   const marks = serviceMarks(state);
   let sb = null;
   try { const j = state.career?.job; if (j && !state.military?.service) sb = serviceBadge(j, getProfession(j.professionId), state.character.countryId ?? 'US'); } catch { sb = null; }
-  if (!rows.length && !quals.length && !marks.length && !sb) return '';
+  const flashes = unitFlashes(state);
+  const exams = examsPassed(state);
+  if (!rows.length && !quals.length && !marks.length && !sb && !flashes.length && !exams.length) return '';
   const list = rows.map((r) => `<li class="region-row"><span>${r.badge || '<span class="muted">—</span>'} <b>${esc(r.title)}</b></span><small>${r.year} · ${esc(r.where)}</small></li>`).join('');
   const q = quals.map((b) => `<li class="region-row"><span>${b.svg} ${esc(b.label)}</span><small>${b.year}</small></li>`).join('');
-  return card('Badges of Rank', `${list ? `<ul class="history">${list}</ul>` : ''}${q ? `<h4 class="sub">Qualification badges</h4><ul class="history">${q}</ul>` : ''}${marks.length ? `<h4 class="sub">Service marks</h4><ul class="history">${marks.map((m) => `<li class="region-row"><span>${m.svg} ${esc(m.label)}</span></li>`).join('')}</ul>` : ''}${sb ? `<h4 class="sub">Service badge</h4><ul class="history"><li class="region-row"><span>${sb.svg} ${esc(sb.label)}</span><small>not a rank</small></li></ul>` : ''}<p class="fine">Rank insignia as worn in their year; badges and marks apart.</p>`, { icon: '🎖️', summary: rows.length ? esc(rows.at(-1).title) : '' });
+  return card('Badges of Rank', `${list ? `<ul class="history">${list}</ul>` : ''}${q ? `<h4 class="sub">Qualification badges</h4><ul class="history">${q}</ul>` : ''}${marks.length ? `<h4 class="sub">Service marks</h4><ul class="history">${marks.map((m) => `<li class="region-row"><span>${m.svg} ${esc(m.label)}</span></li>`).join('')}</ul>` : ''}${flashes.length ? `<h4 class="sub">Unit flashes</h4><ul class="history">${flashes.map((f) => `<li class="region-row"><span>${f.svg} ${esc(f.label)}</span><small>worn on the shoulder</small></li>`).join('')}</ul>` : ''}${exams.length ? `<h4 class="sub">Promotion exams passed</h4><ul class="history">${exams.map((e) => `<li class="region-row"><span>📝 ${esc(e.label)}</span><small>${e.year}</small></li>`).join('')}</ul>` : ''}${sb ? `<h4 class="sub">Service badge</h4><ul class="history"><li class="region-row"><span>${sb.svg} ${esc(sb.label)}</span><small>not a rank</small></li></ul>` : ''}<p class="fine">Rank insignia as worn in their year; badges and marks apart.</p>`, { icon: '🎖️', summary: rows.length ? esc(rows.at(-1).title) : '' });
 }
 
 /* ------------------------------------------------------------------ */
@@ -302,7 +331,7 @@ export function uniformSvg(state, { dress = false } = {}) {
   // The badge of rank: on the sleeve for those below officer, on the shoulder for officers.
   let badge = '';
   try {
-    badge = last ? (svc ? militaryInsignia(rankOf(svc).code, svc.nation ?? null, { branch: svc.branch, title: rankOf(svc).title }) : militaryInsignia(last.rankCode, last.nation ?? null, { branch: last.branch, title: last.rankTitle })) : jobInsignia(job, getProfession(job.professionId), state.character.countryId ?? 'US');
+    badge = last ? (svc ? militaryInsignia(rankOf(svc).code, svc.nation ?? null, { branch: svc.branch, title: rankOf(svc).title }) : militaryInsignia(last.rankCode, last.nation ?? null, { branch: last.branch, title: last.rankTitle })) : jobInsignia(job.acting?.levelId ? { ...job, levelId: job.acting.levelId } : job, getProfession(job.professionId), state.character.countryId ?? 'US');
   } catch { badge = ''; }
   const place = officer ? 'translate(73 44) scale(0.42)' : 'translate(80 66) scale(0.5)';
   // The service badge (not rank) on the breast, or the cap plate on the cap.
@@ -328,7 +357,7 @@ export function uniformSvg(state, { dress = false } = {}) {
     <g transform="translate(0 -9)">${headdress(cc, branch, y, officer, civil)}</g>
     ${ribbons}${quals}
     ${corps ? `<rect x="78" y="46" width="12" height="3" rx="1.5" fill="${corps.colour}"/><rect x="30" y="46" width="12" height="3" rx="1.5" fill="${corps.colour}"/><g transform="translate(60 20)">${corps.badge(officer ? GOLD : SILVER)}</g>` : ''}
-    ${badge ? `<g transform="${place}">${badge}</g>` : ''}${sbSvg}
+    ${badge ? `<g transform="${place}">${badge}</g>` : ''}${sbSvg}${!last ? unitFlashes(state).slice(0, 1).map((f) => `<g transform="translate(27 50) scale(0.35)">${f.svg.replace(/<\/?svg[^>]*>/g, '')}</g>`).join('') : ''}
   </svg>`;
 }
 
