@@ -466,7 +466,8 @@ export const CampaignTrail = {
       ctx.log(`"This campaign is about ${ISSUES[optionId].name.toLowerCase()}." The launch made the evening news.`, ISSUES[optionId].icon);
     },
     donorFavor(ctx, _data, optionId) {
-      const c = ctx.state.politics.campaign;
+      const { state } = ctx;
+      const c = state.politics.campaign;
       if (!c) return;
       if (optionId === 'straw') {
         c.funds += Math.round(raceCost(state, OFFICES[c.officeId]) * 0.3);
