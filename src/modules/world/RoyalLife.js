@@ -18,6 +18,7 @@
  * state.royal.estate = { name, value, mode }; state.royal.heirReady; state.house.gatherings
  */
 import { yearlyCount, bumpYearly, currentYear, randomName } from '../../core/State.js';
+import { wageScale } from '../economy/EraEconomy.js';
 import { clamp, Random } from '../../core/Random.js';
 import { houseOf, monarchistSupport } from './Houses.js';
 import { living, ageOf } from '../people/People.js';
@@ -200,7 +201,7 @@ export const RoyalLifeModule = {
       if (optionId === 'ignore') { p(-1); return ctx.log('You said nothing. The story ran for three days, then died.', '🤐', 'info'); }
       if (optionId === 'sue') {
         if (!ctx.spend(400000, 'Legal fees (privacy claim)', { allowDebt: true })) return undefined;
-        if (rng.chance(0.55)) { p(3); ctx.earn(250000, 'Privacy damages'); return ctx.log('You won: damages, an apology on page two, and a warning to the rest of Fleet Street.', '⚖️', 'good'); }
+        if (rng.chance(0.55)) { p(3); ctx.earn(Math.round((250000) * wageScale(ctx.state)), 'Privacy damages'); return ctx.log('You won: damages, an apology on page two, and a warning to the rest of Fleet Street.', '⚖️', 'good'); }
         p(-4);
         return ctx.log('You lost, and the trial put every detail of the story on the record.', '⚖️', 'bad');
       }

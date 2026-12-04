@@ -25,6 +25,7 @@
  *   schoolRecord, practice, practiceAge, partner, partnerOffered, partTime, burnout, mocAge, facultyRank
  */
 import { yearNow } from '../world/Eras.js';
+import { wageScale } from '../economy/EraEconomy.js';
 import { clamp } from '../../core/Random.js';
 import { addHonor, yearlyCount, bumpYearly, medicalDegree } from '../../core/State.js';
 import { ADMISSION_HOOKS } from '../education/EducationEngine.js';
@@ -323,7 +324,7 @@ function practiceTick(ctx, job) {
   }
   if (m.practice === 'academic' && (state.science.hIndex ?? 0) >= 35 && !state.honors.some((h) => h.id === 'medicine.lasker') && rng.chance(0.005)) {
     addHonor(state, { id: 'medicine.lasker', source: 'civil', name: 'Lasker Award', icon: '🏆', prestige: 40, precedence: 25, citation: 'America\'s top prize in medical research.' });
-    ctx.earn(250000, 'Lasker Award');
+    ctx.earn(Math.round((250000) * wageScale(ctx.state)), 'Lasker Award');
     ctx.log('You won the Lasker Award, often called "America\'s Nobel." Some winners go on to Stockholm.', '🏆', 'honor');
   }
 }

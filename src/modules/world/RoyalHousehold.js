@@ -25,6 +25,7 @@
  *   schooled, cameOfAge, conferred: n, heirId }
  */
 import { CROWNS, ensureCrown, demise, royalStyledName, monarchName } from './Crown.js';
+import { wageScale } from '../economy/EraEconomy.js';
 import { currentYear, yearlyCount, bumpYearly, addHonor } from '../../core/State.js';
 import { eminence } from './Honours.js';
 import { localUnitName } from './MilitaryLocal.js';
@@ -126,7 +127,7 @@ function syncTitles(ctx) {
     Object.assign(r, { working: false, steppedBack: true });
     state.character.style = { ...(state.character.style ?? {}), prefix: null };
     ctx.log('On your marriage you left the Imperial Family, as the Imperial Household Law requires: no title, a one-off payment, and a private life.', '💍', 'milestone');
-    ctx.earn(1400000, 'Imperial Household lump sum on leaving the family');
+    ctx.earn(Math.round((1400000) * wageScale(ctx.state)), 'Imperial Household lump sum on leaving the family');
   }
   for (const p of people(state)) {
     if (!p.alive) continue;

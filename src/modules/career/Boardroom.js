@@ -17,7 +17,7 @@
 import { clamp, Random } from '../../core/Random.js';
 import { addHonor, yearlyCount, bumpYearly } from '../../core/State.js';
 import { showResult } from '../life/ResultCards.js';
-import { yearNow } from '../world/Eras.js';
+import { yearNow, yearlyPay } from '../world/Eras.js';
 import { localWage } from '../world/Countries.js';
 import { leaveJob } from './CareerEngine.js';
 import { corpOf } from './CompanyLife.js';
@@ -61,7 +61,7 @@ function invite(ctx, rng) {
   const offers = (state.career.boardOffers ??= []);
   if (offers.some((o) => o.name === name)) return;
   offers.push({ kind, name, fee, role, until: state.character.age + 1 });
-  ctx.log(`The chair of ${name} invited you to join as ${role}${fee ? ` (${money(fee)} a year)` : ''}. The offer is on your Part-time Work tab.`, '🪑', 'info');
+  ctx.log(`The chair of ${name} invited you to join as ${role}${fee ? ` (${yearlyPay(ctx.state, fee)})` : ''}. The offer is on your Part-time Work tab.`, '🪑', 'info');
 }
 
 function boardsYear(ctx, rng) {

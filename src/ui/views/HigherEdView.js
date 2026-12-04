@@ -4,7 +4,7 @@
  * teaching and publishing (Career tab).
  */
 import { yearNow } from '../../modules/world/Eras.js';
-import { esc, button, card, chip, kv, optionRow, disclosure, money } from '../Components.js';
+import { esc, button, card, chip, kv, optionRow, disclosure, money, perYear } from '../Components.js';
 import { PROGRAMS } from '../../modules/education/Catalog.js';
 import {
   CAMPUS_JOBS, FELLOWSHIPS, ADJUNCT_PAY, MAX_AP_CREDIT, apEligibility, overloadEligibility, fourPlusOneEligibility, mphEligibility, campusJobEligibility, adjunctEligibility,
@@ -50,7 +50,7 @@ export function higherEdCard(state) {
       const jobs = Object.entries(CAMPUS_JOBS).map(([id, j]) => {
         const c = campusJobEligibility(state, id);
         const mine = h.campusJob === id;
-        return optionRow({ icon: j.icon, title: esc(j.name), sub: `${esc(j.desc)}${j.pay ? ` · ${money(j.pay)}/yr` : ''}`, meta: mine ? 'Your job' : c.ok ? '' : esc(c.reason), tone: mine ? 'good' : c.ok ? '' : 'warn', locked: !c.ok && !mine, action: mine ? button('Quit', 'higherEd.campusJob', { arg: 'quit', variant: 'small' }) : button('Take it', 'higherEd.campusJob', { arg: id, variant: 'small', disabled: !c.ok }) });
+        return optionRow({ icon: j.icon, title: esc(j.name), sub: `${esc(j.desc)}${j.pay ? ` · ${perYear(j.pay)}` : ''}`, meta: mine ? 'Your job' : c.ok ? '' : esc(c.reason), tone: mine ? 'good' : c.ok ? '' : 'warn', locked: !c.ok && !mine, action: mine ? button('Quit', 'higherEd.campusJob', { arg: 'quit', variant: 'small' }) : button('Take it', 'higherEd.campusJob', { arg: id, variant: 'small', disabled: !c.ok }) });
       }).join('');
       parts.push(disclosure('higherEd.jobs', 'Campus jobs', `<ul class="job-board">${jobs}</ul>`, { count: h.campusJob ? CAMPUS_JOBS[h.campusJob].name : 'none' }));
     }

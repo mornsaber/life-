@@ -15,7 +15,7 @@ import { periodIcons } from './PeriodIcons.js';
 import { titleInsignia, militaryInsignia, jobInsignia, serviceBadge } from './Insignia.js';
 import { getProfession } from '../modules/career/JobTrees.js';
 import { uniformSvg } from './Uniform.js';
-import { getEraState } from '../modules/world/Eras.js';
+import { getEraState, periodDollars, yearNow } from '../modules/world/Eras.js';
 import { toned, TONE_LABELS } from '../modules/people/SkinTone.js';
 import { START_ERAS, eraById } from '../modules/world/Eras.js';
 import { startCountries, sortName } from '../modules/world/StartCountries.js';
@@ -27,6 +27,8 @@ const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&
 export const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ESCAPES[c]);
 
 export const money = (n) => `${n < 0 ? '−' : ''}$${Math.abs(Math.round(n)).toLocaleString()}`;
+/** "$41,000/yr (about $1,640 in 1925 money)": a yearly sum, with the money of the day in American lives before today. */
+export const perYear = (n, state = getEraState()) => { const d = state ? periodDollars(state, n) : null; return `${money(n)}/yr${d != null ? ` <small class="muted">(about ${money(d)} in ${yearNow(state)} money)</small>` : ''}`; };
 
 export const compactMoney = (n) => {
   const abs = Math.abs(n);

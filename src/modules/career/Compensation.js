@@ -12,6 +12,15 @@ import { lawValue } from '../politics/Laws.js';
 import { knob } from '../../core/Difficulty.js';
 import { eraScale, countryWageFactor } from '../economy/EraEconomy.js';
 import { womensRate } from './EraPay.js';
+import { statuteIn } from '../politics/StatuteBook.js';
+import { yearNow } from '../world/Eras.js';
+
+/** A legal minimum wage here: the national statute, or in America a state law from 1912 (for women first) before the federal one. */
+export function minimumWageHere(state) {
+  if (statuteIn(state, 'minimumWage')) return true;
+  return (state.character?.countryId ?? 'US') === 'US' && yearNow(state) >= 1912 && Boolean(stateOf(state)?.minWage) && yearNow(state) >= (STATE_MIN_WAGE_FROM[stateOf(state)?.id] ?? 1938);
+}
+const STATE_MIN_WAGE_FROM = { MA: 1912, CA: 1913, OR: 1913, WA: 1913, WI: 1913, MN: 1913, UT: 1913, NE: 1913, CO: 1917, AR: 1915, KS: 1915, ND: 1919, TX: 1919, AZ: 1917, DC: 1918 };
 
 /**
  * Government command staff (grade 7+) are paid more at bigger agencies (a big-city chief vs a
@@ -45,7 +54,8 @@ export function recalcSalary(state, job) {
   });
   // State minimum wage floors full-time pay (2,080 hours).
   // Abroad the minimum follows the country's wage level too; informal work has no legal minimum.
-  const floor = job.informal ? 0 : Math.round((lawValue(state, 'minWage') ?? stateOf(state).minWage) * 2080 * eraScale(state, 'wage') * countryWageFactor(state));
+  // No floor before the country (or, in America, the state) had a minimum wage.
+  const floor = job.informal || !minimumWageHere(state) ? 0 : Math.round((lawValue(state, 'minWage') ?? stateOf(state).minWage) * 2080 * eraScale(state, 'wage') * countryWageFactor(state));
   // Legislated pay adjustments for government employees at that level.
   const adj = lawValue(state, 'publicPay');
   const publicAdj = job.sector === 'federal' ? adj?.federal : job.sector === 'state' ? adj?.state : job.sector === 'municipal' ? adj?.city : 0;

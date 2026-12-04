@@ -16,6 +16,7 @@
  * state.royal.protection: 'state' | 'private' | 'none'; state.royal.pressOffice; state.royal.deals
  */
 import { coverOf } from '../life/Protection.js';
+import { wageScale } from '../economy/EraEconomy.js';
 import { yearlyCount, bumpYearly, currentYear } from '../../core/State.js';
 import { clamp, Random } from '../../core/Random.js';
 import { living } from '../people/People.js';
@@ -79,7 +80,7 @@ export const CourtLifeModule = {
       ch.formerRoyal = { crownId: r.crownId, level: r.level, year: currentYear(state), age: ch.age, reigned: false, regnal: null, married: true };
       ch.style = { ...(ch.style ?? {}), prefix: null, peerage: null };
       state.royal = null;
-      ctx.earn(1400000, 'The state\'s settlement on leaving the imperial family');
+      ctx.earn(Math.round((1400000) * wageScale(ctx.state)), 'The state\'s settlement on leaving the imperial family');
       ctx.log('By marrying, you left the imperial family: no title, no allowance, a one-off settlement from the state, and your own surname for the first time.', '🌸', 'milestone');
     });
   },

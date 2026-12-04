@@ -10,7 +10,7 @@ import { militaryInsignia } from '../Insignia.js';
 import { rivalsCard, familyCard } from './CirclesView.js';
 import { serviceLabel, rankCodeOf } from '../../modules/people/RelativeService.js';
 import { openWith, openEligibility, acceptOdds } from '../../modules/people/OpenMarriage.js';
-import { esc, money, button, card, meter, kv, empty, disclosure, select, chip } from '../Components.js';
+import { esc, money, button, card, meter, kv, empty, disclosure, select, chip, perYear } from '../Components.js';
 import {
   living, people, ageOf, partnerOf, spouseOf, livingChildren, RELATION_LABEL, fullName, spouseIncome, estateBalance, estateTax, heirShares, WILL_PLANS, WEDDINGS, ARREARS_HOLD,
 } from '../../modules/people/index.js';
@@ -99,7 +99,7 @@ function personRow(state, p) {
     p.veteran?.rank ? `🎖️ veteran (${p.veteran.rank}, ${p.veteran.years} yr)` : null,
     p.dynasticTitle ? `⚜️ ${p.dynasticTitle}` : null,
     p.houseOrder ? `⚜️ ${p.houseOrder}` : null,
-    p.alive && p.relation === 'spouse' && p.income ? `${money(p.income)}/yr` : null,
+    p.alive && p.relation === 'spouse' && p.income ? `${perYear(p.income)}` : null,
     p.nationality && nationalityCode(p) !== (state.character.countryId ?? 'US') && p.relation !== 'child' ? `from ${nationalityName(p)}` : null,
     p.relation === 'child' && p.citizenships && (p.citizenships.length > 1 || p.citizenships[0] !== (state.character.countryId ?? 'US')) ? `🛂 ${p.citizenships.map((c) => flagImg(c) || c).join('')}${p.oci ? ' + OCI' : ''}` : null,
     p.alive && p.away ? 'moved away' : null,
@@ -169,7 +169,7 @@ function bondButtons(state, p) {
 function lifeLine(p, age) {
   const l = p.life;
   const school = l.studying ? `studying for a ${EDU_LABEL[l.studying.degree].toLowerCase()} (done at ${l.studying.until})` : age < 18 ? (age < 14 ? 'in school' : 'in high school') : EDU_LABEL[l.edu];
-  const work = p.job ? `${l.employer ? `at ${l.employer}` : ''}${p.income ? ` · ${money(p.income)}/yr` : ''}` : p.homemaker ? (eraYear() < 1970 ? 'keeps house' : 'stays at home') : age >= 18 && !l.studying && !p.retired && age < 65 ? 'looking for work' : p.retired ? 'retired' : '';
+  const work = p.job ? `${l.employer ? `at ${l.employer}` : ''}${p.income ? ` · ${perYear(p.income)}` : ''}` : p.homemaker ? (eraYear() < 1970 ? 'keeps house' : 'stays at home') : age >= 18 && !l.studying && !p.retired && age < 65 ? 'looking for work' : p.retired ? 'retired' : '';
   const bits = [`🎓 ${school}`, work ? `💼 ${work.replace(/^ · /, '')}` : null, homeLabel(p) ? `🏠 ${homeLabel(p)}` : null, age >= 22 && l.netWorth ? `💰 ${money(l.netWorth)}` : null, l.car && age >= 17 ? `${eraYear() >= 1905 ? '🚗' : '🐎'} ${l.car}` : null].filter(Boolean);
   return `<small class="traits">${esc(bits.join(' · '))}</small>`;
 }

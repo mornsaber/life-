@@ -16,6 +16,7 @@
  *
  * biz.role = 'executive', biz.ownerPost = { post, since, salary, payLevel, focus, performance, years }
  */
+import { yearlyPay } from '../world/Eras.js';
 import { clamp } from '../../core/Random.js';
 import { yearlyCount, bumpYearly } from '../../core/State.js';
 import { charge } from './TaxBook.js';
@@ -80,7 +81,7 @@ export function takePost(ctx, biz, post) {
   biz.role = 'executive';
   biz.autopilot = post === 'chair';
   biz.ownerPost = { post, since: was?.since ?? state.character.age, salary: postSalary(biz, post, was?.payLevel), payLevel: was?.payLevel ?? 'market', focus: was?.focus ?? 'growth', performance: was?.performance ?? 60, years: was?.years ?? 0 };
-  ctx.log(`You took the post of ${P.title} at ${biz.name} (${money(biz.ownerPost.salary)} a year).`, P.icon, 'milestone');
+  ctx.log(`You took the post of ${P.title} at ${biz.name} (${yearlyPay(ctx.state, biz.ownerPost.salary)}).`, P.icon, 'milestone');
 }
 
 /** Step down: the post goes on your record; a hired CEO takes over. */
@@ -107,7 +108,7 @@ export function setPay(ctx, biz, level) {
   biz.ownerPost.payLevel = level;
   biz.ownerPost.salary = postSalary(biz, biz.ownerPost.post, level);
   if (level === 'top') biz.staff.morale = Math.max(0, biz.staff.morale - 3);
-  ctx.log(`Your pay at ${biz.name} is now ${money(biz.ownerPost.salary)} a year.`, '💼');
+  ctx.log(`Your pay at ${biz.name} is now ${yearlyPay(ctx.state, biz.ownerPost.salary)}.`, '💼');
 }
 
 export function execMove(ctx, biz, move, skill) {

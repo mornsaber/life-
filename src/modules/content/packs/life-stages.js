@@ -27,7 +27,7 @@ export default {
     ] },
     { id: 'gapYear', title: 'Gap Year?', when: { age: [18, 19], student: false }, text: 'A friend is backpacking through Southeast Asia for six months and wants company.', options: [
       { id: 'go', label: '🎒 Go ($3,000)', afford: 3000, reason: 'Backpacking trip', cantAfford: { log: 'You couldn\'t afford it, so you stayed and worked.' }, stat: { happiness: 10, smarts: 2, stress: -8 }, log: 'You came back with stories and a better sense of who you are.' },
-      { id: 'stay', label: '🏠 Stay and save money', run: (ctx) => { ctx.earn(Math.round((4000) * wageScale(ctx.state)), 'Extra shifts', { wage: true }); return 'You banked $4,000.'; } },
+      { id: 'stay', label: '🏠 Stay and save money', run: (ctx) => { const n = Math.round(4000 * wageScale(ctx.state)); ctx.earn(n, 'Extra shifts', { wage: true }); return `You banked $${n.toLocaleString()}.`; } },
     ] },
     { id: 'firstApartment', title: 'First Apartment', when: { age: [19, 28] }, text: 'Your new apartment has no furniture, a weird smell and a neighbor who plays drums.', options: [
       { id: 'ikea', label: '🛋️ Furnish it properly ($1,500)', bill: 1500, reason: 'Furniture', stat: { happiness: 5 }, log: 'It finally feels like home.' },
@@ -104,7 +104,7 @@ export default {
     { id: 'packageThief', title: 'Porch Pirate', icon: '📦', kind: 'warn', when: { age: [18, null] }, run: { bill: 220, reason: 'Stolen packages', stat: { stress: 2 }, log: 'A porch pirate stole $220 of packages. You posted the video; it got 40 likes and no arrests.' } },
     { id: 'waterHeater', title: 'Flooded Basement', icon: '💧', kind: 'bad', when: { age: [25, null], homeowner: true }, run: { bill: [1500, 4000], reason: 'Water heater replacement', stat: { stress: 4 }, log: 'Your water heater burst and flooded the basement: ${spent}.' } },
     { id: 'garageSale', title: 'Garage Sale', when: { age: [25, null] }, text: 'Your closets are overflowing.', options: [
-      { id: 'sell', label: '🏷️ Hold a garage sale', run: (ctx) => { const n = ctx.rng.int(200, 900); ctx.earn(n, 'Garage sale'); return ctx.rng.chance(0.05) ? (ctx.earn(4000, 'Rare find sold online'), `You made $${n}, and the "junk" painting turned out to be worth $4,000.`) : `You made $${n} and got your garage back.`; } },
+      { id: 'sell', label: '🏷️ Hold a garage sale', run: (ctx) => { const n = ctx.rng.int(200, 900); ctx.earn(n, 'Garage sale'); return ctx.rng.chance(0.05) ? (ctx.earn(Math.round(4000 * wageScale(ctx.state)), 'Rare find sold online'), `You made $${n}, and the "junk" painting turned out to be worth $${Math.round(4000 * wageScale(ctx.state)).toLocaleString()}.`) : `You made $${n} and got your garage back.`; } },
       { id: 'donate', label: '🎁 Donate it all', stat: { happiness: 3 }, log: 'Lighter house, lighter mind.' },
     ] },
 

@@ -125,7 +125,7 @@ export const lawHere = (lawId, level, where) => {
   // before its country's own date: a British MP may bring in a minimum wage in 1950. The
   // legislature's own majority waits for the country's date (npcBills).
   const y = eraYear();
-  if (LAW_FROM[lawId] > y || (law?.from ?? 0) > y || (law?.to != null && y >= law.to)) return false;
+  if (LAW_FROM[lawId] > y || (LAW_LEVEL_FROM[lawId]?.[level] ?? 0) > y || (law?.from ?? 0) > y || (law?.to != null && y >= law.to)) return false;
   // History's statutes apply where they did (no national death penalty bill in the US: that's the states').
   if (law?.where && !law.where(cc)) return false;
   if (cc === 'US') return true;
@@ -701,6 +701,9 @@ export function periodChamber(name) {
   return OLD_CHAMBERS[name]?.find(([, until]) => y < until)?.[0] ?? name;
 }
 /** When each law first came up anywhere (no minimum-wage bills in 1820). */
+/** Some laws came to a level of government later than the idea: cities' own minimum wages (the 1994 living-wage ordinances, then
+ * the 2010s), a national minimum wage (1938), cities' paid sick leave (2006), state paid family leave (2002). */
+export const LAW_LEVEL_FROM = { minWage: { city: 1994, federal: 1938 }, paidLeave: { city: 2006, state: 2002 }, rentControl: { state: 1919 } };
 export const LAW_FROM = {
   minWage: 1912, rightToWork: 1944, cardCheck: 1935, paidLeave: 1990, businessTax: 1900, corporateRate: 1909, smallBizCredit: 1953, licensing: 1890,
   antitrust: 1890, rentControl: 1915, stateIncomeTax: 1911, cannabis: 1970, nonCompeteBan: 2000, publicBargaining: 1958, workplaceSafety: 1910,

@@ -170,7 +170,7 @@ export const PROFESSION_FROM = {
   gurkhaContingent: 1949, forensics: 1925, hvac: 1930, schoolBus: 1920, parkService: 1916, foreignService: 1924,
   humanResources: 1920, marketing: 1920, fitness: 1960, cosmetology: 1910, dietitian: 1920, optometry: 1910,
   physicalTherapy: 1920, actuary: 1900, lineworker: 1900, meteorology: 1900, interpreter: 1900, interpretation: 1900,
-  moc: 1950, privateSecurity: 1910, bailBonds: 1910, propertyManagement: 1920, insurance: 1900, gig: 2012,
+  moc: 1950, privateSecurity: 1910, bailBonds: 1910, propertyManagement: 1920, gig: 2012,
   athletics: 1869, maritimeFaculty: 1874, forester: 1885, switchboard: 1878, typingPool: 1885, carpentry: 1800,
   welding: 1905, chiropractic: 1897, transitPolice: 1904, logistics: 1950, oilGas: 1860, dot: 1916, planning: 1910, gameWarden: 1880, universityPolice: 1894, stateFire: 1905, probation: 1878,
 };
@@ -309,7 +309,7 @@ const RULER = { AR: 'Argentine', MA: 'Moroccan', FI: 'Finnish', NO: 'Norwegian',
 /** Where an empire was ruled from, by year: St Petersburg until 1918, Constantinople until 1923, Kyoto before 1869… */
 const CAPITAL_THEN = { RU: [[1712, 'Moscow'], [1918, 'St Petersburg']], TR: [[1923, 'Constantinople']], JP: [[1869, 'Kyoto']], CN: [[1928, 'Peking'], [1949, 'Nanking']], BR: [[1960, 'Rio de Janeiro']], AU: [[1927, 'Melbourne']], PK: [[1959, 'Karachi'], [1967, 'Rawalpindi']], IT: [[1865, 'Turin'], [1871, 'Florence']], NZ: [[1865, 'Auckland']], US: [[1800, 'Philadelphia']], DE: [[1871, 'Berlin']], TZ: [[1996, 'Dar es Salaam']], NG: [[1991, 'Lagos']] };
 export const rulerCapital = (cc, y) => CAPITAL_THEN[cc]?.find(([until]) => y < until)?.[1] ?? RULER_CAPITAL[cc] ?? 'abroad';
-export const RULER_CAPITAL = { AR: 'Buenos Aires', MA: 'Rabat', FI: 'Helsinki', NO: 'Oslo', SE: 'Stockholm', EG: 'Cairo', DK: 'Copenhagen', RO: 'Bucharest', HT: 'Port-au-Prince', BR: 'Brasília', ID: 'Jakarta', AT: 'Vienna', ZA: 'Pretoria', NZ: 'Wellington', ET: 'Addis Ababa', HU: 'Budapest', CO: 'Bogotá', ES: 'Madrid', SE: 'Stockholm', CN: 'Beijing', GB: 'London', FR: 'Paris', PT: 'Lisbon', NL: 'The Hague', BE: 'Brussels', US: 'Washington', IT: 'Rome', JP: 'Tokyo', RU: 'Moscow', TR: 'Ankara', AU: 'Canberra', PK: 'Islamabad', MY: 'Kuala Lumpur', DE: 'Berlin' };
+export const RULER_CAPITAL = { AR: 'Buenos Aires', MA: 'Rabat', FI: 'Helsinki', NO: 'Oslo', SE: 'Stockholm', EG: 'Cairo', DK: 'Copenhagen', RO: 'Bucharest', HT: 'Port-au-Prince', BR: 'Brasília', ID: 'Jakarta', AT: 'Vienna', ZA: 'Pretoria', NZ: 'Wellington', ET: 'Addis Ababa', HU: 'Budapest', CO: 'Bogotá', ES: 'Madrid', CN: 'Beijing', GB: 'London', FR: 'Paris', PT: 'Lisbon', NL: 'The Hague', BE: 'Brussels', US: 'Washington', IT: 'Rome', JP: 'Tokyo', RU: 'Moscow', TR: 'Ankara', AU: 'Canberra', PK: 'Islamabad', MY: 'Kuala Lumpur', DE: 'Berlin' };
 export const RULER_NAME = { AR: 'Argentina', MA: 'Morocco', FI: 'Finland', NO: 'Norway', EG: 'Egypt', DK: 'Denmark', RO: 'Romania', HT: 'Haiti', BR: 'the Empire of Brazil', ID: 'Indonesia', AT: 'Austria-Hungary', ZA: 'South Africa', NZ: 'New Zealand', ET: 'Ethiopia', HU: 'Hungary', CO: 'Colombia', ES: 'Spain', SE: 'Sweden', CN: 'the Qing Empire', TR: 'the Ottoman Empire', RU: 'Russia', GB: 'Britain', FR: 'France', PT: 'Portugal', NL: 'the Netherlands', BE: 'Belgium', US: 'the United States', IT: 'Italy', JP: 'Japan', AU: 'Australia', PK: 'Pakistan', MY: 'Malaysia', DE: 'Germany' };
 const S = (ruler, name, until, o = {}) => ({ ruler, name, until, ...o });
 const OTTOMAN = (name) => S('TR', name, 1918, { leader: 'the Ottoman governor', noMovement: true });

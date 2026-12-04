@@ -27,6 +27,7 @@
  * senior people.
  */
 import { clamp } from '../../core/Random.js';
+import { wageScale } from '../economy/EraEconomy.js';
 import { yearlyCount, bumpYearly, criminalRecord, isEmployed } from '../../core/State.js';
 import { COUNTRIES, FOREIGN_CITIES } from './Countries.js';
 import { OFFICES } from '../politics/Offices.js';
@@ -435,7 +436,7 @@ export const RegimesModule = {
       }
       state.character.citizenships = [...new Set([...(state.character.citizenships ?? [state.character.countryId]), 'KR'])];
       arrive(ctx, 'KR', { visa: null, reason: 'After months in hiding you reached a South Korean consulate. You were flown to Seoul.' });
-      ctx.earn(20000, 'Resettlement grant (Hanawon)');
+      ctx.earn(Math.round((20000) * wageScale(ctx.state)), 'Resettlement grant (Hanawon)');
       ctx.stat('happiness', 15);
       ctx.log('South Korea recognises you as a citizen. Three months at Hanawon taught you how to use a bank card, a subway map and a smartphone.', '🇰🇷', 'milestone');
       return undefined;

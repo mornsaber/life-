@@ -460,7 +460,6 @@ export const VOLUNTEER_PARENTS = {
     auxiliary: { name: 'Coastguard New Zealand', level: 'national', funds: 0.4, grant: 'a Lottery Grants Board grant' },
   },
   AU: {
-    cert: ['Volunteer Member', 'Team Leader', 'Deputy Unit Commander', 'Unit Commander'],
     fire: { name: { 'AU-NSW': 'NSW Rural Fire Service', 'AU-VIC': 'the Country Fire Authority (CFA)', 'AU-QLD': 'Queensland Rural Fire Service', 'AU-SA': 'the SA Country Fire Service', 'AU-WA': 'DFES (WA)', 'AU-TAS': 'the Tasmania Fire Service', 'AU-NT': 'NT Fire and Rescue Service', '*': 'the state rural fire service' }, level: 'state', funds: 0.9, grant: 'a state fire-service brigade grant' },
     wildland: { name: { 'AU-NSW': 'NSW Rural Fire Service', 'AU-VIC': 'Forest Fire Management Victoria', '*': 'the state rural fire service' }, level: 'state', funds: 1, grant: null },
     sar: { name: { 'AU-NSW': 'NSW State Emergency Service', 'AU-VIC': 'VICSES', 'AU-QLD': 'Queensland SES', '*': 'the State Emergency Service' }, level: 'state', funds: 0.9, grant: null },
@@ -595,7 +594,7 @@ export const VOLUNTEER_RANKS = {
     ambulance: ['Probationer', 'First Aider', 'Emergency Transport Attendant', 'Ambulance Crew Lead', 'Unit Lead', 'District Lead', 'County Commander'],
     auxiliary: ['Trainee Crew', 'Crew Member', 'Helm', 'Coxswain', 'Lifeboat Operations Manager'],
   },
-  AU: {
+  AU: { cert: ['Volunteer Member', 'Team Leader', 'Deputy Unit Commander', 'Unit Commander'],
     fire: ['Probationary Firefighter', 'Village Firefighter', 'Bush Firefighter', 'Advanced Firefighter', 'Deputy Captain', 'Captain', 'Group Captain'],
     sar: ['Probationary Member', 'Member', 'Senior Member', 'Team Leader', 'Deputy Unit Commander', 'Unit Commander', 'Region Controller'],
     wildland: ['Probationary Firefighter', 'Bush Firefighter', 'Advanced Firefighter', 'Crew Leader', 'Deputy Captain', 'Strike Team Leader', 'Group Officer'],

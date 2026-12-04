@@ -16,6 +16,7 @@
  * Medal, the Charlemagne Prize for services to European unity, and the Nobel Peace Prize.
  */
 import { ORDERS, tierName, eminence } from './Honours.js';
+import { wageScale } from '../economy/EraEconomy.js';
 import { ordersAt } from './HonoursOfTheDay.js';
 import { yearNow as yearOf } from './Eras.js';
 import { addHonor, netWorth } from '../../core/State.js';
@@ -127,7 +128,7 @@ function internationalPrizes(ctx) {
   const peacemaker = led || (job && INTL_ORG_PROFESSIONS[job.professionId] && (job.grade ?? 0) >= 10) || ['icrc', 'unAgencies'].includes(job?.professionId);
   if (peacemaker && e >= 380 && !has(state, 'intl.nobelPeace') && rng.chance(0.004)) {
     addHonor(state, { id: 'intl.nobelPeace', source: 'international', name: 'Nobel Peace Prize', icon: '🕊️', precedence: 4, prestige: 60, citation: 'Awarded by the Norwegian Nobel Committee.' });
-    ctx.earn(1000000, 'Nobel Peace Prize');
+    ctx.earn(Math.round((1000000) * wageScale(ctx.state)), 'Nobel Peace Prize');
     ctx.stat('happiness', 20);
     ctx.log('The Norwegian Nobel Committee awarded you the Nobel Peace Prize. You flew to Oslo in December to give the lecture.', '🕊️', 'honor');
   }

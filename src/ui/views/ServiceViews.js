@@ -22,7 +22,7 @@ import { ASSIGNMENTS, assignmentName, assignmentEligibility, commissioningEligib
 import { CLEARANCES } from '../../modules/publicservice/PublicServiceEngine.js';
 import { PATHWAYS, BRIDGES, volunteerHireCheck } from '../../modules/emergency/PaidOpportunities.js';
 import { getProfession } from '../../modules/career/JobTrees.js';
-import { esc, money, button, card, chip, meter, kv, rankBadge, ladder, ribbonRack, select, disclosure, optionRow, orgTree } from '../Components.js';
+import { esc, money, button, card, chip, meter, kv, rankBadge, ladder, ribbonRack, select, disclosure, optionRow, orgTree, perYear } from '../Components.js';
 import { unitChart } from '../../modules/org/OrgChart.js';
 import { meetsEducation } from '../../core/State.js';
 import {
@@ -264,7 +264,7 @@ function kingmakerCard(state) {
   const a = state.foreignAdvisor;
   if (a) {
     return card(`${flagImg(a.cc) || ''} Building the ${esc(COUNTRIES[a.cc]?.name ?? a.cc)} Armed Forces`, `
-      ${kv([['Post', esc(a.title)], ['Year', `${a.years} of ${a.term}`], ['Salary', `${money(a.salary)}/yr, tax-free`]])}
+      ${kv([['Post', esc(a.title)], ['Year', `${a.years} of ${a.term}`], ['Salary', `${perYear(a.salary)}, tax-free`]])}
       ${meter(a.readiness, { label: '🎯 Readiness' })}
       <div class="toggle-row">
         ${button('🎯 Field exercise', 'kingmakers.train', { variant: 'small', disabled: Boolean(state.yearly['kingmakers.train']) })}
@@ -460,7 +460,7 @@ function districtSection(state, svc, org, lead, left) {
   const neighbors = d.neighbors.map((n) => `<li class="report-row"><div><b>${esc(n.name)}</b> <small class="muted">${n.members} members · readiness ${n.readiness}% · ${money(n.funds)}${struggling(n) ? ' · <span class="neg">struggling</span>' : ''}</small></div>${lead ? act('🤝 Propose a merger', 'emergency.mergeAgency', n.id, 'merge', 'Their members vote') : ''}</li>`).join('');
   const parent = org.parent;
   const contracts = d.contracts.map((c) => `<li>📄 ${esc(c.name)} · ${money(c.annual)}/yr until age ${c.until} · needs ${c.minReadiness}% readiness</li>`).join('');
-  const paid = d.paid.map((p) => `<li>💼 ${esc(org.people[p.personId]?.name ?? 'Vacant')} — ${esc(p.role)} · ${money(p.salary)}/yr${p.parentPaid ? ` <small class="muted">(paid by ${esc(parent?.name ?? 'the parent service')})</small>` : ''}</li>`).join('');
+  const paid = d.paid.map((p) => `<li>💼 ${esc(org.people[p.personId]?.name ?? 'Vacant')} — ${esc(p.role)} · ${perYear(p.salary)}${p.parentPaid ? ` <small class="muted">(paid by ${esc(parent?.name ?? 'the parent service')})</small>` : ''}</li>`).join('');
   const bids = lead && !parent ? g.contracts.filter((c) => !d.contracts.some((x) => x.id === c.id)).map((c) => act(`📄 Bid: ${c.name}`, 'emergency.bidContract', c.id, 'contract', `${money(c.annual[0])}–${money(c.annual[1])}/yr`)).join('') : '';
   const hires = lead ? g.roles.map((r) => act(parent ? `💼 Ask for career staff: ${r.role.replace(/^Paid /, '')}` : `💼 Hire: ${r.role} (${money(r.salary)})`, 'emergency.hireStaff', r.id, 'hire', parent ? `${parent.name} pays them` : `Paid from funds and contracts${org.corp ? '' : ' · the agency incorporates'}`)).join('') : '';
   const growth = lead ? `${g.stationCost ? act(`🏚️ Open a ${g.stationWord} (${money(stationShare(org, g))}${parent ? ' local share' : ''})`, 'emergency.openStation', '', 'expand', 'More coverage, calls and members — and a bigger standard fleet to equip') : ''}${g.paidChief && !d.paidChief && !parent ? act(`💰 Ask the board to make your post paid (${g.paidChief.title})`, 'emergency.paidChief', '', 'paidChief', `${money(chiefPay(state, g))}/yr${state.career?.job ? ' part-time' : ''}`) : ''}` : '';
@@ -526,7 +526,7 @@ function schoolsCard(state, svc) {
   const quals = Object.entries(QUALS).filter(([id]) => allSchoolsFor(svc).includes(id) && !hasSchool(svc, id));
   const open = quals.filter(([id]) => schoolEligibility(state, id).ok);
   const locked = quals.filter(([id]) => !schoolEligibility(state, id).ok);
-  const qRow = ([id, q]) => schoolRow(id, esc(schoolName(svc, id)), `${esc(qualBadge(svc, id))}${q.pay ? ` · +${money(q.pay)}/yr` : ''}`);
+  const qRow = ([id, q]) => schoolRow(id, esc(schoolName(svc, id)), `${esc(qualBadge(svc, id))}${q.pay ? ` · +${perYear(q.pay)}` : ''}`);
   if (!done && !pmeNext && !quals.length) return '';
   return card('Schools & Qualifications', `${done ? `<div class="chip-row">${done}</div>` : '<p class="muted">No schools yet.</p>'}
     ${pmeNext}
@@ -545,7 +545,7 @@ function assignmentsCard(state, svc) {
   const offered = Object.entries(ASSIGNMENTS).filter(([id, a]) => a.track === svc.track && dutyFor(svc, id) && svc.broadened?.[id] == null);
   const rows = offered.map(([id, a]) => {
     const check = assignmentEligibility(state, id);
-    const perks = [`${a.years}${a.degree ? ' + 2 school' : ''} yrs`, a.pay ? `+${money(a.pay)}/yr` : null, a.joint ? 'joint credit' : null].filter(Boolean).join(' · ');
+    const perks = [`${a.years}${a.degree ? ' + 2 school' : ''} yrs`, a.pay ? `+${perYear(a.pay)}` : null, a.joint ? 'joint credit' : null].filter(Boolean).join(' · ');
     return { ok: check.ok, html: optionRow({ icon: a.icon, title: esc(assignmentName(svc, id)), sub: `${esc(dutyFor(svc, id)?.desc ?? a.desc)} ${perks}`, meta: check.ok ? `About ${Math.round(Math.min(0.9, Math.max(0.1, 0.35 + (svc.eval - 60) / 60)) * 100)}% to be selected` : esc(check.reason), tone: check.ok ? 'good' : 'warn', locked: !check.ok, action: button('Apply', 'military.applyAssignment', { arg: id, variant: 'small', disabled: !check.ok }) }) };
   });
   const open = rows.filter((r) => r.ok);

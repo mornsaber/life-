@@ -67,6 +67,7 @@ export const dominionMode = (cc, y) => (DOMINION_HONOURS[cc] ?? []).find(([a, b]
  * The statutes. history(cc, y): the law as it stood in history. `where`: the countries it applies to.
  * lean: which bloc pushes it ('labor' the reformers, 'business' the conservatives), for votes.
  */
+const MIN_WAGE_FROM = { NZ: 1894, AU: 1907, GB: 1909, US: 1938, CA: 1918, FR: 1950, IN: 1948, JP: 1959, IE: 2000, DE: 2015, AT: 9999, CH: 9999, SE: 9999, NO: 9999, DK: 9999, FI: 9999, IT: 9999, SG: 9999, NL: 1968, BE: 1975, ES: 1963, PT: 1974, GR: 1953, BR: 1940, MX: 1934, AR: 1964, CL: 1937, KR: 1988, CN: 1994, RU: 1918, ZA: 2019, IL: 1987, TR: 1951, PH: 1951, ID: 1970, TH: 1973, VN: 1993, PK: 1992, NG: 1981, KE: 1947, EG: 2014 };
 export const STATUTES = {
   prohibition: { name: 'Prohibition of alcohol', icon: '🚱', lean: 'business', from: 1850,
     history: (cc, y) => { const p = PROHIBITION[cc]; return Boolean(p) && y >= p[0] && y < p[1]; },
@@ -131,6 +132,10 @@ const until = (t, d) => (cc, y) => y < (t[cc] ?? t['*'] ?? d);
 export const HOURS48_FROM = { GB: 1919, US: 1920, FR: 1919, DE: 1918, JP: 1947, '*': 1919 };
 export const HOLIDAY_FROM = { GB: 1938, US: 1940, FR: 1936, DE: 1919, '*': 1940 };
 Object.assign(STATUTES, {
+  // A legal minimum wage: New Zealand's arbitration awards (1894), Australia's Harvester judgment (1907), Britain's trade
+  // boards (1909; a national minimum only from 1999), America's Fair Labor Standards Act (1938), France's SMIG (1950).
+  minimumWage: { name: 'A legal minimum wage', icon: '💵', lean: 'labor', from: 1894, history: since(MIN_WAGE_FROM, 1960),
+    effect: 'Puts a floor under pay.' },
   workmensCompensation: { name: 'Workmen\'s compensation', icon: '🩹', lean: 'labor', from: 1870, history: since(COMP_FROM, 1920),
     effect: 'Employers must compensate a worker hurt on the job.' },
   fortyEightHourWeek: { name: 'The 48-hour week', icon: '⏰', lean: 'labor', from: 1840, history: since(HOURS48_FROM, 1919),

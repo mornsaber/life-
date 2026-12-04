@@ -21,7 +21,7 @@ import { memberUnion } from '../../modules/career/BargainingUnits.js';
 import { clearedPremium } from '../../modules/career/ClearedWork.js';
 import { teenJobsCard } from './K12View.js';
 import { traineeProgram, isTenured, USERRA_YEARS } from '../../modules/career/Tenure.js';
-import { esc, money, compactMoney, button, card, chip, meter, kv, empty, rankBadge, trackLadder, disclosure, optionRow, orgTree } from '../Components.js';
+import { esc, money, compactMoney, button, card, chip, meter, kv, empty, rankBadge, trackLadder, disclosure, optionRow, orgTree, perYear } from '../Components.js';
 import { workplaceChart } from '../../modules/org/OrgChart.js';
 import { currentLevel, seniorityTier, AGE_LIMIT_121, railBoard, RAIL_BOARDS } from '../../modules/career/Transport.js';
 import { SPECIALTIES as MED_SPECIALTIES, FELLOWSHIPS, malpracticePremium, employerCoversPremium, paidClaims, isDoctor, TRAINING_LEVELS } from '../../modules/career/Medicine.js';
@@ -453,7 +453,7 @@ export function careerView(state, ui = {}) {
   const postLines = posts.map((b) => {
     const P = POSTS[b.ownerPost.post];
     const last = b.board?.meetings?.at(-1);
-    return `<p>${P.icon} <b>${esc(P.title)}</b> at <b>${esc(b.name)}</b> — ${money(b.ownerPost.salary)}/yr · ${b.ownerPost.years} yr in the post${last ? ` · board: ${esc(last.verdict)}` : ''}</p>`;
+    return `<p>${P.icon} <b>${esc(P.title)}</b> at <b>${esc(b.name)}</b> — ${perYear(b.ownerPost.salary)} · ${b.ownerPost.years} yr in the post${last ? ` · board: ${esc(last.verdict)}` : ''}</p>`;
   }).join('');
   const ownJob = posts.length ? card('Your Job: Your Own Company', `${postLines}<p class="fine">Set your focus and make the year's big moves from the Business tab.</p>`, { icon: '👔', accent: 'cyan' }) : '';
   const current = job

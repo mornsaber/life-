@@ -3,6 +3,7 @@
  * (content/Rules.js); a few options keep a `run` for logic the rules don't cover.
  */
 import { JUSTICE } from '../../world/CountryLaw.js';
+import { wageScale } from '../../economy/EraEconomy.js';
 
 const onCampus = (s) => Boolean(s.education.enrolled && s.campus && ['state', 'private', 'elite', 'academy'].includes(s.education.enrolled.schoolId));
 const juryCountry = (s) => ['jury', undefined].includes(JUSTICE[s.character.countryId]?.trial);
@@ -75,8 +76,8 @@ export default {
         if (!ctx.spend(20, 'Lottery tickets', { credit: true })) return 'Card declined. Not even for a lottery ticket.';
         const roll = ctx.rng.next();
         if (roll < 0.0004) { ctx.earn(2_500_000, 'Lottery prize (lump sum)'); ctx.stat('happiness', 25); ctx.toast('You won the lottery!', 'good'); return 'You matched five numbers plus the multiplier. $2.5 million, lump sum, before taxes!'; }
-        if (roll < 0.006) { ctx.earn(10000, 'Lottery prize'); ctx.stat('happiness', 8); return 'Four numbers! $10,000.'; }
-        if (roll < 0.06) { ctx.earn(100, 'Lottery prize'); return 'You won $100. You\'ll take it.'; }
+        if (roll < 0.006) { const won = Math.round(10000 * wageScale(ctx.state)); ctx.earn(won, 'Lottery prize'); ctx.stat('happiness', 8); return `Four numbers! $${won.toLocaleString()}.`; }
+        if (roll < 0.06) { const won = Math.max(1, Math.round(100 * wageScale(ctx.state))); ctx.earn(won, 'Lottery prize'); return `You won $${won.toLocaleString()}. You'll take it.`; }
         return 'Not even close.';
       } },
       { id: 'skip', label: '🙄 Keep your $20', log: 'You did the math. Nobody thanked you for it.' },

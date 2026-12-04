@@ -12,6 +12,7 @@
  * every year (more with more skill). Your office decides how many
  * executives and headquarters staff you can house.
  */
+import { yearlyPay } from '../world/Eras.js';
 import { clamp } from '../../core/Random.js';
 import { randomName } from '../../core/State.js';
 import { REGIONS } from '../life/Regions.js';
@@ -100,7 +101,7 @@ export function hireExec(ctx, role) {
     title: `Hiring a ${EXEC_ROLES[role].title}`,
     text: `An executive search firm sent three finalists. ${EXEC_ROLES[role].desc}`,
     options: [
-      ...candidates.map((x, i) => ({ id: `c${i}`, label: `👔 ${x.name} — skill ${x.skill}`, hint: `${money(x.salary)}/yr · from ${x.from}` })),
+      ...candidates.map((x, i) => ({ id: `c${i}`, label: `👔 ${x.name} — skill ${x.skill}`, hint: `${yearlyPay(ctx.state, x.salary)} · from ${x.from}` })),
       { id: 'none', label: '↩️ Keep looking' },
     ],
     data: { role, candidates },
@@ -115,7 +116,7 @@ export function resolveExecHire(ctx, data, optionId) {
   c.executives[data.role] = { ...pick, since: ctx.state.character.age };
   // A search fee: a third of first-year pay.
   c.treasury -= Math.round(pick.salary / 3);
-  ctx.log(`${c.name} hired ${pick.name} as ${EXEC_ROLES[data.role].title} (${money(pick.salary)}/yr).`, EXEC_ROLES[data.role].icon, 'milestone');
+  ctx.log(`${c.name} hired ${pick.name} as ${EXEC_ROLES[data.role].title} (${yearlyPay(ctx.state, pick.salary)}).`, EXEC_ROLES[data.role].icon, 'milestone');
 }
 
 export function fireExec(ctx, role) {

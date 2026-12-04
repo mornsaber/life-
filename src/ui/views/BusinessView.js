@@ -11,7 +11,7 @@ import { EXPERTISE as BOARD_EXPERTISE, VERDICTS as BOARD_VERDICTS } from '../../
 import { DESIGNS, DIVISIONS, structureOf, canRestructure, ipoEligibility, ipoPrice, IPO_MIN_REVENUE } from '../../modules/business/Structure.js';
 import { marketPosition, exposure, enforcement } from '../../modules/business/Regulation.js';
 import { businessUnionPanel } from './UnionView.js';
-import { esc, money, button, card, chip, kv, meter, select, empty, disclosure, orgTree } from '../Components.js';
+import { esc, money, button, card, chip, kv, meter, select, empty, disclosure, orgTree, perYear } from '../Components.js';
 import { businessChart, customUnits, unitLimit, unitOccupations, movableStaff, DESIGN_CHANGES, autoUnitName, postTitles } from '../../modules/business/OrgDesign.js';
 import { OPERATIONS, opsOf, capacity, contracted, offerEligibility, resaleValue, EQUIPMENT_LOAN, growthTier } from '../../modules/business/Operations.js';
 import { BUSINESS_TYPES, BUSINESS_GROUPS, ENTITIES, entitiesFor, entityName, MARKETING, ROUNDS, SBA, SIZE_OPTIONS, sizesFor, startupCostFor, businessesFor } from '../../modules/business/BusinessTypes.js';
@@ -427,7 +427,7 @@ function hqSection(state, c) {
   const full = Object.keys(execs).length >= office.execs;
   const team = Object.entries(EXEC_ROLES).map(([role, r]) => {
     const e = execs[role];
-    return `<li class="report-row"><div>${r.icon} <b>${esc(r.title)}</b> <small class="muted">${e ? `${esc(e.name)} · skill ${e.skill} · ${money(e.salary)}/yr` : esc(r.desc)}</small></div>
+    return `<li class="report-row"><div>${r.icon} <b>${esc(r.title)}</b> <small class="muted">${e ? `${esc(e.name)} · skill ${e.skill} · ${perYear(e.salary)}` : esc(r.desc)}</small></div>
       ${e ? button('Let go', 'business.fireExec', { arg: role, variant: 'tiny ghost', hint: `${money(e.salary * 0.75)} severance` }) : button('Hire', 'business.hireExec', { arg: role, variant: 'tiny', disabled: full, hint: full ? `Your ${office.name.toLowerCase()} is full` : 'An executive search: three finalists' })}</li>`;
   }).join('');
   const own = ownOffices(state);
@@ -464,7 +464,7 @@ function postCard(state, biz) {
   return card(`Your Job: ${P.title}`, `
     ${kv([
       ['Company', `${esc(biz.name)} · since age ${p.since} (${p.years} yr in the post)`],
-      ['Salary', `${money(p.salary)}/yr (${p.payLevel} pay)`],
+      ['Salary', `${perYear(p.salary)} (${p.payLevel} pay)`],
       ['Last board review', last ? `${VERDICTS[last.verdict].icon} ${VERDICTS[last.verdict].label} (score ${last.score})` : 'Not yet'],
       ['Big moves this year', `${used} of ${EXEC_MOVES_PER_YEAR}`],
     ])}

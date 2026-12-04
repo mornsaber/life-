@@ -4,7 +4,7 @@
  * major and pace selectors, and earned diplomas.
  */
 import { yearNow } from '../../modules/world/Eras.js';
-import { esc, money, button, card, meter, kv, empty, select, disclosure, chip } from '../Components.js';
+import { esc, money, button, card, meter, kv, empty, select, disclosure, chip, perYear } from '../Components.js';
 import { getProfession, professionsFor } from '../../modules/career/JobTrees.js';
 import { nationalProfessionId } from '../../modules/world/NationalAgencies.js';
 import { ENTRANCE_EXAMS, TRADES, apprenticeshipHere, apprenticeEligibility, expectedScore } from '../../modules/world/SchoolPaths.js';
@@ -86,11 +86,11 @@ function apprenticeCard(state) {
   if (!sys || (state.character.age < 15 && !a)) return '';
   if (a) {
     const t = TRADES[a.trade];
-    return card(sys.name, `<p>${t.icon} Trainee ${esc(t.name.toLowerCase())} with ${esc(a.employer)} · ${a.yearsLeft} yr to the ${esc(sys.exam)} · ${money(a.pay)}/yr</p><div class="toggle-row">${button('🚪 Quit', 'schoolPaths.quitApprenticeship', { variant: 'small ghost' })}</div>`, { icon: '🔧', accent: 'green' });
+    return card(sys.name, `<p>${t.icon} Trainee ${esc(t.name.toLowerCase())} with ${esc(a.employer)} · ${a.yearsLeft} yr to the ${esc(sys.exam)} · ${perYear(a.pay)}</p><div class="toggle-row">${button('🚪 Quit', 'schoolPaths.quitApprenticeship', { variant: 'small ghost' })}</div>`, { icon: '🔧', accent: 'green' });
   }
   const check = apprenticeEligibility(state);
   const rows = Object.entries(TRADES).map(([id, t]) => button(`${t.icon} ${t.name}`, 'schoolPaths.apprentice', { arg: id, variant: 'tiny', disabled: !check.ok || Boolean(state.yearly['schoolPaths.apprentice']) })).join('');
-  return card(sys.name, `<p class="muted">${sys.years} years of paid training (${money(sys.pay)}/yr) with an employer and a trade school, ending in the ${esc(sys.exam)}: a full trade qualification, no tuition.</p>${check.ok ? '' : `<p class="why">${esc(check.reason)}</p>`}<div class="toggle-row chips-row">${rows}</div>`, { icon: '🔧' });
+  return card(sys.name, `<p class="muted">${sys.years} years of paid training (${perYear(sys.pay)}) with an employer and a trade school, ending in the ${esc(sys.exam)}: a full trade qualification, no tuition.</p>${check.ok ? '' : `<p class="why">${esc(check.reason)}</p>`}<div class="toggle-row chips-row">${rows}</div>`, { icon: '🔧' });
 }
 
 /** A sovereign is educated by tutors, not admissions officers. */
