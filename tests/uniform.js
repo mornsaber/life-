@@ -105,6 +105,14 @@ const tests = {
     assert.match(wear('postal', 'carrier', 'GB', 1840).spec.coat, /#b3202a/i, 'the GPO\'s scarlet');
     for (const [pid, lv] of [['culinary', 'exec'], ['domesticService', 'housemaid'], ['railroad', 'conductor'], ['merchantMarine', 'master'], ['gendarmerie', 'gendarme']]) assert.match(wear(pid, lv, 'FR', 1950).svg, /uniform-svg/, pid);
     assert.equal(wear('corporate', 'analyst', 'US', 2000).svg, '', 'an office job has no uniform');
+    // More careers, and rank showing on the clothes
+    for (const [pid, lv, cc, y] of [['trades', 'journeyman', 'US', 1960], ['agriculture', 'hand', 'US', 1950], ['law', 'associate', 'GB', 1950], ['colonialService', 'districtOfficer', 'GB', 1920], ['hudsonsBay', 'voyageur', 'CA', 1830], ['antarctic', 'wintering', 'US', 1990], ['athletics', 'starter', 'US', 2000], ['icrc', 'delegate', 'CH', 2000]]) assert.match(wear(pid, lv, cc, y).svg, /uniform-svg/, pid);
+    assert.equal(wear('law', 'associate', 'US', 1990).spec, null, 'no wigs in American courts');
+    assert.equal(wear('foreignService', 'ambassador', 'US', 1930).spec, null, 'American diplomats were forbidden uniforms');
+    assert.match(wear('trades', 'foreman', 'US', 1960).spec.note, /white hard hat/);
+    assert.match(wear('law', 'seniorCounsel', 'GB', 1990).spec.note, /silk/);
+    assert.match(wear('aviation', 'majorCaptain', 'US', 1990).spec.hat, /stroke="#d4a017"/, 'braid on a captain\'s peak');
+    assert.doesNotMatch(wear('aviation', 'majorFo', 'US', 1990).spec.hat, /stroke="#d4a017"/);
   },
   'the audit runs and finds no period title wearing a badge from the wrong grade in the US Army'() {
     const flags = auditInsignia(['US'], [1900, 1940]).filter((f) => /US army enlisted/.test(f) && /wears/.test(f));

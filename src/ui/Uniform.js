@@ -15,7 +15,7 @@ import { rankOf, branchOf } from '../modules/military/MilitaryEngine.js';
 import { QUALS } from '../modules/military/Schools.js';
 import { yearNow, setEraYear, periodTitle } from '../modules/world/Eras.js';
 import { getProfession } from '../modules/career/JobTrees.js';
-import { workOutfit } from './Workwear.js';
+import { workOutfit, peakBraid, rankShare } from './Workwear.js';
 import { womensService } from '../modules/military/WomensServices.js';
 import { emergent, techKnown, namedWars } from '../modules/industry/IndustryEngine.js';
 import { COMMONWEALTH_FORCES } from './Insignia.js';
@@ -285,6 +285,12 @@ function fireHelmet(cc, y, officer) {
   if (cc === 'FR') return crest(y < 1985 ? '#d8d8d8' : '#c9c9c9', '#888');
   return crest(y < 1960 ? GOLD : y < 1990 ? '#c0242f' : '#e8c21a');
 }
+/** Braid on a peaked cap for seniority, and the red band of the British staff (only on peaked caps). */
+function seniorCap(hat, senior, redBand) {
+  if (!hat.includes('M48 36 Q60 42 72 36 Z')) return hat;
+  const banded = redBand ? hat.replace(/(<rect x="48" y="31" width="24" height="5" fill=")[^"]+"/, '$1#b3202a"') : hat;
+  return senior ? banded + peakBraid(senior) : banded;
+}
 /** The headdress of the day. */
 function headdress(cc, branch, y, officer, civil, female = false) {
   const cap = (crown, band, peak = '#1d1d1d') => `<path d="M41 28 Q60 14 79 28 Q76 31 72 32 H48 Q44 31 41 28 Z" fill="${crown}"/><rect x="48" y="31" width="24" height="5" fill="${band}"/><path d="M48 36 Q60 42 72 36 Z" fill="${peak}"/>`;
@@ -341,6 +347,14 @@ export function uniformSvg(state, { dress = false } = {}) {
   const cc = last?.nation ?? (last ? 'US' : state.character.countryId ?? 'US');
   const branch = last?.branch ?? null;
   const officer = last ? last.track !== 'enlisted' : work ? work.rank === 'shoulder' : ['mgmt'].includes(job?.track);
+  // Seniority on the cap: a row of gold on the peak for field and senior officers, two for generals,
+  // admirals and chiefs; red cap band and collar tabs for the British pattern's colonels and generals.
+  let senior = 0;
+  try {
+    if (svc && svc.track === 'officer') { const r = rankOf(svc); const f = r.max ? r.grade / r.max : 0; senior = f >= 0.65 ? 2 : f >= (branch === 'navy' ? 0.45 : 0.35) ? 1 : 0; }
+    else if (civil && job) { const f = rankShare(job); senior = f >= 0.95 ? 2 : f >= 0.7 ? 1 : 0; }
+  } catch { senior = 0; }
+  const redTabs = svc && branch === 'army' && ['GB', 'CA', 'AU', 'NZ', 'IN', 'ZA'].includes(cc) && y >= 1902 && (() => { try { const r = rankOf(svc); return svc.track === 'officer' && r.max && r.grade / r.max >= 0.55; } catch { return false; } })();
   const female = state.character.gender === 'female';
   let c = work ? { coat: work.coat, legs: work.legs } : dress ? dressCloth(cc, branch, y, civil) : cloth(cc, branch, y, civil);
   // The Border Patrol's green.
@@ -379,7 +393,7 @@ export function uniformSvg(state, { dress = false } = {}) {
     <circle cx="34" cy="96" r="5" fill="#e8c39e"/><circle cx="86" cy="96" r="5" fill="#e8c39e"/>
     ${work && !work.buttons ? '' : [60, 70, 80, 90].map((yy) => `<circle cx="60" cy="${yy}" r="1.4" fill="${work?.buttons ?? GOLD}"/>`).join('')}${dress && !work ? dressExtras(state, officer, c, civil) : ''}
     <rect x="54" y="36" width="12" height="8" fill="#e8c39e"/>${work ? (dress && work.gala ? work.gala.over : work.over) : ''}<circle cx="60" cy="30" r="11" fill="#e8c39e"/>
-    <g transform="translate(0 -9)">${work ? (dress && work.gala ? work.gala.hat : work.hat) : headdress(cc, branch, y, officer, civil, female)}</g>
+    <g transform="translate(0 -9)">${work ? (dress && work.gala ? work.gala.hat : work.hat) : seniorCap(headdress(cc, branch, y, officer, civil, female), senior, redTabs)}</g>${redTabs ? '<rect x="52" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/><rect x="63" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/>' : ''}
     ${ribbons}${work ? '' : quals}
     ${corps ? `<rect x="78" y="46" width="12" height="3" rx="1.5" fill="${corps.colour}"/><rect x="30" y="46" width="12" height="3" rx="1.5" fill="${corps.colour}"/>${y >= 1902 ? `<g transform="translate(60 17) scale(.7)">${corps.badge(officer ? GOLD : SILVER)}</g>` : ''}` : ''}
     ${straps}${badge ? rankOn(badge) : ''}${sbSvg}${!last ? unitFlashes(state).slice(0, 1).map((f) => fitInto(f.svg, 28.8, 48.5, 10.4, 7)).join('') : ''}

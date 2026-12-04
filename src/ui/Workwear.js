@@ -27,7 +27,8 @@ const SILVER_BTN = '#c9ced6';
 const CROWN = ['GB', 'IE', 'AU', 'NZ', 'IN', 'ZA'];
 
 /* Hats (headdress frame: the head's top is at y≈28). */
-const peaked = (crown, band = crown, badge = GOLD, peak = '#1d1d1d') => `<path d="M41 28 Q60 14 79 28 Q76 31 72 32 H48 Q44 31 41 28 Z" fill="${crown}"/><rect x="48" y="31" width="24" height="5" fill="${band}"/><path d="M48 36 Q60 42 72 36 Z" fill="${peak}"/>${badge ? `<circle cx="60" cy="27" r="2.2" fill="${badge}"/>` : ''}`;
+export const peakBraid = (rows) => [37.4, 39.4].slice(0, rows).map((y) => `<path d="M50 ${y} Q60 ${y + 4} 70 ${y}" stroke="${GOLD}" stroke-width="1.1" fill="none"/>`).join('');
+const peaked = (crown, band = crown, badge = GOLD, peak = '#1d1d1d', braid = 0) => `<path d="M41 28 Q60 14 79 28 Q76 31 72 32 H48 Q44 31 41 28 Z" fill="${crown}"/><rect x="48" y="31" width="24" height="5" fill="${band}"/><path d="M48 36 Q60 42 72 36 Z" fill="${peak}"/>${badge ? `<circle cx="60" cy="27" r="2.2" fill="${badge}"/>` : ''}${braid ? peakBraid(braid) : ''}`;
 const flatCap = (c = '#4a4038') => `<path d="M45 31 Q57 20 75 25 L79 30 Q62 34 45 31 Z" fill="${c}"/>`;
 const topHat = (c = '#16161a', cockade = false) => `<rect x="49" y="12" width="22" height="20" rx="1" fill="${c}"/><rect x="45" y="30" width="30" height="4" rx="1" fill="${c}"/>${cockade ? `<circle cx="51" cy="24" r="2.6" fill="#222" stroke="#888" stroke-width=".6"/>` : ''}`;
 const bowler = (c = '#1a1a1a') => `<path d="M47 31 Q47 16 60 16 Q73 16 73 31 Z" fill="${c}"/><rect x="43" y="29" width="34" height="4" rx="2" fill="${c}"/>`;
@@ -72,8 +73,42 @@ const smudges = () => `<circle cx="52" cy="70" r="3" fill="#000" opacity=".25"/>
 const belt = (c = '#2a2a2a') => `<rect x="40" y="88" width="42" height="3.5" fill="${c}"/>`;
 const buckle = () => `<rect x="40" y="88" width="42" height="3.5" fill="${NAVY}"/><rect x="56" y="86.5" width="8" height="6" rx="1.5" fill="#c9ced6"/>`;
 
+const pith = (c = '#efe9d8', plume = null) => `<path d="M44 33 Q44 15 60 14 Q76 15 76 33 Z" fill="${c}" stroke="rgba(0,0,0,.15)" stroke-width=".6"/><path d="M38 33 Q60 28 82 33 Q60 38 38 33 Z" fill="${c}" stroke="rgba(0,0,0,.15)" stroke-width=".6"/><rect x="44" y="27" width="32" height="3" fill="${c === '#efe9d8' ? '#c9bfa6' : '#3a3a2a'}"/>${plume ? `<path d="M58 15 Q52 2 60 0 Q68 2 62 15 Z" fill="${plume}"/>` : ''}`;
+const slouch = (c = '#7a6448', up = false) => `<path d="M48 31 Q48 17 60 16 Q72 17 72 31 Z" fill="${c}"/><path d="M36 32 Q60 27 84 32 Q60 37 36 32 Z" fill="${c}"/><rect x="48" y="27" width="24" height="2.6" fill="#3a2a1a"/>${up ? `<path d="M36 32 L40 20 L48 30 Z" fill="${c}"/>` : ''}`;
+const strawHat = () => `<path d="M48 31 Q49 19 60 18 Q71 19 72 31 Z" fill="#e2cf8a"/><path d="M34 32 Q60 26 86 32 Q60 38 34 32 Z" fill="#e2cf8a"/><rect x="48" y="27" width="24" height="2.6" fill="#7a2a1a"/>`;
+const turban = (c) => `<path d="M45 34 Q43 18 60 15 Q77 18 75 34 Z" fill="${c}"/><path d="M46 30 Q60 22 74 30 M45 25 Q60 17 75 25" stroke="rgba(0,0,0,.18)" stroke-width="1.2" fill="none"/><path d="M68 18 Q76 8 72 2" stroke="${c}" stroke-width="3" fill="none"/>`;
+const bicorne = (feathers = false) => `<path d="M34 30 Q60 10 86 30 Q60 34 34 30 Z" fill="#16161a"/><circle cx="60" cy="24" r="2.4" fill="${GOLD}"/>${feathers ? `<path d="M40 27 Q60 18 80 27" stroke="#f4f4f4" stroke-width="3" fill="none"/>` : ''}`;
+const wig = () => `<path d="M46 36 Q45 18 60 17 Q75 18 74 36 Z" fill="#e8e4da" stroke="#b8b2a4" stroke-width=".6"/>${[22, 26, 30, 34].map((y) => `<path d="M47 ${y} Q60 ${y - 3} 73 ${y}" stroke="#b8b2a4" stroke-width=".6" fill="none"/>`).join('')}<path d="M51 36 L50 46 M69 36 L70 46" stroke="#e8e4da" stroke-width="3"/>`;
+const fur = (c = '#5a3a22') => `<path d="M45 34 Q44 18 60 16 Q76 18 75 34 Z" fill="${c}"/><rect x="44" y="28" width="32" height="6" rx="3" fill="${c}" opacity=".8"/>`;
+const toqueKnit = (c) => `<path d="M47 33 Q47 16 60 15 Q73 16 73 33 Z" fill="${c}"/><path d="M60 15 Q68 6 74 12" stroke="${c}" stroke-width="4" fill="none"/>`;
+const hood = (c) => `<path d="M42 38 Q40 14 60 12 Q80 14 78 38 Q72 26 60 25 Q48 26 42 38 Z" fill="${c}"/><path d="M45 37 Q47 27 60 26 Q73 27 75 37" stroke="#d8cfc0" stroke-width="3" fill="none"/>`;
+const mortarboard = () => `<path d="M38 22 L60 14 L82 22 L60 30 Z" fill="#141414"/><path d="M48 25 L48 33 Q60 37 72 33 L72 25" fill="#141414"/><path d="M80 22 V34" stroke="${GOLD}" stroke-width="1.2"/>`;
+
+const gown = (c = '#141414', silk = false) => `<path d="M38 46 L48 44 L46 140 L34 140 Z M82 46 L72 44 L74 140 L86 140 Z" fill="${c}"/>${silk ? `<path d="M47 46 L45 140 M73 46 L75 140" stroke="#2a2a2a" stroke-width="2"/>` : ''}`;
+const nameBadge = (c = WHITE) => `<rect x="66" y="56" width="10" height="4" rx="1" fill="${c}" stroke="#888" stroke-width=".4"/>`;
+const vest = (c) => `<path d="M42 48 L54 46 L57 104 L41 104 Z M78 48 L66 46 L63 104 L79 104 Z" fill="${c}"/>`;
+const letters = (word, c = '#e8c21a') => `<text x="60" y="${word.length > 3 ? 80 : 82}" font-size="${word.length > 3 ? 7 : 9}" font-weight="800" text-anchor="middle" fill="${c}" font-family="sans-serif">${word}</text>`;
+const earpiece = () => `<path d="M70 32 Q73 40 70 50" stroke="#c9c9c9" stroke-width=".8" fill="none"/><circle cx="66" cy="54" r="1" fill="${GOLD}"/>`;
+const plateCarrier = () => `<rect x="44" y="52" width="32" height="34" rx="3" fill="#6b6248"/><rect x="47" y="58" width="8" height="10" fill="#5a523c"/><rect x="65" y="58" width="8" height="10" fill="#5a523c"/><rect x="54" y="30" width="12" height="3" rx="1.5" fill="#111"/>`;
+const tabard = (c, cross) => `<path d="M44 48 L76 48 L76 104 L44 104 Z" fill="${c}"/>${cross}`;
+const redCross = () => `<path d="M56 66 H64 V72 H70 V80 H64 V86 H56 V80 H50 V72 H56 Z" fill="#d22"/>`;
+const maltese = () => `<path d="M60 76 L54 66 L60 69 L66 66 Z M60 76 L54 86 L60 83 L66 86 Z M60 76 L50 70 L53 76 L50 82 Z M60 76 L70 70 L67 76 L70 82 Z" fill="${WHITE}"/>`;
+const leatherApron = () => `<path d="M46 52 L74 52 L77 130 L43 130 Z" fill="#6b4226"/><path d="M52 52 L50 44 M68 52 L70 44" stroke="#6b4226" stroke-width="2"/>`;
+const sashFleche = () => `<rect x="40" y="86" width="42" height="7" fill="#b3202a"/>${[44, 50, 56, 62, 68, 74].map((x) => `<path d="M${x} 86 L${x + 3} 89.5 L${x} 93" stroke="#e0a020" stroke-width="1" fill="none"/>`).join('')}<path d="M70 93 L72 112 M74 93 L76 110" stroke="#b3202a" stroke-width="2"/>`;
+const singlet = () => `<path d="M48 46 L72 46 L74 104 L46 104 Z" fill="#2f4f8a"/>`;
+const goggles = () => `<rect x="52" y="27" width="16" height="4" rx="2" fill="#9ab" opacity=".85"/>`;
+const embroidery = (amount) => `${amount >= 1 ? `<path d="M52 43 L60 48 L68 43" stroke="${GOLD}" stroke-width="2.4" fill="none"/>` : ''}${amount >= 1 ? `<rect x="28" y="86" width="12" height="4" fill="${GOLD}"/><rect x="80" y="86" width="12" height="4" fill="${GOLD}"/>` : ''}${amount >= 2 ? [54, 62, 70, 78].map((y) => `<path d="M52 ${y} q3 -3 6 0 M62 ${y} q3 -3 6 0" stroke="${GOLD}" stroke-width="1.2" fill="none"/>`).join('') : ''}`;
+const palaka = () => [50, 56, 62, 68].map((x) => `<path d="M${x} 48 V104" stroke="#fff" stroke-width=".6" opacity=".7"/>`).join('') + [58, 68, 78, 88, 98].map((y) => `<path d="M42 ${y} H78" stroke="#fff" stroke-width=".6" opacity=".7"/>`).join('');
+const dustCoat = (c) => `<path d="M38 46 L82 46 L84 128 L36 128 Z" fill="${c}"/><path d="M60 46 V128" stroke="rgba(0,0,0,.25)" stroke-width=".8"/>`;
+
 const lvl = (job) => job?.levelId ?? '';
 const is = (job, ...ids) => ids.includes(lvl(job));
+/** How far up its ladder the job is (0 at the bottom, 1 at the top). */
+export function rankShare(job) {
+  const levels = getProfession(job?.professionId)?.levels ?? [];
+  const i = levels.findIndex((l) => l.id === job?.levelId);
+  return i < 0 || levels.length < 2 ? 0 : i / (levels.length - 1);
+}
 
 /** The outfit for this job in this year, or null if the job had no uniform to speak of. */
 export function workOutfit(state, job) {
@@ -90,7 +125,8 @@ export function workOutfit(state, job) {
     case 'aviation': case 'charterAviation': {
       if (y < 1919) return null;
       if (y < 1930) return { kind: 'uniform', coat: '#6b4a2b', legs: '#5a4a3a', hat: leatherHelmet(), over: neckerchief(WHITE), buttons: null, rank: null, note: 'A pilot of the 1920s: the leather coat and helmet of the open cockpit.' };
-      return { kind: 'uniform', coat: NAVY, legs: NAVY, hat: peaked(NAVY, NAVY, GOLD), over: shirtTie() + doubleBreast(), buttons: null, rank: 'cuff', note: 'Airline uniform, cut on the navy\'s: rings of gold braid on the cuffs, four for a captain.' };
+      const cap = /captain|Captain|checkAirman|chiefPilot|dfo|corporatePilot|leadPilot|flightDeptManager|vpFlightOps/.test(lvl(job));
+      return { kind: 'uniform', coat: NAVY, legs: NAVY, hat: peaked(NAVY, NAVY, GOLD, '#1d1d1d', cap ? (is(job, 'chiefPilot', 'dfo', 'vpFlightOps', 'flightDeptManager') ? 2 : 1) : 0), over: shirtTie() + doubleBreast(), buttons: null, rank: 'cuff', note: `Airline uniform, cut on the navy's: rings of gold braid on the cuffs, four for a captain${cap ? ', and gold braid on the peak of the cap' : ''}.` };
     }
     case 'flightAttendant': {
       if (y < 1930) return null;
@@ -99,7 +135,7 @@ export function workOutfit(state, job) {
       return { kind: 'uniform', coat, legs: coat, skirt: female, hat, over: female ? (y >= 1976 ? scarf('#c0242f') : neckerchief(WHITE)) : shirtTie(), buttons: SILVER_BTN, rank: 'cuff', note: female ? (y < 1960 ? 'The stewardess\'s suit and cap of the early airlines.' : y < 1976 ? 'The jet age: a fitted suit and pillbox hat.' : 'The cabin crew suit and scarf.') : 'The steward\'s jacket, rings on the cuff.' };
     }
     case 'merchantMarine': case 'maritimeFaculty': {
-      if (is(job, 'thirdMate', 'chiefMate', 'master', 'portCaptain', 'thirdAE', 'firstAE', 'chiefEngineer') || pid === 'maritimeFaculty') return { kind: 'uniform', coat: NAVY, legs: NAVY, hat: peaked(NAVY, NAVY, GOLD), over: shirtTie() + doubleBreast(), buttons: null, rank: 'cuff', note: 'A merchant officer\'s reefer jacket and cap; the rings of rank on the cuff (with purple between them for engineers, in the British tradition).' };
+      if (is(job, 'thirdMate', 'chiefMate', 'master', 'portCaptain', 'thirdAE', 'firstAE', 'chiefEngineer') || pid === 'maritimeFaculty') return { kind: 'uniform', coat: NAVY, legs: NAVY, hat: peaked(NAVY, NAVY, GOLD, '#1d1d1d', is(job, 'master', 'portCaptain', 'chiefEngineer') ? 1 : 0), over: shirtTie() + doubleBreast(), buttons: null, rank: 'cuff', note: 'A merchant officer\'s reefer jacket and cap; the rings of rank on the cuff (with purple between them for engineers, in the British tradition).' };
       return { kind: 'work', coat: '#5b7fb0', legs: '#2f4a7a', hat: knit(NAVY), over: '', buttons: null, rank: null, note: 'A seaman\'s dungarees and watch cap.' };
     }
     case 'cruise': {
@@ -209,10 +245,10 @@ export function workOutfit(state, job) {
       const bishop = is(job, 'suffragan', 'bishop', 'archbishop');
       return { kind: 'vestments', coat: bishop && y >= 1900 ? '#5b2a6b' : '#141414', legs: bishop && y >= 1900 ? '#5b2a6b' : '#141414', long: true, hat: '', over: (y >= 1865 ? romanCollar() : bands()) + (bishop ? pectoral() : ''), buttons: null, rank: null, note: bishop ? 'A bishop\'s purple cassock and pectoral cross.' : 'The cassock and collar.' };
     }
-    case 'catholicClergy': case 'jesuits': case 'romanCuria': {
-      const cardinal = is(job, 'cardinal', 'prefect');
-      const bishop = is(job, 'auxBishop', 'bishop', 'archbishop', 'secretary', 'general');
-      const mons = is(job, 'monsignor', 'vicarGeneral', 'underSecretary', 'adjunct', 'auditor');
+    case 'catholicClergy': case 'jesuits': case 'romanCuria': case 'holySeeDiplomacy': {
+      const cardinal = is(job, 'cardinal', 'prefect', 'secState');
+      const bishop = is(job, 'auxBishop', 'bishop', 'archbishop', 'secretary', 'general', 'nuncio', 'seniorNuncio', 'relations');
+      const mons = is(job, 'monsignor', 'vicarGeneral', 'underSecretary', 'adjunct', 'auditor', 'counsellor', 'firstCounsellor');
       const trim = cardinal ? '#c0242f' : bishop ? '#8a2252' : mons ? '#8a2252' : null;
       const jesuit = pid === 'jesuits';
       return { kind: 'vestments', coat: cardinal ? '#b3202a' : '#141414', legs: cardinal ? '#b3202a' : '#141414', long: true, hat: cardinal ? zucchetto('#c0242f') : bishop && !jesuit ? zucchetto('#7a1f5a') : '', over: romanCollar() + (trim && !jesuit ? piping(trim) + sash(cardinal ? '#c0242f' : '#7a1f5a') : jesuit ? sash('#141414') : '') + ((bishop || cardinal) && !jesuit ? pectoral() : ''), buttons: null, rank: null, note: cardinal ? 'A cardinal\'s scarlet.' : bishop && !jesuit ? 'A bishop\'s cassock with amaranth piping, purple sash and zucchetto.' : mons ? 'A monsignor\'s piped cassock and purple sash.' : jesuit ? 'The Jesuit cassock and cincture.' : 'The cassock and Roman collar.' };
@@ -239,6 +275,130 @@ export function workOutfit(state, job) {
     case 'lamplighter': {
       if (!is(job, 'lamplighter', 'stoker')) return null;
       return { kind: 'work', coat: '#4a3f33', legs: '#3a3530', hat: flatCap('#2a2a2a'), over: is(job, 'lamplighter') ? '<path d="M84 50 L96 12" stroke="#6b4a2b" stroke-width="2"/><circle cx="96" cy="11" r="1.6" fill="#ffb84a"/>' : smudges(), buttons: '#888', rank: null, note: is(job, 'lamplighter') ? 'A lamplighter with his pole.' : 'Retort-house clothes.' };
+    }
+
+    case 'trades': case 'plumbing': case 'hvac': case 'automotive': case 'transitMaintenance': case 'renewableEnergy': {
+      if (mgmt || is(job, 'estimator', 'pm', 'owner', 'advisor', 'serviceManager', 'fixedOps', 'gm', 'inspector', 'chiefInspector', 'superintendent') || /superintendent_/.test(lvl(job))) return null;
+      const boss = is(job, 'foreman', 'super', 'generalForeman');
+      if (pid === 'automotive') return { kind: 'work', coat: y < 1960 ? '#3f4a5a' : '#2f3f5a', legs: y < 1960 ? '#3f4a5a' : '#2f3f5a', hat: y < 1960 ? peaked('#3f4a5a', '#3f4a5a', null) : '', over: smudges() + nameBadge('#f2f2f2'), buttons: null, rank: null, note: y < 1960 ? 'A garageman\'s overalls and cap.' : 'The mechanic\'s coveralls, name on the chest.' };
+      const site = pid === 'trades' || pid === 'renewableEnergy' || pid === 'transitMaintenance';
+      return { kind: 'work', coat: pid === 'plumbing' ? '#3f5f8a' : '#4a6a9a', legs: '#2f3f5a', hat: site ? (y < 1933 ? flatCap() : hardHat(boss ? WHITE : y < 1960 ? '#b8bcc2' : '#e8c21a')) : y < 1960 ? flatCap() : '', over: (site && y >= 1995 ? hiVis() : '') + (pid === 'plumbing' ? hickory().slice(0, 0) : ''), buttons: null, rank: null, note: boss ? 'The foreman\'s white hard hat.' : site ? (y < 1933 ? 'Work clothes and a cap.' : `A hard hat${y >= 1995 ? ' and high-visibility vest' : ''}.`) : 'Work clothes.' };
+    }
+    case 'manufacturing': case 'millWork': case 'waterUtility': case 'publicWorks': case 'dot': {
+      if (mgmt || rankShare(job) > 0.7) return null;
+      const boss = is(job, 'supervisor', 'overlooker', 'foreman', 'quality', 'chief', 'superintendent', 'cityEngineer', 'district');
+      if (pid === 'millWork' && female && y < 1950) return { kind: 'work', coat: '#7a6a8a', legs: '#7a6a8a', skirt: true, hat: '', over: apron('#d8cfb8') + `<path d="M40 46 Q60 40 80 46 L76 66 Q60 60 44 66 Z" fill="#5a4a3a"/>`, buttons: null, rank: null, note: 'A mill girl\'s dress, apron and shawl.' };
+      if (boss && ['manufacturing', 'millWork'].includes(pid)) return { kind: 'work', coat: y < 1970 ? '#7a5a3a' : WHITE, legs: '#3a3a3a', hat: '', over: dustCoat(y < 1970 ? '#7a5a3a' : WHITE) + shirtTie(), buttons: null, rank: null, note: y < 1970 ? 'The foreman\'s brown dust coat: the mark of authority on the shop floor.' : 'The supervisor\'s white coat.' };
+      const outdoor = ['waterUtility', 'publicWorks', 'dot'].includes(pid);
+      return { kind: 'work', coat: outdoor && y >= 1985 ? '#e8742a' : '#3f5f8a', legs: '#2f3f5a', hat: outdoor ? (y < 1950 ? flatCap() : hardHat(boss ? WHITE : '#e8c21a')) : y < 1950 ? flatCap('#3a3530') : '', over: (outdoor && y >= 1990 ? hiVis() : '') + (y >= 1975 && !outdoor ? goggles() : ''), buttons: null, rank: null, note: outdoor ? (y >= 1985 ? 'Safety orange.' : 'Work clothes.') : y < 1950 ? 'Overalls and a cap.' : 'Coveralls and safety glasses.' };
+    }
+    case 'agriculture': case 'hawaiiSugar': case 'plantation': {
+      if (pid === 'plantation') {
+        if (is(job, 'labourer')) return null;
+        return { kind: 'work', coat: '#c9b98a', legs: '#c9b98a', hat: pith(), over: shirtTie('#5a4a2a', '#d8ccaa'), buttons: '#6b4a2b', rank: null, note: 'The planter\'s khaki drill and sun helmet.' };
+      }
+      if (pid === 'hawaiiSugar') return is(job, 'luna', 'headLuna') ? { kind: 'work', coat: '#c9b98a', legs: '#6b5a3a', hat: slouch('#6b5a3a'), over: '', buttons: '#6b4a2b', rank: null, note: 'The luna\'s khaki and hat: the overseer rode the fields.' } : rankShare(job) > 0.6 ? null : { kind: 'work', coat: '#3a5a9a', legs: '#2f3f5a', hat: strawHat(), over: palaka(), buttons: null, rank: null, note: 'The palaka work shirt and straw hat of the cane fields.' };
+      if (mgmt || rankShare(job) > 0.5) return null;
+      if (cc === 'GB' && y < 1900) return { kind: 'work', coat: '#d8ccaa', legs: '#5a4a3a', long: true, hat: flatBrim('#3a3530'), over: [52, 56, 60, 64, 68].map((x) => `<path d="M${x} 50 V70" stroke="#b8ac8a" stroke-width=".7"/>`).join(''), buttons: null, rank: null, note: 'The farm labourer\'s smock-frock.' };
+      return { kind: 'work', coat: '#c9b48a', legs: '#3f5f8a', hat: cc === 'US' ? strawHat() : flatCap(), over: `<path d="M48 64 L72 64 L72 104 L48 104 Z" fill="#3f5f8a"/><path d="M50 48 L52 66 M70 48 L68 66" stroke="#3f5f8a" stroke-width="2.4"/>`, buttons: null, rank: null, note: 'Bib overalls.' };
+    }
+    case 'retail': case 'hospitality': case 'cosmetology': {
+      if (mgmt || rankShare(job) > 0.5) return null;
+      if (pid === 'cosmetology') return { kind: 'work', coat: y >= 1970 ? '#1d1d1d' : WHITE, legs: '#1d1d1d', hat: '', over: '', buttons: null, rank: null, note: y >= 1970 ? 'The salon\'s black tunic.' : 'A white salon smock.' };
+      if (pid === 'hospitality') return { kind: 'uniform', coat: '#2a2f45', legs: '#2a2f45', hat: '', over: shirtTie('#8a1f2a') + nameBadge(GOLD), buttons: GOLD, rank: null, note: 'The hotel\'s blazer and name badge.' };
+      if (y < 1980) return { kind: 'work', coat: y < 1950 ? '#e8e2d2' : '#f2f2f2', legs: '#3a3a3a', hat: '', over: shirtTie('#3a3a3a') + apron(WHITE, false, 112), buttons: null, rank: null, note: 'The shop assistant\'s coat and apron.' };
+      return { kind: 'work', coat: '#5f7fb0', legs: '#2a2a3a', hat: '', over: vest('#2f5aa8') + nameBadge(), buttons: null, rank: null, note: 'The store vest and name badge.' };
+    }
+    case 'athletics': case 'fitness': {
+      if (is(job, 'gm', 'president', 'clubGm', 'regional', 'fitnessManager', 'frontDesk')) return null;
+      const coach = is(job, 'assistant', 'coordinator', 'headCoach', 'coach', 'trainer', 'senior', 'master');
+      if (pid === 'fitness' || coach) return { kind: 'work', coat: '#2f4f8a', legs: '#2f4f8a', hat: '', over: `<path d="M44 48 L44 104 M76 48 L76 104" stroke="#fff" stroke-width="1.6"/>${pid === 'athletics' ? '<circle cx="60" cy="60" r="1.6" fill="#ccc"/><path d="M60 46 V58" stroke="#ccc" stroke-width=".6"/>' : ''}`, buttons: null, rank: null, note: pid === 'athletics' ? 'The coach\'s tracksuit, and a whistle.' : 'The trainer\'s tracksuit.' };
+      return { kind: 'uniform', coat: '#b3202a', legs: WHITE, hat: '', over: `<text x="60" y="80" font-size="14" font-weight="800" text-anchor="middle" fill="#fff" font-family="sans-serif">${(job.levelId?.length ?? 2) + 7}</text>${is(job, 'allStar') ? '<rect x="80" y="56" width="12" height="4" fill="#e8c21a"/><text x="86" y="59.4" font-size="3" text-anchor="middle" fill="#111" font-weight="700">C</text>' : ''}`, buttons: null, rank: null, note: is(job, 'allStar') ? 'Team colours, and the captain\'s armband.' : 'Team colours.' };
+    }
+    case 'law': case 'prosecution': case 'publicDefender': {
+      const wigs = ['GB', 'AU', 'NZ', 'IN', 'ZA', 'JM', 'HK', 'KE', 'NG'].includes(cc) || (cc === 'IE' && y < 2011);
+      if (!wigs || is(job, 'clerk')) return null;
+      const silk = is(job, 'seniorCounsel', 'partner', 'seniorPartner', 'practiceChair', 'managingPartner', 'chiefDeputy', 'first') || /first_/.test(lvl(job));
+      return { kind: 'vestments', coat: '#141414', legs: '#2a2a2a', hat: wig(), over: gown('#141414', silk) + bands(), buttons: null, rank: null, note: silk ? `Court dress of ${y >= 1952 && y < 2022 ? 'Queen' : 'King'}'s Counsel: the silk gown that gives "taking silk" its name.` : 'Court dress: the wig, the bands and the stuff gown of a junior barrister.' };
+    }
+    case 'education': case 'university': case 'college': {
+      if (pid === 'education' && (!CROWN.includes(cc) || y >= 1965 || rankShare(job) > 0.6)) return null;
+      if (pid !== 'education' && !is(job, 'professor', 'fullProfessor', 'chair', 'dean', 'provost', 'president', 'vc', 'chancellor', 'distinguished', 'emeritus')) return null;
+      return { kind: 'vestments', coat: '#3a3a42', legs: '#3a3a42', hat: pid === 'education' ? '' : mortarboard(), over: gown('#141414') + shirtTie('#1d1d1d') + (pid === 'education' ? '' : `<path d="M44 46 Q60 66 76 46" stroke="#b3202a" stroke-width="4" fill="none"/>`), buttons: null, rank: null, note: pid === 'education' ? 'The schoolmaster\'s gown, worn in class until the 1960s.' : 'Academic dress: gown, hood and square cap.' };
+    }
+    case 'foreignService': {
+      const uniformed = cc !== 'US' && (cc === 'GB' ? y < 1965 : y < 1940);
+      if (!uniformed || rankShare(job) < 0.3) return null;
+      const amb = /ambassador/.test(lvl(job));
+      return { kind: 'uniform', coat: NAVY, legs: NAVY, hat: bicorne(amb), over: embroidery(amb ? 2 : 1), buttons: GOLD, rank: null, ribbons: true, note: amb ? 'An ambassador\'s full-dress uniform: oak leaves in gold on collar, cuffs and breast, and a plumed cocked hat.' : 'Diplomatic uniform: gold embroidery on collar and cuffs. (America\'s diplomats were forbidden one from 1853.)' };
+    }
+    case 'colonialService': case 'colonialMedical': case 'canalZone': {
+      if (pid === 'canalZone') {
+        if (is(job, 'pilot', 'pilotTrainee', 'marineDirector')) return { kind: 'uniform', coat: WHITE, legs: WHITE, hat: peaked(WHITE, NAVY, GOLD, '#1d1d1d', is(job, 'marineDirector') ? 1 : 0), over: doubleBreast(GOLD), buttons: null, rank: null, note: 'The canal pilot\'s whites.' };
+        if (rankShare(job) > 0.6) return null;
+        return { kind: 'work', coat: '#c9b98a', legs: '#5a5a4a', hat: y < 1950 ? pith() : hardHat('#e8c21a'), over: '', buttons: null, rank: null, note: 'Work khaki in the Zone\'s heat.' };
+      }
+      if (is(job, 'clerk', 'seniorClerk', 'dresser', 'hospitalAssistant')) return { kind: 'work', coat: WHITE, legs: WHITE, hat: '', over: '', buttons: '#ccc', rank: null, note: 'White drill for the tropics.' };
+      const governor = is(job, 'governor', 'chiefSecretary', 'dms');
+      return { kind: 'uniform', coat: governor ? WHITE : '#d8ccaa', legs: governor ? WHITE : '#d8ccaa', hat: pith(WHITE.replace('f6f6f4', 'fbfbf8'), is(job, 'governor') ? '#e8e8e8' : null), over: governor ? embroidery(1) : shirtTie('#5a4a2a', '#e8e0cc'), buttons: GOLD, rank: null, ribbons: true, note: is(job, 'governor') ? 'A governor\'s white full dress and the sun helmet with its plume of swan feathers.' : governor ? 'White dress uniform with gold lace.' : 'Khaki drill and the sun helmet.' };
+    }
+    case 'colonialTroops': case 'gurkhaContingent': {
+      const vco = is(job, 'jemadar', 'subedar', 'subedarMajor', 'stationInspector', 'asp', 'dsp');
+      if (pid === 'gurkhaContingent') return { kind: 'uniform', coat: '#2f3f5a', legs: '#2f3f5a', hat: slouch('#3f4a33', true), over: '<path d="M78 60 L86 90" stroke="#6b4a2b" stroke-width="3"/>', buttons: SILVER_BTN, rank: vco ? 'shoulder' : 'sleeve', note: 'The Gurkha slouch hat, and the kukri.' };
+      return { kind: 'uniform', coat: y < 1885 ? '#b3202a' : '#8a7a4a', legs: y < 1885 ? '#1d1d2b' : '#8a7a4a', hat: turban(y < 1885 ? '#1d2b4f' : '#8a7a4a'), over: '<rect x="40" y="88" width="42" height="3.5" fill="#6b4a2b"/>', buttons: GOLD, rank: vco ? 'shoulder' : 'sleeve', ribbons: true, note: `${y < 1885 ? 'Scarlet' : 'Khaki'} and the pagri: the turban of the Indian Army.${vco ? ' A viceroy\'s commissioned officer wears his rank on the shoulder.' : ''}` };
+    }
+    case 'hudsonsBay': case 'klondike': case 'sheepStation': case 'antarctic': {
+      if (pid === 'antarctic') return y < 1950 ? { kind: 'work', coat: '#8a7a5a', legs: '#5a4a3a', hat: hood('#8a7a5a'), over: '', buttons: null, rank: null, note: 'Burberry gabardine windproofs and furs.' } : { kind: 'work', coat: cc === 'US' || cc === 'NZ' ? '#c0242f' : '#e8742a', legs: '#2a2a3a', hat: hood(cc === 'US' || cc === 'NZ' ? '#c0242f' : '#e8742a'), over: goggles(), buttons: null, rank: null, note: 'The big red parka of the ice.' };
+      if (pid === 'hudsonsBay') return is(job, 'factor', 'commissioner', 'postmaster', 'clerk') ? { kind: 'work', coat: '#1d1d1d', legs: '#3a3a3a', long: true, hat: is(job, 'clerk') ? fur() : topHat(), over: shirtTie('#1d1d1d'), buttons: null, rank: null, note: is(job, 'clerk') ? 'A clerk in town clothes and a fur cap.' : 'The factor\'s frock coat: a gentleman of the Company.' } : { kind: 'work', coat: '#e8e2d2', legs: '#3a3a42', long: true, hat: toqueKnit('#b3202a'), over: sashFleche() + '<path d="M38 60 H82 M38 64 H82" stroke="#2f4f8a" stroke-width="2"/>', buttons: null, rank: null, note: 'The voyageur\'s capote, red toque and arrow sash.' };
+      if (pid === 'klondike') return is(job, 'owner', 'king') ? { kind: 'work', coat: '#5a3a22', legs: '#2a2a2a', long: true, hat: topHat(), over: '<path d="M38 46 L82 46" stroke="#7a5a3a" stroke-width="6"/>', buttons: GOLD, rank: null, note: 'A Klondike king\'s fur coat and silk hat.' } : { kind: 'work', coat: '#8a2a2a', legs: '#4a4a3a', hat: slouch('#5a4a3a'), over: '<path d="M44 48 L48 104 M76 48 L72 104" stroke="#3a2a1a" stroke-width="2"/>', buttons: null, rank: null, note: 'A flannel shirt, braces and a slouch hat.' };
+      if (is(job, 'shearer', 'gunShearer')) return { kind: 'work', coat: '#d9c2a3', legs: '#3a3a3a', hat: '', over: singlet(), buttons: null, rank: null, note: 'The shearer\'s navy singlet.' };
+      return { kind: 'work', coat: is(job, 'overseer', 'manager', 'grazier') ? '#7a6a4a' : '#c9c0aa', legs: '#d8ccaa', hat: slouch('#6b5a3a'), over: '', buttons: '#6b4a2b', rank: null, note: is(job, 'grazier') ? 'The grazier\'s tweed and hat.' : 'Moleskins and a wide-brimmed hat.' };
+    }
+    case 'blacksmith': {
+      if (is(job, 'ironmaster', 'forgeMaster')) return { kind: 'work', coat: '#1d1d1d', legs: '#4a4a52', long: true, hat: topHat(), over: shirtTie('#1d1d1d'), buttons: null, rank: null, note: 'The ironmaster in frock coat and top hat.' };
+      return { kind: 'work', coat: '#d8ccaa', legs: '#3a3530', hat: is(job, 'striker', 'apprentice') ? flatCap() : '', over: leatherApron() + smudges(), buttons: null, rank: null, note: 'Shirtsleeves and the leather apron.' };
+    }
+    case 'animalControl': {
+      if (rankShare(job) > 0.6) return null;
+      return { kind: 'uniform', coat: '#8a7a5a', legs: '#2f3f2f', hat: y < 1990 ? peaked('#2f3f2f', '#2f3f2f', GOLD) : '', over: shirtTie('#2f3f2f', '#8a7a5a'), buttons: '#6b4a2b', rank: 'sleeve', note: 'The animal control officer\'s uniform.' };
+    }
+    case 'fbi': case 'dea': case 'atf': case 'usms': case 'usss': {
+      if (rankShare(job) > 0.55) return null;
+      if (pid === 'usss') return { kind: 'work', coat: '#1d1d22', legs: '#1d1d22', hat: '', over: shirtTie('#1d1d1d') + (y >= 1965 ? earpiece() : ''), buttons: null, rank: null, note: `The dark suit${y >= 1965 ? ', the earpiece and the lapel pin' : ''} of the protective detail.` };
+      if (y < 1980) return null;
+      return { kind: 'work', coat: NAVY, legs: '#3a3a3a', hat: y >= 1995 ? `<path d="M46 32 Q46 17 60 17 Q74 17 74 32 Z" fill="${NAVY}"/><path d="M60 32 Q72 32 80 35 Q70 36 60 34 Z" fill="${NAVY}"/>` : '', over: letters(pid === 'usms' ? 'POLICE' : pid.toUpperCase()), buttons: null, rank: null, note: 'The raid jacket: plain clothes, until the door goes in.' };
+    }
+    case 'privateMilitary': {
+      if (y < 1990 || is(job, 'programManager', 'vpOps')) return null;
+      return { kind: 'work', coat: '#a39a7a', legs: '#8a7a5a', hat: '', over: plateCarrier(), buttons: null, rank: null, note: 'Contractor kit: khakis, plate carrier and wraparound sunglasses.' };
+    }
+    case 'icrc': case 'maltaRelief': {
+      if (rankShare(job) > 0.5 || y < 1960) return null;
+      return pid === 'icrc' ? { kind: 'work', coat: '#8a8f99', legs: '#3a3f4a', hat: '', over: tabard(WHITE, redCross()), buttons: null, rank: null, note: 'The delegate\'s white bib with the red cross: protection, not decoration.' } : { kind: 'work', coat: '#b3202a', legs: '#2a2a3a', hat: '', over: maltese(), buttons: null, rank: null, note: 'The relief jacket with the eight-pointed cross.' };
+    }
+    case 'research': case 'forensics': case 'nationalLab': {
+      if (rankShare(job) > 0.6) return null;
+      if (pid === 'forensics' && is(job, 'csi') && y >= 1990) return { kind: 'work', coat: WHITE, legs: WHITE, hat: `<path d="M45 34 Q45 17 60 16 Q75 17 75 34 Z" fill="${WHITE}" stroke="#bbb" stroke-width=".6"/>`, over: '<rect x="52" y="40" width="16" height="6" rx="2" fill="#d8dde3"/>', buttons: null, rank: null, note: 'The scene suit: so you leave nothing of your own behind.' };
+      return { kind: 'work', coat: WHITE, legs: '#3a3a4a', long: true, hat: '', over: shirtTie('#4a5a7a') + (y >= 1960 ? goggles() : ''), buttons: '#ccc', rank: null, note: 'The lab coat.' };
+    }
+    case 'spaceIndustry': {
+      if (!is(job, 'candidate', 'astronaut', 'commander', 'chiefAstronaut') || y < 1959) return null;
+      return { kind: 'uniform', coat: '#2f4f8a', legs: '#2f4f8a', hat: '', over: '<circle cx="70" cy="56" r="4" fill="#1d2b6f"/><path d="M66 56 Q70 52 74 56" stroke="#c0242f" stroke-width="1"/><rect x="47" y="54" width="9" height="5" fill="#fff"/><rect x="47" y="54" width="9" height="2.5" fill="#b3202a"/>', buttons: null, rank: null, note: is(job, 'commander', 'chiefAstronaut') ? 'The blue flight suit, with the mission patches of a commander.' : 'The blue flight suit.' };
+    }
+    case 'childcare': case 'caregiving': case 'dentalHygiene': case 'imaging': case 'physicalTherapy': case 'respiratoryTherapy': case 'occupationalTherapy': case 'speechPathology': case 'dietitian': {
+      if (rankShare(job) > 0.6) return null;
+      if (pid === 'childcare') return CROWN.includes(cc) && y < 1990 ? { kind: 'uniform', coat: '#7a5a3a', legs: '#7a5a3a', skirt: female, hat: y < 1960 ? flatBrim('#5a3a22') : '', over: belt('#5a3a22'), buttons: null, rank: null, note: 'The nursery nurse\'s uniform, Norland brown.' } : null;
+      if (y < 1965) return pid === 'caregiving' ? null : { kind: 'work', coat: WHITE, legs: WHITE, skirt: female, hat: '', over: '', buttons: '#ccc', rank: null, note: 'Hospital whites.' };
+      const col = { caregiving: '#6f9f8a', dentalHygiene: '#7a6fa8', imaging: '#3f6f8a', physicalTherapy: '#2f4f6a', respiratoryTherapy: '#4a7aa8', occupationalTherapy: '#5a8a6a', speechPathology: '#6a5a8a', dietitian: '#8a6a4a' }[pid];
+      return { kind: 'work', coat: col, legs: y >= 1990 ? col : NAVY, hat: '', over: pid === 'caregiving' ? nameBadge() : '', buttons: null, rank: null, note: y >= 1990 ? 'Scrubs, in the colour of the trade.' : 'A clinical tunic.' };
+    }
+    case 'svalbardCoal': {
+      if (is(job, 'mineManager', 'director')) return null;
+      return { kind: 'work', coat: '#2f2f2f', legs: '#2a2a2a', hat: y < 1920 ? flatCap('#2a2a2a') : hardHat(is(job, 'shiftLeader') ? '#f2f2f2' : '#e8742a', true), over: smudges(), buttons: null, rank: null, note: 'Pit clothes at 78° north.' };
+    }
+    case 'paratransit': {
+      if (!is(job, 'driver', 'senior', 'trainer') || y < 1975) return null;
+      return { kind: 'work', coat: '#3f6f9a', legs: NAVY, hat: '', over: nameBadge(), buttons: null, rank: null, note: 'The driver\'s polo shirt.' };
     }
     default: return null;
   }
