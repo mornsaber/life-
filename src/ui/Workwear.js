@@ -320,7 +320,7 @@ export function workOutfit(state, job) {
       // Wigs: England and Wales, Australia, Hong Kong, Jamaica, Kenya, Nigeria; Ireland to 2011, New Zealand to the
       // 1990s, India to independence. South Africa's advocates robe without them.
       const wigs = ['GB', 'AU', 'JM', 'HK', 'KE', 'NG'].includes(cc) || (cc === 'IE' && y < 2011) || (cc === 'NZ' && y < 1995) || (cc === 'IN' && y < 1947);
-      const robed = wigs || cc === 'ZA' || (cc === 'IN' && y >= 1947);
+      const robed = wigs || ['ZA', 'NZ', 'IE', 'IN'].includes(cc);
       if (!robed || is(job, 'clerk')) return null;
       const silk = is(job, 'seniorCounsel', 'partner', 'seniorPartner', 'practiceChair', 'managingPartner', 'chiefDeputy', 'first') || /first_/.test(lvl(job));
       return { kind: 'vestments', coat: '#141414', legs: '#2a2a2a', hat: wigs ? wig() : '', over: gown('#141414', silk) + bands(), buttons: null, rank: null, note: silk ? `Court dress of ${['GB', 'NZ', 'JM'].includes(cc) || (['AU', 'HK', 'IE', 'IN', 'KE', 'NG', 'ZA'].includes(cc) && y < ({ IE: 1922, IN: 1947, ZA: 1961, KE: 1963, NG: 1960, HK: 1997, AU: 1993 }[cc] ?? 0)) ? `${y >= 1952 && y < 2022 ? 'Queen' : 'King'}'s Counsel` : 'Senior Counsel'}: the silk gown that gives "taking silk" its name.` : `Court dress: ${wigs ? 'the wig, ' : ''}the bands and the stuff gown of a junior barrister${wigs ? '' : ' (no wig here)'}.` };
@@ -344,7 +344,7 @@ export function workOutfit(state, job) {
       }
       if (is(job, 'clerk', 'seniorClerk', 'dresser', 'hospitalAssistant')) return { kind: 'work', coat: WHITE, legs: WHITE, hat: '', over: '', buttons: '#ccc', rank: null, note: 'White drill for the tropics.' };
       const governor = is(job, 'governor', 'chiefSecretary', 'dms');
-      return { kind: 'uniform', coat: governor ? WHITE : '#d8ccaa', legs: governor ? WHITE : '#d8ccaa', hat: y < 1965 || is(job, 'governor') ? pith(WHITE.replace('f6f6f4', 'fbfbf8'), is(job, 'governor') ? '#e8e8e8' : null) : '', over: governor ? embroidery(1) : shirtTie('#5a4a2a', '#e8e0cc'), buttons: GOLD, rank: null, ribbons: true, note: is(job, 'governor') ? 'A governor\'s white full dress and the sun helmet with its plume of swan feathers.' : governor ? 'White dress uniform with gold lace.' : 'Khaki drill and the sun helmet.' };
+      return { kind: 'uniform', coat: governor ? WHITE : '#d8ccaa', legs: governor ? WHITE : '#d8ccaa', hat: y < 1965 || is(job, 'governor') ? pith(WHITE.replace('f6f6f4', 'fbfbf8'), is(job, 'governor') ? '#e8e8e8' : null) : '', over: governor ? embroidery(1) : shirtTie('#5a4a2a', '#e8e0cc'), buttons: GOLD, rank: null, ribbons: true, note: is(job, 'governor') ? 'A governor\'s white full dress and the sun helmet with its plume of swan feathers.' : governor ? 'White dress uniform with gold lace.' : y < 1965 ? 'Khaki drill and the sun helmet.' : 'Khaki drill.' };
     }
     case 'colonialTroops': case 'gurkhaContingent': {
       const vco = is(job, 'jemadar', 'subedar', 'subedarMajor', 'stationInspector', 'asp', 'dsp');
