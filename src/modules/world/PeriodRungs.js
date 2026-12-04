@@ -6,6 +6,33 @@
 const R = (modern, ...pairs) => pairs.map(([old, until]) => [modern, old, until]);
 
 export const PERIOD_RUNGS = [
+  // Civilians in the police, fire and defence services (careers-civilian.js), in the words of their day.
+  ...R('Community Service Officer', ['Police Clerk', 1967]),
+  ...R('Senior Records Specialist', ['Chief Records Clerk', 1970]),
+  ...R('Crime Analyst', ['Statistical Clerk', 1970]),
+  ...R('Senior Crime Analyst', ['Chief Statistical Clerk', 1970]),
+  ...R('Civilian Services Manager', ['Chief Clerk', 1970]),
+  ...R('Director of Administrative Services', ['Secretary to the Police Commissioners', 1950], ['Director of Administration', 1980]),
+  ...R('Evidence Technician', ['Property Clerk', 1960]),
+  ...R('Crime Scene Technician', ['Identification Bureau Photographer', 1965]),
+  ...R('Crime Scene Investigator', ['Identification Officer', 1975]),
+  ...R('Latent Print Examiner', ['Fingerprint Examiner', 1975]),
+  ...R('Senior Crime Scene Investigator', ['Senior Identification Officer', 1975]),
+  ...R('Crime Scene Unit Supervisor', ['Head of the Identification Bureau', 1975]),
+  ...R('Forensic Services Manager', ['Superintendent of the Identification Bureau', 1975]),
+  ...R('Fire Department Administrative Assistant', ['Fire Department Clerk', 1970]),
+  ...R('Fire Prevention Specialist', ['Fire Prevention Clerk', 1960]),
+  ...R('Fire Plans Examiner', ['Building Plans Checker', 1960]),
+  ...R('Emergency Management Planner', ['Fire Department Secretary', 1950], ['Civil Defense Planner', 1979]),
+  ...R('Fire Department Administrative Manager', ['Chief Clerk of the Fire Department', 1970]),
+  ...R('Supply Clerk (GS-4)', ['Clerk of the Quartermaster Department', 1949]),
+  ...R('Logistics Management Specialist (GS-7)', ['Storekeeper', 1949], ['Supply Specialist (GS-7)', 1975]),
+  ...R('Program Analyst (GS-11)', ['Clerk (Principal)', 1949], ['Management Analyst (GS-11)', 1975]),
+  ...R('Senior Program Analyst (GS-13)', ['Chief Clerk', 1949], ['Senior Management Analyst (GS-13)', 1975]),
+  ...R('Contracting Officer (GS-13)', ['Purchasing Officer', 1949]),
+  ...R('Supervisory Program Manager (GS-14)', ['Assistant Chief of Division', 1949]),
+  ...R('Division Chief (GS-15)', ['Chief of Division', 1949]),
+  ...R('Senior Executive Service (Deputy Assistant Secretary)', ['Chief Clerk of the Department', 1947], ['Deputy Assistant Secretary (supergrade)', 1979]),
   // Exams in the names of their day.
   ...R('Pass the Federal Occupational Assessment', ['Pass the federal civil-service examination', 2010]),
   ...R('UN Young Professionals Programme exam', ['Secretariat\'s competitive examination', 2011]),
@@ -219,6 +246,10 @@ export const PERIOD_RUNGS = [
 /** Country ladders of their day: the British civil service's divisions before the 1920 reorganisation. */
 export const COUNTRY_RUNGS = {
   GB: [
+    // No police community support officers before 2002: traffic wardens (from 1960), and before them, the police clerk.
+    ...R('Police Community Support Officer', ['Police Clerk', 1960], ['Traffic Warden', 2002]),
+    ...R('Intelligence Analyst', ['Collator', 1990]),
+    ...R('Scenes of Crime Officer', ['Police Photographer', 1960]),
     ...R('Administrative Officer', ['Boy Clerk', 1920]),
     ...R('Executive Officer', ['Junior Clerk', 1876], ['Second Division Clerk', 1920]),
     ...R('Higher Executive Officer', ['Senior Clerk', 1876], ['Second Division Clerk (Higher Grade)', 1920]),

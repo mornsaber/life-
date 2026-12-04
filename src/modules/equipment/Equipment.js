@@ -138,6 +138,7 @@ const JOB_GROUP = {
   socialWork: 'agencyOffice', cps: 'agencyOffice', benefitsClaims: 'agencyOffice', revenue: 'agencyOffice', regulatory: 'agencyOffice', ministry: 'agencyOffice', municipalAdmin: 'agencyOffice',
   planning: 'agencyOffice', councilInspector: 'agencyOffice', oig: 'agencyOffice', legislativeStaff: 'agencyOffice', foreignService: 'agencyOffice', colonialService: 'agencyOffice', prosecution: 'agencyOffice', publicDefender: 'agencyOffice',
   unSecretariat: 'agencyOffice', unAgencies: 'agencyOffice', euInstitutions: 'agencyOffice', nato: 'agencyOffice', intlFinance: 'corpOffice', intlJustice: 'courthouse', icrc: 'agencyOffice', maltaRelief: 'agencyOffice', maltaDiplomacy: 'agencyOffice', romanCuria: 'agencyOffice', holySeeDiplomacy: 'agencyOffice', swissGuard: 'agencyOffice', vaticanGendarmerie: 'agencyOffice', gurkhaContingent: 'agencyOffice', oecd: 'agencyOffice', wto: 'agencyOffice', interpol: 'agencyOffice', commonwealthSec: 'agencyOffice', africanUnion: 'agencyOffice', aseanSec: 'agencyOffice', oas: 'agencyOffice', councilOfEurope: 'agencyOffice',
+  policeStaff: 'agencyOffice', crimeScene: 'crimeLab', fireCivilian: 'agencyOffice', defenseCivilian: 'agencyOffice',
   courts: 'courthouse', caseOfficer: 'intel', sigint: 'intel', intelligence: 'intel', athletics: 'athletics', caregiving: 'homeCare',
 };
 const BUSINESS_GROUP = {

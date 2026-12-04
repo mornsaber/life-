@@ -20,6 +20,7 @@ import careersGendarmerie from './packs/careers-gendarmerie.js';
 import careersTransit from './packs/careers-transit.js';
 import careersEngineering from './packs/careers-engineering.js';
 import careersJustice from './packs/careers-justice.js';
+import careersCivilian from './packs/careers-civilian.js';
 import careersWorkforce from './packs/careers-workforce.js';
 import careersHealthScience from './packs/careers-health-science.js';
 import careersTrades from './packs/careers-trades.js';
@@ -32,7 +33,7 @@ import careersIntel from './packs/careers-intel.js';
 import careersIntlOrgs from './packs/careers-intl-orgs.js';
 import careersPlaces from './packs/careers-places.js';
 
-export const CAREER_PACKS = [careersPrivate, careersMore, careersAllied, careersTransport, careersAcademic, careersAirport, careersForeignForces, careersReligiousOrders, careersColonial, careersFuture, careersPeriod, careersGendarmerie, careersTransit, careersEngineering, careersJustice, careersWorkforce, careersHealthScience, careersTrades, careersMunicipal, careersState, careersFederal, careersGovernment, careersContractors, careersIntel, careersIntlOrgs, careersPlaces];
+export const CAREER_PACKS = [careersCivilian, careersPrivate, careersMore, careersAllied, careersTransport, careersAcademic, careersAirport, careersForeignForces, careersReligiousOrders, careersColonial, careersFuture, careersPeriod, careersGendarmerie, careersTransit, careersEngineering, careersJustice, careersWorkforce, careersHealthScience, careersTrades, careersMunicipal, careersState, careersFederal, careersGovernment, careersContractors, careersIntel, careersIntlOrgs, careersPlaces];
 
 export const CAREER_PROBLEMS = [];
 export const PACK_PROFESSIONS = {};

@@ -388,7 +388,7 @@ function buildOrg(state, rng, typeId, key, regionId, stateId, { size, name, prof
     if (d.abroadOnly && (state.character?.countryId ?? 'US') === 'US') continue;
     const range = HEADCOUNT[org.size];
     // A department is named for its own service (an emergency service's operations, for its service).
-    const local = t.sector !== 'private' ? localLabels(state, org.serviceId ? [org.serviceId] : d.occupations) : null;
+    const local = t.sector !== 'private' ? localLabels(state, org.serviceId && d.id === 'operations' ? [org.serviceId] : d.occupations) : null;
     const dept = { id: d.id, name: local?.name ?? d.name, head: null, headcount: Math.round(rng.int(range[0], range[1]) / Math.max(1, t.departments.length)), seats: {} };
     const post = localizePost(org, d.id, d.head);
     const dh = newPerson(rng, org, { title: post.title, selection: post.selection, deptId: d.id, age: rng.int(40, 62) });

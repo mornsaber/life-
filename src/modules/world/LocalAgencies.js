@@ -339,11 +339,40 @@ const ABROAD_DEFAULTS = {
   schoolBus: { name: 'School Transport', employer: (city) => `${town(city)} school transport service` },
   publicHealth: { name: 'Public Health Service', employer: (city) => `${town(city)} public health service` },
   publicWorks: { name: 'Public Works', employer: (city) => `${town(city)} council — roads & public works` },
+  // Civilians in the police and fire services (careers-civilian.js): the force's staff, not its officers.
+  policeStaff: { name: 'Police Staff (civilian)', employer: (city) => `${town(city)} police — civilian staff`, titles: { clerk: 'Records Clerk', cso: 'Police Support Officer', senior: 'Senior Administrative Officer', analyst: 'Crime Analyst', seniorAnalyst: 'Senior Crime Analyst', supervisor: 'Support Services Supervisor', manager: 'Head of Support Services', director: 'Director of Resources' } },
+  crimeScene: { name: 'Scenes of Crime', employer: (city) => `${town(city)} police — forensic and scenes of crime unit`, titles: { evidence: 'Property & Evidence Officer', tech: 'Scenes of Crime Officer', csi: 'Crime Scene Examiner', latent: 'Fingerprint Expert', senior: 'Senior Crime Scene Examiner', supervisor: 'Crime Scene Manager', manager: 'Head of Forensic Services' } },
+  fireCivilian: { name: 'Fire Service Staff (civilian)', employer: (city) => `${town(city)} fire service — fire safety & corporate services`, titles: { clerk: 'Administrative Officer', prevention: 'Fire Safety Advocate', inspector: 'Fire Safety Inspecting Officer', plans: 'Fire Engineering Consultation Officer', engineer: 'Fire Engineer', planner: 'Emergency Planning Officer', manager: 'Head of Business Support', director: 'Director of Corporate Services' } },
 };
+/** Country names for the services' civilian staff. */
+Object.assign(LOCAL_AGENCIES.GB, {
+  policeStaff: { name: 'Police Staff', employer: (city, st) => `${st === 'GB-SCT' ? 'Police Scotland' : st === 'GB-NIR' ? 'Police Service of Northern Ireland' : gbArea(city, 'police')} — police staff`, titles: { clerk: 'Police Staff Administrator', cso: 'Police Community Support Officer', senior: 'Senior Police Staff Officer', analyst: 'Intelligence Analyst', seniorAnalyst: 'Senior Intelligence Analyst', supervisor: 'Police Staff Supervisor', manager: 'Head of Business Support', director: 'Director of Resources' } },
+  crimeScene: { name: 'Scenes of Crime', employer: (city, st) => `${st === 'GB-SCT' ? 'Scottish Police Authority Forensic Services' : gbArea(city, 'police')} — scientific support`, titles: { evidence: 'Property Officer', tech: 'Scenes of Crime Officer', csi: 'Crime Scene Investigator', latent: 'Fingerprint Expert', senior: 'Senior Crime Scene Investigator', supervisor: 'Crime Scene Manager', manager: 'Head of Scientific Support' } },
+  fireCivilian: { name: 'Fire & Rescue Service Staff', employer: (city) => `${gbArea(city, 'fire')} — fire safety & corporate services`, titles: { clerk: 'Administrative Officer', prevention: 'Community Safety Advocate', inspector: 'Fire Safety Inspecting Officer', plans: 'Building Regulations Consultation Officer', engineer: 'Fire Engineer', planner: 'Emergency Planning Officer', manager: 'Head of Business Support', director: 'Director of Corporate Services' } },
+});
+Object.assign(LOCAL_AGENCIES.DE, {
+  policeStaff: { name: 'Tarifbeschäftigte der Polizei', employer: (city) => `Polizeipräsidium ${town(city)} — Verwaltung`, titles: { clerk: 'Verwaltungsangestellter', cso: 'Wachpolizist (Angestellter im Polizeidienst)', senior: 'Sachbearbeiter', analyst: 'Kriminalanalytiker', seniorAnalyst: 'Leitender Kriminalanalytiker', supervisor: 'Sachgebietsleiter', manager: 'Referatsleiter Verwaltung', director: 'Leiter der Polizeiverwaltung' } },
+  crimeScene: { name: 'Kriminaltechnik', employer: (city) => `Polizeipräsidium ${town(city)} — Kriminaltechnik`, titles: { evidence: 'Asservatenverwalter', tech: 'Kriminaltechniker', csi: 'Spurensicherer', latent: 'Daktyloskop', senior: 'Leitender Kriminaltechniker', supervisor: 'Leiter Spurensicherung', manager: 'Leiter Kriminaltechnik' } },
+});
+Object.assign(LOCAL_AGENCIES.FR, {
+  policeStaff: { name: 'Personnels administratifs de la police', employer: (city) => `Police nationale — ${town(city)} (personnels administratifs)`, titles: { clerk: 'Adjoint administratif', cso: 'Agent de sécurité de la voie publique', senior: 'Secrétaire administratif', analyst: 'Analyste criminel', seniorAnalyst: 'Analyste criminel principal', supervisor: 'Chef de bureau', manager: 'Attaché d\'administration', director: 'Directeur des ressources' } },
+  crimeScene: { name: 'Police technique et scientifique', employer: (city) => `Police technique et scientifique — ${town(city)}`, titles: { evidence: 'Agent spécialisé de PTS', tech: 'Technicien de PTS', csi: 'Technicien principal de PTS', latent: 'Expert en traces papillaires', senior: 'Technicien en chef de PTS', supervisor: 'Ingénieur de PTS', manager: 'Ingénieur en chef de PTS' } },
+});
+Object.assign(LOCAL_AGENCIES.AU, {
+  policeStaff: { name: 'Police Unsworn Staff', employer: (c, s, sn) => `${sn} Police — corporate services`, titles: { clerk: 'Administration Officer', cso: 'Protective Services Officer', senior: 'Senior Administration Officer', analyst: 'Intelligence Analyst', seniorAnalyst: 'Senior Intelligence Analyst', supervisor: 'Team Leader', manager: 'Manager, Corporate Services', director: 'Executive Director, Corporate Services' } },
+  crimeScene: { name: 'Forensic Services', employer: (c, s, sn) => `${sn} Police — forensic services`, titles: { evidence: 'Exhibit Officer', tech: 'Forensic Technician', csi: 'Crime Scene Examiner', latent: 'Fingerprint Expert', senior: 'Senior Crime Scene Examiner', supervisor: 'Team Leader, Crime Scene', manager: 'Director, Forensic Services' } },
+});
 for (const [cc, table] of Object.entries(LOCAL_AGENCIES)) {
   if (cc === 'US') continue;
   for (const [id, a] of Object.entries(ABROAD_DEFAULTS)) if (table[id] === undefined) table[id] = a;
 }
+// Civilian staff work for the force itself: the same employer, so the same organisation (and chief) as its officers.
+for (const [cc, table] of Object.entries(LOCAL_AGENCIES)) {
+  if (cc === 'US') continue;
+  for (const id of ['policeStaff', 'crimeScene']) if (table[id] && table.police?.employer) table[id] = { ...table[id], employer: table.police.employer };
+  if (table.fireCivilian && table.fire?.employer) table.fireCivilian = { ...table.fireCivilian, employer: table.fire.employer };
+}
+
 
 /** The local version of a career where you live: null when the agency doesn't exist there. */
 export function localAgency(countryId, professionId) {

@@ -31,8 +31,8 @@ export const ORG_TYPES = {
     name: (c) => `City of ${city(c)}`, scope: 'region', sector: 'municipal',
     head: { title: 'City Manager', selection: 'appointed', appointedBy: 'the city council', office: 'cityManager' },
     departments: [
-      { id: 'publicSafety', name: 'Department of Public Safety', occupations: ['police', 'fire', 'ems', 'dispatch'], usOnly: true, head: { title: 'Public Safety Commissioner', selection: 'appointed', appointedBy: 'the mayor' },
-        divisions: { police: 'Police Division', fire: 'Fire Division', ems: 'Emergency Medical Services', dispatch: 'Emergency Communications' } },
+      { id: 'publicSafety', name: 'Department of Public Safety', occupations: ['police', 'fire', 'ems', 'dispatch', 'policeStaff', 'crimeScene', 'fireCivilian'], usOnly: true, head: { title: 'Public Safety Commissioner', selection: 'appointed', appointedBy: 'the mayor' },
+        divisions: { police: 'Police Division', fire: 'Fire Division', ems: 'Emergency Medical Services', dispatch: 'Emergency Communications', policeStaff: 'Police Division — Civilian Support Services', crimeScene: 'Police Division — Crime Scene Unit', fireCivilian: 'Fire Division — Fire Prevention & Administration' } },
       { id: 'publicWorks', name: 'Department of Public Works', occupations: ['publicWorks'], head: { title: 'Director of Public Works', selection: 'appointed', appointedBy: 'the city manager' } },
       { id: 'planning', name: 'Department of Planning & Development', occupations: ['planning'], head: { title: 'Planning Director', selection: 'appointed', appointedBy: 'the city manager' } },
       { id: 'inspections', name: 'Code Enforcement & Inspections', occupations: ['councilInspector'], head: { title: 'Building Official', selection: 'appointed', appointedBy: 'the city manager', occupation: 'councilInspector', levelId: 'buildingOfficial' } },
@@ -54,14 +54,18 @@ export const ORG_TYPES = {
   emergencyService: {
     name: null, solo: true, scope: 'named', sector: 'municipal', abroadOnly: true,
     head: { title: 'Chief', selection: 'appointed', appointedBy: 'the local authority' },
-    departments: [{ id: 'operations', name: 'Operations', occupations: ['police', 'fire', 'ems', 'dispatch'], head: { title: 'Head of Operations', selection: 'internal' } }],
+    departments: [
+      { id: 'operations', name: 'Operations', occupations: ['police', 'fire', 'ems', 'dispatch'], head: { title: 'Head of Operations', selection: 'internal' } },
+      // The staff who aren't sworn or in uniform: support, analysis, scenes of crime, fire safety, the back office.
+      { id: 'staff', name: 'Corporate & Support Services', occupations: ['policeStaff', 'crimeScene', 'fireCivilian'], head: { title: 'Director of Corporate Services', selection: 'internal' } },
+    ],
   },
   countyGov: {
     name: (c) => `${city(c)} County`, scope: 'region', sector: 'municipal',
     head: { title: 'Chair of the County Commission', selection: 'elected', office: 'countyCommissioner' },
     departments: [
-      { id: 'sheriff', name: 'Sheriff\'s Office', occupations: ['sheriff', 'jail'], head: { title: 'Sheriff', selection: 'elected', office: 'sheriff' },
-        divisions: { sheriff: 'Patrol & Investigations', jail: 'Detention Division' } },
+      { id: 'sheriff', name: 'Sheriff\'s Office', occupations: ['sheriff', 'jail', 'policeStaff', 'crimeScene'], head: { title: 'Sheriff', selection: 'elected', office: 'sheriff' },
+        divisions: { sheriff: 'Patrol & Investigations', jail: 'Detention Division', policeStaff: 'Records & Support', crimeScene: 'Crime Scene Unit' } },
       { id: 'health', name: 'County Health Department', occupations: ['publicHealth'], head: { title: 'Director of Public Health', selection: 'appointed', appointedBy: 'the county commission' } },
       { id: 'da', name: 'District Attorney\'s Office', occupations: ['prosecution'], head: { title: 'District Attorney', selection: 'elected', office: 'districtAttorney' } },
       { id: 'animalServices', name: 'County Animal Services', occupations: ['animalControl'], head: { title: 'Animal Services Director', selection: 'appointed', appointedBy: 'the county commission', occupation: 'animalControl', levelId: 'director' } },
@@ -479,6 +483,16 @@ export const ORG_TYPES = {
       { id: 'engineering', name: 'Engine & Tools', occupations: ['tech'], head: { title: 'Technical Director', selection: 'internal' } },
       { id: 'art', name: 'Art & Design', occupations: ['design'], head: { title: 'Art Director', selection: 'internal' } },
       { id: 'publishing', name: 'Publishing & Community', occupations: ['marketing', 'contentCreator'], head: { title: 'VP of Publishing', selection: 'internal' } },
+    ],
+  },
+  /** The defence department's civilian workforce: installations, depots and shipyards, headquarters. */
+  defenseDept: {
+    name: () => 'U.S. Department of Defense', scope: 'nation', sector: 'federal',
+    head: { title: 'Secretary of Defense', selection: 'appointed', appointedBy: 'the President' },
+    departments: [
+      { id: 'installations', name: 'Installations & Supply (civilian workforce)', occupations: ['defenseCivilian'], head: { title: 'Assistant Secretary for Sustainment', selection: 'appointed', appointedBy: 'the Secretary of Defense' } },
+      { id: 'comptroller', name: 'Office of the Comptroller', occupations: ['accounting'], head: { title: 'Under Secretary of Defense (Comptroller)', selection: 'appointed', appointedBy: 'the President' } },
+      { id: 'personnel', name: 'Civilian Personnel', occupations: ['humanResources'], head: { title: 'Director, Defense Civilian Personnel', selection: 'internal' } },
     ],
   },
   weatherService: { name: () => 'National Weather Service', scope: 'nation', sector: 'federal', head: { title: 'Director of the National Weather Service', selection: 'appointed', appointedBy: 'the President' },

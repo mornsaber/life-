@@ -40,7 +40,7 @@ function teacher(seed = 1) {
   state.career.job.abilities = state.career.job.abilities.filter((a) => a !== 'supervise');
   return { engine, state };
 }
-const year = (engine, choose = ['decline', 'wait', 'none', 'settle', 'ratify', 'picket']) => {
+const year = (engine, choose = ['treat', 'decline', 'wait', 'none', 'settle', 'ratify', 'picket']) => {
   engine.state.prompts = [];
   engine.state.stats.health = 95;
   engine.ageUp();

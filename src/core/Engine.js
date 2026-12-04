@@ -194,6 +194,20 @@ export class Engine {
     return Boolean(s && s.character.alive && s.prompts.length === 0);
   }
 
+  /**
+   * Run one module's part of the year. In the browser a module that throws is skipped for the year
+   * (and reported in the console) rather than stopping the life from ageing; under Node (tests,
+   * tools) the error stands, so it gets fixed.
+   */
+  safely(m, phase, ctx) {
+    if (typeof window === 'undefined') return m[phase](ctx);
+    try { return m[phase](ctx); } catch (e) {
+      console.error(`${m.id}.${phase} failed this year:`, e);
+      (this.moduleErrors ??= []).push({ module: m.id, phase, message: String(e?.message ?? e) });
+      return undefined;
+    }
+  }
+
   ageUp() {
     if (!this.canAgeUp()) return false;
     const state = this.state;
@@ -212,11 +226,11 @@ export class Engine {
       const runs = (m, phase) => !this.runFilters?.length || this.runFilters.every((f) => f(state, m, phase));
       for (const m of this.modules) {
         if (!state.character.alive) break;
-        if (m.onAgeUp && runs(m, 'ageUp')) m.onAgeUp(ctx);
+        if (m.onAgeUp && runs(m, 'ageUp')) this.safely(m, 'onAgeUp', ctx);
       }
       for (const m of this.modules) {
         if (!state.character.alive) break;
-        if (m.onYearEnd && runs(m, 'yearEnd')) m.onYearEnd(ctx);
+        if (m.onYearEnd && runs(m, 'yearEnd')) this.safely(m, 'onYearEnd', ctx);
       }
     } finally { tickCache(false); }
 
@@ -350,7 +364,14 @@ export class Engine {
           // Choices that break the law say so plainly (and ask for confirmation in the UI).
           options: spec.options.map((o) => Object.fromEntries(Object.entries(markIllegal(o.illegal ? o : { ...o, illegal: registeredCrime(engine.illegalChoices[`${spec.type}:${o.id}`], o) })).filter(([, v]) => v !== undefined))),
         };
-        if (!prompt.options.some((o) => !o.disabled)) throw new Error(`Prompt ${spec.type} has no selectable option`);
+        // A question with no answer you can give would freeze the life: in the browser, drop it (and say so in
+        // the console); in tests, fail loudly so it gets fixed.
+        if (!prompt.options.some((o) => !o.disabled)) {
+          if (typeof window === 'undefined') throw new Error(`Prompt ${spec.type} has no selectable option`);
+          console.error(`Prompt ${spec.type} has no selectable option; dropped`);
+          state.flags.promptSeq -= 1;
+          return null;
+        }
         stampPrompt(state, prompt);
         state.prompts.push(prompt);
         return prompt;
