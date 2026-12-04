@@ -495,9 +495,13 @@ export class Renderer {
     this.watchFolds();
     this.lastState = state;
     setFolds(this.disclosures);
+    // Pressing a button re-renders the page: keep the reader where they were (age-up and tab changes scroll to the top themselves).
+    const win = this.root.ownerDocument?.defaultView;
+    const scrollY = win?.scrollY ?? 0;
     this.root.innerHTML = flagEmojiInPage(localizeHtml(fixMoneySigns(this.html(state)), state ? countryOf(state) : null));
     for (const d of this.root.querySelectorAll('details[data-key]')) if (d.dataset.key in this.disclosures) d.open = this.disclosures[d.dataset.key];
     this.restoreFocus(focusKey, state);
+    if (win && scrollY && Math.abs((win.scrollY ?? 0) - scrollY) > 1) win.scrollTo(0, scrollY);
     this.applyLogFilter();
     this.applyJobFilter();
   }

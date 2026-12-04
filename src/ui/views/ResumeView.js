@@ -15,6 +15,9 @@ import { rankOf, branchOf } from '../../modules/military/MilitaryEngine.js';
 import { REGIONS } from '../../modules/life/Regions.js';
 import { COUNTRIES } from '../../modules/world/Countries.js';
 import { OFFICES } from '../../modules/politics/index.js';
+import { SERVICES, rankOfMember } from '../../modules/emergency/EmergencyEngine.js';
+import { volunteerInsignia } from '../Insignia.js';
+import { uniformSvg } from '../Uniform.js';
 
 const born = (state) => state.character.birthYear ?? yearNow(state) - state.character.age;
 const yr = (state, age) => born(state) + age;
@@ -79,6 +82,19 @@ function offices(state) {
   return rows.filter(Boolean).sort((a, b) => (b.to ?? 999) - (a.to ?? 999) || b.from - a.from);
 }
 
+/** Volunteer emergency service (fire, reserves, ambulance, search and rescue…), newest first, with rank and uniform. */
+function volunteering(state) {
+  const em = state.emergency ?? {};
+  const rows = (em.history ?? []).filter((h) => SERVICES[h.serviceId]).map((h) => ({ ...h, current: false }));
+  for (const [id, m] of Object.entries(em)) {
+    if (!m || id === 'history' || !SERVICES[id]) continue;
+    let rankTitle = '';
+    try { rankTitle = rankOfMember(id, m)?.title ?? ''; } catch { rankTitle = ''; }
+    rows.push({ serviceId: id, unit: m.unit, rankTitle, rankIndex: m.rankIndex, ranks: m.ranks, years: m.years, calls: m.calls, saves: m.saves, startAge: m.joinedAge, endAge: null, current: true, countryId: state.character.countryId ?? 'US' });
+  }
+  return rows.sort((a, b) => (b.endAge ?? 999) - (a.endAge ?? 999) || b.startAge - a.startAge);
+}
+
 export function resumeView(state) {
   const c = state.character;
   const cc = c.countryId ?? 'US';
@@ -86,6 +102,7 @@ export function resumeView(state) {
   const J = jobs(state);
   const S = service(state);
   const O = offices(state);
+  const V = volunteering(state);
   const degrees = (state.education?.degrees ?? []).filter((d) => d.type !== 'highschool' || !(state.education.degrees.length > 1));
   const licences = Object.entries(state.credentials?.held ?? {}).filter(([id, h]) => h.status === 'active' && CREDENTIALS[id] && !['learnerPermit', 'studentPilot'].includes(id)).map(([id]) => CREDENTIALS[id].name);
   const langs = fluentForeign(state);
@@ -101,6 +118,16 @@ export function resumeView(state) {
   const section = (title, body) => (body ? `<h4 class="sub" style="border-bottom:1px solid var(--line,#ccc);padding-bottom:2px">${title}</h4>${body}` : '');
   const exp = J.map((x) => { const steps = ladderSteps(state, x); return `<div style="margin:.35rem 0"><div><b>${esc(x.title)}</b>${x.employer ? ` · ${esc(x.employer)}` : ''}</div><small class="muted">${span(state, x.from, x.to)}${!steps && x.earlier?.length ? ` · earlier ${esc(x.earlier.slice(0, 2).join(', '))}` : ''}${x.why ? ` · ${esc(x.why)}` : ''}</small>${steps}</div>`; }).join('');
   const mil = S.map((x) => `<div style="margin:.35rem 0"><div><b>${esc(x.rank ?? 'Service')}</b> · ${esc(x.branchName ?? '')}</div><small class="muted">${span(state, x.from, x.to)}${x.why && x.why !== 'retired' ? ` · ${esc(x.why)} discharge` : x.why === 'retired' ? ' · retired' : ''}</small>${rankSteps(state, x.ranks)}</div>`).join('');
+  const vol = V.map((x) => {
+    const svc = SERVICES[x.serviceId];
+    const cc2 = x.countryId ?? cc;
+    const idx = x.rankIndex ?? Math.max(0, svc.ranks.findIndex((r) => r.title === x.rankTitle));
+    let ins = ''; let fig = '';
+    try { ins = volunteerInsignia(x.serviceId, idx, cc2); } catch { ins = ''; }
+    try { fig = uniformSvg(state, { volunteer: { serviceId: x.serviceId, rankIndex: idx, cc: cc2, top: svc.ranks.length - 1, year: x.current ? undefined : yr(state, x.endAge) }, small: true }); } catch { fig = ''; }
+    const stats = [x.years ? `${x.years} yr${x.years === 1 ? '' : 's'}` : '', x.calls ? `${x.calls.toLocaleString()} calls` : '', x.saves ? `${x.saves} lives saved` : ''].filter(Boolean).join(' · ');
+    return `<div style="display:flex;gap:.6rem;align-items:flex-start;margin:.35rem 0">${fig ? `<div style="flex:0 0 auto">${fig}</div>` : ''}<div style="min-width:0"><div>${ins ? `<span style="display:inline-block;vertical-align:middle;margin-right:.25rem">${ins}</span>` : svc.icon} <b>${esc(x.rankTitle || svc.ranks[0].title)}</b> · ${esc(x.unit ?? svc.name)}</div><small class="muted">${span(state, x.startAge, x.endAge)}${stats ? ` · ${stats}` : ''}${x.reason && !x.current ? ` · ${esc(String(x.reason).replace(/\.$/, '').toLowerCase())}` : ''}</small>${rankSteps(state, x.ranks)}</div></div>`;
+  }).join('');
   const edu = degrees.map((d) => `<div style="margin:.25rem 0"><b>${esc(degreeLabel(d))}</b>${d.schoolName ? ` · ${esc(d.schoolName)}` : ''} <small class="muted">${d.year != null ? yr(state, d.year) : ''}${d.honors ? ` · ${esc(d.honors)}` : ''}</small></div>`).join('');
   const list = (xs) => (xs.length ? `<p>${xs.map(esc).join(' · ')}</p>` : '');
   return card(resumeHeading(cc), `
@@ -109,6 +136,7 @@ export function resumeView(state) {
     ${section('Experience', exp || '<p class="muted">No paid work yet.</p>')}
     ${section('Public office', O.map((x) => `<div style="margin:.35rem 0"><div><b>${esc(x.title)}</b>${x.where ? ` · ${esc(x.where)}` : ''}</div><small class="muted">${span(state, x.from, x.to)}${x.terms > 1 ? ` · ${x.terms} terms` : ''}${x.why && x.why.length <= 60 ? ` · ${esc(String(x.why).replace(/\.$/, '').toLowerCase())}` : ''}</small></div>`).join(''))}
     ${section('Military service', mil)}
+    ${section('Volunteer emergency service', vol)}
     ${section('Education', edu)}
     ${section('Licences and certificates', list(licences))}
     ${section('Languages', list(langs))}

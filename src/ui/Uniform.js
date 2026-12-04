@@ -10,12 +10,12 @@
  *   qualBadges         wings, the parachutist's badge, tabs: each from the year it was first awarded.
  */
 import { esc, card } from './Components.js';
-import { militaryInsignia, jobInsignia, serviceBadge } from './Insignia.js';
+import { militaryInsignia, jobInsignia, serviceBadge, volunteerInsignia } from './Insignia.js';
 import { rankOf, branchOf } from '../modules/military/MilitaryEngine.js';
 import { QUALS } from '../modules/military/Schools.js';
 import { yearNow, setEraYear, periodTitle } from '../modules/world/Eras.js';
 import { getProfession } from '../modules/career/JobTrees.js';
-import { workOutfit, peakBraid, rankShare } from './Workwear.js';
+import { workOutfit, peakBraid, rankShare, volunteerOutfit } from './Workwear.js';
 import { womensService } from '../modules/military/WomensServices.js';
 import { emergent, techKnown, namedWars } from '../modules/industry/IndustryEngine.js';
 import { COMMONWEALTH_FORCES } from './Insignia.js';
@@ -372,16 +372,18 @@ function hairUnderCap(y, colour = '#4a3020') {
   return `${knot}${sides}`;
 }
 
-export function uniformSvg(state, { dress = false } = {}) {
-  const svc = state.military?.service ?? null;
-  const last = svc ?? (state.military?.history ?? []).at(-1) ?? null;
-  const job = state.career?.job;
+export function uniformSvg(state, { dress = false, volunteer = null, small = false } = {}) {
+  // A volunteer service's own uniform (the résumé, the service card): its rank, not the day job's.
+  const vol = volunteer;
+  const svc = vol ? null : state.military?.service ?? null;
+  const last = vol ? null : svc ?? (state.military?.history ?? []).at(-1) ?? null;
+  const job = vol ? null : state.career?.job;
   const pid = job ? getProfession(job.professionId)?.template ?? job.professionId : null;
   const civil = !last && pid ? (/police|sheriff|trooper|marshal|corrections|jail|prison|gendarm|borderPatrol/i.test(pid) ? 'police' : /fire/i.test(pid) ? 'fire' : /^ems$|privateEms/i.test(pid) ? 'ems' : null) : null;
-  const work = !last && !civil ? workOutfit(state, job) : null;
-  if (!last && !civil && !work) return '';
   const y = yearNow(state);
-  const cc = last?.nation ?? (last ? 'US' : state.character.countryId ?? 'US');
+  const work = vol ? volunteerOutfit(vol.serviceId, vol.rankIndex, { y: vol.year ?? y, cc: vol.cc ?? state.character.countryId ?? 'US', female: state.character.gender === 'female', top: vol.top ?? 6 }) : !last && !civil ? workOutfit(state, job) : null;
+  if (!last && !civil && !work) return '';
+  const cc = vol ? vol.cc ?? state.character.countryId ?? 'US' : last?.nation ?? (last ? 'US' : state.character.countryId ?? 'US');
   const branch = last?.branch ?? null;
   const officer = last ? last.track !== 'enlisted' : work ? work.rank === 'shoulder' : ['mgmt'].includes(job?.track);
   // Seniority on the cap: a row of gold on the peak for field and senior officers, two for generals,
@@ -404,6 +406,7 @@ export function uniformSvg(state, { dress = false } = {}) {
   try {
     badge = last ? (svc ? militaryInsignia(rankOf(svc).code, svc.nation ?? null, { branch: svc.branch, title: rankOf(svc).title }) : militaryInsignia(last.rankCode, last.nation ?? null, { branch: last.branch, title: last.rankTitle })) : jobInsignia(job.acting?.levelId ? { ...job, levelId: job.acting.levelId } : job, getProfession(job.professionId), state.character.countryId ?? 'US');
   } catch { badge = ''; }
+  if (vol) { try { badge = volunteerInsignia(vol.serviceId, vol.rankIndex, cc); } catch { badge = ''; } }
   // The WRNS wore their rank in light blue (the curl a diamond) until the 1990s, not the navy's gold.
   const wrns = last?.female && /Women's Royal (Australian )?(Naval|Canadian Naval|New Zealand Naval)? ?Service|Women's Royal Naval Service/.test(womensService(last.nation ?? 'US', last.branch, y)?.name ?? '');
   if (wrns && badge) badge = badge.replace(/#d4a017/gi, '#7fb2e0');
@@ -423,7 +426,7 @@ export function uniformSvg(state, { dress = false } = {}) {
   const quals = qualBadges(state).length ? `<path d="M62 50 Q70 46 78 50 Q70 49 62 50 Z" fill="${SILVER}"/>` : '';
   const camo = c.camo ? [[48, 52, 6], [66, 70, 5], [54, 86, 7], [72, 92, 5], [50, 120, 6], [68, 130, 5]].map(([x, yy, r]) => `<circle cx="${x}" cy="${yy}" r="${r}" fill="#3f4a2f" opacity=".7"/>`).join('') : '';
   const legs = skirt ? `<path d="M44 104 L76 104 L80 134 L40 134 Z" fill="${c.coat}"/><rect x="47" y="134" width="8" height="18" fill="#d9c2a3"/><rect x="65" y="134" width="8" height="18" fill="#d9c2a3"/>` : `<rect x="45" y="104" width="13" height="48" fill="${c.legs}"/><rect x="62" y="104" width="13" height="48" fill="${c.legs}"/>`;
-  return `<svg class="uniform-svg" viewBox="0 0 120 160" width="150" height="200" role="img" aria-label="Uniform">
+  return `<svg class="uniform-svg" viewBox="0 0 120 160" width="${small ? 75 : 150}" height="${small ? 100 : 200}" role="img" aria-label="Uniform">
     ${legs}<rect x="44" y="152" width="14" height="6" rx="2" fill="#1d1d1d"/><rect x="62" y="152" width="14" height="6" rx="2" fill="#1d1d1d"/>
     <path d="M40 46 Q60 38 80 46 L82 106 L38 106 Z" fill="${c.coat}"/>${work?.long ? `<path d="M38 104 L82 104 L${skirt ? 84 : 86} 140 L${skirt ? 36 : 34} 140 Z" fill="${c.coat}"/>` : ''}${camo}
     <rect x="28" y="48" width="12" height="44" rx="5" fill="${c.coat}"/><rect x="80" y="48" width="12" height="44" rx="5" fill="${c.coat}"/>
@@ -433,7 +436,7 @@ export function uniformSvg(state, { dress = false } = {}) {
     <g transform="translate(0 -9)">${work ? (dress && work.gala ? work.gala.hat : work.hat) : seniorCap(headdress(cc, branch, y, officer, civil, female), senior, redTabs)}</g>${redTabs ? '<rect x="52" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/><rect x="63" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/>' : ''}
     ${ribbons}${work ? '' : quals}
     ${corps ? `<rect x="78" y="46" width="12" height="3" rx="1.5" fill="${corps.colour}"/><rect x="30" y="46" width="12" height="3" rx="1.5" fill="${corps.colour}"/>${y >= 1902 ? `<g transform="translate(60 17) scale(.7)">${corps.badge(officer ? GOLD : SILVER)}</g>` : ''}` : ''}
-    ${straps}${badge ? rankOn(badge) : ''}${sbSvg}${!last ? unitFlashes(state).slice(0, 1).map((f) => fitInto(f.svg, 28.8, 48.5, 10.4, 7)).join('') : ''}
+    ${straps}${badge ? rankOn(badge) : ''}${sbSvg}${!last && !vol ? unitFlashes(state).slice(0, 1).map((f) => fitInto(f.svg, 28.8, 48.5, 10.4, 7)).join('') : ''}
   </svg>`;
 }
 

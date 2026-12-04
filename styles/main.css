@@ -1219,6 +1219,3 @@ main.phone .subtab { border-radius: 999px; }
 .rank-strip li + li { position: relative; }
 .rank-strip li + li::before { content: '›'; position: absolute; left: -6px; top: 10px; opacity: 0.4; }
 
-/* Long pages: cards off screen aren't laid out or painted until they scroll near (a big saving on
-   every re-render after Age up, on phones especially). The remembered size keeps scrolling steady. */
-.tab-panel > .card, .tab-panel > section.card, .home > .card { content-visibility: auto; contain-intrinsic-size: auto 320px; }

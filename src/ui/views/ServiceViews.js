@@ -38,6 +38,7 @@ import { hasCredential, pursueEligibility, findSponsor } from '../../modules/cre
 import { branchOf, branchFor, retiredFrom, recallMaxAge } from '../../modules/military/MilitaryEngine.js';
 import { tierOf } from '../../modules/military/SecondCareer.js';
 import { militaryInsignia, volunteerInsignia } from '../Insignia.js';
+import { uniformSvg } from '../Uniform.js';
 import { nationalBranchIds, FORCES, armyReserveIsGuard } from '../../modules/world/NationalForces.js';
 import { isAbroad, COUNTRIES } from '../../modules/world/Countries.js';
 import { serviceCountryOf as countryOf } from '../../modules/military/MilitaryEngine.js';
@@ -391,6 +392,7 @@ export function emergencyView(state) {
     return card(svc.name, `
       <div class="job-head">
         ${rankBadge(`RANK ${member.rankIndex + 1}`, rank.title, member.rankIndex / (svc.ranks.length - 1), { icon: svc.icon, insignia: volunteerInsignia(svc.id, member.rankIndex, state.character.countryId ?? 'US') })}
+        <figure style="margin:0;text-align:center">${uniformSvg(state, { volunteer: { serviceId: svc.id, rankIndex: member.rankIndex, top: svc.ranks.length - 1 }, small: true })}</figure>
         <div class="job-meta">
           <p class="muted">${esc(member.unit)} ${member.onLeave ? chip('🪖 Military leave', 'warn') : ''}</p>
           ${kv([['Years', member.years], ['Calls run', member.calls.toLocaleString()], ['Lives saved', member.saves], ['Injuries', member.injuries], ['Unit training budget', `$${member.budget.left.toLocaleString()} left`], member.complaints ? ['Complaints', `<span class="neg">${member.complaints}/3</span>`] : null])}

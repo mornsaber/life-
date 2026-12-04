@@ -96,6 +96,13 @@ const certMissing = (state, c) => Boolean(c) && credentialRequired(state, c) && 
 export const SERVICE_LIST = Object.values(SERVICES);
 
 export const rankOfMember = (serviceId, member) => SERVICES[serviceId].ranks[member.rankIndex];
+/** The ranks a member has held, oldest first (for the résumé): noted at joining and at each change. */
+export function noteRank(state, serviceId, member) {
+  const title = rankOfMember(serviceId, member)?.title;
+  if (!title) return;
+  const ranks = (member.ranks ??= []);
+  if (ranks.at(-1)?.index !== member.rankIndex) ranks.push({ title, index: member.rankIndex, age: state.character.age });
+}
 
 /* ------------------------------------------------------------------ */
 /* Eligibility                                                         */
@@ -161,6 +168,7 @@ function checkPromotion(ctx, serviceId, member) {
   if (!status.ready || !ctx.rng.chance(0.85)) return;
   member.rankIndex += 1;
   if (isSeatRank(serviceId, member.rankIndex)) takeSeat(ensureVolunteerOrg(ctx.state, SERVICES[serviceId], member), member.rankIndex);
+  noteRank(ctx.state, serviceId, member);
   ctx.log(`${SERVICES[serviceId].short}: promoted to ${status.next.title}!`, '⬆️', 'good');
   ctx.toast(`Promoted: ${status.next.title}`, 'good');
   ctx.stat('happiness', 5);
@@ -259,6 +267,9 @@ function leaveService(ctx, serviceId, reason) {
     serviceId,
     unit: member.unit,
     rankTitle: rankOfMember(serviceId, member).title,
+    rankIndex: member.rankIndex,
+    ranks: (noteRank(state, serviceId, member), member.ranks),
+    countryId: state.character.countryId ?? 'US',
     years: member.years,
     calls: member.calls,
     saves: member.saves,
@@ -433,7 +444,7 @@ export const EmergencyEngine = {
   onAgeUp(ctx) {
     for (const serviceId of Object.keys(SERVICES)) {
       const member = ctx.state.emergency[serviceId];
-      if (member) serviceTick(ctx, serviceId, member);
+      if (member) { serviceTick(ctx, serviceId, member); if (ctx.state.emergency[serviceId]) noteRank(ctx.state, serviceId, ctx.state.emergency[serviceId]); }
       if (!ctx.state.character.alive) return;
       // Volunteering can lead to paid gigs and job offers.
       if (ctx.state.emergency[serviceId]) opportunityTick(ctx, serviceId, ctx.state.emergency[serviceId], SERVICES[serviceId]);
@@ -463,6 +474,7 @@ export const EmergencyEngine = {
         k9: null,
       };
       ensureVolunteerOrg(ctx.state, svc, ctx.state.emergency[serviceId]);
+      noteRank(ctx.state, serviceId, ctx.state.emergency[serviceId]);
       ctx.log(`You were sworn in as a ${svc.ranks[0].title} with ${unit}.`, svc.icon, 'milestone');
       ctx.toast(`Joined ${svc.name}`, 'good');
     },

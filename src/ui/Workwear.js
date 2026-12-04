@@ -407,3 +407,37 @@ export function workOutfit(state, job) {
     default: return null;
   }
 }
+
+/* ---- Volunteer emergency services: what each wore, by service and period ---- */
+const fireHelmet = (c, front = GOLD) => `<path d="M44 32 Q44 14 60 13 Q76 14 76 32 Q82 34 86 38 Q60 34 34 38 Q38 34 44 32 Z" fill="${c}"/><rect x="56" y="16" width="8" height="10" rx="1" fill="${front}"/>`;
+const ballCap = (c, peak = c) => `<path d="M47 31 Q47 17 60 17 Q73 17 73 31 Z" fill="${c}"/><path d="M47 29 Q36 30 34 33 Q47 33 52 31 Z" fill="${peak}"/>`;
+const plus = (c = WHITE) => `<path d="M57 64 H63 V70 H69 V76 H63 V82 H57 V76 H51 V70 H57 Z" fill="${c}"/>`;
+/**
+ * The volunteer's own uniform: the red flannel shirt and leather helmet of the 19th-century volunteer
+ * fireman, the special constable's tunic and peaked cap, the ski patrol's red jacket and white cross.
+ * Officer ranks (the upper half of the ladder) wear rank on the shoulder; the rest on the sleeve.
+ */
+export function volunteerOutfit(serviceId, rankIndex, { y = 2000, cc = 'US', female = false, top = 6 } = {}) {
+  const officer = rankIndex >= Math.max(2, Math.ceil(top / 2));
+  const rank = officer ? 'shoulder' : 'sleeve';
+  const crown = CROWN.includes(cc);
+  switch (serviceId) {
+    case 'fire':
+      if (y < 1900) return { kind: 'uniform', coat: '#b3202a', legs: '#1d1d1d', hat: fireHelmet('#1d1d1d'), over: doubleBreast(WHITE), buttons: null, rank, note: 'The volunteer fireman\'s red flannel shirt with its bib front, and the leather helmet with the company\'s number on the frontpiece.' };
+      return { kind: 'uniform', coat: NAVY, legs: NAVY, hat: fireHelmet(rankIndex >= top ? WHITE : officer ? '#b3202a' : y < 1975 ? '#1d1d1d' : '#e3c21a', officer ? GOLD : '#c9ced6'), over: shirtTie('#1d1d1d', '#e9edf3'), buttons: officer ? GOLD : SILVER_BTN, rank, note: `Station uniform${officer ? ', with the officer\'s coloured helmet' : ''}${y >= 1975 && rankIndex >= top ? ' (the chief\'s white helmet)' : ''}.` };
+    case 'police':
+      return { kind: 'uniform', coat: crown ? '#141a26' : '#26344f', legs: crown ? '#141a26' : '#26344f', hat: female && crown && y >= 1940 ? bowler('#141a26') : peaked(crown ? '#141a26' : '#26344f', crown ? '#141a26' : '#26344f', '#c9ced6'), over: shirtTie(), buttons: SILVER_BTN, rank, skirt: female && y < 1990, note: crown ? 'The special constable\'s tunic and cap: the regulars\' uniform, with "SC" on the shoulder.' : 'The police reserve uniform, the department\'s own, with "Reserve" on the patch.' };
+    case 'ambulance':
+      if (y < 1970) return { kind: 'uniform', coat: crown ? '#141414' : WHITE, legs: crown ? '#141414' : NAVY, hat: peaked(crown ? '#141414' : WHITE, crown ? '#141414' : NAVY, '#c9ced6'), over: crown ? maltese() : '', buttons: SILVER_BTN, rank, note: crown ? 'The St John Ambulance Brigade\'s black uniform with the eight-pointed cross.' : 'The ambulance attendant\'s white coat.' };
+      return { kind: 'uniform', coat: crown ? '#2f5d3a' : '#1f3b5a', legs: crown ? '#2f5d3a' : '#1f3b5a', hat: '', over: hiVis() + nameBadge(), buttons: null, rank, note: 'Ambulance crew uniform under a reflective jacket.' };
+    case 'sar': return { kind: 'work', coat: '#d9541e', legs: '#3a3a3a', hat: y >= 1960 ? hardHat('#d9541e') : knit('#d9541e'), over: y >= 1960 ? letters('SAR', WHITE) : '', buttons: null, rank, note: 'Search and rescue orange: seen from a helicopter, and from across a ravine.' };
+    case 'wildland': return { kind: 'work', coat: y >= 1970 ? '#e3c21a' : '#7a6a4a', legs: y >= 1970 ? '#3e5b3a' : '#4a4a40', hat: hardHat(y >= 1970 ? '#e3c21a' : '#8a7a5a'), over: '', buttons: null, rank, note: y >= 1970 ? 'The yellow Nomex shirt and green trousers of the wildland crews.' : 'Work clothes and a tin hat: the fire crews before fire-resistant cloth.' };
+    case 'auxiliary': return { kind: 'uniform', coat: '#2a3f6b', legs: '#2a3f6b', hat: y >= 1995 ? ballCap('#2a3f6b') : peaked(NAVY, NAVY, '#c9ced6'), over: y >= 1995 ? '' : shirtTie(), buttons: SILVER_BTN, rank, note: 'The Auxiliary wears the service\'s uniform with silver, not gold, and the "A" on the insignia.' };
+    case 'cap': return { kind: 'uniform', coat: '#4a5f8a', legs: '#2f3e5e', hat: sideCap('#4a5f8a'), over: shirtTie('#2f3e5e', '#9fb3d1'), buttons: SILVER_BTN, rank, note: 'Civil Air Patrol blues, the Air Force\'s uniform with CAP\'s own badges.' };
+    case 'cert': return { kind: 'work', coat: '#6b6f78', legs: '#3b4a6b', hat: hardHat('#3f9b3f'), over: vest('#3f9b3f') + letters('CERT', WHITE), buttons: null, rank, note: 'The team\'s green helmet and vest over your own clothes.' };
+    case 'redcross': return { kind: 'work', coat: '#5a5a5a', legs: '#3b4a6b', hat: '', over: tabard(WHITE, redCross()), buttons: null, rank, note: 'The Red Cross tabard: the emblem the Geneva Conventions protect.' };
+    case 'skiPatrol': return { kind: 'work', coat: '#c62828', legs: '#1d1d1d', hat: y >= 1990 ? hardHat('#c62828') : knit('#c62828'), over: plus(WHITE), buttons: null, rank, note: 'The patroller\'s red jacket with the white cross.' };
+    case 'mrc': return { kind: 'work', coat: NAVY, legs: '#8a8f99', hat: '', over: stethoscope() + nameBadge(), buttons: null, rank, note: 'The Medical Reserve Corps polo and ID badge.' };
+    default: return { kind: 'work', coat: '#5a5a5a', legs: '#3b4a6b', hat: '', over: hiVis(), buttons: null, rank, note: 'A volunteer\'s reflective vest.' };
+  }
+}
