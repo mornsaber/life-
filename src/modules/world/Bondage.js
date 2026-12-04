@@ -94,6 +94,17 @@ const YEAR_END_WHILE_ENSLAVED = new Set([...RUNS_WHILE_ENSLAVED, 'life']);
 /** What the guard says when a free life's action is tried. */
 const NOT_WHILE_ENSLAVED = 'You are enslaved: the law makes you someone else\'s property, and this is closed to you.';
 
+/** The great risings of the enslaved: who rose, where, and what followed. */
+const REVOLTS = [
+  { id: 'bussa', cc: 'BB', year: 1816, title: 'Bussa\'s Rising', text: 'Easter Sunday: word has gone round the estates of St Philip that the Registry Bill from England means freedom, and the planters are hiding it. Bussa, a head ranger, means to fire the cane and take it.', fate: 'The militia and the West India Regiment crushed the rising in three days. Around a hundred and twenty were killed in the fighting and over a hundred more executed afterwards.' },
+  { id: 'vesey', cc: 'US', st: 'SC', year: 1822, title: 'Denmark Vesey\'s Plan', text: 'Denmark Vesey, a free carpenter who bought himself out of slavery with a lottery prize, is gathering men in Charleston for a night rising, then ships to Haiti.', fate: 'Someone talked. Vesey and thirty-four others were hanged; the African Methodist church was burned to the ground.' },
+  { id: 'demerara', cc: 'GY', year: 1823, title: 'The Demerara Rising', text: 'On the east coast estates the word is that the King has sent orders to improve your lot and the planters are hiding them. Jack Gladstone and his father Quamina mean to lock up the managers and demand what is owed.', fate: 'The militia shot down hundreds; the leaders were hanged and their heads set on poles along the road, and the missionary John Smith died in prison under sentence of death.' },
+  { id: 'turner', cc: 'US', st: 'VA', year: 1831, title: 'Nat Turner', text: 'In Southampton County a preacher named Nat Turner has seen a sign in the eclipse. He and a few men mean to go from farm to farm in August, and no one on those farms will be left to raise the alarm.', fate: 'The militia broke the rising in two days. Turner was hanged; white mobs killed scores of Black people who had nothing to do with it, and Virginia\'s laws grew harsher still.' },
+  { id: 'baptist', cc: 'JM', year: 1831, title: 'The Christmas Rising', text: 'Samuel Sharpe, a Baptist deacon, has passed the word through the chapels: after Christmas, no one goes back to work unless they are paid. If the planters answer with guns, the cane will burn.', fate: 'The strike became a war in the western parishes. Some two hundred died in the fighting and over three hundred were hanged, Sharpe among them: "I would rather die upon yonder gallows than live in slavery." Parliament ended slavery within two years.' },
+  { id: 'male', cc: 'BR', year: 1835, title: 'The Malê Rising', text: 'In Salvador the Muslim Africans, Hausa and Nagô, mean to rise at dawn at the end of Ramadan. There are amulets with verses from the Quran, and a plan to free the city.', fate: 'Betrayed the night before, the rising was fought out in the streets by morning. Seventy were killed; the rest were flogged, imprisoned or shipped back to Africa, and Bahia searched every African house for years after.' },
+  { id: 'triunvirato', cc: 'CU', year: 1843, title: 'The Triunvirato Rising', text: 'On the Triunvirato estate near Matanzas, a woman called Carlota and the men of the sugar mill mean to rise with the drums, and carry the next estates with them.', fate: 'Spanish troops put the rising down in days; Carlota was pulled apart by horses. The next year the authorities invented a vast plot, La Escalera, and tortured thousands to confess to it.' },
+  { id: 'stpierre', cc: 'MQ', year: 1848, title: 'May 1848', text: 'Paris has decreed abolition, but the decree has not arrived, and in Saint-Pierre a man has been arrested for drumming. Crowds are coming down from the estates.', fate: null },
+];
 const WORK = {
   US: [['field', '🌾', 'in the fields: cotton, tobacco, rice or cane, sunup to sundown'], ['house', '🏠', 'in the big house: cooking, washing, nursing the family\'s children'], ['skilled', '🔨', 'at a trade: a blacksmith, carpenter, cooper or seamstress, sometimes hired out']],
   '*': [['field', '🌾', 'in the cane fields and the sugar works'], ['house', '🏠', 'in the house'], ['skilled', '🔨', 'at a trade, sometimes hired out in town']],
@@ -179,7 +190,9 @@ function enslavedYear(ctx) {
   state.stats.stress = clamp(Math.max(state.stats.stress ?? 40, 55) + rng.int(-5, 5), 0, 100);
   // The law's end, where it came.
   const fy = freedomYear(state);
-  if (fy && y >= fy) {
+  // Martinique, May 1848: the rising came before the decree did (the rising frees you below).
+  const stPierre = c === 'MQ' && y === 1848 && age >= 16 && !b.risings?.stpierre;
+  if (fy && y >= fy && !stPierre) {
     if (BRITISH.includes(c) && y < 1838) return;
     return free(ctx, 'abolition', c === 'US'
       ? (stateIdOf(state) === 'TX' ? 'On the nineteenth of June, 1865, Union soldiers landed at Galveston and read the order: all slaves are free. Juneteenth.' : 'The war is over and the Thirteenth Amendment is the law: slavery is ended. You are free.')
@@ -215,6 +228,16 @@ function enslavedYear(ctx) {
     b.savings = (b.savings ?? 0) + kept;
   }
   if (state.prompts.some((p) => p.type.startsWith('bondage.'))) return;
+  // The great risings, where and when they came.
+  const rising = REVOLTS.find((r) => r.cc === c && r.year === y && (!r.st || r.st === stateIdOf(state)));
+  if (rising && age >= 16 && !(b.risings ??= {})[rising.id]) {
+    b.risings[rising.id] = 1;
+    return void ctx.prompt({ type: 'bondage.rising', icon: '🔥', title: rising.title, text: rising.text, options: [
+      { id: 'join', label: '🔥 Rise with them', tone: 'danger' },
+      { id: 'help', label: '🤫 Carry messages, hide what you\'re asked to hide', hint: 'Less danger, not none' },
+      { id: 'out', label: '🫂 Keep your family out of it' },
+    ], data: { id: rising.id } });
+  }
   // The Civil War: Union lines, and from 1863 the US Colored Troops.
   if (c === 'US' && y >= 1861 && y < fy && age >= 14 && rng.chance(0.55)) {
     const men = state.character.gender === 'male' && age >= 18 && age <= 45 && y >= 1863;
@@ -417,6 +440,19 @@ export const BondageModule = {
         if (rng.chance(0.4)) sellYou(ctx, rng);
       }
       return undefined;
+    },
+    rising(ctx, data, optionId) {
+      const { state } = ctx;
+      const r = REVOLTS.find((x) => x.id === data.id);
+      const rng = rngOf(state, 0x7e7a);
+      if (!r) return undefined;
+      if (r.id === 'stpierre') return free(ctx, 'abolition', `On the twenty-second of May the crowds filled Saint-Pierre${optionId === 'out' ? '' : ', and you with them'}, and the next day the governor proclaimed abolition rather than wait for the decree from Paris. You are free.`);
+      if (optionId === 'out') { ctx.stat('stress', 8); return ctx.log(`${r.fate ?? ''} Your family kept out of it, and the reprisals fell on everyone anyway.`, '🔥', 'bad'); }
+      if (rng.chance(optionId === 'join' ? 0.3 : 0.08)) { ctx.log(r.fate, '🔥', 'bad'); return void ctx.die(`Executed after ${r.title.replace(/^The /, 'the ')}`); }
+      ctx.stat('health', optionId === 'join' ? -15 : -5);
+      ctx.stat('happiness', -6);
+      state.bondage.rose = r.id;
+      ctx.log(`${r.fate} ${optionId === 'join' ? 'You came through it alive, with the marks of the punishment on your back, and the knowledge that you had stood up.' : 'No one gave your name.'}`, '🔥', 'bad');
     },
     marry(ctx, data, optionId) {
       const { state } = ctx;

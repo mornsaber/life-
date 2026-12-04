@@ -48,6 +48,7 @@ export { keepsBerth };
 export function departureBlock(state) {
   if (state.character.age < 18) return 'You can move abroad on your own at 18';
   if (state.legal.incarceration) return 'Incarcerated';
+  if (state.unfree?.bound) return state.unfree.bound;
   if (state.legal.probationYears > 0) return 'On probation: the court holds your passport';
   // A sealift officer's reserve duty is a few weeks a year: you can live abroad and fly home for it.
   if (state.military.service && !(state.military.service.component === 'reserve' && state.military.service.mos === 'navy.1665')) return 'Finish your military service first';
