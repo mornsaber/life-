@@ -17,6 +17,7 @@
  * state.legal = { record[], investigations[], incarceration, probationYears, flags }
  */
 import { offenseNameIn } from './LocalLaw.js';
+import { wageScale } from '../economy/EraEconomy.js';
 import { addRecord } from '../../core/State.js';
 import { clamp } from '../../core/Random.js';
 import { hasCredential } from '../credentials/LicensingEngine.js';
@@ -483,7 +484,7 @@ export const JusticeResolvers = {
       ctx.emit('education:grantDiploma', { type: 'ged', note: 'You earned your GED behind bars. 🎓' });
       inc.goodBehavior = (inc.goodBehavior ?? 0) + 1;
     } else if (optionId === 'work') {
-      ctx.earn(600, 'Prison job wages');
+      ctx.earn(Math.round((600) * wageScale(ctx.state)), 'Prison job wages');
       inc.goodBehavior = (inc.goodBehavior ?? 0) + 1;
       ctx.log('You worked in the prison kitchen for $0.50/hour.', '🍲');
     } else if (optionId === 'fight') {

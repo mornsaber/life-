@@ -28,6 +28,7 @@
  * job.intlTerm   = age an appointed term ends
  */
 import { yearNow, eraYear } from './Eras.js';
+import { wageScale } from '../economy/EraEconomy.js';
 import { DUTY_STATIONS, HARDSHIP, EU_MEMBERS, NATO_MEMBERS, P5, memberIn } from '../career/IntlOrgCareers.js';
 import { orgMember } from '../content/packs/careers-intl-orgs.js';
 import { INTL_ORG_PROFESSIONS } from '../content/careerPacks.js';
@@ -385,7 +386,7 @@ export const IntlOrgsModule = {
       const col = p?.kind === 'intl' ? REGIONS[p.regionId]?.col ?? 1 : 1;
       if (col > 1.15 && job.salary) ctx.earn(Math.round(job.salary * Math.min(0.5, (col - 1) * 0.5)), `Post adjustment — ${p.place}`, { wage: true });
       if (p?.kind === 'intl' && HARDSHIP.includes(p.place)) {
-        ctx.earn(15000, 'Danger pay and hardship allowance', { wage: true });
+        ctx.earn(Math.round((15000) * wageScale(ctx.state)), 'Danger pay and hardship allowance', { wage: true });
         if (rng.chance(0.03)) {
           ctx.stat('health', -rng.int(10, 30));
           ctx.stat('stress', 20);

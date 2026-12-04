@@ -13,6 +13,7 @@
  */
 import { yearNow } from '../world/Eras.js';
 import { demographyAt } from '../world/HistoricalData.js';
+import { knob } from '../../core/Difficulty.js';
 
 export const ERA_ELASTICITY = { wage: 0.55, living: 0.5, house: 0.85, rent: 0.7 };
 const BASE_YEAR = 2018;
@@ -51,4 +52,14 @@ export function countryWageFactor(state, country = state?.character?.countryId ?
     COUNTRY_CACHE[country] = here && us ? Math.min(1.25, Math.max(0.06, (here / us) ** COUNTRY_E)) : 1;
   }
   return COUNTRY_CACHE[country];
+}
+
+/**
+ * The one scale for money that is pay: a fixed amount written in today's American dollars (an
+ * allowance, overtime per arrest, an office's salary, a tip, a stipend) priced as a salary is, for the
+ * era, the country's wage level and the difficulty. recalcSalary applies the same three factors.
+ */
+export function wageScale(state) {
+  if (!state?.character) return 1;
+  return eraScale(state, 'wage') * countryWageFactor(state) * knob(state, 'income');
 }

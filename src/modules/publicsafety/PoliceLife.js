@@ -27,6 +27,8 @@
  * state.police = { area, shift, unit, bureau, calls, arrests, uof, complaints, commendations, ois, injuries, brady, details }
  */
 import { gearSafety } from '../equipment/Equipment.js';
+import { yearNow } from '../world/Eras.js';
+import { wageScale } from '../economy/EraEconomy.js';
 import { clamp } from '../../core/Random.js';
 import { jobPayCovered } from '../retirement/PensionPlans.js';
 import { addHonor, yearlyCount, bumpYearly, yearsInProfession } from '../../core/State.js';
@@ -388,9 +390,14 @@ export const PoliceLifeModule = {
     const arrests = Math.round(calls * rng.float(0.04, 0.09) * (p.unit === 'narcotics' || p.unit === 'gang' ? 1.6 : 1));
     p.calls += calls;
     p.arrests += arrests;
-    const court = Math.round(arrests * rng.int(120, 260));
+    // Overtime and assignment pay are priced like the salary: for the era, the country's wage level and the difficulty.
+    const scale = wageScale(state);
+    // Court time paid as overtime (hours at time and a half of your own rate) came with the police contracts
+    // of the 1970s; before that, and in most forces abroad, testifying was part of the job.
+    const overtimeEra = ['US', 'CA', 'AU', 'NZ', 'GB', 'IE'].includes(state.character.countryId ?? 'US') && yearNow(state) >= 1975;
+    const court = overtimeEra ? Math.round(arrests * rng.float(1.5, 3.5) * ((job.salary ?? 0) / 2080) * 1.5) : 0;
     if (court) ctx.earn(court, 'Court overtime', { wage: true, ssCovered: jobPayCovered(state, job) });
-    if (unit?.pay) ctx.earn(unit.pay, `${unitName(state, p.unit)} assignment pay`, { wage: true, ssCovered: jobPayCovered(state, job) });
+    if (unit?.pay) ctx.earn(Math.round(unit.pay * scale), `${unitName(state, p.unit)} assignment pay`, { wage: true, ssCovered: jobPayCovered(state, job) });
     ctx.stat('stress', area.stress + (unit?.stress ?? 0) + (SHIFTS[p.shift]?.stress ?? 0) + (p.bureau ? BUREAUS[p.bureau].stress : 0));
     ctx.emit('health:trauma', { amount: Math.round(area.risk * 2), source: 'police work' });
     if (calls) ctx.log(`${calls.toLocaleString()} calls, ${arrests} arrests${court ? `, $${court.toLocaleString()} in court overtime` : ''}.`, area.icon);

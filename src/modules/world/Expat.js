@@ -11,6 +11,7 @@
  * state.migration.gapYear = { age, kind }
  */
 import { settleIn } from './Habitation.js';
+import { wageScale } from '../economy/EraEconomy.js';
 import { COUNTRIES } from './Countries.js';
 import { IMMIGRATION, localLanguage, speaks, LANGUAGE_FLUENT, nativeLanguages, birthCountryOf } from './Immigration.js';
 import { arrive, departureBlock, ensureMigration } from './Migration.js';
@@ -160,7 +161,7 @@ export const ExpatModule = {
       const m = ensureMigration(state);
       m.gapYear = { age: state.character.age, kind };
       if (kind === 'work') {
-        ctx.earn(18000, 'Gap-year job', { wage: true });
+        ctx.earn(Math.round((18000) * wageScale(ctx.state)), 'Gap-year job', { wage: true });
         ctx.stat('stress', 3);
         return ctx.log('You took a year off school to work full time and save up.', '💼', 'good');
       }

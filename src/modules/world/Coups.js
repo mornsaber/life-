@@ -14,6 +14,7 @@
  * state.regime.junta = { cc, since, role: 'leader' | 'member' }
  */
 import { currentYear, yearlyCount, bumpYearly, addHonor, randomName } from '../../core/State.js';
+import { wageScale } from '../economy/EraEconomy.js';
 import { clamp, Random } from '../../core/Random.js';
 import { COUNTRIES } from './Countries.js';
 import { REGIMES, coupProne, setRegimeOverrides, baseRegimeOf, setCoupHook } from './Regimes.js';
@@ -95,7 +96,7 @@ function leaderYear(ctx) {
   const j = state.world.juntas?.[g.cc];
   if (!j || j.civilian) { state.regime.junta = null; return; }
   g.years = (g.years ?? 0) + 1;
-  ctx.earn(120000, 'Head of the military council (allowances and "gifts")', { wage: true });
+  ctx.earn(Math.round((120000) * wageScale(ctx.state)), 'Head of the military council (allowances and "gifts")', { wage: true });
   g.unrest = clamp((g.unrest ?? 20) + rng.int(-4, 8), 0, 100);
   // Your own officers are the danger.
   if (rng.chance(0.03 + g.unrest / 400)) {

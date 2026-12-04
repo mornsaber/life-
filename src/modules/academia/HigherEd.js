@@ -24,6 +24,7 @@
  * state.education.apCredit (years of AP / dual-enrollment credit), apCreditUsed
  */
 import { clamp } from '../../core/Random.js';
+import { wageScale } from '../economy/EraEconomy.js';
 import { addHonor, yearlyCount, bumpYearly } from '../../core/State.js';
 import { PROGRAMS, MAJORS, SCHOOLS } from '../education/Catalog.js';
 import { universityOf } from '../education/Universities.js';
@@ -221,7 +222,7 @@ function campusJobTick(ctx) {
   const j = CAMPUS_JOBS[h.campusJob];
   if (j.pay) ctx.earn(j.pay, `${j.name} (campus job)`, { wage: true });
   ctx.stat('stress', j.stress);
-  if (h.campusJob === 'ra') ctx.earn(ROOM_AND_BOARD[e.schoolId] ?? 12000, 'Resident Advisor room and board');
+  if (h.campusJob === 'ra') ctx.earn(Math.round((ROOM_AND_BOARD[e.schoolId] ?? 12000) * wageScale(ctx.state)), 'Resident Advisor room and board');
   if (h.campusJob === 'tutor') h.letters = Math.min(3, (h.letters ?? 0) + 1);
   if (h.campusJob === 'lab') {
     h.ugResearch = (h.ugResearch ?? 0) + 1;
@@ -358,12 +359,12 @@ export const HigherEdModule = {
       ctx.stat('stress', 6);
     }
     if (e?.assistantship) {
-      ctx.earn(ASSISTANTSHIP_STIPEND, 'Graduate assistantship stipend', { wage: true });
+      ctx.earn(Math.round((ASSISTANTSHIP_STIPEND) * wageScale(ctx.state)), 'Graduate assistantship stipend', { wage: true });
       ctx.stat('stress', 2);
     }
     campusJobTick(ctx);
     if (h.fulbrightAge === state.character.age) {
-      ctx.earn(25000, 'Fulbright stipend');
+      ctx.earn(Math.round((25000) * wageScale(ctx.state)), 'Fulbright stipend');
       ctx.stat('happiness', 8);
       ctx.log(rng.pick(['Your Fulbright year: teaching English in a mountain town in Taiwan.', 'Your Fulbright year: research in an archive in Lisbon.', 'Your Fulbright year: teaching in a secondary school in Senegal.']), '🌍', 'good');
     }

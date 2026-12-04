@@ -25,9 +25,10 @@ const life = (cc, year, age = 40) => {
 const tests = {
   'British MPs unpaid before 1911; councillors before 1974'() {
     assert.equal(officePay(life('GB', 1890).state, 'gb_mp', 138000), 0);
-    assert.equal(officePay(life('GB', 1950).state, 'gb_mp', 138000), 138000);
+    assert.ok(officePay(life('GB', 1950).state, 'gb_mp', 138000) > 0, 'paid, at the wages of the day');
     assert.equal(officePay(life('GB', 1960).state, 'cityCouncil', 35000), 0);
-    assert.equal(officePay(life('US', 1890).state, 'usSenator', 174000), 174000);
+    const sen = officePay(life('US', 1890).state, 'usSenator', 174000);
+    assert.ok(sen > 0 && sen < 174000, 'senators paid in 1890, at 1890 wages');
   },
   'the property qualification before 1858'() {
     const { state } = life('GB', 1850);

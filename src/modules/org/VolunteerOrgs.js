@@ -23,6 +23,7 @@
  * member.orgId links your membership to its organization.
  */
 import { clamp } from '../../core/Random.js';
+import { wageScale } from '../economy/EraEconomy.js';
 import { yearlyCount, bumpYearly, randomName } from '../../core/State.js';
 import { sideRng, initOrgs, findOrCreateOrg, seatHolders, personOf } from './Organizations.js';
 import { getProfession } from '../career/JobTrees.js';
@@ -285,7 +286,7 @@ export function volunteerOrgTick(ctx, service, member) {
   districtOf(org, rng, state.orgs?.mergedVolunteer?.[mergedKey(org)]);
   growthTick(ctx, org, service, member, leadsOrg(org, service.id));
   // On-call (retained) firefighters are paid a retainer and for every call and drill.
-  if (org.parent?.paid === 'oncall') ctx.earn(1500 + member.rankIndex * 400, `On-call retainer — ${org.name}`, { wage: true });
+  if (org.parent?.paid === 'oncall') ctx.earn(Math.round((1500 + member.rankIndex * 400) * wageScale(ctx.state)), `On-call retainer — ${org.name}`, { wage: true });
   // Elections (a parent service appoints instead).
   const elected = org.parent ? [] : leadershipOf(service.id).elected;
   if (elected.length && state.character.age >= org.nextElection) {

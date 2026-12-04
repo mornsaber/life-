@@ -4,6 +4,7 @@
  * a choice (`plant`). Written in the rule language (../Rules.js).
  */
 import { minorChildren, livingChildren, ageOf } from '../../people/People.js';
+import { wageScale } from '../../economy/EraEconomy.js';
 
 const kidAged = (min, max) => (s) => minorChildren(s).some((c) => ageOf(s, c) >= min && ageOf(s, c) <= max);
 const grownKid = (min) => (s) => livingChildren(s).some((c) => ageOf(s, c) >= min);
@@ -26,7 +27,7 @@ export default {
     ] },
     { id: 'gapYear', title: 'Gap Year?', when: { age: [18, 19], student: false }, text: 'A friend is backpacking through Southeast Asia for six months and wants company.', options: [
       { id: 'go', label: '🎒 Go ($3,000)', afford: 3000, reason: 'Backpacking trip', cantAfford: { log: 'You couldn\'t afford it, so you stayed and worked.' }, stat: { happiness: 10, smarts: 2, stress: -8 }, log: 'You came back with stories and a better sense of who you are.' },
-      { id: 'stay', label: '🏠 Stay and save money', run: (ctx) => { ctx.earn(4000, 'Extra shifts', { wage: true }); return 'You banked $4,000.'; } },
+      { id: 'stay', label: '🏠 Stay and save money', run: (ctx) => { ctx.earn(Math.round((4000) * wageScale(ctx.state)), 'Extra shifts', { wage: true }); return 'You banked $4,000.'; } },
     ] },
     { id: 'firstApartment', title: 'First Apartment', when: { age: [19, 28] }, text: 'Your new apartment has no furniture, a weird smell and a neighbor who plays drums.', options: [
       { id: 'ikea', label: '🛋️ Furnish it properly ($1,500)', bill: 1500, reason: 'Furniture', stat: { happiness: 5 }, log: 'It finally feels like home.' },

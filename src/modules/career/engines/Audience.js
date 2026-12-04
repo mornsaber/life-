@@ -11,6 +11,7 @@
  */
 import { clamp } from '../../../core/Random.js';
 import { fitsEra } from '../../world/Eras.js';
+import { wageScale } from '../../economy/EraEconomy.js';
 import { yearlyCount, bumpYearly } from '../../../core/State.js';
 import { lifeOf, peekLife, resolveOption, promptOptions, applyFx, skill, engineKey } from './Kit.js';
 
@@ -168,7 +169,7 @@ export const AudienceModule = {
     }
     milestone(ctx, cfg, rec);
     // Sponsors, streams and residuals scale with the audience (capped well above a salary).
-    const income = Math.round(Math.min(rec.fans * cfg.perFan, job.salary * 6) / 100) * 100;
+    const income = Math.round(Math.min(rec.fans * cfg.perFan * wageScale(state), job.salary * 6) / 100) * 100;
     rec.income = income >= 100 ? income : 0;
     if (rec.income) ctx.earn(income, cfg.payLabel, { wage: true });
     if (cfg.deck?.length && rng.chance(0.55) && !state.prompts.some((x) => x.type === 'audience.event')) {

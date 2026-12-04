@@ -15,6 +15,7 @@
  * a judges' school in progress: state.judiciary.school = { until, name }.
  */
 import { clamp } from '../../core/Random.js';
+import { wageScale } from '../economy/EraEconomy.js';
 import { yearsInProfession, addHonor, yearlyCount, bumpYearly, criminalRecord } from '../../core/State.js';
 import { hasCredential } from '../credentials/LicensingEngine.js';
 import { stateIdOf, REGIONS } from '../life/Regions.js';
@@ -23,6 +24,8 @@ import { ABROAD_COURTS, benchFor, courtName } from './CourtsAbroad.js';
 import { recordCase } from '../crime/DocketRecord.js';
 import { judgeLifeTick, JudgeActions, resolveJudgeLife, taper } from './JudicialLife.js';
 
+/** A bench's salary (written in today's dollars) priced as pay is for the era, country and difficulty. */
+export const judgeSalary = (state, c) => Math.round((c?.salary ?? 0) * wageScale(state));
 export const COURTS = {
   magistrate: { name: 'State Magistrate', icon: '🔨', system: 'state', rank: 1, salary: 140000, term: 4, desc: 'Arraignments, bail, small claims and traffic court.' },
   stateTrial: { name: 'State Trial Court Judge', icon: '⚖️', system: 'state', rank: 2, salary: 185000, term: 6, politics: true, desc: 'Felony trials, civil suits, family court.' },
@@ -304,7 +307,7 @@ function seatTick(ctx) {
   const c = courtDef(court);
   if (!c) return;
   if (seat) {
-    ctx.earn(c.salary, `Judicial salary — ${courtTitle(state, court)}`, { wage: true });
+    ctx.earn(judgeSalary(state, c), `Judicial salary — ${courtTitle(state, court)}`, { wage: true });
     if (!c.life) {
       seat.termLeft -= 1;
       if (state.character.age >= retireAt(c)) return leaveBench(ctx, `Reached mandatory retirement at ${retireAt(c)}`);
@@ -332,7 +335,7 @@ function seatTick(ctx) {
   }
   // Federal judges can take senior status at full pay under the Rule of 80.
   if (c.life && c.system === 'federal' && state.character.age >= 65 && state.character.age + benchYears(state) >= 80 && !state.prompts.some((p) => p.type === 'judiciary.senior') && rng.chance(0.25)) {
-    ctx.prompt({ type: 'judiciary.senior', icon: '🦅', title: 'Senior Status', text: `Under the Rule of 80 you can take senior status: keep your full salary of $${c.salary.toLocaleString()} for life and hear as many cases as you like.`, options: [{ id: 'senior', label: '🌅 Take senior status' }, { id: 'stay', label: '⚖️ Stay in active service' }], data: {} });
+    ctx.prompt({ type: 'judiciary.senior', icon: '🦅', title: 'Senior Status', text: `Under the Rule of 80 you can take senior status: keep your full salary of $${judgeSalary(state, c).toLocaleString()} for life and hear as many cases as you like.`, options: [{ id: 'senior', label: '🌅 Take senior status' }, { id: 'stay', label: '⚖️ Stay in active service' }], data: {} });
   }
 }
 
@@ -405,10 +408,10 @@ export function leaveBench(ctx, reason, { senior = false } = {}) {
   // Judicial pensions: federal Article III judges keep full salary (Rule of 80); state judges ≈3%/yr, capped at 75%.
   // Abroad: about 2.25% of final salary a year (1/43 in England), capped at half pay, from 60.
   let annual = 0;
-  if (c.system === 'national') annual = years >= 5 && !c.partTime ? Math.round(c.salary * Math.min(0.5, years * 0.0225)) : 0;
-  else if (c.life && state.character.age >= 65 && state.character.age + years >= 80) annual = c.salary;
-  else if (c.system === 'state' && years >= 8) annual = Math.round(c.salary * Math.min(0.75, years * 0.03));
-  else if (c.system === 'federal' && !c.life && years >= 8) annual = Math.round(c.salary * Math.min(0.6, years * 0.025));
+  if (c.system === 'national') annual = years >= 5 && !c.partTime ? Math.round(judgeSalary(state, c) * Math.min(0.5, years * 0.0225)) : 0;
+  else if (c.life && state.character.age >= 65 && state.character.age + years >= 80) annual = judgeSalary(state, c);
+  else if (c.system === 'state' && years >= 8) annual = Math.round(judgeSalary(state, c) * Math.min(0.75, years * 0.03));
+  else if (c.system === 'federal' && !c.life && years >= 8) annual = Math.round(judgeSalary(state, c) * Math.min(0.6, years * 0.025));
   if (annual) ctx.emit('retirement:addPension', { pension: { id: `judiciary.${seat.court}`, label: `${senior ? 'Senior status' : 'Judicial pension'} (${courtName(c, state.character.gender)})`, annual, startAge: Math.max(state.character.age, c.system === 'federal' ? state.character.age : 60), source: 'pension', cola: c.life ? 0.02 : 0.015 } });
   ctx.log(`You left the bench as ${courtName(c, state.character.gender)}: ${reason}.${annual ? ` Pension: $${annual.toLocaleString()}/yr.` : ''}`, c.icon);
 }

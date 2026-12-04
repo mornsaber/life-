@@ -19,24 +19,26 @@
 import { clamp } from '../../core/Random.js';
 import { addHonor, yearlyCount, bumpYearly } from '../../core/State.js';
 import { postAbroad, endPosting } from '../world/Posting.js';
+import { yearNow } from '../world/Eras.js';
+import { wageScale } from '../economy/EraEconomy.js';
 
 const EU = ['DE', 'FR', 'IT', 'ES', 'NL', 'SE', 'IE'];
 const POLICE = (job) => Boolean(job?.abilities?.includes('arrest'));
 const M = (o) => ({ years: 1, allowance: 28000, risk: 0.02, minYears: 4, ...o });
 
 export const MISSIONS = {
-  unmiss: M({ org: 'UN Police', name: 'UNMISS — South Sudan', place: 'Juba', country: 'South Sudan', who: POLICE, risk: 0.06, medal: 'UN Medal (UNMISS)' }),
-  minusca: M({ org: 'UN Police', name: 'MINUSCA — Central African Republic', place: 'Bangui', country: 'Central African Republic', who: POLICE, risk: 0.06, medal: 'UN Medal (MINUSCA)' }),
-  unficyp: M({ org: 'UN Police', name: 'UNFICYP — Cyprus', place: 'Nicosia', country: 'Cyprus', who: POLICE, risk: 0, allowance: 20000, medal: 'UN Medal (UNFICYP)' }),
-  unmik: M({ org: 'UN Police', name: 'UNMIK — Kosovo', place: 'Pristina', country: 'Kosovo', who: POLICE, risk: 0.01, medal: 'UN Medal (UNMIK)' }),
-  binuh: M({ org: 'UN Police', name: 'BINUH — Haiti', place: 'Port-au-Prince', country: 'Haiti', who: POLICE, risk: 0.05, medal: 'UN Medal (BINUH)' }),
-  interpolLyon: M({ org: 'Interpol', name: 'Interpol General Secretariat', place: 'Lyon', country: 'France', who: POLICE, years: 2, minYears: 6, allowance: 24000, risk: 0, medal: null }),
-  interpolSingapore: M({ org: 'Interpol', name: 'Interpol Global Complex for Innovation (cybercrime)', place: 'Singapore', country: 'Singapore', who: POLICE, years: 2, minYears: 6, allowance: 26000, risk: 0, medal: null }),
-  interpolNairobi: M({ org: 'Interpol', name: 'Interpol Regional Bureau for East Africa', place: 'Nairobi', country: 'Kenya', who: POLICE, years: 2, minYears: 6, risk: 0.01, medal: null }),
-  europol: M({ org: 'Europol', name: 'Europol liaison bureau', place: 'The Hague', country: 'Netherlands', who: (job, cc) => POLICE(job) && EU.includes(cc), years: 2, minYears: 5, allowance: 18000, risk: 0, medal: null }),
-  pacific: M({ org: 'Pacific policing mission', name: 'Regional assistance mission — Solomon Islands', place: 'Honiara', country: 'Solomon Islands', who: (job, cc) => POLICE(job) && ['AU', 'NZ'].includes(cc), risk: 0.01, medal: 'Solomon Islands Regional Assistance Mission Medal' }),
-  ocha: M({ org: 'UN OCHA', name: 'UN Disaster Assessment and Coordination team', place: 'Port Vila', country: 'Vanuatu', who: (job) => job?.professionId === 'emergencyManagement', minYears: 3, risk: 0.01, medal: null }),
-  who: M({ org: 'World Health Organization', name: 'WHO outbreak response', place: 'Goma', country: 'DR Congo', who: (job) => job?.professionId === 'publicHealth', minYears: 3, risk: 0.03, medal: null }),
+  unmiss: M({ from: 2011, org: 'UN Police', name: 'UNMISS — South Sudan', place: 'Juba', country: 'South Sudan', who: POLICE, risk: 0.06, medal: 'UN Medal (UNMISS)' }),
+  minusca: M({ from: 2014, org: 'UN Police', name: 'MINUSCA — Central African Republic', place: 'Bangui', country: 'Central African Republic', who: POLICE, risk: 0.06, medal: 'UN Medal (MINUSCA)' }),
+  unficyp: M({ from: 1964, org: 'UN Police', name: 'UNFICYP — Cyprus', place: 'Nicosia', country: 'Cyprus', who: POLICE, risk: 0, allowance: 20000, medal: 'UN Medal (UNFICYP)' }),
+  unmik: M({ from: 1999, org: 'UN Police', name: 'UNMIK — Kosovo', place: 'Pristina', country: 'Kosovo', who: POLICE, risk: 0.01, medal: 'UN Medal (UNMIK)' }),
+  binuh: M({ from: 2019, org: 'UN Police', name: 'BINUH — Haiti', place: 'Port-au-Prince', country: 'Haiti', who: POLICE, risk: 0.05, medal: 'UN Medal (BINUH)' }),
+  interpolLyon: M({ from: 1989, org: 'Interpol', name: 'Interpol General Secretariat', place: 'Lyon', country: 'France', who: POLICE, years: 2, minYears: 6, allowance: 24000, risk: 0, medal: null }),
+  interpolSingapore: M({ from: 2015, org: 'Interpol', name: 'Interpol Global Complex for Innovation (cybercrime)', place: 'Singapore', country: 'Singapore', who: POLICE, years: 2, minYears: 6, allowance: 26000, risk: 0, medal: null }),
+  interpolNairobi: M({ from: 1985, org: 'Interpol', name: 'Interpol Regional Bureau for East Africa', place: 'Nairobi', country: 'Kenya', who: POLICE, years: 2, minYears: 6, risk: 0.01, medal: null }),
+  europol: M({ from: 1999, org: 'Europol', name: 'Europol liaison bureau', place: 'The Hague', country: 'Netherlands', who: (job, cc) => POLICE(job) && EU.includes(cc), years: 2, minYears: 5, allowance: 18000, risk: 0, medal: null }),
+  pacific: M({ from: 2003, until: 2017, org: 'Pacific policing mission', name: 'Regional assistance mission — Solomon Islands', place: 'Honiara', country: 'Solomon Islands', who: (job, cc) => POLICE(job) && ['AU', 'NZ'].includes(cc), risk: 0.01, medal: 'Solomon Islands Regional Assistance Mission Medal' }),
+  ocha: M({ from: 1993, org: 'UN OCHA', name: 'UN Disaster Assessment and Coordination team', place: 'Port Vila', country: 'Vanuatu', who: (job) => job?.professionId === 'emergencyManagement', minYears: 3, risk: 0.01, medal: null }),
+  who: M({ from: 1970, org: 'World Health Organization', name: 'WHO outbreak response', place: 'Goma', country: 'DR Congo', who: (job) => job?.professionId === 'publicHealth', minYears: 3, risk: 0.03, medal: null }),
 };
 
 /** Host countries' thanks to foreigners who served there. */
@@ -65,7 +67,10 @@ export function missionEligibility(state, id) {
   return { ok: true, odds: clamp(0.35 + (job.performance - 55) / 90 + (state.stats.smarts - 50) / 300, 0.15, 0.85) };
 }
 
-export const openMissions = (state) => Object.keys(MISSIONS).filter((id) => MISSIONS[id].who(state.career.job, state.character.countryId ?? 'US'));
+/** Missions running this year (each mission from its founding to its close) that your job could fill. */
+export const openMissions = (state) => Object.keys(MISSIONS).filter((id) => { const m = MISSIONS[id]; const y = yearNow(state); return y >= (m.from ?? 0) && y < (m.until ?? 9999) && m.who(state.career.job, state.character.countryId ?? 'US'); });
+/** A mission's allowance (written in today's dollars), priced as pay is for the era, country and difficulty. */
+export const missionAllowance = (state, m) => Math.round(m.allowance * wageScale(state));
 
 function finish(ctx, job) {
   const { state, rng } = ctx;
@@ -91,7 +96,7 @@ export const IntlServiceModule = {
     if (!job?.secondment) return;
     const m = MISSIONS[job.secondment.id];
     if (!m) { job.secondment = null; return; }
-    ctx.earn(m.allowance, `${m.org} mission allowance`);
+    ctx.earn(missionAllowance(state, m), `${m.org} mission allowance`);
     ctx.stat('stress', m.risk ? 6 : 2);
     job.performance = Math.round(clamp(job.performance + 2, 0, 100));
     if (m.risk && rng.chance(m.risk)) {

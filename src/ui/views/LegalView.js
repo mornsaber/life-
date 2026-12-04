@@ -18,7 +18,7 @@ import { yearNow } from '../../modules/world/Eras.js';
 import { gradeIn, offenseNameIn, recordYear } from '../../modules/legal/LocalLaw.js';
 import { visibleRecord } from '../../core/State.js';
 import { flagImg } from '../Flags.js';
-import { courtDef, courtTitle, courtsHere, benchHere, currentCourt, benchEligibility, benchYears, selectionFor, layEligibility, examEligibility, MANDATORY_RETIREMENT, caseTier } from '../../modules/legal/Judiciary.js';
+import { judgeSalary, courtDef, courtTitle, courtsHere, benchHere, currentCourt, benchEligibility, benchYears, selectionFor, layEligibility, examEligibility, MANDATORY_RETIREMENT, caseTier } from '../../modules/legal/Judiciary.js';
 import { CLAIMS, claimEligibility } from '../../modules/legal/CivilCourts.js';
 
 const SELECTION_LABEL = { elected: 'elected', merit: 'merit selection + retention votes', appointed: 'appointed', career: 'career judiciary: by seniority' };
@@ -37,7 +37,7 @@ function benchCard(state) {
     const d = courtDef(id);
     const e = benchEligibility(state, id);
     const how = d.system === 'national' ? (d.pick === 'seniority' ? `by seniority after ${d.after} yr` : d.pick === 'entry' ? 'by exam' : d.pick === 'elected' ? 'elected' : `appointed by ${d.appointedBy}`) : SELECTION_LABEL[selectionFor(state, id)];
-    return `<li>${d.icon} <b>${esc(courtTitle(state, id))}</b> <small>${money(d.salary)}/yr${d.partTime ? ' (part-time)' : ''} · ${d.life ? 'life tenure' : d.term ? `${d.term}-yr term` : `to age ${d.retire ?? MANDATORY_RETIREMENT}`} · ${esc(how)}</small> ${court === id ? chip('your seat', 'good') : e.ok ? chip('eligible', '') : `<span class="why">${esc(e.reason)}</span>`}</li>`;
+    return `<li>${d.icon} <b>${esc(courtTitle(state, id))}</b> <small>${money(judgeSalary(state, d))}/yr${d.partTime ? ' (part-time)' : ''} · ${d.life ? 'life tenure' : d.term ? `${d.term}-yr term` : `to age ${d.retire ?? MANDATORY_RETIREMENT}`} · ${esc(how)}</small> ${court === id ? chip('your seat', 'good') : e.ok ? chip('eligible', '') : `<span class="why">${esc(e.reason)}</span>`}</li>`;
   }).join('');
   const intro = !bench
     ? 'Judges come from the ranks of experienced lawyers. Trial benches are filled by election, merit selection or appointment depending on the state; federal judges are nominated by the President and confirmed by the Senate.'

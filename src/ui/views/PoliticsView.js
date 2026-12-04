@@ -17,7 +17,7 @@ import { LAWS, levelValue, describeValue } from '../../modules/politics/Laws.js'
 import { esc, money, button, card, chip, meter, kv, empty, disclosure, select, orgTree } from '../Components.js';
 import { governmentChart } from '../../modules/org/OrgChart.js';
 import { OFFICES, OFFICE_ORDER, ENDORSEMENTS, runEligibility, voteShare, scandalPenalty } from '../../modules/politics/index.js';
-import { endorsementNow, endorsementName, campaignWords, unpaidNote, nomWord, raceCost, voteBar, pocketBoroughs, seatPrice, machineHere, MACHINE_RANKS, statehoodCheck } from '../../modules/politics/PoliticsOfTheDay.js';
+import { endorsementNow, endorsementName, campaignWords, unpaidNote, officePay, nomWord, raceCost, voteBar, pocketBoroughs, seatPrice, machineHere, MACHINE_RANKS, statehoodCheck } from '../../modules/politics/PoliticsOfTheDay.js';
 import { appointmentEligibility } from '../../modules/politics/Campaigns.js';
 import { stateOf } from '../../modules/life/Regions.js';
 import { appointmentsInReach, APPOINTEE_KINDS } from '../../modules/org/Government.js';
@@ -215,7 +215,7 @@ function politicsParts(state) {
         ${executiveConsole(state)}
         ${reformsBlock(state)}
         ${referendumBlock(state)}
-        ${kv([['Term', o.viaParty ? 'Until the Party moves you' : `${o.terms}${office.termLimit ? ` of ${office.termLimit}` : ''} · ${o.termYearsLeft} yr left`], ['Salary', `${money(o.salary ?? office.salary)}/yr`], ['Type', office.fullTime ? 'Full-time' : 'Part-time (keep your job)'], ['Pension', o.viaParty ? 'Cadre pension (civil service)' : office.pension === 'fers' ? 'FERS' : 'Elected Officials Retirement Plan']])}
+        ${kv([['Term', o.viaParty ? 'Until the Party moves you' : `${o.terms}${office.termLimit ? ` of ${office.termLimit}` : ''} · ${o.termYearsLeft} yr left`], ['Salary', officePay(state, o.id, o.salary ?? office.salary) ? `${money(officePay(state, o.id, o.salary ?? office.salary))}/yr` : 'Unpaid in this day'], ['Type', office.fullTime ? 'Full-time' : 'Part-time (keep your job)'], ['Pension', o.viaParty ? 'Cadre pension (civil service)' : office.pension === 'fers' ? 'FERS' : 'Elected Officials Retirement Plan']])}
         <div class="row-end">${button('👋 Resign', 'politics.resign', { variant: 'danger small' })}</div>`, { icon: '🏛️', accent: 'yellow' })
     : '';
   const campaign = c ? campaignCard(state, c) : '';
@@ -232,7 +232,7 @@ function politicsParts(state) {
     const filing = legacy || year - currentYear(state) <= FILING_WINDOW(id);
     return `<li class="job-row ${check.ok ? '' : 'locked'}">
       <span class="job-icon">${of.icon}</span>
-      <div class="job-info"><b>${of.name}</b><small>${money(of.salary)}/yr · ${appointed ? `${of.term}-yr contract · hired by ${of.appointedBy}` : `${of.term}-yr term${of.termLimit ? `, ${of.termLimit}-term limit` : ''} · campaign ~${money(raceCost(state, of))}`} · ${of.fullTime ? 'full-time' : 'part-time'}${of.judicial ? ' · usually filled by appointment' : ''}</small>
+      <div class="job-info"><b>${of.name}</b><small>${officePay(state, id, of.salary) ? `${money(officePay(state, id, of.salary))}/yr` : 'unpaid'} · ${appointed ? `${of.term}-yr contract · hired by ${of.appointedBy}` : `${of.term}-yr term${of.termLimit ? `, ${of.termLimit}-term limit` : ''} · campaign ~${money(raceCost(state, of))}`} · ${of.fullTime ? 'full-time' : 'part-time'}${of.judicial ? ' · usually filled by appointment' : ''}</small>
         ${est !== null ? `<small class="req">Projected ≈${est}% with a typical campaign${year ? ` · election ${year}${filing ? ' · filing open' : ` · filing opens ${year - FILING_WINDOW(id)}`}` : ''}</small>` : ''}</div>
       ${appointed ? button(check.ok ? 'Apply' : '🔒', 'politics.applyAppointed', { arg: id, variant: 'small', disabled: !check.ok, title: check.reason ?? '' }) : button(check.ok ? (filing ? 'Run' : 'Not yet') : '🔒', 'politics.run', { arg: id, variant: 'small', disabled: !check.ok || !filing || Boolean(c), title: check.reason ?? (filing ? '' : `Filing opens ${year - FILING_WINDOW(id)}`) })}
       ${check.ok ? '' : `<span class="why">${esc(check.reason)}</span>`}

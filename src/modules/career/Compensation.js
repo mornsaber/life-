@@ -60,7 +60,13 @@ export function recalcSalary(state, job) {
   const cap = Math.round(payCap(job, state.character.countryId) * knob(state, 'income'));
   const capped = Math.min(publicAdj ? Math.round(total * (1 + publicAdj)) : total, cap);
   job.pay.capped = capped < total;
+  // The factors after the grade formula, so the breakdown on the Career tab multiplies out to the salary.
+  job.pay.era = Math.round(era * 1000) / 1000;
+  job.pay.difficulty = knob(state, 'income');
+  job.pay.rate = rate;
+  job.pay.publicAdj = publicAdj || 0;
   // Vowed religious draw no salary: the order houses and feeds them.
   job.salary = profession.unpaid ? 0 : Math.max(capped, job.sector === 'federal' ? 0 : floor);
+  job.pay.floored = !profession.unpaid && job.salary > capped;
   return job.salary;
 }

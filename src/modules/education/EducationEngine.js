@@ -10,6 +10,7 @@
  * }
  */
 import { studyBlock } from '../world/Regimes.js';
+import { wageScale } from '../economy/EraEconomy.js';
 import { hasTech, subjectRight, eraStudyBlock, giBillExists, studentLoansExist, programIdInEra, majorInEra, PRESENT_PROGRAM_FROM } from '../world/Eras.js';
 import { yellowRibbon } from '../military/Transition.js';
 import { meetsEducation, netWorth, yearlyCount, bumpYearly, highestDegree, hasFelony } from '../../core/State.js';
@@ -515,7 +516,7 @@ export const EducationEngine = {
     const program = PROGRAMS[e.programId];
 
     const notes = fundTuition(ctx, e);
-    if (program.stipend && e.pace === 'full') ctx.earn(program.stipend, 'Graduate research stipend');
+    if (program.stipend && e.pace === 'full') ctx.earn(Math.round((program.stipend) * wageScale(ctx.state)), 'Graduate research stipend');
 
     const studied = e.studiedThisYear ? 0.45 : 0;
     const yearGpa = clamp(0.6 + state.stats.smarts / 33 + studied + rng.float(-0.45, 0.35) - Math.max(0, state.stats.stress - 60) / 60 + campusGpaAdjustment(state), 0, 4);

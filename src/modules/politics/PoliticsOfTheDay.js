@@ -29,6 +29,7 @@ import { OFFICES } from './Offices.js';
 import { stateIdOf } from '../life/Regions.js';
 import { skinToneOf } from '../people/SkinTone.js';
 import { priceLevel } from '../world/Countries.js';
+import { wageScale } from '../economy/EraEconomy.js';
 import { statuteIn, statuteOverride, SECRET_BALLOT_FROM, MEMBERS_PAID_FROM, MERIT_FROM } from './StatuteBook.js';
 export { SECRET_BALLOT_FROM, MERIT_FROM };
 
@@ -41,9 +42,12 @@ export const secretBallot = (state) => statuteIn(state, 'secretBallot');
 /** Local councillors unpaid until: */
 const COUNCILLORS_PAID_FROM = { GB: 1974, IE: 1974, AU: 1990, NZ: 1974, '*': 1960, US: 1800 };
 
+/** An office's salary (written in today's dollars) priced for the era, the country's wage level and the difficulty. */
+export const officeSalary = (state, salary) => Math.round((salary ?? 0) * wageScale(state));
 /** What an office pays this year (0 where it was unpaid). */
 export function officePay(state, officeId, salary) {
   const o = OFFICES[officeId];
+  salary = officeSalary(state, salary);
   if (!o) return salary;
   const y = yearNow(state);
   const c = cc(state);
@@ -189,7 +193,7 @@ export const PoliticsOfTheDayModule = {
       const delivered = rng.int(50, 400) * (m.rank + 1);
       m.votes += delivered;
       state.politics.recognition = Math.min(100, (state.politics.recognition ?? 0) + 3 + m.rank);
-      ctx.earn(Math.round(2000 * (m.rank + 1)), 'The machine\'s thanks (a city sinecure)', {});
+      ctx.earn(Math.round((Math.round(2000 * (m.rank + 1))) * wageScale(ctx.state)), 'The machine\'s thanks (a city sinecure)', {});
       if (m.votes >= 1500 * (m.rank + 1) && m.rank < MACHINE_RANKS.length - 1) { m.rank += 1; m.votes = 0; ctx.log(`You delivered your district. The organisation made you ${MACHINE_RANKS[m.rank].toLowerCase()}.`, '🎩', 'milestone'); }
       else ctx.log(`You got out ${delivered} votes for the ticket.`, '🗳️', 'info');
       if (rng.chance(0.06 + m.rank * 0.02)) ctx.emit('fame:scandal', { ctx, severity: 7, headline: 'a reform newspaper exposed the machine\'s padded payroll' });

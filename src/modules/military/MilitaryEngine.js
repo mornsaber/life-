@@ -47,7 +47,8 @@ import { periodRank, periodBranch, branchExists, branchFrom } from '../world/Era
 import { womensService, womensTitle, womenMayServe } from './WomensServices.js';
 import { roleClosedToWomen } from './WomenRoles.js';
 import { PURCHASE_MIN_AGE, REGIMENTS, firstCommissionPrice, purchaseEra, purchaseMeans, purchaseYear, sellOut } from './Purchase.js';
-import { yearNow, diplomaExpected, degreesOptional } from '../world/Eras.js';
+import { yearNow, diplomaExpected, degreesOptional, getEraState } from '../world/Eras.js';
+import { eraScale } from '../economy/EraEconomy.js';
 import { colonialBranchBlock } from '../world/ColonialForces.js';
 /** Set by military/ColonialSoldiers.js (avoids an import cycle). */
 export const COMMISSION_BLOCK = { fn: null };
@@ -326,9 +327,11 @@ const CONSCRIPT_PAY = { KR: [900, 1150, 1450, 2450], DE: [3600, 3600, 3600, 3600
 export function monthlyBasePay(svc) {
   if (svc.conscript && CONSCRIPT_PAY[svc.nation]) return CONSCRIPT_PAY[svc.nation][Math.min(svc.grade, 3)];
   const longevity = 1 + Math.min(svc.yearsOfService, 26) * 0.025;
-  const pay = Math.round(PAY[svc.track][svc.grade] * longevity * (svc.nation ? nationalPay(svc.nation) : 1));
+  // In a life set in the past, pay is priced for the era as civilian pay is (economy/EraEconomy.js).
+  const era = getEraState() ? eraScale(getEraState(), 'wage') : 1;
+  const pay = Math.round(PAY[svc.track][svc.grade] * longevity * (svc.nation ? nationalPay(svc.nation) : 1) * era);
   // US basic pay stops at Executive Schedule Level II (2025: $18,808 a month), so generals and admirals top out together.
-  return svc.nation ? pay : Math.min(pay, FLAG_PAY_CAP);
+  return svc.nation ? pay : Math.min(pay, Math.round(FLAG_PAY_CAP * era));
 }
 
 /** The US basic-pay cap (Executive Schedule Level II, monthly). */

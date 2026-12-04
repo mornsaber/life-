@@ -27,6 +27,7 @@
  * state.science gains citations, hIndex, firstAuthor, students, grantsWon, retractions.
  */
 import { yearNow } from '../world/Eras.js';
+import { wageScale } from '../economy/EraEconomy.js';
 import { clamp } from '../../core/Random.js';
 import { academicSystem } from '../world/ProfessionStandards.js';
 import { randomName, addHonor, yearlyCount, bumpYearly } from '../../core/State.js';
@@ -139,7 +140,7 @@ function phdTick(ctx) {
   // Funding.
   if (phd.grfp > 0) {
     phd.grfp -= 1;
-    ctx.earn(GRFP.bonus, 'NSF Graduate Research Fellowship (above the base stipend)');
+    ctx.earn(Math.round((GRFP.bonus) * wageScale(ctx.state)), 'NSF Graduate Research Fellowship (above the base stipend)');
   }
   if (phd.funding === 'ta') ctx.stat('stress', 4);
   ctx.stat('stress', phd.advisor?.style === 'rising' ? 4 : 2);
@@ -331,7 +332,7 @@ function honorsTick(ctx, job) {
   }
   if (a.macarthurYears > 0) {
     a.macarthurYears -= 1;
-    ctx.earn(160000, 'MacArthur Fellowship stipend');
+    ctx.earn(Math.round((160000) * wageScale(ctx.state)), 'MacArthur Fellowship stipend');
   }
   if (s.hIndex >= 40 && !has('academia.nas') && rng.chance(0.04)) give('academia.nas', 'Member of the National Academy of Sciences', '🏛️', 30, 'One of the highest honors in American science.');
   if (field === 'mathematics' && age < 40 && s.hIndex >= 12 && !has('academia.fields') && rng.chance(0.01)) give('academia.fields', 'Fields Medal', '🥇', 60, 'Mathematics\' highest honor, awarded only to those under forty.', 15000);
@@ -608,13 +609,13 @@ export const AcademiaModule = {
         case 'advisorMoves.follow': phd.advisorChanged = true; ctx.stat('stress', 6); ctx.log(`You followed ${phd.advisor.name} to their new university. The move cost you a semester.`, '🚚'); break;
         case 'advisorMoves.switch': phd.advisorChanged = true; phd.advisor = { ...phd.advisor, name: `Prof. ${randomName(rng, rng.pick(['male', 'female'])).lastName}`, fame: rng.int(35, 70), support: rng.int(50, 85) }; ctx.log(`You joined ${phd.advisor.name}'s lab and started a new project.`, '🔄', 'warn'); break;
         case 'advisorMoves.remote': phd.advisorChanged = true; phd.advisor.support = Math.max(10, phd.advisor.support - 25); ctx.log('Your advisor now exists as a Zoom window and a slow email reply.', '💻', 'warn'); break;
-        case 'internship.accept': phd.internship = true; ctx.earn(30000, 'Research internship'); ctx.log('A summer of industry research: real money, free lunch, and a standing job offer.', '🏢', 'good'); break;
+        case 'internship.accept': phd.internship = true; ctx.earn(Math.round((30000) * wageScale(ctx.state)), 'Research internship'); ctx.log('A summer of industry research: real money, free lunch, and a standing job offer.', '🏢', 'good'); break;
         case 'imposter.counseling': ctx.stat('stress', -8); ctx.stat('happiness', 4); ctx.log('The counselor said half the students she sees are Ph.D. students. It helped to hear.', '🫂', 'good'); break;
         case 'imposter.push': ctx.stat('stress', 6); ctx.stat('happiness', -4); ctx.log('You kept going. Some days were worse than others.', '🌧️'); break;
         case 'conference.go': phd.conference += 1; ctx.stat('happiness', 4); ctx.log('Your talk went well, and a professor from another school asked for your CV.', '🎤', 'good'); break;
         case 'data.honest': ctx.log('You reported the negative result. Your advisor was disappointed, then helped you find a better question.', '📊'); break;
         case 'data.massage': state.academia.fabricated = true; phd.papers += 1; s.papers += 1; phd.firstAuthor += 1; s.firstAuthor += 1; ctx.log('The cleaned-up figure looked great. The paper was accepted.', '✂️', 'warn'); break;
-        case 'teaching.take': ctx.earn(4000, 'Extra teaching assistantship'); ctx.stat('stress', 5); ctx.log('Three hundred undergraduates and their email.', '🧑‍🏫'); break;
+        case 'teaching.take': ctx.earn(Math.round((4000) * wageScale(ctx.state)), 'Extra teaching assistantship'); ctx.stat('stress', 5); ctx.log('Three hundred undergraduates and their email.', '🧑‍🏫'); break;
         default: ctx.log('You moved on.', '🔬');
       }
     },

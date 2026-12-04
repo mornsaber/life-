@@ -6,7 +6,7 @@
 import { weekHours, paidHolidays, saturdayWork } from '../../modules/career/WorkingConditions.js';
 import { periodTitle, businessInEra } from '../../modules/world/Eras.js';
 import { workLifeCard } from '../../modules/career/WorkLife.js';
-import { MISSIONS, openMissions, missionEligibility } from '../../modules/career/IntlService.js';
+import { MISSIONS, openMissions, missionAllowance, missionEligibility } from '../../modules/career/IntlService.js';
 import { intlOrgsCard } from './IntlOrgsView.js';
 import { shipCard, bureauCard, sportCard } from './AbroadWorkCards.js';
 import { jobInsignia } from '../Insignia.js';
@@ -158,7 +158,7 @@ function payBreakdown(job, countryId) {
   if (!p) return '';
   const pct = (x) => `${x >= 1 ? '+' : ''}${Math.round((x - 1) * 100)}%`;
   const where = onBands(job) ? `${Math.round((((job.band ?? BAND_MIN) - BAND_MIN) / (BAND_MAX - BAND_MIN)) * 100)}% up the band ${pct(p.steps)}` : `step ${job.step} ${pct(p.steps)}`;
-  return `<p class="fine">${payGradeLabel(job, countryId)} base ${money(p.base)} × market ${pct(p.payMultiplier)} × employer ${pct(p.sizeMult)} × ${where} × ${job.sector === 'federal' ? 'locality' : 'region'} ${pct(p.locality)}${p.merit ? ` × merit +${Math.round(p.merit * 100)}%` : ''}${p.capped ? ' · capped at the government pay limit' : ''}</p>`;
+  return `<p class="fine">${payGradeLabel(job, countryId)} base ${money(p.base)} × market ${pct(p.payMultiplier)} × employer ${pct(p.sizeMult)} × ${where} × ${job.sector === 'federal' ? 'locality' : 'region'} ${pct(p.locality)}${p.merit ? ` × merit +${Math.round(p.merit * 100)}%` : ''}${p.era != null && Math.abs(p.era - 1) > 0.005 ? ` × wages of the day here ×${p.era < 0.1 ? p.era.toFixed(3) : p.era.toFixed(2)}` : ''}${p.difficulty && p.difficulty !== 1 ? ` × difficulty ${pct(p.difficulty)}` : ''}${p.rate && p.rate < 1 ? ` × the women's rate ${Math.round(p.rate * 100)}%` : ''}${p.publicAdj ? ` × legislated adjustment ${pct(1 + p.publicAdj)}` : ''} = <b>${money(job.salary)}</b>${p.capped ? ' · capped at the government pay limit' : ''}${p.floored ? ' · raised to the minimum wage' : ''}</p>`;
 }
 /** The pay row: a step schedule in government, a band and a bonus in a company. */
 function payRow(job, countryId) {
@@ -648,7 +648,7 @@ function intlSection(state) {
   const rows = ids.map((id) => {
     const m = MISSIONS[id];
     const check = missionEligibility(state, id);
-    return optionRow({ icon: '🌐', title: `${esc(m.org)}: ${esc(m.name)}`, sub: `${esc(m.place)}, ${esc(m.country)} · ${m.years === 1 ? '1 year' : `${m.years} years`} · +${money(m.allowance)}/yr allowance${m.risk ? ' · some danger' : ''}`, meta: check.ok ? `About ${Math.round(check.odds * 100)}% to be selected` : esc(check.reason), tone: check.ok ? 'good' : 'warn', locked: !check.ok, action: button('Apply', 'intl.apply', { arg: id, variant: 'small', disabled: !check.ok }) });
+    return optionRow({ icon: '🌐', title: `${esc(m.org)}: ${esc(m.name)}`, sub: `${esc(m.place)}, ${esc(m.country)} · ${m.years === 1 ? '1 year' : `${m.years} years`} · +${money(missionAllowance(state, m))}/yr allowance${m.risk ? ' · some danger' : ''}`, meta: check.ok ? `About ${Math.round(check.odds * 100)}% to be selected` : esc(check.reason), tone: check.ok ? 'good' : 'warn', locked: !check.ok, action: button('Apply', 'intl.apply', { arg: id, variant: 'small', disabled: !check.ok }) });
   }).join('');
   return disclosure('career.intl', '🌐 International service', `<p class="fine">Secondments abroad from your job: you keep your post and pay, add a mission allowance, and live where you're posted.</p><ul class="job-board">${rows}</ul>`, { count: `${ids.filter((id) => missionEligibility(state, id).ok).length} open` });
 }

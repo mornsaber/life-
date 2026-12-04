@@ -16,6 +16,7 @@
  * state.science = { grant: { agency, yearsLeft, amount } | null, papers, unfunded, scooped }
  */
 import { L } from './Ladder.js';
+import { wageScale } from '../economy/EraEconomy.js';
 import { leaveJob } from './CareerEngine.js';
 import { currentLevel } from './Transport.js';
 import { JUSTICE_EVENTS, INCIDENT_ICONS } from './JusticeCareers.js';
@@ -72,7 +73,7 @@ for (const [id, p] of Object.entries(HEALTH_SCIENCE_PROFESSIONS)) INCIDENT_ICONS
 
 function airMedicalTick(ctx, job) {
   const { rng } = ctx;
-  ctx.earn(6000, 'Flight crew hazard differential', { wage: true });
+  ctx.earn(Math.round((6000) * wageScale(ctx.state)), 'Flight crew hazard differential', { wage: true });
   ctx.stat('stress', 2);
   if (rng.chance(0.4)) ctx.log(rng.pick(['A night scene flight to a rollover on the interstate.', 'You flew a premature baby 200 miles to the NICU.', 'Icing forced your helicopter down in a farm field; you finished the transport by ambulance.']), '🚁');
   if (rng.chance(0.003)) {

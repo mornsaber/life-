@@ -13,6 +13,7 @@
  *     with wars.
  */
 import { L } from './Ladder.js';
+import { wageScale } from '../economy/EraEconomy.js';
 import { yearsInProfession } from '../../core/State.js';
 import { atWar } from '../world/War.js';
 import { postAbroad } from '../world/Posting.js';
@@ -99,7 +100,7 @@ export const ContractorModule = {
         ctx.log('Six months into someone else\'s war, your unit was overrun.', '🕯️', 'death');
         return ctx.die('Killed fighting as a mercenary');
       }
-      ctx.earn(250000, 'Mercenary contract (off the books)', { informal: true });
+      ctx.earn(Math.round((250000) * wageScale(ctx.state)), 'Mercenary contract (off the books)', { informal: true });
       ctx.stat('stress', 20);
       ctx.emit('health:trauma', { amount: 30, source: 'combat' });
       ctx.emit('legal:offense', { offenseId: 'mercenarism', context: 'fighting as a mercenary in a foreign war', discovery: 0.35, evidence: 0.7 });

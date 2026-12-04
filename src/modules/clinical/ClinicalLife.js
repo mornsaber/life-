@@ -28,6 +28,7 @@
  * state.clinical = { prof, setting, shift, settingAge, ladder, points, ce, ceDueAge, patients, catches, burnout, loanRepaid }
  */
 import { clamp } from '../../core/Random.js';
+import { wageScale } from '../economy/EraEconomy.js';
 import { fitsEra } from '../world/Eras.js';
 import { addHonor, yearlyCount, bumpYearly, yearsInProfession } from '../../core/State.js';
 import { ADMISSION_HOOKS, YEAR_HOOKS } from '../education/EducationEngine.js';
@@ -698,7 +699,7 @@ export const ClinicalModule = {
       c.points = (c.points ?? 0) + 2;
       c.precepted = (c.precepted ?? 0) + 1;
       job.performance = Math.min(100, job.performance + 3);
-      ctx.earn(1500, 'Preceptor differential', { wage: true });
+      ctx.earn(Math.round((1500) * wageScale(ctx.state)), 'Preceptor differential', { wage: true });
       ctx.stat('stress', 2);
       ctx.log('You precepted a new graduate through orientation. She cried twice and thanked you at the end.', '🧑‍🏫', 'good');
     },

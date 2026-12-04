@@ -18,6 +18,7 @@
  * state.transport = { recall: { professionId, levelId, employer, seniority, step, untilAge } | null }
  */
 import { getProfession } from './JobTrees.js';
+import { eraScale } from '../economy/EraEconomy.js';
 import { unemploymentBenefit, severancePay } from '../world/CountryLaw.js';
 import { levelById, ladderFor } from './Ladder.js';
 import { hire, leaveJob, promote, levelCheck } from './CareerEngine.js';
@@ -184,7 +185,7 @@ function rotationTick(ctx, job, profession, level) {
   } else if (profession.id === 'cruise') {
     ctx.log(`A ${rng.int(6, 9)}-month contract ${rng.pick(['in the Caribbean', 'in Alaska and the Mediterranean', 'on Northern European itineraries', 'on a world cruise'])}. Crew quarters, crew mess, and two months off between contracts.`, '🛳️');
     if (profession.tips && level.track !== 'mgmt') {
-      const tips = Math.round(rng.int(...profession.tips) * (level.grade <= 2 ? 1 : 0.6) / 100) * 100;
+      const tips = Math.round(rng.int(...profession.tips) * (level.grade <= 2 ? 1 : 0.6) * eraScale(state, 'wage') / 100) * 100;
       ctx.earn(tips, 'Cruise gratuities', { wage: true });
     }
   }
