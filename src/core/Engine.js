@@ -208,13 +208,15 @@ export class Engine {
 
     tickCache(true);
     try {
+      // A module may hold others still for a life that can't live them (an enslaved life: Bondage.js).
+      const runs = (m, phase) => !this.runFilters?.length || this.runFilters.every((f) => f(state, m, phase));
       for (const m of this.modules) {
         if (!state.character.alive) break;
-        m.onAgeUp?.(ctx);
+        if (m.onAgeUp && runs(m, 'ageUp')) m.onAgeUp(ctx);
       }
       for (const m of this.modules) {
         if (!state.character.alive) break;
-        m.onYearEnd?.(ctx);
+        if (m.onYearEnd && runs(m, 'yearEnd')) m.onYearEnd(ctx);
       }
     } finally { tickCache(false); }
 
@@ -337,6 +339,8 @@ export class Engine {
         // In a past year, an everyday moment that needs something not yet invented doesn't happen
         // (world/Eras.js). Moments that drive a system (court, service, history) always do.
         if (state.era && ERA_CHECKED.has(String(spec.type).split('.')[0]) && !fitsEra(state, `${spec.title ?? ''} ${typeof spec.text === 'string' ? spec.text : ''} ${spec.options.map((o) => `${o.label} ${o.hint ?? ''}`).join(' ')}`)) return null;
+        // A question a life can't be asked (a free life's choices, for someone enslaved: Bondage.js).
+        if (engine.promptFilters?.length && !engine.promptFilters.every((f) => f(state, spec))) return null;
         state.flags.promptSeq = (state.flags.promptSeq ?? 0) + 1;
         const prompt = {
           id: `p${state.flags.promptSeq}`,
@@ -390,6 +394,8 @@ export class Engine {
        */
       spend(amount, reason, { allowDebt = false, credit = false } = {}) {
         const value = Math.round(amount);
+        // A cost that isn't yours to pay (an enslaved person's doctor: Bondage.js).
+        if (value > 0 && engine.spendFilters?.some((f) => f(state, value, reason))) return true;
         // A minor's bills: their own savings first, then the family pays the rest.
         if (dependant(state) && value > 0) {
           const own = Math.max(0, Math.min(state.finances.cash, value));

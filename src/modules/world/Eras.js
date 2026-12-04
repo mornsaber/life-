@@ -56,7 +56,7 @@ const over = (s, id) => s.era?.events?.[id]?.ended != null;
 
 export const TECH = {
   railway: 1830, photography: 1840, telegraph: 1845, telephone: 1880, electricLight: 1900, automobile: 1905, airTravel: 1950, emergencyNumber: 1968, ged: 1942, highSchool: 1920, cctv: 1980, video: 1980, dna: 1987, doorbellCam: 2015,
-  radio: 1922, tv: 1950, supermarket: 1930, antibiotics: 1944, helicopter: 1955, ransomware: 2013, prom: 1900, interstate: 1956, creditCards: 1960, personalComputer: 1980, mobilePhone: 1990,
+  radio: 1922, tv: 1950, chemo: 1950, farmProgram: 1933, supermarket: 1930, antibiotics: 1944, helicopter: 1955, ransomware: 2013, prom: 1900, interstate: 1956, creditCards: 1960, personalComputer: 1980, mobilePhone: 1990,
   medScan: 1975, secRegulator: 1934, database: 1970, powerGrid: 1925, motorBus: 1910, homePool: 1950, holidayLights: 1925, consumerElectronics: 1960, modernHR: 1975, workersComp: 1900,
   airRaid: 1915, missiles: 1944, cert: 1993, civilDefence: 1935, triage: 1960, burgers: 1920, carInsurance: 1925, homeAide: 1970, asylumTab: 1951, pickupBasketball: 1960, viral: 1995,
   internet: 1995, onlineDating: 1997, shoppingCentre: 1956, sushiBar: 1980, councilTax: 1993, prepping: 1995, memeStocks: 2020, techBubble: 1999, littleLeague: 1939, learnerPermit: 1930, drones: 2001, vaping: 2010, socialMedia: 2006, streaming: 2007, smartphone: 2008, crypto: 2010, gigApps: 2012,
@@ -115,6 +115,8 @@ const TECH_WORDS = [
   ['radio', /\bradio\b|\bwireless set\b/i],
   ['interstate', /\binterstate\b/i],
   ['antibiotics', /antibiotic|penicillin/i],
+  ['chemo', /\bchemo(?:therapy)?\b/i],
+  ['farmProgram', /conservation program|farm program|crop insurance/i],
   ['helicopter', /helicopter|\bmedevac\b/i],
   ['ransomware', /ransomware|encrypted the city/i],
   ['supermarket', /supermarket/i],
@@ -1720,6 +1722,8 @@ export function innerBorder(state, fromRegion, toRegion) {
  */
 const RENAMES = [
   // Words of their day, wherever the text comes from.
+  // Soybeans became an American field crop in the 1920s; before, corn and wheat (or oats).
+  [/Corn & soybeans/g, 1925, () => 'Corn & wheat'], [/crop insurance takes the edge off bad years/g, 1938, () => 'a good year pays the debts, a bad one adds to them'],
   // British fire and ambulance services before the 2004 reforms, and the rank names they replaced.
   [/Fire and Rescue Service/g, 2004, () => 'Fire Brigade'],
   [/\bCrew Manager\b/g, 2006, () => 'Leading Firefighter'], [/\bWatch Manager\b/g, 2006, () => 'Sub-Officer'],

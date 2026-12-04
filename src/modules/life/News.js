@@ -35,6 +35,7 @@ export function whereYouWere(state) {
   const at = city ? ` in ${city}` : '';
   const job = state.career?.job;
   if (state.legal?.incarceration) return 'you were in prison';
+  if (state.bondage?.status === 'enslaved') return `you were ${c.age}, enslaved${at}`;
   if (isOnActiveDuty(state)) return 'you were in uniform';
   if (c.age < 5) return `you were ${c.age === 0 ? 'a newborn' : `${c.age}`}${at}`;
   if (c.age < 18 && state.k12 && !state.k12.done && !state.k12.dropout && !state.schooling?.unschooled) return `you were ${c.age}, at school${at}`;

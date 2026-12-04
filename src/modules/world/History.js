@@ -36,6 +36,7 @@ import { priceLevel } from './Countries.js';
 import { AUTOMATED_BY, leavingAge, setEraYear } from './Eras.js';
 import { PRESENT, PERIOD_THRONES, PERIOD_THRONE_YEARS, EVENT_THRONES, REPUBLIC_GAPS, republicGap, periodThrone, yearNow, eraLayer, COLONIES, colonyStage, colonyHere, stageEnd, rulerAdj, rulerName, RULER_CAPITAL, rulerCapital, landName, addEraWorkRule } from './Eras.js';
 import { stateIdOf, REGIONS } from '../life/Regions.js';
+import { bornEnslaved } from './Bondage.js';
 import { skinToneOf } from '../people/SkinTone.js';
 import { regimeHere } from './Regimes.js';
 import { periodCountryName, setEraState, colonialWorkOpen } from './Eras.js';
@@ -1214,8 +1215,9 @@ export const HistoryModule = {
     state.era.colonies ??= {};
     if (!state.era.seeded) {
       seedPast(state);
-      // Before the Civil War, a Black American family in the game lives free, in the North.
-      if (state.era.start < 1865 && inUS(state) && JIM_CROW.includes(stateIdOf(state)) && skinToneOf(state) >= 4) {
+      // Before the Civil War, a free Black American family lives in the North (free people of colour were few in the South).
+      // Unless history has them born enslaved (Bondage.js), or they chose to be born free.
+      if (state.era.start < 1865 && inUS(state) && JIM_CROW.includes(stateIdOf(state)) && skinToneOf(state) >= 4 && !bornEnslaved(state)) {
         state.character.regionId = ['philadelphia', 'nyc', 'boston'][state.era.start % 3];
         state.era.freeNorth = true;
       }
@@ -1310,7 +1312,7 @@ export const HistoryModule = {
     governmentChange(ctx);
     movementPrompt(ctx);
     civilRightsPrompt(ctx);
-    if (state.character.age === 6 && jimCrowHere(state)) ctx.log('You started at a segregated school: hand-me-down books from the white school and a building the county never repairs.', '🏫', 'info');
+    if (state.character.age === 6 && jimCrowHere(state) && !state.bondage && yearNow(state) >= 1865) ctx.log('You started at a segregated school: hand-me-down books from the white school and a building the county never repairs.', '🏫', 'info');
   },
 
   resolvers: {

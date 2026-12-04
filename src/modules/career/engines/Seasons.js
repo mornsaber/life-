@@ -9,6 +9,7 @@
  * state.careerLife.seasonWork = { professionId, plan, seasons: [{ age, plan, result, pay, tier }], best, rep }
  */
 import { clamp } from '../../../core/Random.js';
+import { fitsEra } from '../../world/Eras.js';
 import { yearlyCount, bumpYearly } from '../../../core/State.js';
 import { lifeOf, peekLife, resolveOption, promptOptions, applyFx, skill, engineKey } from './Kit.js';
 
@@ -161,7 +162,9 @@ export const SeasonWorkModule = {
       applyFx(ctx, rec, { honor: cfg.champion, rep: 10, happiness: 10, money: Math.round(job.salary * 0.15 / 100) * 100, moneyLabel: 'Playoff share' });
     }
     if (cfg.deck?.length && rng.chance(0.6) && !state.prompts.some((x) => x.type === 'seasonWork.event')) {
-      const d = rng.pick(cfg.deck);
+      const fit = cfg.deck.filter((x) => fitsEra(state, x));
+      const d = fit.length ? rng.pick(fit) : null;
+      if (!d) return;
       ctx.prompt({ type: 'seasonWork.event', icon: d.icon, title: d.title, text: d.text, options: promptOptions(d.options), data: { deckId: d.id, professionId: engineKey(job) } });
     }
   },

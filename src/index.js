@@ -63,6 +63,7 @@ function startNewLife(form) {
     ...birthOptions(data),
     challenge: data.get('challenge') || null,
     sandbox: data.get('sandbox') === 'on',
+    bornFree: data.get('bornFree') === 'on',
     // A scenario fixes the start: country, year (and sometimes who you are).
     ...scenarioOptions(data.get('challenge')),
     difficulty: data.get('difficulty') || 'normal',

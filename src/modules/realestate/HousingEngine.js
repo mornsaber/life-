@@ -14,6 +14,7 @@
  * state.housing = { withParents, rental, properties[], listings[], credit,
  *                   market, cycle, rates, homelessYears, manager }
  */
+import { yearNow } from '../world/Eras.js';
 import { isOnActiveDuty, yearlyCount, bumpYearly, canAfford } from '../../core/State.js';
 /** Set by realestate/HousingOfTheDay.js: a rent law that caps renewals. */
 export const RENT_CONTROL = { fn: null };
@@ -451,8 +452,10 @@ export const HousingEngine = {
         ctx.log('You fell months behind on rent and were evicted.', '📦', 'bad');
         ctx.toast('Evicted!', 'bad');
         ctx.stat('happiness', -15);
-        h.withParents = age < 45 && rng.chance(0.75);
-        if (h.withParents) ctx.log('Your parents took you back in. Your childhood bedroom still has the posters.', '🛋️', 'warn');
+        // Only with a parent alive to take you in; posters on the bedroom wall are a late-century thing.
+        const parentAlive = (state.people?.list ?? []).some((p) => ['mother', 'father'].includes(p.relation) && p.alive !== false && !p.away);
+        h.withParents = age < 45 && parentAlive && rng.chance(0.75);
+        if (h.withParents) ctx.log(yearNow(state) >= 1960 ? 'Your parents took you back in. Your childhood bedroom still has the posters.' : 'Your parents took you back in, to your old corner of the house.', '🛋️', 'warn');
       }
     }
 
@@ -474,7 +477,10 @@ export const HousingEngine = {
       const deposit = tierRent(state, 'roommates', state.character.regionId) * 2;
       if (state.finances.cash >= deposit) startRental(ctx, 'roommates', { auto: true });
       else if (state.career.job || rng.chance(0.5)) {
-        ctx.log('A caseworker got you a housing voucher.', '🏘️', 'good');
+        // Housing vouchers are 1970s America (Section 8, 1974); before, public housing (1937) or charity.
+        const y = yearNow(state);
+        const us = (state.character.countryId ?? 'US') === 'US';
+        ctx.log(us && y >= 1974 ? 'A caseworker got you a housing voucher.' : us && y >= 1937 ? 'You got a place in the public housing projects.' : y >= 1919 && !us ? 'You were given a council house at last.' : 'A church charity found you a room.', '🏘️', 'good');
         startRental(ctx, 'subsidized', { auto: true });
       } else ctx.log('You spent the year couch-surfing and in shelters.', '🥶', 'bad');
     } else if (now === 'parents' && age >= 26) {

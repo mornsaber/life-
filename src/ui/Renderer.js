@@ -59,6 +59,7 @@ import { governmentCard, empireCard } from './views/PowerView.js';
 import { yearReviewCard, whatNowCard, thisYearCard, tipsCard, aspirationsCard } from './views/YearReviewView.js';
 import { firstLifeCard, firstLifeDone } from './FirstLife.js';
 import { yourTimesCard } from './YourTimes.js';
+import { bondageCard } from './views/BondageCard.js';
 import { eraCard, timesCard } from './views/EraView.js';
 import { honoursNote } from '../modules/world/HonoursOfTheDay.js';
 import { featsCard } from './views/FeatsView.js';
@@ -553,7 +554,7 @@ export class Renderer {
     const limit = ui.logLimit ?? 30;
     const more = state.log.length > limit ? `<div class="row-end">${button(`Show ${Math.min(40, state.log.length - limit)} older years`, 'ui.logMore', { variant: 'small ghost' })}</div>` : '';
     const yours = `<nav class="your-life" aria-label="Your life">${YOUR_LIFE.map((i) => { const war = i.tab === 'world' && warHere(state); return `<button class="chip-link" data-action="ui.tab" data-arg="${i.tab}"><span aria-hidden="true">${war ? '⚔️' : i.icon}</span> ${esc(tr(war ? 'War' : i.label))}</button>`; }).join('')}</nav>`;
-    return `<div class="tab-panel home" id="tabpanel" tabindex="-1">${yours}${periodText(yourTimesCard(state) + (firstLifeDone(this.settings ?? {}) ? tipsCard(state, ui.tips !== false) : firstLifeCard(state, this.settings ?? {})) + yearReviewCard(state) + whatNowCard(state) + thisYearCard(state) + `<section class="feed">${logControls(ui.logFilter)}<div id="life-log">${logView(state.log, { limit })}</div>${more}</section>`)}</div>`;
+    return `<div class="tab-panel home" id="tabpanel" tabindex="-1">${yours}${periodText(bondageCard(state) + yourTimesCard(state) + (firstLifeDone(this.settings ?? {}) ? tipsCard(state, ui.tips !== false) : firstLifeCard(state, this.settings ?? {})) + yearReviewCard(state) + whatNowCard(state) + thisYearCard(state) + `<section class="feed">${logControls(ui.logFilter)}<div id="life-log">${logView(state.log, { limit })}</div>${more}</section>`)}</div>`;
   }
 
   /** A dock menu: one row per screen, with a line saying where you stand. */

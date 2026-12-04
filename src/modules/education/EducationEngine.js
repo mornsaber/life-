@@ -409,7 +409,7 @@ function fundTuition(ctx, e) {
   // Graduate assistantships waive tuition.
   if (e.tuitionWaiver) return ['tuition waived (graduate assistantship)'];
 
-  if (SCHOOLS[e.schoolId].needBasedAid && netWorth(state) < 150000) {
+  if (SCHOOLS[e.schoolId]?.needBasedAid && netWorth(state) < 150000) {
     const aid = Math.round(due * 0.6);
     due -= aid;
     notes.push(`$${aid.toLocaleString()} need-based aid`);

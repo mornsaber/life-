@@ -26,7 +26,7 @@ const tests = {
     assert.ok(state.prompts.some((p) => p.type === 'nobleWays.regiment'));
   },
   'a coffee baron of Imperial Brazil, for life'() {
-    const { engine, state } = life('BR', 1850);
+    const { engine, state } = life('BR', 1850, { bornFree: true });
     ageTo(engine, state, 25);
     assert.ok(state.character.alive, 'died before the test could run');
     state.finances.cash = 5e6;
