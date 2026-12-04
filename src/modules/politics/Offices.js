@@ -29,6 +29,8 @@ export const OFFICES = {
   stateRep: { name: 'State Representative', icon: '📜', level: 2, term: 2, termLimit: 4, salary: 65000, fullTime: false, minAge: 21, residency: 1, cost: 120000, pension: 'electedOfficials' },
   stateSenator: { name: 'State Senator', icon: '🏛️', level: 3, term: 4, termLimit: 2, salary: 78000, fullTime: false, minAge: 25, residency: 2, cost: 400000, pension: 'electedOfficials' },
   judge: { name: 'State Trial Court Judge', icon: '⚖️', level: 3, term: 6, termLimit: 0, salary: 185000, fullTime: true, minAge: 30, residency: 2, cost: 150000, pension: 'electedOfficials', judicial: true },
+  // A territory's one seat in Congress: a delegate who may speak and sit on committees, but not vote (PoliticsOfTheDay.js).
+  territorialDelegate: { name: 'Delegate to Congress', icon: '🗺️', level: 4, term: 2, termLimit: 0, salary: 174000, fullTime: true, minAge: 25, residency: 1, cost: 300000, pension: 'fers', statewide: true },
   usRep: { name: 'U.S. Representative', icon: '🇺🇸', level: 4, term: 2, termLimit: 0, salary: 174000, fullTime: true, minAge: 25, residency: 1, cost: 2000000, pension: 'fers' },
   governor: { name: 'Governor', icon: '⭐', level: 5, term: 4, termLimit: 2, salary: 190000, fullTime: true, minAge: 30, residency: 5, cost: 9000000, pension: 'electedOfficials', executive: true, statewide: true },
   usSenator: { name: 'U.S. Senator', icon: '🦅', level: 5, term: 6, termLimit: 0, salary: 174000, fullTime: true, minAge: 30, residency: 3, cost: 18000000, pension: 'fers', statewide: true },

@@ -1209,3 +1209,12 @@ main.phone .subtab { border-radius: 999px; }
 
 /* Your Year at Work (CareerPlayView): a label and its meter on one line. */
 .stat-line { display: grid; grid-template-columns: 9.5em 1fr; align-items: center; gap: 8px; margin: 4px 0; }
+
+/* Rank history strip (Honours): every badge worn, left to right, with the year it was put up. */
+.rank-strip { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 8px; margin: 0 0 6px; list-style: none; scroll-snap-type: x proximity; }
+.rank-strip li { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; min-width: 52px; max-width: 72px; scroll-snap-align: start; text-align: center; }
+.rank-strip .badge { min-height: 34px; display: flex; align-items: center; }
+.rank-strip .badge .insignia-svg { max-height: 34px; width: auto; }
+.rank-strip small { font-size: 0.7rem; line-height: 1.15; overflow-wrap: anywhere; }
+.rank-strip li + li { position: relative; }
+.rank-strip li + li::before { content: '›'; position: absolute; left: -6px; top: 10px; opacity: 0.4; }

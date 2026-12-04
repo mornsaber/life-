@@ -198,9 +198,12 @@ export function insigniaHistoryCard(state) {
   const flashes = unitFlashes(state);
   const exams = examsPassed(state);
   if (!rows.length && !quals.length && !marks.length && !sb && !flashes.length && !exams.length) return '';
+  // The strip: every badge worn, oldest first, with the year it went up (a rank held twice shows once per promotion).
+  const worn = rows.filter((r, i) => r.badge && !(i && rows[i - 1].title === r.title && rows[i - 1].where === r.where));
+  const strip = worn.length >= 2 ? `<ol class="rank-strip" aria-label="Ranks held">${worn.map((r) => `<li title="${esc(r.title)} · ${esc(r.where)}"><span class="badge">${r.badge}</span><small><b>${r.year}</b><br>${esc(r.title.length > 22 ? `${r.title.slice(0, 20)}…` : r.title)}</small></li>`).join('')}</ol>` : '';
   const list = rows.map((r) => `<li class="region-row"><span>${r.badge || '<span class="muted">—</span>'} <b>${esc(r.title)}</b></span><small>${r.year} · ${esc(r.where)}</small></li>`).join('');
   const q = quals.map((b) => `<li class="region-row"><span>${b.svg} ${esc(b.label)}</span><small>${b.year}</small></li>`).join('');
-  return card('Badges of Rank', `${list ? `<ul class="history">${list}</ul>` : ''}${q ? `<h4 class="sub">Qualification badges</h4><ul class="history">${q}</ul>` : ''}${marks.length ? `<h4 class="sub">Service marks</h4><ul class="history">${marks.map((m) => `<li class="region-row"><span>${m.svg} ${esc(m.label)}</span></li>`).join('')}</ul>` : ''}${flashes.length ? `<h4 class="sub">Unit flashes</h4><ul class="history">${flashes.map((f) => `<li class="region-row"><span>${f.svg} ${esc(f.label)}</span><small>worn on the shoulder</small></li>`).join('')}</ul>` : ''}${exams.length ? `<h4 class="sub">Promotion exams passed</h4><ul class="history">${exams.map((e) => `<li class="region-row"><span>📝 ${esc(e.label)}</span><small>${e.year}</small></li>`).join('')}</ul>` : ''}${sb ? `<h4 class="sub">Service badge</h4><ul class="history"><li class="region-row"><span>${sb.svg} ${esc(sb.label)}</span><small>not a rank</small></li></ul>` : ''}<p class="fine">Rank insignia as worn in their year; badges and marks apart.</p>`, { icon: '🎖️', summary: rows.length ? esc(rows.at(-1).title) : '' });
+  return card('Badges of Rank', `${strip}${list ? `<ul class="history">${list}</ul>` : ''}${q ? `<h4 class="sub">Qualification badges</h4><ul class="history">${q}</ul>` : ''}${marks.length ? `<h4 class="sub">Service marks</h4><ul class="history">${marks.map((m) => `<li class="region-row"><span>${m.svg} ${esc(m.label)}</span></li>`).join('')}</ul>` : ''}${flashes.length ? `<h4 class="sub">Unit flashes</h4><ul class="history">${flashes.map((f) => `<li class="region-row"><span>${f.svg} ${esc(f.label)}</span><small>worn on the shoulder</small></li>`).join('')}</ul>` : ''}${exams.length ? `<h4 class="sub">Promotion exams passed</h4><ul class="history">${exams.map((e) => `<li class="region-row"><span>📝 ${esc(e.label)}</span><small>${e.year}</small></li>`).join('')}</ul>` : ''}${sb ? `<h4 class="sub">Service badge</h4><ul class="history"><li class="region-row"><span>${sb.svg} ${esc(sb.label)}</span><small>not a rank</small></li></ul>` : ''}<p class="fine">Rank insignia as worn in their year; badges and marks apart.</p>`, { icon: '🎖️', summary: rows.length ? esc(rows.at(-1).title) : '' });
 }
 
 /* ------------------------------------------------------------------ */
@@ -337,6 +340,38 @@ function fitInto(badge, x, y, w, h) {
   return `<g transform="translate(${dx.toFixed(2)} ${dy.toFixed(2)}) scale(${k.toFixed(3)})">${badge}</g>`;
 }
 
+/**
+ * When women in each service stopped wearing the skirt as everyday uniform: slacks came in as an
+ * option in the 1970s and became standard issue over the following decade or two (the skirt lives
+ * on longer in dress uniform). Fire services issued women trousers from the start (turnout gear);
+ * ambulance services likewise once women crewed them.
+ */
+const TROUSERS_FROM = {
+  army: { US: 1981, GB: 1990, CA: 1985, AU: 1986, NZ: 1986, '*': 1985 },
+  navy: { US: 1975, GB: 1993, CA: 1985, AU: 1988, '*': 1985 },
+  marines: { US: 1978, '*': 1985 },
+  airforce: { US: 1976, GB: 1990, '*': 1985 },
+  coastguard: { US: 1975, '*': 1985 },
+  police: { US: 1972, GB: 1995, CA: 1980, AU: 1985, NZ: 1985, IE: 1990, FR: 1975, DE: 1975, JP: 1993, IN: 1975, '*': 1985 },
+  fire: { '*': 0 },
+  ems: { '*': 0 },
+};
+/** Whether a woman's uniform this year (and service) comes with a skirt. Dress uniform keeps it a generation longer. */
+export function skirtWorn(cc, service, y, dress = false) {
+  const t = TROUSERS_FROM[service] ?? TROUSERS_FROM.army;
+  const from = t[cc] ?? t['*'];
+  return y < from + (dress && from > 0 ? 25 : 0);
+}
+/**
+ * Hair worn to regulation under the cap: pinned up off the collar in a bun (or a roll before the
+ * 1960s) by women in uniform, whatever the decade; let down only in plain clothes.
+ */
+function hairUnderCap(y, colour = '#4a3020') {
+  const sides = `<path d="M48.6 31 Q48 21 60 19.6 Q72 21 71.4 31 L70 34 Q69.6 26 60 25.2 Q50.4 26 50 34 Z" fill="${colour}"/>`;
+  const knot = y < 1960 ? `<ellipse cx="60" cy="40.6" rx="6" ry="2.4" fill="${colour}"/>` : `<circle cx="70.6" cy="35" r="3.4" fill="${colour}"/>`;
+  return `${knot}${sides}`;
+}
+
 export function uniformSvg(state, { dress = false } = {}) {
   const svc = state.military?.service ?? null;
   const last = svc ?? (state.military?.history ?? []).at(-1) ?? null;
@@ -363,7 +398,7 @@ export function uniformSvg(state, { dress = false } = {}) {
   if (pid === 'borderPatrol' && !dress) c = { coat: '#46603f', legs: '#46603f' };
   // Navies and air forces wear their own badge; the army its corps' colour and badge.
   const corps = last && branch === 'army' ? CORPS[last.specialty] ?? null : null;
-  const skirt = work ? Boolean(work.skirt) : female && y < 1980;
+  const skirt = work ? Boolean(work.skirt) : female && skirtWorn(cc, civil ?? branch, y, dress);
   // The badge of rank: on the sleeve for those below officer, on the shoulder for officers.
   let badge = '';
   try {
@@ -394,7 +429,7 @@ export function uniformSvg(state, { dress = false } = {}) {
     <rect x="28" y="48" width="12" height="44" rx="5" fill="${c.coat}"/><rect x="80" y="48" width="12" height="44" rx="5" fill="${c.coat}"/>
     <circle cx="34" cy="96" r="5" fill="#e8c39e"/><circle cx="86" cy="96" r="5" fill="#e8c39e"/>
     ${work && !work.buttons ? '' : [60, 70, 80, 90].map((yy) => `<circle cx="60" cy="${yy}" r="1.4" fill="${work?.buttons ?? GOLD}"/>`).join('')}${dress && !work ? dressExtras(state, officer, c, civil) : ''}
-    <rect x="54" y="36" width="12" height="8" fill="#e8c39e"/>${work ? (dress && work.gala ? work.gala.over : work.over) : ''}<circle cx="60" cy="30" r="11" fill="#e8c39e"/>
+    <rect x="54" y="36" width="12" height="8" fill="#e8c39e"/>${work ? (dress && work.gala ? work.gala.over : work.over) : ''}<circle cx="60" cy="30" r="11" fill="#e8c39e"/>${female ? hairUnderCap(y) : ''}
     <g transform="translate(0 -9)">${work ? (dress && work.gala ? work.gala.hat : work.hat) : seniorCap(headdress(cc, branch, y, officer, civil, female), senior, redTabs)}</g>${redTabs ? '<rect x="52" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/><rect x="63" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/>' : ''}
     ${ribbons}${work ? '' : quals}
     ${corps ? `<rect x="78" y="46" width="12" height="3" rx="1.5" fill="${corps.colour}"/><rect x="30" y="46" width="12" height="3" rx="1.5" fill="${corps.colour}"/>${y >= 1902 ? `<g transform="translate(60 17) scale(.7)">${corps.badge(officer ? GOLD : SILVER)}</g>` : ''}` : ''}

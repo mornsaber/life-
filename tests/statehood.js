@@ -6,13 +6,24 @@
  *   node tests/statehood.js
  */
 import assert from 'node:assert/strict';
-import { statehoodCheck } from '../src/modules/politics/PoliticsOfTheDay.js';
+import { statehoodCheck, admittedYear, inTerritory } from '../src/modules/politics/PoliticsOfTheDay.js';
 import { womenVoteHere, suffrageYearHere } from '../src/modules/politics/StatuteBook.js';
 import '../src/modules/life/Regions.js';
 
 const at = (regionId, year) => ({ character: { countryId: 'US', regionId, birthYear: year - 40, age: 40 } });
 
 const tests = {
+  'a territory sends a delegate; a state does not; a push can bring admission forward'() {
+    assert.equal(statehoodCheck(at('anchorage', 1930), 'territorialDelegate'), null, 'Alaska Territory');
+    assert.match(statehoodCheck(at('anchorage', 1970), 'territorialDelegate'), /a state since 1959/);
+    assert.match(statehoodCheck(at('chicago', 1930), 'territorialDelegate'), /Only a territory/);
+    assert.match(statehoodCheck(at('anchorage', 1930), 'usRep'), /stand for Delegate instead/);
+    const s = at('anchorage', 1952);
+    assert.equal(inTerritory(s), true);
+    s.world = { statehoodEarly: { AK: 1953 } };
+    assert.equal(admittedYear(s, 'AK'), 1953);
+    assert.equal(statehoodCheck({ ...s, character: { ...s.character, age: 41 } }, 'usSenator'), null, 'admitted a year after the push');
+  },
   'votes for women state by state before 1920'() {
     const w = (r, y) => womenVoteHere(at(r, y));
     assert.equal(w('saltlake', 1880), true, 'Utah 1870');

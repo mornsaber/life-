@@ -17,7 +17,7 @@ import { LAWS, levelValue, describeValue } from '../../modules/politics/Laws.js'
 import { esc, money, button, card, chip, meter, kv, empty, disclosure, select, orgTree } from '../Components.js';
 import { governmentChart } from '../../modules/org/OrgChart.js';
 import { OFFICES, OFFICE_ORDER, ENDORSEMENTS, runEligibility, voteShare, scandalPenalty } from '../../modules/politics/index.js';
-import { endorsementNow, endorsementName, campaignWords, unpaidNote, officePay, nomWord, raceCost, voteBar, pocketBoroughs, seatPrice, machineHere, MACHINE_RANKS, statehoodCheck } from '../../modules/politics/PoliticsOfTheDay.js';
+import { endorsementNow, endorsementName, campaignWords, unpaidNote, officePay, nomWord, raceCost, voteBar, pocketBoroughs, seatPrice, machineHere, MACHINE_RANKS, statehoodCheck, inTerritory } from '../../modules/politics/PoliticsOfTheDay.js';
 import { appointmentEligibility } from '../../modules/politics/Campaigns.js';
 import { stateOf } from '../../modules/life/Regions.js';
 import { appointmentsInReach, APPOINTEE_KINDS } from '../../modules/org/Government.js';
@@ -238,7 +238,9 @@ function politicsParts(state) {
       ${check.ok ? '' : `<span class="why">${esc(check.reason)}</span>`}
     </li>`;
   };
-  const order = officeOrderFor(state.character.countryId ?? 'US', stateIdOf(state), OFFICE_ORDER, state);
+  const order = [...officeOrderFor(state.character.countryId ?? 'US', stateIdOf(state), OFFICE_ORDER, state)];
+  // A territory sends a delegate to Congress in place of Representatives.
+  if (inTerritory(state)) order.splice(order.indexOf('usRep') + 1, 0, 'territorialDelegate');
   const allRows = order.map((id) => [id, rowsFor(id)]);
   const openRows = allRows.filter(([id]) => openIds.has(id)).map(([, r]) => r).join('');
   const lockedRows = allRows.filter(([id]) => !openIds.has(id)).map(([, r]) => r).join('');

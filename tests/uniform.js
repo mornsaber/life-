@@ -11,7 +11,7 @@ import { Random } from '../src/core/Random.js';
 import { MODULES } from '../src/modules/registry.js';
 import { rankOf, branchOf, enlistmentEligibility, officerEducation, ocsName } from '../src/modules/military/MilitaryEngine.js';
 import { womenMayServe } from '../src/modules/military/WomensServices.js';
-import { uniformSvg, uniformCard, insigniaHistoryCard, qualBadges } from '../src/ui/Uniform.js';
+import { uniformSvg, uniformCard, insigniaHistoryCard, qualBadges, skirtWorn } from '../src/ui/Uniform.js';
 import { militaryInsignia, jobInsignia } from '../src/ui/Insignia.js';
 import { PROFESSIONS } from '../src/modules/career/JobTrees.js';
 import { setEraYear } from '../src/modules/world/Eras.js';
@@ -29,6 +29,12 @@ const life = (cc, year, age, gender) => {
 const at = (y, fn) => { setEraYear(y); try { return fn(); } finally { setEraYear(null); } };
 
 const tests = {
+  'women: skirts give way to trousers by service and decade; dress keeps the skirt longer'() {
+    assert.equal(skirtWorn('US', 'police', 1965), true); assert.equal(skirtWorn('US', 'police', 1975), false);
+    assert.equal(skirtWorn('GB', 'police', 1990), true, 'the Met issued trousers as standard in the mid-1990s');
+    assert.equal(skirtWorn('US', 'army', 1985), false); assert.equal(skirtWorn('US', 'army', 1985, true), true, 'Army Green skirt for dress');
+    assert.equal(skirtWorn('US', 'fire', 1975), false, 'turnout gear from the start');
+  },
   "women serve when and where they could, in their corps' titles"() {
     assert.equal(womenMayServe('US', 'army', 1930), false);
     assert.equal(womenMayServe('US', 'army', 1943), true);

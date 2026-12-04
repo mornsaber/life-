@@ -97,15 +97,75 @@ export function statehoodCheck(state, officeId) {
   const none = NO_SUCH_OFFICE[sid]?.[officeId];
   if (none) { const [why, from] = Array.isArray(none) ? none : [none, -Infinity]; if (y >= from) return why; }
   const h = STATEHOOD[sid];
+  if (officeId === 'territorialDelegate') return inTerritory(state) ? null : `Only a territory sends a delegate to Congress${h && y >= admittedYear(state, sid) ? `: ${name} has been a state since ${admittedYear(state, sid)}` : ''}`;
   if (!h || ['president', 'vicePresident', 'cabinetSecretary'].includes(officeId)) return null;
-  const [us, legislature, admitted, before] = h;
+  const [us, legislature, , before] = h;
+  const admitted = admittedYear(state, sid);
   if (y < us) return `${name} is not yet American${before ? `: it is ${before}` : ''}`;
   if (y >= admitted) return null;
   if (officeId === 'governor') return `${name} is a territory until ${admitted}: its governor is appointed by the President`;
   if (officeId === 'usSenator') return `${name} has no senators until statehood (${admitted})`;
-  if (officeId === 'usRep') return `${name} sends only a non-voting delegate to Congress until statehood (${admitted})`;
+  if (officeId === 'usRep') return `${name} sends only a non-voting delegate to Congress until statehood (${admitted}): stand for Delegate instead`;
   if (y < legislature && (['stateRep', 'stateSenator'].includes(officeId) || LOCAL.has(officeId))) return `${name} has no elected government of its own until ${legislature}`;
   return null;
+}
+/** The year a territory became a state: history's, or sooner if its people (and you) pushed it through. */
+export function admittedYear(state, sid = stateIdOf(state)) {
+  const h = STATEHOOD[sid];
+  if (!h) return -Infinity;
+  return Math.min(h[2], state.world?.statehoodEarly?.[sid] ?? Infinity);
+}
+/** Living in an American territory (under US rule, not yet a state). */
+export function inTerritory(state) {
+  if (cc(state) !== 'US') return false;
+  const sid = stateIdOf(state);
+  const h = STATEHOOD[sid];
+  const y = yearNow(state);
+  return Boolean(h) && y >= h[0] && y < admittedYear(state, sid);
+}
+const TERRITORIAL_POSTS = ['territorialDelegate', 'stateRep', 'stateSenator', 'mayor'];
+/**
+ * The statehood campaign. A delegate (or a territorial legislator) can push: an enabling bill in
+ * Congress, a constitutional convention at home, a referendum. Enough of it, late enough in the
+ * territory's life, brings admission forward a few years. At statehood the territory's leading
+ * figure is first in line for the new seats: the delegate is seated as its first Representative,
+ * or runs for the Senate or the governorship with the whole territory knowing the name.
+ */
+function statehoodYear(ctx) {
+  const { state } = ctx;
+  const p = state.politics;
+  const held = p?.office?.id;
+  if (cc(state) !== 'US' || !held) return;
+  const sid = stateIdOf(state);
+  const h = STATEHOOD[sid];
+  if (!h) return;
+  const y = yearNow(state);
+  const admitted = admittedYear(state, sid);
+  const name = stateNameOf(sid);
+  // Statehood day: first in line for the new seats.
+  if (y === admitted && TERRITORIAL_POSTS.includes(held) && !p.statehoodDay) {
+    p.statehoodDay = y;
+    p.recognition = Math.min(100, (p.recognition ?? 0) + 25);
+    p.firstInLine = { sid, year: y };
+    ctx.log(`${name} is a state. Bonfires on the hills, a new star on the flag, and two Senate seats, a governorship and its own Representatives to fill.`, '⭐', 'milestone');
+    return void ctx.prompt({ type: 'politicsOfTheDay.statehoodDay', icon: '⭐', title: `The State of ${name}`, text: `The territory everyone knows you fought for is a state. What now?`, options: [
+      ...(held === 'territorialDelegate' ? [{ id: 'house', label: '🇺🇸 Take your seat as its first Representative', hint: 'The delegate is seated with a vote at last' }] : []),
+      { id: 'senate', label: '🦅 Run for one of the new Senate seats', hint: 'Your name is the best known in the state' },
+      { id: 'governor', label: '⭐ Run for its first elected governor' },
+      { id: 'stay', label: '🏠 Stay where you are' },
+    ], data: { sid } });
+  }
+  if (held === 'territorialDelegate' && y > admitted) return void ctx.emit('politics:leave', { reason: 'The territory became a state: its delegate\'s seat ended' });
+  if (!inTerritory(state) || !TERRITORIAL_POSTS.includes(held) || y < h[1]) return;
+  if ((p.statehoodAsked ?? -9) > y - 2 || state.prompts.some((q) => q.type.startsWith('politicsOfTheDay.statehood'))) return;
+  p.statehoodAsked = y;
+  const push = p.statehoodPush?.[sid] ?? 0;
+  ctx.prompt({ type: 'politicsOfTheDay.statehood', icon: '🗺️', title: 'Statehood for ' + name, text: `${name} is still a territory: a governor sent from Washington, ${held === 'territorialDelegate' ? 'and you a delegate who may speak in Congress but not vote' : 'and a delegate in Congress who cannot vote'}. ${push ? `The cause has been building (${push} push${push === 1 ? '' : 'es'} so far).` : 'Many here want statehood.'}`, options: [
+    { id: 'bill', label: '📜 Push an enabling act through Congress', hint: held === 'territorialDelegate' ? 'Your bill, your friends in the House' : 'Lobby the delegate and the committees' },
+    { id: 'convention', label: '🏛️ Call a constitutional convention', hint: 'Write the state constitution before you are asked' },
+    { id: 'referendum', label: '🗳️ Put statehood to the voters', hint: 'A big majority is hard to ignore' },
+    { id: 'wait', label: '⏳ Not this year' },
+  ], data: { sid } });
 }
 const STATE_NAMES = { AK: 'Alaska', HI: 'Hawaii', AZ: 'Arizona', NM: 'New Mexico', OK: 'Oklahoma', UT: 'Utah', WY: 'Wyoming', ID: 'Idaho', WA: 'Washington', MT: 'Montana', ND: 'North Dakota', SD: 'South Dakota', CO: 'Colorado', NV: 'Nevada', NE: 'Nebraska', KS: 'Kansas', OR: 'Oregon', MN: 'Minnesota', CA: 'California', WI: 'Wisconsin', IA: 'Iowa', TX: 'Texas', FL: 'Florida', MI: 'Michigan', AR: 'Arkansas', MO: 'Missouri', IL: 'Illinois', AL: 'Alabama', MS: 'Mississippi', IN: 'Indiana', LA: 'Louisiana', CT: 'Connecticut', RI: 'Rhode Island' };
 const stateNameOf = (sid) => STATE_NAMES[sid] ?? sid;
@@ -200,8 +260,40 @@ export const PoliticsOfTheDayModule = {
       return undefined;
     },
   },
+  resolvers: {
+    statehood(ctx, data, optionId) {
+      const { state } = ctx;
+      const p = state.politics;
+      const sid = data.sid;
+      if (optionId === 'wait') return ctx.log('You let the statehood question rest for the year.', '⏳', 'info');
+      const rng = new Random(((state.world?.seed ?? 5) * 7919 + yearNow(state) * 31) >>> 0);
+      const gain = { bill: p.office?.id === 'territorialDelegate' ? 2 : 1, convention: 1, referendum: rng.chance(0.75) ? 2 : 0 }[optionId] ?? 0;
+      (p.statehoodPush ??= {})[sid] = (p.statehoodPush[sid] ?? 0) + gain;
+      p.recognition = Math.min(100, (p.recognition ?? 0) + 3 + gain);
+      const h = STATEHOOD[sid];
+      const y = yearNow(state);
+      const lines = { bill: 'Your enabling bill went to the Committee on Territories.', convention: 'The delegates met for six weeks and wrote a constitution for a state that did not yet exist.', referendum: gain ? 'The territory voted for statehood by a landslide.' : 'The referendum passed, narrowly: Washington noticed the margin.' };
+      // Enough pushing, late in the territory's life, and Congress moves sooner than it would have.
+      const early = admittedYear(state, sid);
+      if (h && p.statehoodPush[sid] >= 4 && early - y <= 8 && early - y > 1 && y - h[1] >= 10 && rng.chance(0.4)) {
+        (state.world.statehoodEarly ??= {})[sid] = y + 1;
+        return ctx.log(`${lines[optionId]} Then Congress passed the enabling act and the President signed it: ${stateNameOf(sid)} will be admitted next year, ${early - y - 1} year${early - y - 1 === 1 ? '' : 's'} sooner than it might have been.`, '⭐', 'milestone');
+      }
+      ctx.log(`${lines[optionId]} Statehood is a little closer.`, '🗺️', 'good');
+    },
+    statehoodDay(ctx, data, optionId) {
+      const { state } = ctx;
+      const p = state.politics;
+      if (optionId === 'house') { ctx.emit('politics:take', { officeId: 'usRep', appointed: true }); return ctx.log('You were sworn in as the new state\'s first Representative, with a vote at last.', '🇺🇸', 'milestone'); }
+      // The delegate's seat ends with the territory.
+      if (p.office?.id === 'territorialDelegate') ctx.emit('politics:leave', { reason: 'The territory became a state: its delegate\'s seat ended' });
+      if (optionId === 'senate' || optionId === 'governor') { p.recognition = Math.min(100, (p.recognition ?? 0) + 15); p.firstInLine.office = optionId === 'senate' ? 'usSenator' : 'governor'; return ctx.log(`You declared for ${optionId === 'senate' ? 'the Senate' : 'governor'} the week the state was born. File in Politics: your name carries.`, '🗳️', 'milestone'); }
+      ctx.log('You stayed where you were and let others take the new seats.', '🏠', 'info');
+    },
+  },
   onAgeUp(ctx) {
     const { state } = ctx;
+    statehoodYear(ctx);
     const job = state.career?.job;
     const y = yearNow(state);
     // The spoils system: a new administration rewards its own.
