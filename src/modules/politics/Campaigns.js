@@ -20,7 +20,7 @@ import { generalShare, scandalDrag } from './Elections.js';
 import { stateIdOf } from '../life/Regions.js';
 import { presidencyInEra, yearNow, PRESENT } from '../world/Eras.js';
 import { statuteIn } from './StatuteBook.js';
-import { standCheck, neutralityBar, senateByLegislature } from './PoliticsOfTheDay.js';
+import { standCheck, statehoodCheck, neutralityBar, senateByLegislature } from './PoliticsOfTheDay.js';
 
 export function runEligibility(state, officeId) {
   const office = OFFICES[officeId];
@@ -50,6 +50,9 @@ export function runEligibility(state, officeId) {
   }
   if (regimeOf(here).elections === 'none') return { ok: false, reason: 'There are no elections here: posts are appointed' };
   // Before votes for women (politics/StatuteBook.js), women may neither vote nor stand.
+  // An office the place didn't have yet (a territory before statehood, Alaska's absent counties) says so first.
+  const notHere = statehoodCheck(state, officeId);
+  if (notHere) return { ok: false, reason: notHere };
   if (state.character.gender === 'female' && !statuteIn(state, 'womensSuffrage')) return { ok: false, reason: 'Women can\'t stand for election here yet' };
   // Members of the House of Lords can't sit in the Commons.
   if (officeId === 'gb_mp' && state.character.style?.peerage) return { ok: false, reason: 'Peers can\'t sit in the Commons' };

@@ -17,7 +17,7 @@ import { LAWS, levelValue, describeValue } from '../../modules/politics/Laws.js'
 import { esc, money, button, card, chip, meter, kv, empty, disclosure, select, orgTree } from '../Components.js';
 import { governmentChart } from '../../modules/org/OrgChart.js';
 import { OFFICES, OFFICE_ORDER, ENDORSEMENTS, runEligibility, voteShare, scandalPenalty } from '../../modules/politics/index.js';
-import { endorsementNow, endorsementName, campaignWords, unpaidNote, nomWord, raceCost, voteBar, pocketBoroughs, seatPrice, machineHere, MACHINE_RANKS } from '../../modules/politics/PoliticsOfTheDay.js';
+import { endorsementNow, endorsementName, campaignWords, unpaidNote, nomWord, raceCost, voteBar, pocketBoroughs, seatPrice, machineHere, MACHINE_RANKS, statehoodCheck } from '../../modules/politics/PoliticsOfTheDay.js';
 import { appointmentEligibility } from '../../modules/politics/Campaigns.js';
 import { stateOf } from '../../modules/life/Regions.js';
 import { appointmentsInReach, APPOINTEE_KINDS } from '../../modules/org/Government.js';
@@ -257,6 +257,8 @@ function politicsParts(state) {
 /** 🗳️ Office: the post you hold and everything it does. */
 /** The franchise, pocket boroughs and the machine. */
 function politicsOfDayCard(state) {
+  // Not yet American (Russian Alaska, the Kingdom of Hawaii): no American city machine either.
+  if (/not yet American/.test(statehoodCheck(state, 'mayor') ?? '')) return '';
   const bar = voteBar(state);
   const m = state.politics?.machine;
   const rows = [

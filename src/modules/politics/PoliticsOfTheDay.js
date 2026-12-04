@@ -58,12 +58,62 @@ export const senateByLegislature = (state, officeId) => officeId === 'usSenator'
 /** Nominated at a convention rather than in a primary. */
 export const conventionEra = (state) => cc(state) === 'US' ? yearNow(state) < 1910 : true;
 
+/**
+ * America's states before statehood: [under US rule from, territorial legislature from, admitted,
+ * name before US rule]. Before admission a territory had an appointed governor, a non-voting delegate
+ * in Congress and no senators; before its legislature, no elected offices of its own. States not
+ * listed were states (or the colonies that became them) throughout.
+ */
+export const STATEHOOD = {
+  AK: [1867, 1913, 1959, 'Russian America'], HI: [1898, 1901, 1959, 'the Kingdom of Hawaii'],
+  AZ: [1848, 1864, 1912, 'Mexico'], NM: [1848, 1851, 1912, 'Mexico'], OK: [1803, 1890, 1907, null],
+  UT: [1848, 1851, 1896, 'Mexico'], WY: [1848, 1869, 1890, null], ID: [1846, 1863, 1890, null],
+  WA: [1846, 1854, 1889, null], MT: [1803, 1864, 1889, null], ND: [1803, 1862, 1889, null], SD: [1803, 1862, 1889, null],
+  CO: [1848, 1861, 1876, null], NV: [1848, 1861, 1864, 'Mexico'], NE: [1803, 1855, 1867, null], KS: [1803, 1855, 1861, null],
+  OR: [1846, 1849, 1859, null], MN: [1803, 1849, 1858, null], CA: [1848, 1849, 1850, 'Mexico'], WI: [1800, 1836, 1848, null],
+  IA: [1803, 1838, 1846, null], TX: [1845, 1845, 1845, 'Mexico, then the Republic of Texas'], FL: [1821, 1822, 1845, 'Spanish Florida'],
+  MI: [1800, 1823, 1837, null], AR: [1803, 1819, 1836, null], MO: [1803, 1812, 1821, null], IL: [1800, 1812, 1818, null], AL: [1800, 1818, 1819, null], MS: [1800, 1800, 1817, null], IN: [1800, 1800, 1816, null], LA: [1803, 1804, 1812, null],
+};
+/** Offices a state's own government never had: Alaska has no counties (boroughs, from 1961), no
+ * sheriffs (the State Troopers police it) and no elected district attorneys (the attorney general appoints them). */
+const NO_SUCH_OFFICE = {
+  AK: { countyCommissioner: 'Alaska has no counties: it is divided into boroughs (from 1961), governed by assemblies', sheriff: 'Alaska has no sheriffs: the State Troopers police it', districtAttorney: 'Alaska\'s district attorneys are appointed by the attorney general, not elected' },
+  CT: { countyCommissioner: ['Connecticut abolished county government in 1960', 1960] },
+  RI: { countyCommissioner: 'Rhode Island has no county government', sheriff: 'Rhode Island\'s sheriffs are appointed by the state' },
+  HI: { sheriff: 'Hawaii has no county sheriffs' },
+};
+const LOCAL = new Set(['schoolBoard', 'cityCouncil', 'countyCommissioner', 'cityManager', 'sheriff', 'districtAttorney', 'mayor', 'judge']);
+
+/** Whether this state (and year) had the office: a reason if not, or null. */
+export function statehoodCheck(state, officeId) {
+  if (cc(state) !== 'US') return null;
+  const sid = stateIdOf(state);
+  const y = yearNow(state);
+  const name = stateNameOf(sid);
+  const none = NO_SUCH_OFFICE[sid]?.[officeId];
+  if (none) { const [why, from] = Array.isArray(none) ? none : [none, -Infinity]; if (y >= from) return why; }
+  const h = STATEHOOD[sid];
+  if (!h || ['president', 'vicePresident', 'cabinetSecretary'].includes(officeId)) return null;
+  const [us, legislature, admitted, before] = h;
+  if (y < us) return `${name} is not yet American${before ? `: it is ${before}` : ''}`;
+  if (y >= admitted) return null;
+  if (officeId === 'governor') return `${name} is a territory until ${admitted}: its governor is appointed by the President`;
+  if (officeId === 'usSenator') return `${name} has no senators until statehood (${admitted})`;
+  if (officeId === 'usRep') return `${name} sends only a non-voting delegate to Congress until statehood (${admitted})`;
+  if (y < legislature && (['stateRep', 'stateSenator'].includes(officeId) || LOCAL.has(officeId))) return `${name} has no elected government of its own until ${legislature}`;
+  return null;
+}
+const STATE_NAMES = { AK: 'Alaska', HI: 'Hawaii', AZ: 'Arizona', NM: 'New Mexico', OK: 'Oklahoma', UT: 'Utah', WY: 'Wyoming', ID: 'Idaho', WA: 'Washington', MT: 'Montana', ND: 'North Dakota', SD: 'South Dakota', CO: 'Colorado', NV: 'Nevada', NE: 'Nebraska', KS: 'Kansas', OR: 'Oregon', MN: 'Minnesota', CA: 'California', WI: 'Wisconsin', IA: 'Iowa', TX: 'Texas', FL: 'Florida', MI: 'Michigan', AR: 'Arkansas', MO: 'Missouri', IL: 'Illinois', AL: 'Alabama', MS: 'Mississippi', IN: 'Indiana', LA: 'Louisiana', CT: 'Connecticut', RI: 'Rhode Island' };
+const stateNameOf = (sid) => STATE_NAMES[sid] ?? sid;
+
 /** Era rules on who may stand: a reason, or null. */
 export function standCheck(state, officeId) {
   const o = OFFICES[officeId];
   if (!o) return null;
   const y = yearNow(state);
   const c = cc(state);
+  const statehood = statehoodCheck(state, officeId);
+  if (statehood) return statehood;
   if (officeId === 'gb_mp' && y < 1858) {
     const landed = (state.housing?.properties ?? []).length || (state.farm?.acres ?? 0) > 0;
     if (!landed || netWorth(state) < 40000) return 'A Member must own landed property (the qualification lasted until 1858)';
