@@ -44,6 +44,11 @@ const tests = {
     const fire = ladderFor(getProfession('fire'), 'large').map((l) => l.id);
     assert.ok(!fire.includes('investigator') && !fire.includes('inspector'));
   },
+  'a Detective (the old detective rung) posted to the bureau stays a Detective, not a "Detective Detective"'() {
+    const { engine, state } = cop('US', 'detective');
+    post(engine, state, 'cid');
+    assert.doesNotMatch(state.career.job.title, /Detective Detective/);
+  },
   'an American officer posted to the Detective Bureau is a Detective; a sergeant a Detective Sergeant'() {
     const { engine, state } = cop('US', 'officer');
     post(engine, state, 'cid');

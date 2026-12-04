@@ -9,10 +9,21 @@ import assert from 'node:assert/strict';
 import { statehoodCheck, admittedYear, inTerritory } from '../src/modules/politics/PoliticsOfTheDay.js';
 import { womenVoteHere, suffrageYearHere } from '../src/modules/politics/StatuteBook.js';
 import '../src/modules/life/Regions.js';
+import { regionStateAt } from '../src/modules/world/HistoricalData.js';
 
 const at = (regionId, year) => ({ character: { countryId: 'US', regionId, birthYear: year - 40, age: 40 } });
 
 const tests = {
+  'Alaska under Russia, then the army, the district and the territory; Hilo under the Hawaiian crown'() {
+    assert.match(regionStateAt('kodiak', 1850).name, /Russian America/);
+    assert.equal(regionStateAt('kodiak', 1850).flag, 'ru');
+    assert.match(regionStateAt('kodiak', 1870).name, /Department of Alaska/);
+    assert.match(regionStateAt('fairbanks', 1905).name, /District of Alaska/);
+    assert.match(regionStateAt('anchorage', 1930).name, /Territory of Alaska/);
+    assert.equal(regionStateAt('anchorage', 1965), null, 'a state like any other');
+    assert.match(regionStateAt('hilo', 1880).name, /Kingdom of Hawaii/);
+    assert.match(statehoodCheck(at('hilo', 1896), 'mayor'), /Republic of Hawaii/);
+  },
   'a territory sends a delegate; a state does not; a push can bring admission forward'() {
     assert.equal(statehoodCheck(at('anchorage', 1930), 'territorialDelegate'), null, 'Alaska Territory');
     assert.match(statehoodCheck(at('anchorage', 1970), 'territorialDelegate'), /a state since 1959/);

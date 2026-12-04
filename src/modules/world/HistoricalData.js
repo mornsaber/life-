@@ -91,6 +91,15 @@ const TEXAS = ['the Republic of Texas', 'the President of Texas', 'republic', 't
 const ZANZIBAR = ['the Sultanate of Zanzibar', 'the Sultan of Zanzibar', 'absolute', 'zanzibar', ['ZAR', 'Rs ', 'Zanzibari rupee', null, 3.0]];
 const BIAFRA = ['the Republic of Biafra (seceded from Nigeria; at war)', 'Colonel Ojukwu, Head of State', 'authoritarian', 'biafra', ['BIP', '£', 'Biafran pound', null, 0.36]];
 const SOMALILAND = ['the Republic of Somaliland (independent in fact since 1991, unrecognised)', 'the President of Somaliland', 'city', 'somaliland', ['SLS', 'Sl. Sh. ', 'Somaliland shilling', null, 8000]];
+// Alaska before it was American, and its first American decades: the Russian-American Company's
+// colony (chartered 1799, sold 1867), then an army and customs outpost with no civil government,
+// a district with an appointed governor from 1884, and the territory from 1912.
+const RUSSIAN_AMERICA = ['Russian America (the Russian-American Company, under the Tsar\'s charter)', 'the Chief Manager of the Russian-American Company', 'colony', 'ru', ['RAC', '₽', 'Russian-American Company scrip (leather "marki") and rubles', null, 1.3]];
+const ALASKA_US = [
+  [1867, 1884, ['the Department of Alaska (ruled by the US Army, then the Treasury and the Navy; no civil government)', 'the commanding officer at Sitka', 'colony', null]],
+  [1884, 1912, ['the District of Alaska', 'the Governor (appointed by the President)', 'colony', null]],
+  [1912, 1959, ['the Territory of Alaska, an American territory', 'the Governor (appointed by the President)', 'colony', null]],
+];
 const RYUKYU = ['the Ryukyu Kingdom (tributary to China and to Satsuma)', 'the King of Ryukyu', 'absolute', null];
 const USCAR = ['the Ryukyu Islands under United States administration (USCAR)', 'the High Commissioner of the Ryukyu Islands', 'colony', 'us', ['USD', '$', 'US dollar (the B-yen until 1958)', null, 1.0]];
 const SIKKIM = ['the Kingdom of Sikkim', 'the Chogyal', 'absolute', 'sikkim'];
@@ -174,7 +183,12 @@ export const REGION_STATES = {
     R(1934, 1949, ['the Dominion of Newfoundland, under the Commission of Government (its parliament suspended)', 'the Governor and Commission', 'colony', 'newfoundland', ['NFD', '$', 'Newfoundland dollar', null, 1.0]])],
   houston: [R(1821, 1836, MEX_TEXAS), R(1836, 1846, TEXAS)], dallas: [R(1821, 1836, MEX_TEXAS), R(1836, 1846, TEXAS)], sanantonio: [R(1800, 1821, ['Spanish Texas (New Spain)', 'the Viceroy of New Spain', 'colony', 'spainOld']), R(1821, 1836, MEX_TEXAS), R(1836, 1846, TEXAS)],
   sunbelt: [R(1836, 1846, TEXAS)],
+  kodiak: [R(1800, 1867, RUSSIAN_AMERICA), ...ALASKA_US.map(([f, t, d]) => R(f, t, d))],
+  anchorage: [R(1800, 1867, RUSSIAN_AMERICA), ...ALASKA_US.map(([f, t, d]) => R(f, t, d))],
+  fairbanks: [R(1800, 1867, RUSSIAN_AMERICA), ...ALASKA_US.map(([f, t, d]) => R(f, t, d))],
   honolulu: [R(1810, 1893, ['the Kingdom of Hawaii', 'the King of Hawaii', 'monarchy', 'hawaii', ['HAD', '$', 'Hawaiian dollar', null, 1.0]]), R(1893, 1898, ['the Republic of Hawaii (the planters\' republic, after the Queen was deposed)', 'the President (Sanford Dole)', 'city', 'hawaii']),
+    R(1898, 1959, ['the Territory of Hawaii, an American territory', 'the Governor', 'colony', null])],
+  hilo: [R(1810, 1893, ['the Kingdom of Hawaii', 'the King of Hawaii', 'monarchy', 'hawaii', ['HAD', '$', 'Hawaiian dollar', null, 1.0]]), R(1893, 1898, ['the Republic of Hawaii (the planters\' republic, after the Queen was deposed)', 'the President (Sanford Dole)', 'city', 'hawaii']),
     R(1898, 1959, ['the Territory of Hawaii, an American territory', 'the Governor', 'colony', null])],
   losangeles: [R(1800, 1821, ['Spanish Alta California (New Spain)', 'the Viceroy of New Spain', 'colony', 'spainOld']), R(1821, 1848, ['Alta California, a territory of Mexico', 'the Governor of Alta California', 'colony', 'mx'])],
   sf: [R(1800, 1821, ['Spanish Alta California (the Presidio of San Francisco)', 'the Viceroy of New Spain', 'colony', 'spainOld']), R(1821, 1846, ['Alta California, a territory of Mexico', 'the Governor of Alta California', 'colony', 'mx'])],

@@ -69,6 +69,8 @@ export function assignedTitle(state, job, base = job.baseTitle ?? job.title) {
   if (!a) return base;
   const fam = familyOf(getProfession(job.professionId));
   if (a.detective && a.id === 'cid') {
+    // Already a detective's title (a Detective, a Detective Sergeant): the posting adds nothing to it.
+    if (/\bDetective\b|\bInvestigator\b|^Kriminal/.test(base)) return base;
     const prof = getProfession(job.professionId);
     const det = (DET_OF[job.levelId] ?? []).find((id) => job.titleMap?.[id] || prof.levels.some((l) => l.id === id));
     const local = det && (job.titleMap?.[det] ?? prof.levels.find((l) => l.id === det)?.title);

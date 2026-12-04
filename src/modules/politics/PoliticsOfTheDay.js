@@ -27,6 +27,7 @@ import { leaveJob } from '../career/CareerEngine.js';
 import { yearNow } from '../world/Eras.js';
 import { OFFICES } from './Offices.js';
 import { stateIdOf } from '../life/Regions.js';
+import { regionStateAt } from '../world/HistoricalData.js';
 import { skinToneOf } from '../people/SkinTone.js';
 import { priceLevel } from '../world/Countries.js';
 import { wageScale } from '../economy/EraEconomy.js';
@@ -101,7 +102,7 @@ export function statehoodCheck(state, officeId) {
   if (!h || ['president', 'vicePresident', 'cabinetSecretary'].includes(officeId)) return null;
   const [us, legislature, , before] = h;
   const admitted = admittedYear(state, sid);
-  if (y < us) return `${name} is not yet American${before ? `: it is ${before}` : ''}`;
+  if (y < us) { const then = regionStateAt(state.character?.regionId, y)?.name ?? before; return `${name} is not yet American${then ? `: it is ${then.replace(/ \(.*\)$/, '')}` : ''}`; }
   if (y >= admitted) return null;
   if (officeId === 'governor') return `${name} is a territory until ${admitted}: its governor is appointed by the President`;
   if (officeId === 'usSenator') return `${name} has no senators until statehood (${admitted})`;
