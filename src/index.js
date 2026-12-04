@@ -21,6 +21,7 @@ import { markStep, lifeStoryText } from './ui/FirstLife.js';
 import { birthOptions, eraYearOptions, eraSub, crownPicker, startYearPicked, startListYear } from './ui/Components.js';
 import { enhanceFlagSelects, syncFlagSelects } from './ui/FlagPicker.js';
 import { scenarioOptions } from './modules/life/Scenarios.js';
+import { warmWorld, variantOf } from './modules/industry/IndustryEngine.js';
 
 const store = new Store();
 const engine = new Engine({ store, rng: new Random(), modules: MODULES });
@@ -389,8 +390,26 @@ document.addEventListener('keydown', (event) => {
   return undefined;
 });
 
+/**
+ * The world economy behind every life is replayed from 1800 the first time it's needed; do that in
+ * idle slices after the page (or a new life) loads, so the first Age up isn't the one that waits.
+ */
+let warmingFor = null;
+function warmUp() {
+  const st = engine.state;
+  if (!st?.character) return;
+  const v = variantOf(st);
+  if (warmingFor === v) return;
+  warmingFor = v;
+  const idle = globalThis.requestIdleCallback ?? ((f) => setTimeout(() => f({ timeRemaining: () => 8 }), 16));
+  const step = (deadline) => { if (warmingFor === v && !warmWorld(v, undefined, Math.max(4, Math.min(12, deadline?.timeRemaining?.() ?? 8)))) idle(step); };
+  idle(step);
+}
+engine.bus.on('change', warmUp);
+
 if (!engine.boot()) renderer.render(null);
-else if (store.migratedFrom != null) renderer.toast(`Your save was upgraded from version ${store.migratedFrom}.`, 'good');
+else warmUp();
+if (engine.state && store.migratedFrom != null) renderer.toast(`Your save was upgraded from version ${store.migratedFrom}.`, 'good');
 
 // Country pickers with real flags on the start screen (native <option>s can only show emoji).
 new MutationObserver(() => { const form = document.getElementById('new-life-form'); if (form) enhanceFlagSelects(form); }).observe(document.body, { childList: true, subtree: true });

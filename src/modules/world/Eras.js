@@ -1092,14 +1092,52 @@ const PROF_RES = Object.fromEntries(Object.entries(PROFESSION_RUNGS).map(([id, l
 // A country's row may also say from when the old name held ([modern, old, until, from]).
 const COUNTRY_RES = Object.fromEntries(Object.entries(COUNTRY_RUNGS).map(([cc, list]) => [cc, list.map(([modern, old, until, from = 0]) => [rungRe(modern), old, until, from])]));
 /** Country names that hold in every year (the present included). */
+/**
+ * A regex replacement that first checks, cheaply, that the text holds the words the pattern can't
+ * match without (its longest plain run outside any group or alternative). Hundreds of period
+ * renames run over every rendered page; almost none match, and a substring test is far cheaper
+ * than a regex scan.
+ */
+const NEEDS = new WeakMap();
+function needOf(re) {
+  if (NEEDS.has(re)) return NEEDS.get(re);
+  let need = null;
+  const src = re.source;
+  if (!re.flags.includes('i') && !/(^|[^\\])\|/.test(src)) {
+    let depth = 0; let run = ''; let best = '';
+    const end = () => { if (run.length > best.length) best = run; run = ''; };
+    for (let i = 0; i < src.length; i++) {
+      const ch = src[i];
+      if (ch === '\\') {
+        const nx = src[i + 1] ?? '';
+        if (depth === 0 && /[.\-'’&/()\[\]?*+]/.test(nx) && !/[?*{]/.test(src[i + 2] ?? '')) { run += nx; i += 1; continue; }
+        end(); i += 1; continue;
+      }
+      if (ch === '(' || ch === '[') { end(); depth += 1; continue; }
+      if (ch === ')' || ch === ']') { depth = Math.max(0, depth - 1); end(); continue; }
+      if (depth > 0) continue;
+      if (/[?*{]/.test(ch)) { run = run.slice(0, -1); end(); continue; }
+      if (/[.^$+]/.test(ch)) { end(); continue; }
+      run += ch;
+    }
+    end();
+    need = best.length >= 3 ? best : null;
+  }
+  NEEDS.set(re, need);
+  return need;
+}
+let PREFILTER = true;
+/** Tests compare output with the shortcut off. */
+export const setRenamePrefilter = (on) => { PREFILTER = on; };
+const rep = (t, re, to) => { const need = PREFILTER ? needOf(re) : null; return need && !t.includes(need) ? t : t.replace(re, to); };
 function countryRungs(t) {
-  for (const [re, old, until] of COUNTRY_RES[getEraState()?.character?.countryId] ?? []) if (until >= 9999) t = t.replace(re, old);
+  for (const [re, old, until] of COUNTRY_RES[getEraState()?.character?.countryId] ?? []) if (until >= 9999) t = rep(t, re, old);
   return t;
 }
 function periodRungs(t, professionId = null) {
-  for (const [re, old, until] of PROF_RES[professionId] ?? []) if (ERA_YEAR < until) t = t.replace(re, old);
-  for (const [re, old, until, from] of COUNTRY_RES[getEraState()?.character?.countryId] ?? []) if (ERA_YEAR < until && ERA_YEAR >= from) t = t.replace(re, old);
-  for (const [re, old, until] of RUNG_RES) if (ERA_YEAR < until) t = t.replace(re, old);
+  for (const [re, old, until] of PROF_RES[professionId] ?? []) if (ERA_YEAR < until) t = rep(t, re, old);
+  for (const [re, old, until, from] of COUNTRY_RES[getEraState()?.character?.countryId] ?? []) if (ERA_YEAR < until && ERA_YEAR >= from) t = rep(t, re, old);
+  for (const [re, old, until] of RUNG_RES) if (ERA_YEAR < until) t = rep(t, re, old);
   return t;
 }
 /**
@@ -1120,7 +1158,7 @@ export function periodTitle(title, gender = getEraState()?.character?.gender, pr
   title = womensPoliceTitle(title, gender, professionId);
   if (ERA_YEAR >= PRESENT) return countryRungs(title);
   let t = periodRungs(title, professionId);
-  for (const [re, old, until] of OLD_TITLES) if (ERA_YEAR < until) t = t.replace(re, old);
+  for (const [re, old, until] of OLD_TITLES) if (ERA_YEAR < until) t = rep(t, re, old);
   return t;
 }
 
@@ -2061,13 +2099,18 @@ const renamesHtml = () => (RENAMES_HTML_CACHE ??= RENAMES.map(([re, from, to]) =
 export function periodText(text) {
   if (typeof text !== 'string') return text;
   if (ERA_YEAR >= PRESENT) return COUNTRY_RES[getEraState()?.character?.countryId] ? countryRungs(text.replace(/&amp;/g, AMP)).replace(/\u0001/g, '&amp;') : text;
+  // Drawing data (an SVG path's d="…", a polygon's points) holds no words: set it aside while the
+  // renames run, which makes a page of flags, badges and seating charts much cheaper to word.
+  const shapes = [];
+  if (text.length > 2000) text = text.replace(/ (d|points)="[^"<>]{24,}"/g, (m) => `\u0002${shapes.push(m) - 1}\u0003`);
+  const restore = (x) => (shapes.length ? x.replace(/\u0002(\d+)\u0003/g, (_m, i) => shapes[i]) : x);
   // Rendered HTML escapes "&": match "Billing &amp; Revenue Cycle" as "Billing & Revenue Cycle".
   const html = t0(text);
   let t = html ? text.replace(/&amp;/g, AMP) : text;
-  for (const [re, from, to, alt] of renamesHtml()) if (ERA_YEAR < from) t = t.replace(html && alt ? alt : re, (_m, ...g) => to(ERA_YEAR, ...g));
+  for (const [re, from, to, alt] of renamesHtml()) if (ERA_YEAR < from) t = rep(t, html && alt ? alt : re, (_m, ...g) => to(ERA_YEAR, ...g));
   t = periodRungs(t);
-  for (const [re, old, until] of OLD_MULTI) if (ERA_YEAR < until) t = t.replace(re, old);
-  return html ? t.replace(/\u0001/g, '&amp;') : t;
+  for (const [re, old, until] of OLD_MULTI) if (ERA_YEAR < until) t = rep(t, re, old);
+  return restore(html ? t.replace(/\u0001/g, '&amp;') : t);
 }
 
 /** When a credential existed (additions: radio amateurs, enrolled agents, OSHA cards, drone pilots). */

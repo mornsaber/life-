@@ -433,14 +433,15 @@ export class Engine {
     // life once, a moment later, instead of serializing it after every click. index.js flushes
     // on pagehide. Elsewhere (tests, tools) the save is immediate.
     if (this.deferSaves) {
-      if (!this.saveTimer) this.saveTimer = setTimeout(() => this.flushSave(), 400);
+      // In an idle moment (within two seconds), not on the heels of a tap: a save of a long life takes a while.
+      if (!this.saveTimer) this.saveTimer = globalThis.requestIdleCallback ? { idle: requestIdleCallback(() => this.flushSave(), { timeout: 2000 }) } : setTimeout(() => this.flushSave(), 400);
     } else this.flushSave();
     this.bus.emit('change', this.state);
   }
 
   /** Write the life now (and cancel a pending coalesced save). */
   flushSave() {
-    if (this.saveTimer) { clearTimeout(this.saveTimer); this.saveTimer = null; }
+    if (this.saveTimer) { if (this.saveTimer.idle != null) cancelIdleCallback(this.saveTimer.idle); else clearTimeout(this.saveTimer); this.saveTimer = null; }
     // A refused save (storage full) mustn't fail silently: warn once, until a save works again.
     const saved = this.store.save() !== false;
     if (!saved && !this.saveWarned) this.toast('Your browser\'s storage is full, so this life isn\'t being saved. Export it (Menu → Saved Lives → Export this life) or delete an old save.', 'bad');

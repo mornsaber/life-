@@ -202,6 +202,21 @@ export function worldAt(variant, y) {
   while (w.year < y) worldYear(w, w.year + 1);
   return w;
 }
+/**
+ * Run a variant's world ahead a slice at a time, for idle moments after the page loads: the first
+ * age-up otherwise replays the economy from 1800 in one go (most of a second on a laptop, seconds
+ * on a phone). Returns true once the world reaches `to`.
+ */
+export function warmWorld(variant, to = PRESENT + 5, budgetMs = 8) {
+  const t0 = (globalThis.performance ?? Date).now();
+  let w = WORLDS.get(variant);
+  if (!w) { worldAt(variant, START); w = WORLDS.get(variant); }
+  while (w.year < to) {
+    worldYear(w, w.year + 1);
+    if ((globalThis.performance ?? Date).now() - t0 > budgetMs) return false;
+  }
+  return true;
+}
 /* ---- The great powers: strength from industry, tension, and the great wars ---- */
 /** A country's war-making capacity: what its war industries turn out. */
 const powerOf = (c) => c.out.reduce((s, v, i) => s + v * (INDUSTRIES[IDS[i]].war ?? 0), 0);
@@ -411,6 +426,8 @@ export function catchUp(state, until = yearNow(state) - 1) {
   return events;
 }
 
+/** The world variant a life plays in (as ensureIndustry picks it), without touching the life. */
+export const variantOf = (state) => state?.industry?.variant ?? Math.abs(state?.world?.seed ?? state?.character?.birthYear ?? 1) % VARIANTS;
 export function ensureIndustry(state) {
   const cc = here(state);
   if (state.industry?.c?.[cc]) return state.industry;
