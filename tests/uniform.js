@@ -113,6 +113,15 @@ const tests = {
     assert.match(wear('law', 'seniorCounsel', 'GB', 1990).spec.note, /silk/);
     assert.match(wear('aviation', 'majorCaptain', 'US', 1990).spec.hat, /stroke="#d4a017"/, 'braid on a captain\'s peak');
     assert.doesNotMatch(wear('aviation', 'majorFo', 'US', 1990).spec.hat, /stroke="#d4a017"/);
+    // Era: hats and dress that went out of use stay out
+    assert.equal(wear('foreignService', 'ambassador', 'GB', 2000).spec, null, 'no diplomatic uniform for a modern ambassador');
+    assert.equal(wear('foreignService', 'ambassador', 'FR', 1960).spec, null);
+    assert.equal(wear('colonialService', 'districtOfficer', 'GB', 1970).spec.hat, '', 'no sun helmet after empire');
+    assert.equal(wear('law', 'associate', 'IN', 1960).spec.hat, '', 'Indian advocates robe without wigs');
+    assert.match(wear('law', 'associate', 'NZ', 1980).spec.hat, /e8e4da/);
+    assert.equal(wear('law', 'associate', 'NZ', 2005).spec.hat, '');
+    assert.equal(wear('blacksmith', 'ironmaster', 'GB', 1990).spec.hat, '', 'no top hat on a modern ironmaster');
+    assert.doesNotMatch(wear('culinary', 'line', 'US', 2005).spec.hat, /9aa3ad/, 'a skull cap, not a toque, on the modern line');
   },
   'the audit runs and finds no period title wearing a badge from the wrong grade in the US Army'() {
     const flags = auditInsignia(['US'], [1900, 1940]).filter((f) => /US army enlisted/.test(f) && /wears/.test(f));

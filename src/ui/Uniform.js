@@ -271,6 +271,8 @@ function policeHat(cc, y, officer, cap, female = false) {
   if (['DE', 'AT'].includes(cc)) return y < 1919 ? pickel : y < 1970 ? shako : cap('#2f4f3a', '#2f4f3a');
   if (['FR', 'BE'].includes(cc) || (cc === 'JP' && y < 1946)) return kepi(cc === 'FR' && y >= 1900 ? '#c0242f' : SILVER);
   if (cc === 'US' && y < 1900) return officer ? cap('#1d2540', GOLD) : custodian;
+  // American patrol officers have gone bareheaded (or in a ball cap) since the 1990s; the brass keep the cap.
+  if (cc === 'US' && y >= 1995 && !officer) return '';
   return cap('#1d2540', officer ? GOLD : '#1d2540');
 }
 /**
