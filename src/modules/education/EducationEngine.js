@@ -193,7 +193,7 @@ function attend(ctx, uni) {
   const job = state.career.job;
   if (job && !job.remote) ctx.emit('career:resign', { reason: `Moved to ${place} for university` });
   if (state.housing?.properties?.some((p) => p.use === 'primary')) ctx.emit('housing:leavingPrimary', { decision: 'rent' });
-  ctx.spend(1500, 'Moving to university', { allowDebt: true });
+  ctx.spend(Math.round(1500 * wageScale(ctx.state)), 'Moving to university', { allowDebt: true });
   changeRegion(ctx, uni.region, `You packed up and moved to ${place} for university.`, { voluntary: true });
   return true;
 }

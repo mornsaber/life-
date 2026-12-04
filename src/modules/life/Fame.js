@@ -14,6 +14,7 @@
  *
  * state.fame = { score, peak, buzz, tier, deals: [{ brand, amount, until }], security, scandals: [], since }
  */
+import { eraSum, wageScale } from '../economy/EraEconomy.js';
 import { clamp } from '../../core/Random.js';
 import { yearlyCount, bumpYearly, netWorth } from '../../core/State.js';
 import { peekLife } from '../career/engines/Kit.js';
@@ -155,7 +156,7 @@ function yearTick(ctx) {
   if (s >= 40 && !low && rng.chance(0.25)) {
     const intr = intrusionOfTheDay(state);
     return ctx.prompt({ type: 'fame.paparazzi', icon: '📸', title: intr.title, text: intr.text, options: [
-      { id: 'ignore', label: '🕶️ Smile and ignore them' }, { id: 'confront', label: '😠 Confront him', tone: 'danger' }, { id: 'sue', label: '⚖️ Sue for invasion of privacy ($25,000)', hint: lawHint(state, 'privacy'), disabled: state.finances.cash < 25000 },
+      { id: 'ignore', label: '🕶️ Smile and ignore them' }, { id: 'confront', label: '😠 Confront him', tone: 'danger' }, { id: 'sue', label: `⚖️ Sue for invasion of privacy (${eraSum(25000)})`, hint: lawHint(state, 'privacy'), disabled: state.finances.cash < 25000 * wageScale(state) },
     ] });
   }
   if (s >= 50 && !f.security && rng.chance(0.05)) {
@@ -166,7 +167,7 @@ function yearTick(ctx) {
   if (s >= 25 && rng.chance(0.04 + s / 1500 + (infamous ? 0.05 : 0))) {
     const [headline, severity] = rng.pick(scandalsNow(yearNow(state)));
     return ctx.prompt({ type: 'fame.scandal', icon: '📰', title: 'A Tabloid Story', text: `The papers have it: ${headline}.`, options: [
-      { id: 'apologise', label: '🙏 Apologise publicly' }, { id: 'deny', label: '🙅 Deny everything' }, { id: 'lawyers', label: '⚖️ Send in the lawyers ($40,000)', hint: lawHint(state, 'libel'), disabled: state.finances.cash < 40000 },
+      { id: 'apologise', label: '🙏 Apologise publicly' }, { id: 'deny', label: '🙅 Deny everything' }, { id: 'lawyers', label: `⚖️ Send in the lawyers (${eraSum(40000)})`, hint: lawHint(state, 'libel'), disabled: state.finances.cash < 40000 * wageScale(state) },
     ], data: { headline, severity } });
   }
   if (s >= 30 && age >= 35 && !yearlyCount(state, 'fame.book') && !(f.bookAge && age - f.bookAge < 10) && rng.chance(0.12)) {
@@ -250,7 +251,7 @@ export const FameModule = {
         else ctx.log('You told him exactly what you thought. The clip got a million views; most people took your side.', '😠', 'warn');
         addBuzz(state, 6);
       } else if (optionId === 'sue') {
-        ctx.spend(25000, 'Privacy lawsuit', { allowDebt: false });
+        ctx.spend(Math.round(25000 * wageScale(ctx.state)), 'Privacy lawsuit', { allowDebt: false });
         if (rng.chance(pressLawOdds(state, 'privacy'))) { ctx.earn(rng.int(40000, 150000), 'Privacy damages', {}); ctx.log('You won: the agency paid damages and the photographers backed off.', '⚖️', 'good'); } else ctx.log('The judge ruled a public street is a public street.', '⚖️', 'warn');
       } else {
         ctx.stat('stress', 3);
@@ -272,7 +273,7 @@ export const FameModule = {
       let sev = data.severity;
       if (optionId === 'apologise') sev = Math.round(sev * (rng.chance(check(state, 0.6)) ? 0.5 : 0.9));
       else if (optionId === 'deny') sev = rng.chance(0.4) ? Math.round(sev * 0.3) : Math.round(sev * 1.5);
-      else { ctx.spend(40000, 'Media lawyers', { allowDebt: false }); sev = rng.chance(pressLawOdds(state, 'libel')) ? 2 : sev; }
+      else { ctx.spend(Math.round(40000 * wageScale(ctx.state)), 'Media lawyers', { allowDebt: false }); sev = rng.chance(pressLawOdds(state, 'libel')) ? 2 : sev; }
       scandal(ctx, sev, data.headline);
       return undefined;
     },

@@ -26,8 +26,8 @@
  * nationals out of other countries, and freeze the foreign assets of the regime's
  * senior people.
  */
+import { eraSum, wageScale } from '../economy/EraEconomy.js';
 import { clamp } from '../../core/Random.js';
-import { wageScale } from '../economy/EraEconomy.js';
 import { yearlyCount, bumpYearly, criminalRecord, isEmployed } from '../../core/State.js';
 import { COUNTRIES, FOREIGN_CITIES } from './Countries.js';
 import { OFFICES } from '../politics/Offices.js';
@@ -418,7 +418,7 @@ export const RegimesModule = {
       ctx.prompt({
         type: 'regime.defect', icon: '🌊', title: 'Crossing the River',
         text: 'A broker can get you across the Tumen into China, then down through Laos or Thailand to a South Korean embassy. If the border guards or the Chinese police catch you, you\'ll be sent back to a prison camp — and your family will suffer.',
-        options: [{ id: 'broker', label: '💵 Pay a broker ($8,000)', hint: 'Better odds' }, { id: 'alone', label: '🏃 Go alone at night', tone: 'danger' }, { id: 'stay', label: '🏠 Not now' }],
+        options: [{ id: 'broker', label: `💵 Pay a broker (${eraSum(8000)})`, hint: 'Better odds' }, { id: 'alone', label: '🏃 Go alone at night', tone: 'danger' }, { id: 'stay', label: '🏠 Not now' }],
       });
       return undefined;
     },
@@ -427,7 +427,7 @@ export const RegimesModule = {
     defect(ctx, data, optionId) {
       const { state, rng } = ctx;
       if (optionId === 'stay') return undefined;
-      if (optionId === 'broker' && !ctx.spend(8000, 'Defection broker', { allowDebt: true })) return undefined;
+      if (optionId === 'broker' && !ctx.spend(Math.round(8000 * wageScale(ctx.state)), 'Defection broker', { allowDebt: true })) return undefined;
       const odds = optionId === 'broker' ? 0.65 : 0.3;
       if (!rng.chance(odds)) {
         ctx.log('You were caught and handed back across the border.', '⛓️', 'bad');

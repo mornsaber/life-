@@ -7,10 +7,24 @@
  */
 import assert from 'node:assert/strict';
 import { statehoodCheck } from '../src/modules/politics/PoliticsOfTheDay.js';
+import { womenVoteHere, suffrageYearHere } from '../src/modules/politics/StatuteBook.js';
+import '../src/modules/life/Regions.js';
 
 const at = (regionId, year) => ({ character: { countryId: 'US', regionId, birthYear: year - 40, age: 40 } });
 
 const tests = {
+  'votes for women state by state before 1920'() {
+    const w = (r, y) => womenVoteHere(at(r, y));
+    assert.equal(w('saltlake', 1880), true, 'Utah 1870');
+    assert.equal(w('saltlake', 1890), false, 'taken away by Congress in 1887');
+    assert.equal(w('saltlake', 1900), true, 'back with statehood');
+    assert.equal(w('seattle', 1905), false); assert.equal(w('seattle', 1911), true, 'Washington 1910');
+    assert.equal(w('sf', 1912), true, 'California 1911');
+    assert.equal(w('anchorage', 1914), true, 'Alaska 1913');
+    assert.equal(w('houston', 1915), false); assert.equal(suffrageYearHere(at('houston', 1915)), 1920);
+    assert.equal(w('houston', 1921), true, 'the Nineteenth Amendment');
+    assert.equal(suffrageYearHere(at('nyc', 1910)), 1917);
+  },
   'Alaska: Russian, then a territory, then a state'() {
     assert.match(statehoodCheck(at('anchorage', 1850), 'mayor'), /Russian America/);
     assert.match(statehoodCheck(at('anchorage', 1900), 'stateRep'), /no elected government of its own until 1913/);

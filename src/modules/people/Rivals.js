@@ -13,6 +13,7 @@
  * state.rivals = [{ id, name, gender, origin, ageOffset, grudge, rung, field, wealth, fame,
  *                   married, kids, alive, friend, history: [] }]
  */
+import { eraSum, wageScale } from '../economy/EraEconomy.js';
 import { Random } from '../../core/Random.js';
 import { randomName } from '../../core/State.js';
 import { partnerOf } from './People.js';
@@ -119,7 +120,7 @@ function crossing(ctx, rng) {
     contract: { title: 'Head to Head', text: `${r.name}'s company is bidding against yours for a big contract.`, options: [{ id: 'undercut', label: '💸 Undercut their price' }, { id: 'partner', label: '🤝 Propose a joint bid' }, { id: 'yield', label: '🙄 Let them have it' }] },
     reunion: { title: 'The Reunion', text: `Your ${state.character.age - 18}-year reunion. ${r.name} is there, ${rivalTitle(r).toLowerCase() === 'unknown' ? 'looking well' : `now ${rivalTitle(r)}`}.`, options: [{ id: 'brag', label: '🏆 Make sure they hear how well you\'re doing' }, { id: 'warm', label: '🍷 Bury the hatchet over a drink' }, { id: 'skip', label: '🚪 Leave early' }] },
     downfall: { title: `${r.name} in Trouble`, text: `${r.name} is caught up in a scandal. People are asking you what you know.`, options: [{ id: 'exploit', label: '📰 Tell everyone what you know', tone: 'danger' }, { id: 'help', label: '🫱 Quietly help them through it' }, { id: 'quiet', label: '🤐 Stay out of it' }] },
-    feud: { title: 'The Feud', text: `${r.name} has been spreading stories about you.`, options: [{ id: 'sue', label: '⚖️ Sue for defamation', hint: '≈$25,000' }, { id: 'hitback', label: '🗣️ Hit back in kind', tone: 'danger' }, { id: 'peace', label: '🕊️ Offer to make peace' }] },
+    feud: { title: 'The Feud', text: `${r.name} has been spreading stories about you.`, options: [{ id: 'sue', label: '⚖️ Sue for defamation', hint: `≈${eraSum(25000)}` }, { id: 'hitback', label: '🗣️ Hit back in kind', tone: 'danger' }, { id: 'peace', label: '🕊️ Offer to make peace' }] },
     brag: { title: 'Keeping Up', text: `${r.name} ${hasTech(state, 'socialMedia') ? 'posted about' : 'won\'t stop talking about'} their ${r.married ? 'family holiday' : hasTech(state, 'automobile') ? 'new car' : 'new carriage'}. It got to you more than it should have.`, options: [{ id: 'match', label: '🛍️ Splurge to keep up', hint: '≈$5,000' }, { id: 'shrug', label: '🧘 Let it go' }] },
   }[kind];
   ctx.prompt({ type: 'rivals.cross', icon: originLabel(r).icon, ...T, data: { id: r.id, kind } });
@@ -212,7 +213,7 @@ export const RivalsModule = {
           rep(ctx, 'online', -3);
           return say(`What you told people finished ${r.name}'s career, for now.`, '📰', 'warn');
         case 'sue':
-          ctx.spend(25000, 'Defamation suit', { allowDebt: true });
+          ctx.spend(Math.round(25000 * wageScale(ctx.state)), 'Defamation suit', { allowDebt: true });
           if (win(0.5)) { ctx.earn(40000, 'Defamation damages'); rep(ctx, 'neighbourhood', 5); return say(`You sued ${r.name} for defamation and won.`, '⚖️', 'good'); }
           return say(`Your defamation suit against ${r.name} failed.`, '⚖️', 'bad');
         case 'hitback':

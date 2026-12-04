@@ -16,6 +16,7 @@
  * corporate transfer — goes through changeRegion(), which emits
  * `region:changed` so housing, licenses, careers and residency can react.
  */
+import { stateIdHook } from './StateIdHook.js';
 import { canAfford } from '../../core/State.js';
 import { innerBorder } from '../world/Eras.js';
 import { STATES } from './States.js';
@@ -153,6 +154,7 @@ export const regionsHere = (state) => regionsIn(countryIdOf(state));
 
 export const regionOf = (state) => REGIONS[state.character.regionId] ?? REGIONS.midcity;
 export const stateIdOf = (state) => regionOf(state).state;
+stateIdHook.of = stateIdOf;
 export const stateOf = (state) => STATES[stateIdOf(state)];
 export const regionsInState = (stateId) => regionsIn(STATES[stateId]?.country ?? 'US').filter((r) => r.state === stateId);
 

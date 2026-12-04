@@ -12,6 +12,7 @@
  *
  * state.family = { feuds: [{ personId, cause, since }], lastReunion }
  */
+import { eraSum, wageScale } from '../economy/EraEconomy.js';
 import { Random } from '../../core/Random.js';
 import { living, ageOf, byId, clampRel } from './People.js';
 import { rep } from '../life/Reputation.js';
@@ -76,7 +77,7 @@ export function familyTick(ctx) {
       type: 'familyFeuds.reunion', icon: '🎉', title: 'A Family Reunion',
       text: `The ${state.character.lastName}s are getting together this summer${feudsOf(state).length ? ' — and not everyone is speaking' : ''}.`,
       options: [
-        { id: 'host', label: '🏡 Host it', hint: '≈$3,000' },
+        { id: 'host', label: '🏡 Host it', hint: `≈${eraSum(3000)}` },
         { id: 'go', label: '🚗 Go' },
         { id: 'skip', label: '🙅 Make an excuse' },
       ],
@@ -129,7 +130,7 @@ export const FamilyFeudsModule = {
       const { state, rng } = ctx;
       const family = kin(state);
       if (optionId === 'skip') { rep(ctx, 'family', -4, 'Skipped the family reunion'); return ctx.log('You skipped the reunion. You heard all about it anyway.', '🙅', 'muted'); }
-      if (optionId === 'host') { ctx.spend(3000, 'Hosting the family reunion', { credit: true }); rep(ctx, 'family', 8); }
+      if (optionId === 'host') { ctx.spend(Math.round(3000 * wageScale(ctx.state)), 'Hosting the family reunion', { credit: true }); rep(ctx, 'family', 8); }
       for (const p of family) p.relationship = clampRel(p.relationship + (optionId === 'host' ? 6 : 3));
       ctx.stat('happiness', 5);
       // A reunion can mend a feud — or reopen one.

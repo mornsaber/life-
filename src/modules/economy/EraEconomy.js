@@ -11,7 +11,7 @@
  *
  * Today (2018 on) everything is 1, so present-day lives and their tests are unchanged.
  */
-import { yearNow } from '../world/Eras.js';
+import { yearNow, getEraState } from '../world/Eras.js';
 import { demographyAt } from '../world/HistoricalData.js';
 import { knob } from '../../core/Difficulty.js';
 
@@ -62,4 +62,11 @@ export function countryWageFactor(state, country = state?.character?.countryId ?
 export function wageScale(state) {
   if (!state?.character) return 1;
   return eraScale(state, 'wage') * countryWageFactor(state) * knob(state, 'income');
+}
+
+/** "$25,000" today as the sum it was then and there, rounded the way a person would say it (prompt hints). */
+export function eraSum(n, state = getEraState()) {
+  const v = n * (state ? wageScale(state) : 1);
+  const r = v < 20 ? Math.max(1, Math.round(v)) : v < 1000 ? Math.round(v / 10) * 10 : v < 10000 ? Math.round(v / 100) * 100 : Math.round(v / 1000) * 1000;
+  return `$${r.toLocaleString('en-US')}`;
 }

@@ -8,6 +8,7 @@
  * job.nonCompete: { years } — signed with this employer
  * state.career.nonCompete: { professionId, untilAge, employer, stateId } — binding you after you leave
  */
+import { eraSum, wageScale } from '../economy/EraEconomy.js';
 import { hiringShift } from '../industry/Sync.js';
 import { yearNow as yearNowJM } from '../world/Eras.js';
 import { eraYear, yearlyPayNow } from '../world/Eras.js';
@@ -188,7 +189,7 @@ function nonCompeteCheck(ctx) {
     type: 'jobMarket.nonCompete', icon: '⚖️', title: 'Sued Over Your Non-Compete',
     text: `${nc.employer} filed suit to stop you working for ${job.employer.name} until you're ${nc.untilAge}.`,
     options: [
-      { id: 'fight', label: '⚖️ Fight it in court', hint: '≈$25,000 in legal fees; judges often narrow these' },
+      { id: 'fight', label: '⚖️ Fight it in court', hint: `≈${eraSum(25000)} in legal fees; judges often narrow these` },
       { id: 'settle', label: '🤝 Have your new employer settle', hint: 'They may pay it — or let you go' },
       { id: 'resign', label: '🚪 Resign from the new job' },
     ],
@@ -336,7 +337,7 @@ export const JobMarket = {
         }
         return;
       }
-      ctx.spend(25000, 'Attorney — non-compete defense', { allowDebt: true });
+      ctx.spend(Math.round(25000 * wageScale(ctx.state)), 'Attorney — non-compete defense', { allowDebt: true });
       if (rng.chance(0.55)) {
         ctx.log('The judge found the non-compete overbroad and refused to enforce it.', '⚖️', 'good');
         state.career.nonCompete = null;

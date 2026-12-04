@@ -11,6 +11,7 @@
  * Vacation homes rent short-term: more per night, seasonal occupancy, and
  * cleaning and platform fees. Relatives can rent from you at a family rate.
  */
+import { eraSum, wageScale } from '../economy/EraEconomy.js';
 import { PROPERTY_TYPES, marketRent, isCommercial } from './PropertyMarket.js';
 import { carryingCosts } from './Maintenance.js';
 
@@ -61,7 +62,7 @@ export function landlordTick(ctx, property) {
     else if (managed) {
       property.tenants = property.tenants.filter((x) => x !== t);
       collected += t.rent * 6;
-      ctx.spend(3000, 'Eviction (property manager)', { allowDebt: true });
+      ctx.spend(Math.round(3000 * wageScale(ctx.state)), 'Eviction (property manager)', { allowDebt: true });
       ctx.log(`Your property manager evicted ${t.name} for non-payment.`, '📦', 'warn');
     } else {
       collected += t.rent * 6;
@@ -72,7 +73,7 @@ export function landlordTick(ctx, property) {
         text: `${t.name} at your ${property.typeName} is six months behind on rent.`,
         options: [
           { id: 'plan', label: '🤝 Set up a payment plan', hint: 'They might catch up' },
-          { id: 'evict', label: '📦 File for eviction', hint: '$3,000 + months of vacancy' },
+          { id: 'evict', label: '📦 File for eviction', hint: `${eraSum(3000)} + months of vacancy` },
           { id: 'forgive', label: '💛 Forgive it — they\'re going through a lot' },
         ],
         data: { propertyId: property.id, tenant: t.name },
@@ -166,7 +167,7 @@ export function resolveLateRent(ctx, data, optionId) {
   const t = p.tenants.find((x) => x.name === data.tenant);
   if (!t) return;
   if (optionId === 'evict') {
-    ctx.spend(3000, 'Eviction filing', { allowDebt: true });
+    ctx.spend(Math.round(3000 * wageScale(ctx.state)), 'Eviction filing', { allowDebt: true });
     p.tenants = p.tenants.filter((x) => x !== t);
     ctx.log(`You evicted ${t.name}.`, '📦', 'warn');
   } else if (optionId === 'plan') {

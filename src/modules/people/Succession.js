@@ -15,6 +15,7 @@
  *
  * Its own random stream: the rest of the year rolls as it always did.
  */
+import { wageScale } from '../economy/EraEconomy.js';
 import { Random } from '../../core/Random.js';
 import { living, livingChildren, spouseOf, fullName, byId, ageOf, clampRel } from './People.js';
 import { successionLaw, lawfulShares } from '../world/SuccessionLaw.js';
@@ -242,7 +243,7 @@ export const SuccessionModule = {
     contest(ctx, data, optionId) {
       const { state, rng } = ctx;
       if (optionId !== 'contest') return ctx.log('You let it go. Some things matter more than money.', '🕊️', 'info');
-      if (!ctx.spend(8000, 'Lawyer: contesting the will', { credit: true })) return ctx.toast('A lawyer wants $8,000 up front.', 'warn');
+      if (!ctx.spend(Math.round(8000 * wageScale(ctx.state)), 'Lawyer: contesting the will', { credit: true })) return ctx.toast(`A lawyer wants $${Math.round(8000 * wageScale(ctx.state)).toLocaleString()} up front.`, 'warn');
       for (const p of living(state).filter((x) => x.relation === 'sibling')) p.relationship = clampRel((p.relationship ?? 50) - 15);
       if (rng.chance(0.45)) {
         const award = Math.round((data.value / data.heirs) * 0.8);

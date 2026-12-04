@@ -11,6 +11,7 @@
  * Runs after the career module (order 31) so a year's work is in the ledger
  * before Finances settles taxes.
  */
+import { wageScale } from '../economy/EraEconomy.js';
 import { failureLine } from './FirmLife.js';
 import { OrgDesignActions } from './OrgDesign.js';
 import { SECTOR_EVENTS, sectorEventsFor } from './BusinessLife.js';
@@ -1180,7 +1181,7 @@ export const BusinessEngine = {
       if (!biz || !ENTITIES[entity] || biz.entity === entity) return;
       if (!entityAllowed(ctx.state, entity)) return ctx.toast('That business form doesn\'t exist here.', 'warn');
       if (ventureBacked(biz) && entity !== 'ccorp') return ctx.toast('Your investors hold C-corp stock — you can\'t convert away.', 'warn');
-      if (!ctx.spend(1500, 'Business conversion legal fees', { credit: true })) return ctx.toast('The attorney wants $1,500.', 'warn');
+      if (!ctx.spend(Math.round(1500 * wageScale(ctx.state)), 'Business conversion legal fees', { credit: true })) return ctx.toast(`The attorney wants $${Math.round(1500 * wageScale(ctx.state)).toLocaleString()}.`, 'warn');
       biz.entity = entity;
       ctx.log(`${biz.name} is now: ${entityName(ctx.state, entity)}.`, ENTITIES[entity].icon);
     },

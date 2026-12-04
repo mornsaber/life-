@@ -10,6 +10,7 @@
  *   judgments: unpaid court judgments (garnished from wages)
  * }
  */
+import { eraSum, wageScale } from '../economy/EraEconomy.js';
 import { clamp } from '../../core/Random.js';
 import { hasFelony, isIncarcerated } from '../../core/State.js';
 import { currentCourt } from './Judiciary.js';
@@ -110,7 +111,7 @@ function suedTick(ctx) {
     type: 'civil.sued', icon: d.icon, title: 'You\'ve Been Served',
     text: `${d.text(suit, state)}${covered ? '\nYour insurance will defend you and pay any covered judgment (after the deductible).' : ''}`,
     options: covered
-      ? [{ id: 'insurer', label: '🛡️ Hand it to your insurer', hint: '$1,000 deductible' }]
+      ? [{ id: 'insurer', label: '🛡️ Hand it to your insurer', hint: `${eraSum(1000)} deductible` }]
       : [
           { id: 'settle', label: `🤝 Settle for about $${Math.round(amount * 0.4).toLocaleString()}` },
           { id: 'fight', label: '⚖️ Hire a lawyer and fight', hint: `≈$${kind === 'debt' ? '3,000' : '15,000+'} in fees` },
@@ -260,7 +261,7 @@ export const CivilCourts = {
       const { state } = ctx;
       const s = data.suit;
       if (optionId === 'insurer') {
-        ctx.spend(1000, 'Insurance deductible', { allowDebt: true });
+        ctx.spend(Math.round(1000 * wageScale(ctx.state)), 'Insurance deductible', { allowDebt: true });
         state.civil.history.push({ kind: s.kind, role: 'defendant', result: 'covered by insurance', amount: -1000, age: state.character.age });
         return ctx.log('Your insurer\'s lawyers handled it and settled within the policy.', '🛡️');
       }

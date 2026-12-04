@@ -18,6 +18,7 @@
  * bus (credential:suspend/reinstate, career:clearanceRevoked, legal:offense,
  * retirement:addPension, housing:sell).
  */
+import { eraSum, wageScale } from '../economy/EraEconomy.js';
 import { currentCountry } from '../../core/Locale.js';
 import { rememberOn } from './Grudges.js';
 import { marriageBlock, isCivilPartnership, custodyTilt, jointCustodyExists } from '../legal/Rights.js';
@@ -260,7 +261,7 @@ function partnerTick(ctx) {
       text: `${partner.firstName} has filed for divorce.`,
       options: [
         { id: 'agree', label: '🤝 Agree to an uncontested divorce', hint: '≈$8,000 in legal fees' },
-        { id: 'contest', label: '⚖️ Fight it and try to save the marriage', hint: '≈$25,000; sometimes you reconcile' },
+        { id: 'contest', label: '⚖️ Fight it and try to save the marriage', hint: `≈${eraSum(25000)}; sometimes you reconcile` },
       ],
       data: { personId: partner.id, initiatedBy: 'spouse' },
     });
@@ -721,7 +722,7 @@ export const PeopleEngine = {
     togglePrenup(ctx) {
       const p = ctx.state.people;
       if (!partnerOf(ctx.state) || partnerOf(ctx.state).relation !== 'fiance') return;
-      if (!p.prenup && !ctx.spend(2500, 'Prenuptial agreement', { credit: true })) return ctx.toast('A prenup costs $2,500 — card declined.', 'warn');
+      if (!p.prenup && !ctx.spend(Math.round(2500 * wageScale(ctx.state)), 'Prenuptial agreement', { credit: true })) return ctx.toast(`A prenup costs $${Math.round(2500 * wageScale(ctx.state)).toLocaleString()} — card declined.`, 'warn');
       p.prenup = !p.prenup;
       ctx.log(p.prenup ? 'You signed a prenup.' : 'You tore up the prenup.', '📝');
     },
@@ -773,8 +774,8 @@ export const PeopleEngine = {
       if (state.character.age < 25) return ctx.toast('Adoptive parents must be 25+.', 'warn');
       if (state.people.expecting) return ctx.toast('A child is already on the way.', 'warn');
       if (hasFelony(state)) return ctx.toast('Agencies won\'t approve applicants with a felony record.', 'warn');
-      if (state.finances.cash < 25000) return ctx.toast('Adoption costs about $25,000.', 'warn');
-      ctx.spend(25000, 'Adoption fees');
+      if (state.finances.cash < 25000 * wageScale(state)) return ctx.toast(`Adoption costs about ${eraSum(25000)}.`, 'warn');
+      ctx.spend(Math.round(25000 * wageScale(ctx.state)), 'Adoption fees');
       state.people.expecting = { since: state.character.age, adopted: true };
       ctx.log('Your adoption was approved. Your child comes home next year.', '🏠', 'milestone');
     },
@@ -854,7 +855,7 @@ export const PeopleEngine = {
       const { state, rng } = ctx;
       const spouse = byId(state, data.personId);
       if (!spouse || spouse.relation !== 'spouse') return;
-      if (optionId === 'contest' && rng.chance(0.25) && ctx.spend(6000, 'Marriage counseling', { credit: true })) {
+      if (optionId === 'contest' && rng.chance(0.25) && ctx.spend(Math.round(6000 * wageScale(ctx.state)), 'Marriage counseling', { credit: true })) {
         spouse.relationship = clampRel(spouse.relationship + 30);
         return ctx.log(`Counseling worked. You and ${spouse.firstName} are giving it another try.`, '💞', 'good');
       }

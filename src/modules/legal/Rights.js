@@ -19,7 +19,7 @@
  * the "Your Rights" card on the Legal tab.
  */
 import { yearNow, PRESENT } from '../world/Eras.js';
-import { statuteIn, SUFFRAGE_FROM, WIVES_OWN, DIVORCE_FROM, NO_FAULT_FROM, DECRIMINALIZED, SAME_SEX_MARRIAGE } from '../politics/StatuteBook.js';
+import { statuteIn, womenVoteHere, suffrageYearHere, SUFFRAGE_FROM, WIVES_OWN, DIVORCE_FROM, NO_FAULT_FROM, DECRIMINALIZED, SAME_SEX_MARRIAGE } from '../politics/StatuteBook.js';
 import { skinToneOf, personTone } from '../people/SkinTone.js';
 import { stateIdOf } from '../life/Regions.js';
 import { spouseOf } from '../people/People.js';
@@ -115,7 +115,7 @@ export function voteHere(state) {
   const c = cc(state);
   if (state.character.age < 21 && y < 1970) return { ok: false, why: 'Not until 21' };
   if (state.character.age < 18) return { ok: false, why: 'Not until 18' };
-  if (female(state) && !statuteIn(state, 'womensSuffrage')) return { ok: false, why: `Women can't vote here (until ${SUFFRAGE_FROM[c] ?? SUFFRAGE_FROM['*']})` };
+  if (female(state) && !womenVoteHere(state)) return { ok: false, why: `Women can't vote here (until ${suffrageYearHere(state)})` };
   if (historic(state) && c === 'ZA' && y < 1994 && skinToneOf(state) >= 3) return { ok: false, why: 'Only white South Africans vote (until 1994)' };
   if (historic(state) && c === 'US' && y < 1965 && skinToneOf(state) >= 4 && ['AL', 'AR', 'FL', 'GA', 'LA', 'MS', 'NC', 'SC', 'TN', 'TX', 'VA'].includes(stateIdOf(state))) {
     return { ok: false, why: 'Poll taxes and literacy tests keep Black voters off the rolls (until the Voting Rights Act, 1965)' };

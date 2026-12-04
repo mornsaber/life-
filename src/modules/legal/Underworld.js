@@ -28,6 +28,7 @@
  * state.underworld = { outfits: { [id]: outfit }, me: { outfitId, rank, respect, trust, rackets,
  *   skim, crew, dirty, laundered, made, informant, marked, witsec, history } }
  */
+import { wageScale } from '../economy/EraEconomy.js';
 import { clamp, Random } from '../../core/Random.js';
 import { yearlyCount, bumpYearly, randomName, setNameCountry, currentYear } from '../../core/State.js';
 import { commitOffense } from './JusticeSystem.js';
@@ -490,7 +491,7 @@ export const UnderworldModule = {
       const o = outfitOf(state);
       if (!me || !o || me.rank < 3) return ctx.toast('Underbosses and bosses', 'warn');
       if (yearlyCount(state, 'underworld.corrupt')) return ctx.toast('Once a year', 'warn');
-      if (!ctx.spend(100000, 'An envelope for a city official')) return ctx.toast('$100,000 in cash needed', 'warn');
+      if (!ctx.spend(Math.round(100000 * wageScale(ctx.state)), 'An envelope for a city official')) return ctx.toast(`$${Math.round(100000 * wageScale(ctx.state)).toLocaleString()} in cash needed`, 'warn');
       bumpYearly(state, 'underworld.corrupt');
       o.heat = Math.max(0, o.heat - 25);
       if (o.task && rng.chance(0.3)) { o.task = null; ctx.log('A detective was reassigned and a case went cold.', '🗂️', 'good'); }

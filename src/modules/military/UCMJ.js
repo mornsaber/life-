@@ -13,6 +13,7 @@
  * svc.njp = [{ age, offense, punishment }], svc.reprimand (officers: a career
  * killer at boards), svc.courtsMartial.
  */
+import { eraSum, wageScale } from '../economy/EraEconomy.js';
 import { addRecord } from '../../core/State.js';
 import { militaryJustice, summaryPunishment } from '../world/MilitaryLocal.js';
 import { clamp } from '../../core/Random.js';
@@ -138,7 +139,7 @@ export function preferCharges(ctx, offenseId, context = '', courtId = null) {
     text: j ? `${context ? `${context}\n` : ''}You're charged under ${j.code}. ${j.court ? `The case goes to the ${j.court}.` : 'Service members here are tried in the ordinary criminal courts.'} A conviction is a criminal record and can end your service.` : `${context ? `${context}\n` : ''}You're charged under Article ${o.article}. ${court === 'summary' ? 'A single officer hears the case; the most it can give is 30 days\' confinement and a reduction.' : `A panel of officers${svc.track === 'enlisted' ? ' (one-third enlisted, if you ask)' : ''} will hear it. A conviction is a federal conviction${c.discharge ? ` and can carry a ${c.discharge === 'dd' ? 'dishonorable' : 'bad-conduct'} discharge` : ''}.`}`,
     options: [
       { id: 'tds', label: j ? `🪖 ${j.counsel}` : '🪖 Free military defense counsel', hint: j ? 'Provided free' : 'An experienced JAG defense attorney' },
-      { id: 'civilian', label: j ? '💼 Hire a private defence lawyer' : '💼 Hire a civilian military-law attorney', hint: '$25,000, better odds' },
+      { id: 'civilian', label: j ? '💼 Hire a private defence lawyer' : '💼 Hire a civilian military-law attorney', hint: `${eraSum(25000)}, better odds` },
       { id: 'plead', label: '🤝 Take a plea deal', hint: 'Certain conviction, lighter sentence' },
     ],
     data: { offenseId, court },
@@ -153,7 +154,7 @@ function courtMartialVerdict(ctx, data, optionId) {
   const o = UCMJ_OFFENSES[data.offenseId];
   const c = { ...COURTS[data.court], name: svc.nation ? courtName(svc.nation, data.court) : COURTS[data.court].name };
   svc.courtsMartial = (svc.courtsMartial ?? 0) + 1;
-  if (optionId === 'civilian') ctx.spend(25000, svc.nation ? 'Defence lawyer' : 'Civilian defense counsel', { allowDebt: true });
+  if (optionId === 'civilian') ctx.spend(Math.round(25000 * wageScale(ctx.state)), svc.nation ? 'Defence lawyer' : 'Civilian defense counsel', { allowDebt: true });
   const factor = optionId === 'civilian' ? 0.75 : 0.88;
   const convicted = optionId === 'plead' || rng.chance(clamp(o.evidence * factor - (state.stats.smarts - 60) / 400, 0.05, 0.95));
   if (!convicted) {

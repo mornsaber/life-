@@ -18,6 +18,7 @@
  * state.house = { cc, name, surname, rank: 'head'|'heir'|'cadet', holderId, renounced, conferred, campaigns }
  * state.world.monarchists = { [cc]: support % }; state.world.restored = { [cc]: { year, house } }
  */
+import { wageScale } from '../economy/EraEconomy.js';
 import { regimeOf, setRegimeOverrides } from './Regimes.js';
 import { addHonor, currentYear, yearlyCount, bumpYearly } from '../../core/State.js';
 import { clamp, Random } from '../../core/Random.js';
@@ -419,7 +420,7 @@ export const HousesModule = {
       if (!h || h.rank === 'cadet' || state.world.restored?.[h.cc] || state.character.age < 18) return ctx.toast('The head of the house (or the heir) leads the cause.', 'warn');
       if (h.banned) return ctx.toast(`The house is banned from ${h.cc} until ${h.banned}.`, 'warn');
       if (yearlyCount(state, 'houses.campaign')) return ctx.toast('Once a year', 'warn');
-      if (!ctx.spend(25000, 'Monarchist campaign', { credit: true })) return ctx.toast('The campaign needs $25,000.', 'warn');
+      if (!ctx.spend(Math.round(25000 * wageScale(ctx.state)), 'Monarchist campaign', { credit: true })) return ctx.toast(`The campaign needs $${Math.round(25000 * wageScale(ctx.state)).toLocaleString()}.`, 'warn');
       bumpYearly(state, 'houses.campaign');
       h.campaigns = (h.campaigns ?? 0) + 1;
       const w = (state.world.monarchists ??= {});
@@ -459,7 +460,7 @@ export const HousesModule = {
       if (!h || h.rank !== 'head' || !fellInLife(state, h.cc) || state.world.restored?.[h.cc] || state.character.age < 18) return ctx.toast('The head of a house whose throne fell can try to take it back.', 'warn');
       if (h.banned) return ctx.toast(`You are banned from ${h.cc} until ${h.banned}.`, 'warn');
       if (h.reclaimAge != null && state.character.age - h.reclaimAge < 3) return ctx.toast('Your supporters need time to regroup after the last attempt.', 'warn');
-      if (!ctx.spend(500000, 'Arms, officers and the cause', { credit: true })) return ctx.toast('It takes $500,000 to buy the loyalty you need.', 'warn');
+      if (!ctx.spend(Math.round(500000 * wageScale(ctx.state)), 'Arms, officers and the cause', { credit: true })) return ctx.toast(`It takes $${Math.round(500000 * wageScale(ctx.state)).toLocaleString()} to buy the loyalty you need.`, 'warn');
       h.reclaimAge = state.character.age;
       ctx.stat('stress', 20);
       const odds = reclaimOdds(state, h.cc);
@@ -507,7 +508,7 @@ export const HousesModule = {
       if (state.honors.some((x) => x.id === 'house.constantinian')) return ctx.toast('Already a member', 'warn');
       if (state.character.age < 21 || yearlyCount(state, 'houses.constantinian')) return ctx.toast('From 21; one application a year', 'warn');
       bumpYearly(state, 'houses.constantinian');
-      if (!ctx.spend(2500, 'Constantinian Order passage fee', { credit: true })) return ctx.toast('The passage fee is $2,500.', 'warn');
+      if (!ctx.spend(Math.round(2500 * wageScale(ctx.state)), 'Constantinian Order passage fee', { credit: true })) return ctx.toast(`The passage fee is $${Math.round(2500 * wageScale(ctx.state)).toLocaleString()}.`, 'warn');
       const noble = nobleBorn(state);
       if (!rng.chance(noble ? 0.8 : 0.3)) return ctx.log('The Order\'s delegation did not admit you this year.', '⚜️', 'bad');
       const name = `${noble ? (state.character.gender === 'female' ? 'Dame of Justice' : 'Knight of Justice') : (state.character.gender === 'female' ? 'Dame of Merit' : 'Knight of Merit')} of the Sacred Military Constantinian Order of St George`;

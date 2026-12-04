@@ -37,6 +37,10 @@ const code = (nation, track, g) => (nation ? `${track === 'enlisted' ? 'OR' : 'O
 const glyphLeft = (html) => (html.match(/<text[^>]*>([^<]*)<\/text>/g) ?? []).map((t) => t.replace(/<[^>]+>/g, '')).filter((t) => [...t].some((ch) => DRAWN.includes(ch) || /\p{Extended_Pictographic}/u.test(ch)));
 
 const tests = {
+  'Indian Navy: no badge for an Agniveer or a Seaman 1; the Leading Seaman wears the first'() {
+    for (const c of ['OR-1', 'OR-2']) assert.equal(militaryInsignia(c, 'IN', { branch: 'navy' }), '', c);
+    assert.match(militaryInsignia('OR-3', 'IN', { branch: 'navy' }), /<svg/);
+  },
   'every rank of every force in every period renders, drawn as shapes'() {
     let count = 0;
     const left = new Set();

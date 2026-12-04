@@ -16,6 +16,7 @@
  * state.dynastic = { favour: { [cc]: n }, titles: [{ cc, house, rank, place, age, revoked, returned }] }
  * person.dynasticTitle = 'Count of Valdora' (granted by you, as head of a house)
  */
+import { wageScale } from '../economy/EraEconomy.js';
 import { clamp } from '../../core/Random.js';
 import { yearlyCount, bumpYearly, hasFelony } from '../../core/State.js';
 import { FORMER_HOUSES, houseOf } from './Houses.js';
@@ -139,7 +140,7 @@ export const DynasticTitlesModule = {
       if (!s) return ctx.toast('No former ruling house here to support', 'warn');
       if (state.character.age < 18) return ctx.toast('From 18', 'warn');
       if (yearlyCount(state, 'dynastic.support')) return ctx.toast('Once a year', 'warn');
-      if (!ctx.spend(10000, `The House of ${s.def.name}: foundation and events`, { allowDebt: false })) return ctx.toast('About $10,000', 'warn');
+      if (!ctx.spend(Math.round(10000 * wageScale(ctx.state)), `The House of ${s.def.name}: foundation and events`, { allowDebt: false })) return ctx.toast(`About $${Math.round(10000 * wageScale(ctx.state)).toLocaleString()}`, 'warn');
       bumpYearly(state, 'dynastic.support');
       const d = dy(state);
       d.favour[s.cc] = (d.favour[s.cc] ?? 0) + 1;

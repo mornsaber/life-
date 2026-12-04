@@ -16,6 +16,7 @@
  *
  * state.retirementLife = { rhythm, bucket: { [id]: age }, community: { since, fee } | null, encore }
  */
+import { wageScale } from '../economy/EraEconomy.js';
 import { clamp } from '../../core/Random.js';
 import { yearlyCount, bumpYearly } from '../../core/State.js';
 import { living, ageOf } from '../people/People.js';
@@ -167,7 +168,7 @@ export const RetirementLifeModule = {
       if (!inRetirement(state) || !grandkids(state)) return ctx.toast('Retired, with grandchildren', 'warn');
       if (yearlyCount(state, 'retirementLife.move')) return ctx.toast('Once a year', 'warn');
       bumpYearly(state, 'retirementLife.move');
-      if (!ctx.spend(8000, 'Moving near the family', { allowDebt: false })) return ctx.toast('Moving costs about $8,000', 'warn');
+      if (!ctx.spend(Math.round(8000 * wageScale(ctx.state)), 'Moving near the family', { allowDebt: false })) return ctx.toast(`Moving costs about $${Math.round(8000 * wageScale(ctx.state)).toLocaleString()}`, 'warn');
       for (const c of living(state).filter((p) => p.relation === 'child' && p.kids?.length)) c.relationship = clamp((c.relationship ?? 60) + 10, 0, 100);
       ctx.stat('happiness', 6);
       return ctx.log('You sold up and moved ten minutes from the grandchildren. Sunday lunch is at yours now.', '🏡', 'milestone');

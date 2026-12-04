@@ -23,6 +23,7 @@
  * state.character.style.peerage = 'Earl of Ashby' (the formal title; the Lords reads it)
  * state.noble = { rank, place, holderId, heir: true|false } — born into a titled family
  */
+import { eraSum, wageScale } from '../economy/EraEconomy.js';
 import { clamp } from '../../core/Random.js';
 import { yearlyCount, bumpYearly } from '../../core/State.js';
 import { eminence } from './Honours.js';
@@ -268,7 +269,7 @@ function peerageYear(ctx) {
       text: `A hereditary peer has died, and his seat in the Lords is open. The electorate: the ${group}. ${p.byElections ? `You've stood ${p.byElections} time${p.byElections > 1 ? 's' : ''} before.` : 'Candidates write a 75-word statement; the electors vote by preference.'}`,
       options: [
         { id: 'stand', label: '✍️ Stand, with a statement' },
-        { id: 'campaign', label: '🍷 Stand, and lunch every elector', hint: '$15,000 of lunches' },
+        { id: 'campaign', label: '🍷 Stand, and lunch every elector', hint: `${eraSum(15000)} of lunches` },
         { id: 'skip', label: '🙅 Not this time' },
       ],
       data: { group },
@@ -337,7 +338,7 @@ function byElection(ctx, data, optionId) {
   const { state, rng } = ctx;
   const p = state.character.peerage;
   if (!p || optionId === 'skip') return;
-  if (optionId === 'campaign') ctx.spend(15000, 'Lunches for hereditary peers', { allowDebt: true });
+  if (optionId === 'campaign') ctx.spend(Math.round(15000 * wageScale(ctx.state)), 'Lunches for hereditary peers', { allowDebt: true });
   p.byElections = (p.byElections ?? 0) + 1;
   const electors = rng.int(3, 45);
   const rivals = rng.int(2, 14);

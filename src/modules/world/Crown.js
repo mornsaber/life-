@@ -24,6 +24,7 @@
  * state.world.republics[cc]   = { year }
  * state.royal = { crownId, level, line, working, popularity, reigning, regnal, patronages[], since }
  */
+import { wageScale } from '../economy/EraEconomy.js';
 import { realMonarch, previousReign, nameRecurs } from './RealReigns.js';
 import { treeDemise, treeAccede, refreshLine } from './RoyalLine.js';
 import { clamp, Random } from '../../core/Random.js';
@@ -875,7 +876,7 @@ export const CrownModule = {
       if (!r) return;
       const d = { sue: 2, ignore: 1, apologize: 1, silence: -2, lead: 6, quiet: 2, accept: ctx.rng.chance(0.4) ? 8 : -15, decline: 0 }[optionId] ?? 0;
       r.popularity = Math.round(clamp(r.popularity + d, 0, 100));
-      if (optionId === 'sue') ctx.spend(80000, 'Legal fees: privacy claim', { allowDebt: true });
+      if (optionId === 'sue') ctx.spend(Math.round(80000 * wageScale(ctx.state)), 'Legal fees: privacy claim', { allowDebt: true });
       ctx.log(`${{ sue: 'You sued. The paper settled.', ignore: 'You let it pass.', apologize: 'The palace apologised on your behalf.', silence: 'The palace said nothing. The story ran for a week.', lead: 'You led the campaign; it became a national cause.', quiet: 'You helped behind the scenes.', accept: d > 0 ? 'The interview made you a sympathetic figure.' : 'The interview was a disaster for the family.', decline: 'You declined.' }[optionId] ?? ''} Popularity ${r.popularity}%.`, '📰', d >= 0 ? 'info' : 'warn');
     },
     duty(ctx, data, optionId) {

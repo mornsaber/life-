@@ -9,6 +9,7 @@
  *
  * Person fields added here: circle, away, owes { amount, sinceAge }.
  */
+import { eraSum, wageScale } from '../economy/EraEconomy.js';
 import { yearNow } from '../world/Eras.js';
 import { yearlyCount, isIncarcerated, netWorth } from '../../core/State.js';
 import { living, ageOf, partnerOf, clampRel } from './People.js';
@@ -142,7 +143,7 @@ const HELP = [
   { id: 'crisis', icon: '📞', title: 'A 2 A.M. Call', text: (f) => `${f.firstName} calls in the middle of the night. They're not okay, and they don't know who else to call.` },
   { id: 'moving', icon: '📦', title: 'Moving Day', text: (f) => `${f.firstName} is moving and needs a hand with the heavy stuff this weekend.` },
   { id: 'sick', icon: '🏥', title: 'Bad News', text: (f) => `${f.firstName} was diagnosed with cancer and starts chemo next month.` },
-  { id: 'wedding', icon: '💐', title: 'Wedding Party', text: (f, d, y = 2026) => `${f.firstName} is getting married and wants you in the wedding party (${y >= 1980 ? 'travel, outfit and the bachelor/bachelorette weekend: ≈$1,500' : 'the journey, a new outfit and a wedding present'}).` },
+  { id: 'wedding', icon: '💐', title: 'Wedding Party', text: (f, d, y = 2026) => `${f.firstName} is getting married and wants you in the wedding party (${y >= 1980 ? `travel, outfit and the bachelor/bachelorette weekend: ≈${eraSum(1500)}` : 'the journey, a new outfit and a wedding present'}).` },
 ];
 
 function helpTick(ctx) {
@@ -159,7 +160,7 @@ function helpTick(ctx) {
     crisis: [{ id: 'help', label: '🚗 Drive over and stay with them', hint: 'Exhausting, but it matters' }, { id: 'refer', label: '☎️ Stay on the phone and connect them with 988' }, { id: 'no', label: '😴 Let it go to voicemail' }],
     moving: [{ id: 'help', label: '💪 Show up with gloves on' }, { id: 'gift', label: '🚚 Pay for movers ($500)' }, { id: 'no', label: '🙅 You\'re busy that weekend' }],
     sick: [{ id: 'help', label: '🫶 Drive them to treatments' }, { id: 'refer', label: '💌 Send a card and a meal train' }, { id: 'no', label: '😶 Keep your distance' }],
-    wedding: [{ id: 'help', label: '🥂 Of course — I\'m in', hint: '≈$1,500' }, { id: 'no', label: '🙅 Decline (just attend)' }],
+    wedding: [{ id: 'help', label: '🥂 Of course — I\'m in', hint: `≈${eraSum(1500)}` }, { id: 'no', label: '🙅 Decline (just attend)' }],
   }[kind.id];
   ctx.prompt({ type: 'friends.help', icon: kind.icon, title: kind.title, text: kind.text(friend, data, yearNow(state)), options, data });
 }
@@ -243,7 +244,7 @@ export const Friends = {
         return ctx.log(`You helped ${f.firstName} make rent.`, '🤝', 'good');
       }
       if (data.kind === 'wedding') {
-        if (!ctx.spend(1500, `${f.firstName}'s wedding`, { credit: true })) {
+        if (!ctx.spend(Math.round(1500 * wageScale(ctx.state)), `${f.firstName}'s wedding`, { credit: true })) {
           bump(-5);
           return ctx.log(`You couldn't afford to be in ${f.firstName}'s wedding party.`, '💸', 'warn');
         }

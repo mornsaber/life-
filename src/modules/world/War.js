@@ -22,6 +22,7 @@ import { COUNTRIES, isCitizen } from './Countries.js';
 import { regionsIn, changeRegion, stateIdOf } from '../life/Regions.js';
 import { fromPacks } from './packs/index.js';
 import { yearNow, tensionFactor, fitsEra } from './Eras.js';
+import { wageScale } from '../economy/EraEconomy.js';
 import { statuteIn } from '../politics/StatuteBook.js';
 import { emergent, worldTension } from '../industry/IndustryEngine.js';
 
@@ -389,8 +390,8 @@ function refugeeArrivals(ctx, rng) {
     text: `Families fleeing the war in ${from} are arriving in your city with what they could carry.`,
     options: [
       { id: 'volunteer', label: '🤝 Volunteer at the reception center', hint: 'A few weekends' },
-      { id: 'sponsor', label: '🏡 Sponsor a family', hint: 'About $12,000 for their first year' },
-      { id: 'donate', label: '💵 Donate', hint: '$500' },
+      { id: 'sponsor', label: '🏡 Sponsor a family', hint: `About $${(Math.round(12000 * wageScale(state) / 100) * 100).toLocaleString()} for their first year` },
+      { id: 'donate', label: '💵 Donate', hint: `$${Math.max(5, Math.round(500 * wageScale(state) / 5) * 5).toLocaleString()}` },
       { id: 'ignore', label: '🤷 Not your problem' },
     ],
     data: { from },
@@ -510,13 +511,13 @@ export const WarModule = {
         return ctx.log(`You spent weekends at the reception center sorting donations and translating for families from ${data.from}.`, '🤝', 'good');
       }
       if (optionId === 'sponsor') {
-        if (!ctx.spend(12000, 'Refugee family sponsorship', { credit: true })) return ctx.toast('Sponsoring a family takes about $12,000.', 'warn');
+        { const cost = Math.round(12000 * wageScale(state) / 100) * 100; if (!ctx.spend(cost, 'Refugee family sponsorship', { credit: true })) return ctx.toast(`Sponsoring a family takes about $${cost.toLocaleString()}.`, 'warn'); }
         ctx.stat('happiness', 8);
         state.world.sponsored = (state.world.sponsored ?? 0) + 1;
         return ctx.log(`You sponsored a family from ${data.from}: an apartment, school places for the kids, and a lot of dinners together.`, '🏡', 'milestone');
       }
       if (optionId === 'donate') {
-        ctx.spend(500, 'Donation to refugee aid', { allowDebt: true });
+        ctx.spend(Math.max(5, Math.round(500 * wageScale(state) / 5) * 5), 'Donation to refugee aid', { allowDebt: true });
         ctx.stat('happiness', 2);
         return ctx.log('You donated to the refugee appeal.', '💵');
       }

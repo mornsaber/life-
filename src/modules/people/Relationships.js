@@ -13,6 +13,7 @@
  * state.mentor = { name, title, since, rel } | null   state.mentee = { name, since } | null
  * state.relLife = { flameAsked, sibAsked }
  */
+import { wageScale } from '../economy/EraEconomy.js';
 import { Random, clamp } from '../../core/Random.js';
 import { randomName } from '../../core/State.js';
 import { rep } from '../life/Reputation.js';
@@ -101,8 +102,8 @@ function siblingYear(ctx) {
   const kinds = ['rich', 'broke', 'wedding', ...(parentsGone ? ['will'] : [])];
   const kind = kinds[(age + s.firstName.length) % kinds.length];
   const T = {
-    rich: { title: `${s.firstName}'s Big Break`, text: `Your ${brother} ${s.firstName}'s little business has taken off. They want you to put money in before it goes big.`, options: [{ id: 'invest', label: '💵 Invest $20,000', hint: 'Family, and a gamble' }, { id: 'cheer', label: '🥂 Cheer them on, keep your money' }] },
-    broke: { title: `${s.firstName} in Trouble`, text: `Your ${brother} ${s.firstName} has lost their job and their flat, and is too proud to ask. Their partner rang you instead.`, options: [{ id: 'help', label: '🏠 Take them in and help them back up', hint: '$6,000 and your spare room' }, { id: 'money', label: '💵 Send some money', hint: '$2,000' }, { id: 'no', label: '🙅 They made their choices' }] },
+    rich: { title: `${s.firstName}'s Big Break`, text: `Your ${brother} ${s.firstName}'s little business has taken off. They want you to put money in before it goes big.`, options: [{ id: 'invest', label: `💵 Invest $${(Math.round(20000 * wageScale(state) / 100) * 100).toLocaleString()}`, hint: 'Family, and a gamble' }, { id: 'cheer', label: '🥂 Cheer them on, keep your money' }] },
+    broke: { title: `${s.firstName} in Trouble`, text: `Your ${brother} ${s.firstName} has lost their job and their flat, and is too proud to ask. Their partner rang you instead.`, options: [{ id: 'help', label: '🏠 Take them in and help them back up', hint: `$${(Math.round(6000 * wageScale(state) / 50) * 50).toLocaleString()} and your spare room` }, { id: 'money', label: '💵 Send some money', hint: `$${(Math.round(2000 * wageScale(state) / 50) * 50).toLocaleString()}` }, { id: 'no', label: '🙅 They made their choices' }] },
     wedding: { title: `${s.firstName}'s Wedding`, text: `Your ${brother} ${s.firstName} is getting married and wants you to give the speech.`, options: [{ id: 'speech', label: '🎤 Give the speech of your life', hint: 'Public speaking' }, { id: 'short', label: '🥂 Keep it short and sweet' }] },
     will: { title: 'The Will', text: `Your parents' will has caused a row with your ${brother} ${s.firstName}: the house, the money, who looked after them at the end.`, options: [{ id: 'give', label: '🤝 Let them have what they want', hint: 'Money for peace' }, { id: 'fight', label: '⚖️ Fight for your share', hint: 'You might never speak again' }, { id: 'talk', label: '🗣️ Sit down and talk it through', hint: 'Persuasion' }] },
   }[kind];
@@ -161,19 +162,19 @@ export const RelationshipsModule = {
       const rel = (d) => { s.relationship = clampRel(s.relationship + d); };
       switch (`${data.kind}.${optionId}`) {
         case 'rich.invest':
-          if (!ctx.spend(20000, `Investing in ${s.firstName}'s business`, { credit: true })) return void ctx.toast('You don\'t have $20,000.', 'warn');
+          { const stake = Math.round(20000 * wageScale(state) / 100) * 100; if (!ctx.spend(stake, `Investing in ${s.firstName}'s business`, { credit: true })) return void ctx.toast(`You don't have $${stake.toLocaleString()}.`, 'warn'); }
           rel(10);
-          if (rng.chance(0.4)) { ctx.earn(rng.int(60, 200) * 1000, `${s.firstName}'s business paid out`); ctx.log(`${s.firstName}'s business sold to a big company. Your stake paid off handsomely.`, '🚀', 'good'); }
+          if (rng.chance(0.4)) { ctx.earn(Math.round(rng.int(60, 200) * 1000 * wageScale(state)), `${s.firstName}'s business paid out`); ctx.log(`${s.firstName}'s business sold to a big company. Your stake paid off handsomely.`, '🚀', 'good'); }
           else ctx.log(`${s.firstName}'s business went under in the end. You lost the money, and kept your ${s.gender === 'male' ? 'brother' : 'sister'}.`, '📉', 'warn');
           break;
         case 'rich.cheer': rel(2); ctx.log(`You cheered ${s.firstName} on from the sidelines.`, '🥂'); break;
-        case 'broke.help': ctx.spend(6000, `Helping ${s.firstName}`, { allowDebt: true }); rel(20); ctx.stat('stress', 4); ctx.log(`${s.firstName} lived in your spare room for eight months and got back on their feet. They haven't forgotten.`, '🏠', 'good'); break;
-        case 'broke.money': ctx.spend(2000, `Money for ${s.firstName}`, { allowDebt: true }); rel(8); ctx.log(`You sent ${s.firstName} some money. It helped, a bit.`, '💵'); break;
+        case 'broke.help': ctx.spend(Math.round(6000 * wageScale(state) / 50) * 50, `Helping ${s.firstName}`, { allowDebt: true }); rel(20); ctx.stat('stress', 4); ctx.log(`${s.firstName} lived in your spare room for eight months and got back on their feet. They haven't forgotten.`, '🏠', 'good'); break;
+        case 'broke.money': ctx.spend(Math.round(2000 * wageScale(state) / 50) * 50, `Money for ${s.firstName}`, { allowDebt: true }); rel(8); ctx.log(`You sent ${s.firstName} some money. It helped, a bit.`, '💵'); break;
         case 'broke.no': rel(-20); ctx.log(`You didn't help ${s.firstName}. Christmas was quiet that year.`, '🙅', 'warn'); break;
         case 'wedding.speech': practise(state, 'publicSpeaking', 4); if (rng.chance(0.65)) { rel(10); ctx.stat('happiness', 5); ctx.log(`Your speech at ${s.firstName}'s wedding had the whole room crying, then laughing.`, '🎤', 'good'); } else { rel(-2); ctx.log(`Your speech at ${s.firstName}'s wedding went on too long, and you told the story you'd promised not to.`, '😬', 'warn'); } break;
         case 'wedding.short': rel(4); ctx.log(`A short, sweet speech at ${s.firstName}'s wedding. Everyone was grateful.`, '🥂'); break;
-        case 'will.give': ctx.spend(Math.min(25000, Math.max(0, Math.round((state.finances.cash ?? 0) * 0.1))), `Settling with ${s.firstName}`, { allowDebt: false }); rel(10); ctx.log(`You let ${s.firstName} have what they wanted. Peace cost something; it was worth it.`, '🤝'); break;
-        case 'will.fight': rel(-35); rep(ctx, 'family', -5, 'fighting over the will'); if (rng.chance(0.5)) ctx.earn(rng.int(10, 40) * 1000, 'Your share of the estate'); ctx.log(`You fought ${s.firstName} over the will. The lawyers did well. You and ${s.firstName} don't speak.`, '⚖️', 'bad'); break;
+        case 'will.give': ctx.spend(Math.min(Math.round(25000 * wageScale(state)), Math.max(0, Math.round((state.finances.cash ?? 0) * 0.1))), `Settling with ${s.firstName}`, { allowDebt: false }); rel(10); ctx.log(`You let ${s.firstName} have what they wanted. Peace cost something; it was worth it.`, '🤝'); break;
+        case 'will.fight': rel(-35); rep(ctx, 'family', -5, 'fighting over the will'); if (rng.chance(0.5)) ctx.earn(Math.round(rng.int(10, 40) * 1000 * wageScale(state)), 'Your share of the estate'); ctx.log(`You fought ${s.firstName} over the will. The lawyers did well. You and ${s.firstName} don't speak.`, '⚖️', 'bad'); break;
         case 'will.talk': if (rng.chance(0.5 + (state.stats.smarts - 50) / 200)) { rel(12); ctx.log(`You and ${s.firstName} sat at the kitchen table until two in the morning and sorted it out, mostly by talking about your parents.`, '🗣️', 'good'); } else { rel(-15); ctx.log(`The talk turned into the row it was always going to be.`, '💢', 'bad'); } break;
         default: break;
       }

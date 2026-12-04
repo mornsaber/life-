@@ -14,6 +14,7 @@
  *
  * state.health.routine = { sleep, months: [12], habits: { drinking, gambling, gaming } }
  */
+import { wageScale } from '../economy/EraEconomy.js';
 import { Random } from '../../core/Random.js';
 import { lifestyleOf } from './Lifestyle.js';
 import { addCondition, disablingConditions } from './HealthEngine.js';
@@ -123,7 +124,7 @@ export const RoutineModule = {
       const h = HABITS[data.habit];
       if (optionId === 'treatment') {
         r.habits[data.habit] = 40;
-        ctx.spend(4000, `Treatment for ${h.label.toLowerCase()}`, { allowDebt: true });
+        ctx.spend(Math.round(4000 * wageScale(ctx.state)), `Treatment for ${h.label.toLowerCase()}`, { allowDebt: true });
         ctx.stat('stress', 6);
         return ctx.log(`You got help with your ${h.label.toLowerCase()}. The first months were the hardest of your life.`, '🏥', 'good');
       }

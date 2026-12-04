@@ -6,6 +6,7 @@
  *
  * state.career.claims = { active: { kind, basis, stage, employer, salary, documented, retaliated, years } | null, history: [] }
  */
+import { eraSum, wageScale } from '../economy/EraEconomy.js';
 import { yearNow } from '../world/Eras.js';
 import { clamp } from '../../core/Random.js';
 import { minorChildren } from '../people/People.js';
@@ -173,7 +174,7 @@ function accusedTick(ctx) {
     text: 'HR has opened an investigation after one of your reports filed a complaint about how you treat the team.',
     options: [
       { id: 'cooperate', label: '🤝 Cooperate fully', hint: 'Usually clears you if the complaint is thin' },
-      { id: 'lawyer', label: '⚖️ Lawyer up ($5,000)' },
+      { id: 'lawyer', label: `⚖️ Lawyer up (${eraSum(5000)})` },
       { id: 'pressure', label: '😠 Lean on the employee to drop it', hint: 'That\'s retaliation', tone: 'danger' },
     ],
     data: {},
@@ -235,7 +236,7 @@ export const WorkplaceClaims = {
     },
     accused(ctx, data, optionId) {
       const { rng } = ctx;
-      if (optionId === 'lawyer') ctx.spend(5000, 'Employment attorney', { allowDebt: true });
+      if (optionId === 'lawyer') ctx.spend(Math.round(5000 * wageScale(ctx.state)), 'Employment attorney', { allowDebt: true });
       if (optionId === 'pressure') {
         ctx.log('The employee recorded your conversation. HR fired you the same day.', '📦', 'bad');
         return ctx.emit('career:resign', { reason: 'Fired for retaliating against a complainant', fired: true });

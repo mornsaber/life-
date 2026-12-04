@@ -22,6 +22,7 @@
  * person.trait, person.memories [{ age, text }], person.spark, person.saidLove,
  * person.livingTogether, person.lastAnniversary, person.casual.
  */
+import { eraSum, wageScale } from '../economy/EraEconomy.js';
 import { clamp } from '../../core/Random.js';
 import { rememberOn } from './Grudges.js';
 import { yearlyCount, bumpYearly, randomName } from '../../core/State.js';
@@ -364,7 +365,7 @@ function romanceYear(ctx) {
     ctx.prompt({
       type: 'bonds.drift', icon: '🌫️', title: 'Drifting Apart',
       text: `You and ${p.firstName} feel more like roommates than partners lately. Conversations are about logistics. Nobody remembers the last date night.`,
-      options: [{ id: 'counsel', label: '🛋️ Couples counseling', hint: '$2,000' }, { id: 'talk', label: '💬 Have the hard conversation' }, { id: 'ignore', label: '🙈 It\'s just a phase' }],
+      options: [{ id: 'counsel', label: '🛋️ Couples counseling', hint: `${eraSum(2000)}` }, { id: 'talk', label: '💬 Have the hard conversation' }, { id: 'ignore', label: '🙈 It\'s just a phase' }],
       data: { personId: p.id },
     });
   }
@@ -575,7 +576,7 @@ export const BondsModule = {
       const p = byId(ctx.state, data.personId);
       if (!p) return;
       if (optionId === 'counsel') {
-        if (!ctx.spend(2000, 'Couples counseling', { credit: true })) return ctx.log('You couldn\'t afford counseling.', '🛋️');
+        if (!ctx.spend(Math.round(2000 * wageScale(ctx.state)), 'Couples counseling', { credit: true })) return ctx.log('You couldn\'t afford counseling.', '🛋️');
         p.spark = clamp(p.spark + 25, 0, 100);
         p.relationship = clampRel(p.relationship + 10);
         return ctx.log(`Months of counseling. You and ${p.firstName} learned to talk again.`, '🛋️', 'good');

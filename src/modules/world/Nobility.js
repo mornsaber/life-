@@ -16,6 +16,7 @@
  *
  * state.noble.estate = { name, value, strategy, owner: 'family' | 'you' | null, heirlooms, exemptUntil }
  */
+import { wageScale } from '../economy/EraEconomy.js';
 import { clamp } from '../../core/Random.js';
 import { yearlyCount, bumpYearly } from '../../core/State.js';
 import { RANKS, NOBILITY, NOBLE_COUNTRIES, rankLabel } from './Peerage.js';
@@ -137,7 +138,7 @@ export const NobilityModule = {
       if (!state.noble || age < 18 || age > 32) return ctx.toast('18 to 32', 'warn');
       if ((state.character.countryId ?? 'US') !== titleCountry(state)) return ctx.toast('At home, where the family seat is', 'warn');
       if (yearlyCount(state, 'nobility.season')) return ctx.toast('Once a year', 'warn');
-      if (!ctx.spend(6000, 'The Season: balls, Ascot, Henley', { credit: true })) return ctx.toast('You can\'t afford it', 'warn');
+      if (!ctx.spend(Math.round(6000 * wageScale(ctx.state)), 'The Season: balls, Ascot, Henley', { credit: true })) return ctx.toast('You can\'t afford it', 'warn');
       bumpYearly(state, 'nobility.season');
       ctx.stat('happiness', 6);
       ctx.stat('stress', -3);
@@ -158,7 +159,7 @@ export const NobilityModule = {
       bumpYearly(state, 'nobility.patron');
       const cause = rng.pick(['the county hospice', 'the cathedral restoration appeal', 'the agricultural show', 'the air ambulance', 'the county cricket club', 'a children\'s charity', 'the local museum']);
       n.patronages = [...(n.patronages ?? []), cause].slice(-6);
-      ctx.spend(5000, `Donation: ${cause}`, { allowDebt: true });
+      ctx.spend(Math.round(5000 * wageScale(ctx.state)), `Donation: ${cause}`, { allowDebt: true });
       state.politics.recognition = Math.min(100, (state.politics.recognition ?? 0) + 3);
       return ctx.log(`You became patron of ${cause}. Speeches, garden parties and a cheque.`, '🎗️', 'good');
     },

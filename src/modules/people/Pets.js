@@ -7,6 +7,7 @@
  * state.pets = [{ id, species, breed, name, age, health, bond, adopted, since }]
  * state.petsPast = [{ name, species, age, diedAt }]
  */
+import { wageScale } from '../economy/EraEconomy.js';
 import { clamp } from '../../core/Random.js';
 import { yearlyCount, bumpYearly } from '../../core/State.js';
 
@@ -86,7 +87,7 @@ export const PetsModule = {
       } else if (state.character.age < 18) return ctx.toast('Your parents said no this year', 'warn');
       if (pets(state).length >= MAX_PETS) return ctx.toast(`${MAX_PETS} animals is plenty`, 'warn');
       if (s.rural && !state.farm && !(state.housing?.properties ?? []).some((p) => /farm|ranch|land|estate/i.test(`${p.type} ${p.typeName}`)) && !state.noble) {
-        if (!ctx.spend(4000, 'Livery yard deposit', { allowDebt: false })) return ctx.toast('A horse needs land, or a livery yard (~$4,000 to start)', 'warn');
+        if (!ctx.spend(Math.round(4000 * wageScale(ctx.state)), 'Livery yard deposit', { allowDebt: false })) return ctx.toast(`A horse needs land, or a livery yard (~$${Math.round(4000 * wageScale(ctx.state)).toLocaleString()} to start)`, 'warn');
       }
       if (yearlyCount(state, 'pets.get') >= 2) return ctx.toast('Two new animals a year', 'warn');
       const price = how === 'buy' ? s.buy : s.adopt;

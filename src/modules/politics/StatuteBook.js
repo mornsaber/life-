@@ -13,6 +13,7 @@
  */
 import { yearNow, eraYear, PRESENT } from '../world/Eras.js';
 import { SECTORS, historyShare } from '../world/OwnershipHistory.js';
+import { stateIdHook } from '../life/StateIdHook.js';
 
 /* ---- History's dates ---- */
 /* ---- Dates of the laws other modules follow (moved here so a bill can change them) ---- */
@@ -251,4 +252,30 @@ export function statuteLaws() {
     base: { federal: (cc) => Boolean(s.history(cc ?? 'US', eraYear())) },
     effect: s.effect,
   }]));
+}
+
+/**
+ * Votes for women in America before the Nineteenth Amendment (1920) went state by state, and
+ * territory by territory: Wyoming's territorial legislature in 1869, Utah's in 1870 (taken away by
+ * Congress in 1887, back with statehood in 1896), Washington for good in 1910, California 1911,
+ * Alaska's first territorial legislature in 1913, New York 1917. [from, until] spans.
+ */
+export const STATE_SUFFRAGE = {
+  WY: [[1869]], UT: [[1870, 1887], [1896]], CO: [[1893]], ID: [[1896]], WA: [[1883, 1887], [1910]],
+  CA: [[1911]], OR: [[1912]], KS: [[1912]], AZ: [[1912]], AK: [[1913]], MT: [[1914]], NV: [[1914]],
+  NY: [[1917]], MI: [[1918]], SD: [[1918]], OK: [[1918]],
+};
+/** Whether women may vote and stand where you live: the national statute, or in America the state's own law first. */
+export function womenVoteHere(state) {
+  if (statuteIn(state, 'womensSuffrage')) return true;
+  if ((state.character?.countryId ?? 'US') !== 'US') return false;
+  const y = yearNow(state);
+  return (STATE_SUFFRAGE[stateIdHook.of(state)] ?? []).some(([from, until = Infinity]) => y >= from && y < until);
+}
+/** The year women here got the vote, for "until 1920"-style notes. */
+export function suffrageYearHere(state) {
+  const c = state.character?.countryId ?? 'US';
+  const y = yearNow(state);
+  if (c === 'US') { const next = (STATE_SUFFRAGE[stateIdHook.of(state)] ?? []).map(([f]) => f).find((f) => f > y); return Math.min(next ?? 1920, 1920); }
+  return SUFFRAGE_FROM[c] ?? SUFFRAGE_FROM['*'];
 }

@@ -34,6 +34,7 @@
  *   loan: { balance, payment, rate } | null, prices: { [commodity]: index },
  *   extras: { shop, solar: { acres, rent, until } }, lastYear, history: [{ age, net }] }
  */
+import { wageScale } from '../economy/EraEconomy.js';
 import { eraYear, yearNow } from '../world/Eras.js';
 import { machineryWord, tractorFrom } from './FarmOfTheDay.js';
 import { REGIONS } from '../life/Regions.js';
@@ -801,7 +802,7 @@ export const FarmModule = {
         if (rng.chance(0.4)) {
           const lost = Math.round(f.herd.head * rng.float(0.4, 0.7));
           f.herd.head -= lost;
-          ctx.spend(5000, 'Fine for failing to report a notifiable disease', { allowDebt: true });
+          ctx.spend(Math.round(5000 * wageScale(ctx.state)), 'Fine for failing to report a notifiable disease', { allowDebt: true });
           return ctx.log(`It spread. The authorities traced it to your farm: ${lost} animals were destroyed with no compensation, and you were fined.`, '⚠️', 'bad');
         }
         return ctx.log('You said nothing. This time, it seemed to burn itself out.', '🤫');

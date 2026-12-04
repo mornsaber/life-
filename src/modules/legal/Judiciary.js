@@ -519,7 +519,7 @@ export const Judiciary = {
       if (c.system === 'national') {
         const rep = state.judiciary.seat?.reputation ?? 55;
         const odds = data.method === 'elected' ? clamp(0.4 + (state.politics?.recognition ?? 0) / 200 + (rep - 55) / 150, 0.15, 0.75) : clamp(0.5 + (rep - 55) / 100 + (state.stats.smarts - 60) / 200, 0.2, 0.85);
-        if (data.method === 'elected') ctx.spend(8000, 'Judicial election campaign', { allowDebt: true });
+        if (data.method === 'elected') ctx.spend(Math.round(8000 * wageScale(ctx.state)), 'Judicial election campaign', { allowDebt: true });
         if (!rng.chance(odds)) return ctx.log(data.method === 'elected' ? `You lost the election for ${courtTitle(state, data.court)}.` : `Another candidate was appointed ${courtTitle(state, data.court)}.`, '📉', 'warn');
         return takeSeat(ctx, data.court);
       }

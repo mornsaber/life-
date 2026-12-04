@@ -200,7 +200,7 @@ export const RoyalLifeModule = {
       const p = (d) => { if (r) pop(r, d); else { const h = houseOf(state); if (h) (state.world.monarchists ??= {})[h.cc] = clamp(monarchistSupport(state, h.cc) + d / 4, 0, 80); } };
       if (optionId === 'ignore') { p(-1); return ctx.log('You said nothing. The story ran for three days, then died.', '🤐', 'info'); }
       if (optionId === 'sue') {
-        if (!ctx.spend(400000, 'Legal fees (privacy claim)', { allowDebt: true })) return undefined;
+        if (!ctx.spend(Math.round(400000 * wageScale(ctx.state)), 'Legal fees (privacy claim)', { allowDebt: true })) return undefined;
         if (rng.chance(0.55)) { p(3); ctx.earn(Math.round((250000) * wageScale(ctx.state)), 'Privacy damages'); return ctx.log('You won: damages, an apology on page two, and a warning to the rest of Fleet Street.', '⚖️', 'good'); }
         p(-4);
         return ctx.log('You lost, and the trial put every detail of the story on the record.', '⚖️', 'bad');

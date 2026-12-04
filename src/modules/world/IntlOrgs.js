@@ -484,7 +484,7 @@ export const IntlOrgsModule = {
       const { state } = ctx;
       if (!state.malta?.grade) return ctx.toast('The Order\'s pilgrimage is for its members and their guests.', 'warn');
       if (yearlyCount(state, 'intlOrgs.pilgrimage')) return ctx.toast('Once a year, in May.', 'warn');
-      if (!ctx.spend(1500, 'Lourdes pilgrimage', { credit: true })) return ctx.toast('You can\'t afford the trip this year.', 'warn');
+      if (!ctx.spend(Math.round(1500 * wageScale(ctx.state)), 'Lourdes pilgrimage', { credit: true })) return ctx.toast('You can\'t afford the trip this year.', 'warn');
       bumpYearly(state, 'intlOrgs.pilgrimage');
       ctx.stat('happiness', 6);
       ctx.stat('stress', -6);
