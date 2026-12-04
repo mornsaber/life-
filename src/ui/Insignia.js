@@ -49,6 +49,15 @@ const bugles = (n, crossed = false) => {
   return svg(34 + extra * 10, `${bugle(17, 17, -45)}${bugle(17, 17, 45)}${Array.from({ length: extra }, (_, i) => bugle(36 + i * 10, 17, -90)).join('')}`);
 };
 
+/** The Indian Army's junior commissioned officers' stripe (red, gold, red) beneath their stars or emblem. */
+function jcoStripe(badge) {
+  const m = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(badge);
+  if (!m) return badge;
+  const w = Math.max(22, Number(m[1])); const h = Number(m[2]);
+  const inner = badge.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+  return `<svg class="insignia-svg" viewBox="0 0 ${w} ${h + 6}" width="${w}" height="${h + 6}" aria-hidden="true"><svg x="${(w - Number(m[1])) / 2}" y="0" width="${m[1]}" height="${h}" viewBox="0 0 ${m[1]} ${h}">${inner}</svg><rect x="3" y="${h + 0.5}" width="${w - 6}" height="1.6" fill="#b3202a"/><rect x="3" y="${h + 2.1}" width="${w - 6}" height="1.6" fill="${GOLD}"/><rect x="3" y="${h + 3.7}" width="${w - 6}" height="1.6" fill="#b3202a"/></svg>`;
+}
+
 /* --- national patterns ---------------------------------------------- */
 /** German police: blue stars for the Meister ranks, silver for Kommissare, gold for the Räte. */
 const BLUE = '#5b8def';
@@ -112,9 +121,11 @@ const MIL_STYLES = {
     if (eraYear() < 1950) return undefined;
     const lion = '☸';
     // Sepoy plain; Lance Naik, Naik, Havildar chevrons; the junior commissioned officers stars, then the emblem.
-    if (k !== 'O') return ['', chevrons(1), chevrons(2), chevrons(3), pips(1, false, GOLD, lion, '★'), pips(2, false, GOLD, lion, '★'), pips(0, true, GOLD, lion), pips(2, false, GOLD, lion, '★'), pips(3, false, GOLD, lion, '★')][Math.min(8, n - 1)];
+    // The junior commissioned officers (Naib Subedar to Subedar Major) wear theirs on the red-and-gold JCO stripe; honorary officers wear an officer's plain stars.
+    if (k !== 'O') return ['', chevrons(1), chevrons(2), chevrons(3), jcoStripe(pips(1, false, GOLD, lion, '★')), jcoStripe(pips(2, false, GOLD, lion, '★')), jcoStripe(pips(0, true, GOLD, lion)), pips(2, false, GOLD, lion, '★'), pips(3, false, GOLD, lion, '★')][Math.min(8, n - 1)];
     // Lieutenant two stars, captain three, major the national emblem, then emblem and stars to brigadier.
-    if (n >= 7) return swordBaton(`<text x="19" y="33" font-size="9" text-anchor="middle" fill="${GOLD}">${['★', '☸', '☸★', '☸'][Math.min(3, n - 7)]}</text>`);
+    // Major general a star, lieutenant general the emblem (the Vice Chief is one), the Chief (a general) emblem and star.
+    if (n >= 7) return swordBaton(`<text x="19" y="33" font-size="9" text-anchor="middle" fill="${GOLD}">${['★', '☸', '☸', '☸★'][Math.min(3, n - 7)]}</text>`);
     return [pips(2, false, GOLD, lion, '★'), pips(3, false, GOLD, lion, '★'), pips(0, true, GOLD, lion), pips(1, true, GOLD, lion, '★'), pips(2, true, GOLD, lion, '★'), pips(3, true, GOLD, lion, '★')][n - 1];
   },
   // Spain and Spanish America: six-pointed stars for lieutenants and captains, eight-pointed for field
@@ -148,8 +159,9 @@ const MIL_STYLES = {
     if (k === 'E') return n <= 1 ? plate(0, 0, SILVER) : plate(Math.min(3, n - 1), Math.max(0, n - 4), SILVER);
     if (k === 'W') return plate(1, 0);
     if (n <= 3) return plate(1, n);
-    if (n <= 7) return plate(2, Math.min(3, n - 3));
-    return plate(0, Math.min(4, n - 6));
+    // Field officers: two bars and one to three stars; generals the plain board, Shōho two stars, Shō three, the chiefs of staff four.
+    if (n <= 6) return plate(2, Math.min(3, n - 3));
+    return plate(0, Math.min(4, n - 5));
   },
   // The Bundeswehr: pips for lieutenants and captains, an oak wreath for field officers, gold oak and
   // pips for generals; enlisted slants and chevrons.
@@ -821,11 +833,50 @@ function policeRank(id, key) {
   if (TOP.test(id)) return '4star';
   return null;
 }
+/**
+ * Ranks along a service's own ladder: each rung above the last wears the next rank up when its name
+ * alone would give it the same badge as a rung below it (a deputy warden and the first deputy
+ * director both "major"). Detective rungs keep their uniformed twin's rank.
+ */
+const POLICE_SEQ = ['cpl', 'sgt', 'ssgt', 'lt', 'capt', 'major', 'col', '1star', '2star', '3star', '4star'];
+const FIRE_SEQ = ['f1', 'f2', 'f2x', 'f3', 'f4', 'f4w', 'f5', 'f5w'];
+const isTwin = (id) => /^det[A-Z]/.test(id);
+const LADDERS = new Map();
+/**
+ * The ladder's command block (from `fromRank` up, in the ladder's own order) wears distinct ranks
+ * rising to the top one: where names alone would repeat or go backwards, the block is fitted so the
+ * head of the service wears the highest rank and each rung below it the next one down.
+ */
+function ladderRank(profession, id, key, fn, seq, fromRank) {
+  if (!profession?.levels) return fn(id, key);
+  const ck = `${profession.id}|${key}|${seq[0]}`;
+  let map = LADDERS.get(ck);
+  if (!map) {
+    map = {};
+    const named = profession.levels.filter((l) => !isTwin(l.id)).map((l) => [l, fn(l.id, key)]);
+    const from = seq.indexOf(fromRank);
+    const block = named.filter(([, r]) => r && seq.indexOf(r) >= from);
+    const idx = block.map(([, r]) => seq.indexOf(r));
+    const rising = idx.every((v, i) => i === 0 || v > idx[i - 1]);
+    if (!rising) {
+      const k = block.length;
+      const start = Math.max(from, Math.min(idx[0], seq.length - k));
+      block.forEach(([l], i) => { map[l.id] = seq[Math.min(seq.length - 1, start + i)]; });
+    }
+    LADDERS.set(ck, map);
+  }
+  if (map[id]) return map[id];
+  // A detective rung wears its uniformed twin's rank.
+  const twin = isTwin(id) ? id.replace(/^det([A-Z])/, (q, c) => c.toLowerCase()) : null;
+  return (twin && map[twin]) || fn(id, key);
+}
+const policeLadder = (profession, id, key) => ladderRank(profession, id, key, policeRank, POLICE_SEQ, 'major');
+const fireLadder = (profession, id) => ladderRank(profession, id, null, (x) => fireRank(x), FIRE_SEQ, 'f2x');
 function fireRank(id) {
   if (/^(lieutenant|helitack)$/.test(id)) return 'f1';
   if (/^(captain|siteChief)$/.test(id)) return 'f2';
-  if (/^(battalion|division)$/.test(id)) return 'f2x';
-  if (/^(deputyChief|unitChief)$/.test(id)) return 'f3';
+  if (/^(battalion)$/.test(id)) return 'f2x';
+  if (/^(division|deputyChief|unitChief)$/.test(id)) return 'f3';
   const c = CMD(id);
   if (c) return c >= 2 ? 'f4' : 'f3';
   if (/^(chief|director)$/.test(id)) return 'f5';
@@ -849,7 +900,9 @@ const DE_DRAW = { cpl: () => deStars(2, BLUE), sgt: () => deStars(3, BLUE), ssgt
 const BOARD_DRAW = { cpl: () => board({ cross: 2 }), sgt: () => board({ cross: 3 }), ssgt: () => board({ wide: true }), lt: () => board({ gaps: 1, small: 2 }), capt: () => board({ gaps: 1, small: 4 }), major: () => board({ gaps: 2, big: 1 }), col: () => board({ gaps: 2, big: 3 }), '1star': () => board({ zigzag: true, big: 1 }), '2star': () => board({ zigzag: true, big: 2 }), '3star': () => board({ zigzag: true, big: 3 }), '4star': () => board({ zigzag: true, huge: true }) };
 const KR_DRAW = { cpl: () => flowers(2, true), sgt: () => flowers(3, true), ssgt: () => flowers(4, true), lt: () => flowers(1), capt: () => flowers(2), major: () => flowers(3), col: () => flowers(4), '1star': () => flowers(1, false, GOLD), '2star': () => flowers(2, false, GOLD), '3star': () => flowers(3, false, GOLD), '4star': () => flowers(4, false, GOLD) };
 const JP_DRAW = { cpl: () => plate(1, 0, SILVER), sgt: () => plate(1, 1, SILVER), ssgt: () => plate(1, 2, SILVER), lt: () => plate(2, 1), capt: () => plate(2, 2), major: () => plate(2, 3), col: () => plate(3, 1), '1star': () => plate(3, 2), '2star': () => plate(3, 3), '3star': () => plate(3, 4), '4star': () => plate(4, 4) };
-const FIRE_DRAW = { f1: () => bugles(1), f2: () => bugles(2), f2x: () => bugles(2, true), f3: () => bugles(3, true), f4: () => bugles(4, true), f5: () => bugles(5, true) };
+/** A chief's bugles inside a laurel wreath (the senior chief officers of the big departments). */
+const wreathed = (badge) => { const m = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(badge); const w = Number(m[1]) + 12; const h = Number(m[2]) + 4; const inner = badge.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, ''); return `<svg class="insignia-svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><path d="M4 8 Q1 ${h - 6} ${w / 2} ${h - 1} Q${w - 1} ${h - 6} ${w - 4} 8" fill="none" stroke="${GOLD}" stroke-width="1.6" stroke-dasharray="3 1.5"/><svg x="6" y="0" width="${m[1]}" height="${m[2]}" viewBox="0 0 ${m[1]} ${m[2]}">${inner}</svg></svg>`; };
+const FIRE_DRAW = { f1: () => bugles(1), f2: () => bugles(2), f2x: () => bugles(2, true), f3: () => bugles(3, true), f4: () => bugles(4, true), f4w: () => wreathed(bugles(4, true)), f5: () => bugles(5, true), f5w: () => wreathed(bugles(5, true)) };
 const draw = (rank, cc) => {
   if (!rank) return '';
   // Countries with a family of their own (and not a police pattern above) draw it.
@@ -876,7 +929,7 @@ const SILVER_STRIPES = ['tsa', 'flightAttendant'];
 const ENGINEERS = /AE$|Engineer$/;
 /** Clerical dress as rank: a priest's collar, a monsignor's purple piping, a bishop's purple skullcap and pectoral cross, a cardinal's scarlet, a pope's white. */
 const collar = (trim = '#111') => svg(34, `<rect x="6" y="8" width="22" height="20" rx="4" fill="${trim}"/><rect x="14" y="10" width="6" height="5" rx="1" fill="#fff"/>`);
-const zucchetto = (color, cross = false) => svg(34, `<path d="M6 22 Q17 4 28 22 Z" fill="${color}" stroke="rgba(0,0,0,.35)" stroke-width="0.8"/>${cross ? '<path d="M17 24 V33 M13.5 27 H20.5" stroke="#d4a017" stroke-width="2.4" stroke-linecap="round"/>' : ''}`);
+const zucchetto = (color, cross = false, archi = false) => svg(34, `<path d="M6 22 Q17 4 28 22 Z" fill="${color}" stroke="rgba(0,0,0,.35)" stroke-width="0.8"/>${cross ? `<path d="M17 ${archi ? 22 : 24} V33 M13.5 ${archi ? 28 : 27} H20.5${archi ? ' M14.6 24.6 H19.4' : ''}" stroke="#d4a017" stroke-width="${archi ? 2 : 2.4}" stroke-linecap="round"/>` : ''}`);
 const PURPLE = '#7b2d8b';
 const SCARLET = '#c0182c';
 /** An astronaut's wings: gold wings over a shooting star. */
@@ -938,14 +991,14 @@ const FOREST_RANK = { forester: 'lt', senior: 'capt', fmo: 'major', district: 'c
 const transitCap = (id) => {
   const y = eraYear();
   if (['trainee', 'operator', 'senior', 'rail'].includes(id)) return null;
-  return { controller: () => capBand(1), streetSupervisor: () => capBand(1), superintendent: () => capBand(2), gm_cmd1: () => capBand(2), gm_cmd2: () => capBand(3), gm_cmd3: () => capBand(3), gm: () => capBand(3) }[id]?.() ?? null;
+  return { controller: () => capBand(1), streetSupervisor: () => capBand(1), superintendent: () => capBand(2), gm_cmd1: () => capBand(3), gm_cmd2: () => capBand(4), gm_cmd3: () => capBand(5), gm: () => capBand(6) }[id]?.() ?? null;
 };
 const OWN = {
   // National gendarmeries (the Carabinieri, the Gendarmerie nationale, the Guardia Civil, the Jandarma, the Marechaussee):
   // military ranks on their country's pattern.
   gendarmerie: { corporal: 'cpl', sergeant: 'sgt', adjutant: 'ssgt', lieutenant: 'lt', captain: 'capt', major: 'major', ltColonel: 'col', colonel: 'col', general: '2star' },
-  catholicClergy: { deacon: () => collar(), vicar: () => collar(), pastor: () => collar(), monsignor: () => collar(PURPLE), vicarGeneral: () => collar(PURPLE), auxBishop: () => zucchetto(PURPLE, true), bishop: () => zucchetto(PURPLE, true), archbishop: () => zucchetto(PURPLE, true), cardinal: () => zucchetto(SCARLET, true) },
-  anglicanClergy: { deacon: () => collar(), curate: () => collar(), vicar: () => collar(), canon: () => collar(), ruralDean: () => collar(), archdeacon: () => collar(), dean: () => collar(), suffragan: () => zucchetto(PURPLE, true), bishop: () => zucchetto(PURPLE, true), archbishop: () => zucchetto(PURPLE, true) },
+  catholicClergy: { deacon: () => collar(), vicar: () => collar(), pastor: () => collar(), monsignor: () => collar(PURPLE), vicarGeneral: () => collar(PURPLE), auxBishop: () => zucchetto(PURPLE, true), bishop: () => zucchetto(PURPLE, true), archbishop: () => zucchetto(PURPLE, true, true), cardinal: () => zucchetto(SCARLET, true, true) },
+  anglicanClergy: { deacon: () => collar(), curate: () => collar(), vicar: () => collar(), canon: () => collar(), ruralDean: () => collar(), archdeacon: () => collar(), dean: () => collar(), suffragan: () => zucchetto(PURPLE, true), bishop: () => zucchetto(PURPLE, true), archbishop: () => zucchetto(PURPLE, true, true) },
   jesuits: { priest: () => collar(), tertian: () => collar(), professed: () => collar(), rector: () => collar(), socius: () => collar(), provincial: () => collar(), assistantGeneral: () => collar(), general: () => collar() },
   clergy: { associate: () => collar(), minister: () => collar(), chaplain: () => collar(), seniorChaplain: () => collar(), senior: () => collar(), dean: () => collar(), regional: () => collar(), national: () => collar() },
   spaceIndustry: { astronaut: () => astronautWings(SILVER), commander: () => astronautWings(), chiefAstronaut: () => astronautWings() },
@@ -1099,7 +1152,7 @@ const FIRE_AS_RANK = { lieutenant: 'sgt', captain: 'lt', battalion: 'capt', depu
 const RANKED_FIRE = ['JP', 'KR', 'CN', 'TW', 'IN', 'RU'];
 /** The fire insignia for a rung in this country (bugles are the American and Canadian pattern). */
 const FIRE_ALIAS = { helitack: 'lieutenant', division: 'battalion', unitChief: 'deputyChief', siteChief: 'battalion', director: 'chief', vp: 'chief', director_cmd1: 'chief_cmd1', director_cmd2: 'chief_cmd2', director_cmd3: 'chief_cmd3' };
-function fireInsignia(id, country) {
+function fireInsignia(id, country, profession = null) {
   const y = eraYear();
   if (country === 'JP' && y >= 1962) return JP_FIRE[FIRE_ALIAS[id] ?? id]?.() ?? null;
   if (country === 'IT' && y >= 1940) return IT_FIRE[FIRE_ALIAS[id] ?? id]?.() ?? null;
@@ -1112,17 +1165,51 @@ function fireInsignia(id, country) {
     if (RANKED_FIRE.includes(country) || SHOULDER.includes(country)) return id === 'engineer' ? draw('cpl', country) || null : null;
     if (GALONS.includes(country)) return id === 'engineer' ? GALON_FIRE.engineer() : chevrons(1, 0, '', RED_CHEVRON);
   }
-  if (!['GB', 'IE', 'DE', 'AT', 'CH'].includes(country) && !GALONS.includes(country) && !RANKED_FIRE.includes(country) && !SHOULDER.includes(country) && fireRank(id)) return FIRE_DRAW[fireRank(id)]();
+  if (!['GB', 'IE', 'DE', 'AT', 'CH'].includes(country) && !GALONS.includes(country) && !RANKED_FIRE.includes(country) && !SHOULDER.includes(country) && fireRank(id)) return FIRE_DRAW[fireLadder(profession, id)]();
   id = FIRE_ALIAS[id] ?? id;
   if (['GB', 'IE'].includes(country)) return GB_FIRE[id]?.() ?? null;
   if (['DE', 'AT', 'CH'].includes(country)) return DE_FIRE[id]?.() ?? null;
   if (GALONS.includes(country)) return GALON_FIRE[id]?.() ?? null;
   if (RANKED_FIRE.includes(country) || SHOULDER.includes(country)) return draw(FIRE_AS_RANK[id], country) || null;
-  return fireRank(id) ? FIRE_DRAW[fireRank(id)]() : null;
+  return fireRank(id) ? FIRE_DRAW[fireLadder(profession, id)]() : null;
 }
 
+/**
+ * Seniority bars beneath a badge: where a service's own pattern has run out of distinct badges (a
+ * port captain above a master, a fourth tier of chiefs), each rung above a lower one with the same
+ * badge adds a bar, as services do for "senior" grades.
+ */
+function withBars(badge, n) {
+  const m = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(badge);
+  if (!m) return badge;
+  const w = Number(m[1]); const h = Number(m[2]);
+  const inner = badge.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+  const bars = Array.from({ length: n }, (_, i) => `<rect x="${w / 2 - (n * 8 - 2) / 2 + i * 8}" y="${h + 1.5}" width="6" height="3" rx="1" fill="${GOLD}" stroke="rgba(0,0,0,.35)" stroke-width=".4"/>`).join('');
+  return `<svg class="insignia-svg" viewBox="0 0 ${w} ${h + 6}" width="${w}" height="${h + 6}" aria-hidden="true"><svg x="0" y="0" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${inner}</svg>${bars}</svg>`;
+}
+/** Dress that is not rank (a priest's collar is a priest's at every grade), and wings or rings that every captain wears alike. */
+const SAME_BY_DESIGN = /^(clergy|catholicClergy|anglicanClergy|jesuits|aviation|charterAviation)$/;
+const RAWS = new Map();
 /** Insignia for a job, if its people wear rank (null otherwise). */
 export function jobInsignia(job, profession, country = 'US') {
+  const raw = rawJobInsignia(job, profession, country);
+  const levels = profession?.levels;
+  const key = profession?.template ?? profession?.id;
+  if (!raw || !levels || SAME_BY_DESIGN.test(key ?? '') || job?.acting) return raw;
+  const me = levels.find((l) => l.id === job.levelId);
+  if (!me) return raw;
+  const ck = `${profession.id}|${country}|${eraYear()}`;
+  let all = RAWS.get(ck);
+  if (!all) { all = {}; for (const l of levels) all[l.id] = rawJobInsignia({ ...job, levelId: l.id, acting: null }, profession, country) ?? ''; RAWS.set(ck, all); if (RAWS.size > 400) RAWS.clear(); }
+  const base = (x) => x.replace(/^det([A-Z])/, (q, c) => c.toLowerCase());
+  const at = levels.indexOf(me);
+  // A rung needs its own badge only over one it outranks: earlier on the ladder and of a lower grade (side-by-side specialisms share).
+  const below = levels.filter((l, i) => i < at && (l.grade ?? 0) < (me.grade ?? 0) && base(l.id) !== base(me.id) && all[l.id] === raw);
+  // Two rungs that are the same rank by name (detectives) or by grade share a badge, as they should.
+  const distinctBelow = new Set(below.map((l) => base(l.id))).size;
+  return distinctBelow ? withBars(raw, Math.min(5, distinctBelow)) : raw;
+}
+function rawJobInsignia(job, profession, country = 'US') {
   syncCrown(country);
   country = insigniaNation(country, { police: true }) ?? 'US';
   const key = profession?.template ?? profession?.id ?? job?.professionId;
@@ -1157,8 +1244,8 @@ export function jobInsignia(job, profession, country = 'US') {
   // Badges of their day (civilian services changed theirs too).
   const old = periodCivilBadge(key, id, country);
   if (old !== undefined) return old;
-  if (POLICE_LIKE.includes(key) && country === 'GB') return GB_POLICE[id]?.() ?? (draw(policeRank(id, key), country) || null);
-  if (POLICE_LIKE.includes(key) && ['DE', 'AT'].includes(country)) return DE_POLICE[id]?.() ?? (draw(policeRank(id, key), country) || null);
+  if (POLICE_LIKE.includes(key) && country === 'GB') return GB_POLICE[id]?.() ?? (draw(policeLadder(profession, id, key), country) || null);
+  if (POLICE_LIKE.includes(key) && ['DE', 'AT'].includes(country)) return DE_POLICE[id]?.() ?? (draw(policeLadder(profession, id, key), country) || null);
   // Brazil's Civil Police (the detective rungs) wear no military rank; India's inspectors wear stars.
   if (POLICE_LIKE.includes(key) && country === 'BR' && profession?.levels?.find((l) => l.id === id)?.track === 'ic') return null;
   if (POLICE_LIKE.includes(key) && country === 'IN' && IN_POLICE[id]) return IN_POLICE[id]();
@@ -1167,10 +1254,10 @@ export function jobInsignia(job, profession, country = 'US') {
     const titles = localAgency(country, key)?.titles;
     const base = (t) => String(t ?? '').replace(/\s*\(.*\)$/, '');
     const twin = titles && profession?.levels?.find((l) => l.track === 'mgmt' && l.id !== id && base(titles[l.id]) && base(titles[l.id]) === base(titles[id]));
-    if (twin) return draw(policeRank(twin.id, key), country) || null;
+    if (twin) return draw(policeLadder(profession, twin.id, key), country) || null;
   }
-  if (POLICE_LIKE.includes(key)) return draw(policeRank(id, key), country) || null;
-  if (FIRE_LIKE.includes(key)) return fireInsignia(id, country);
+  if (POLICE_LIKE.includes(key)) return draw(policeLadder(profession, id, key), country) || null;
+  if (FIRE_LIKE.includes(key)) return fireInsignia(id, country, profession);
   if (EMS_LIKE.includes(key)) return draw(emsRank(id), country) || null;
   return null;
 }

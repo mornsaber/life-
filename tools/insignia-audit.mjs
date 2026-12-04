@@ -29,6 +29,8 @@ export function ladderBadges(nation, branch, track, year) {
  * [country, pattern on the old title (or "a / b" for a shared badge)].
  */
 const ALLOW = [
+  ['JP', /Chief of Staff, (GSDF|ASDF|MSDF) \/ Chief of Staff, Joint Staff/], // both are four-star generals (Shō), an appointment, not a higher rank
+  ['IN', /Lieutenant General \/ Vice Chief of the (Army|Naval|Air) Staff/], // the Vice Chief is a lieutenant general
   ['RU', /^(Praporshchik|Podporuchik|Poruchik|Shtabs-Kapitan|Junior Unter-Ofitser|Senior Unter-Ofitser|Feldfebel|Kaptenarmus|Podpraporshchik|Zauryad-Praporshchik|Kvartirmeyster|Botsmanmat|Botsman|Senior Botsman)/], // the Soviet boards copied the Tsar's
   ['JP', /Taishō|Gensui|Sōchō|Jun-i|Shōho|1-sa/], // a Gensui wore a Taishō's insignia; a sergeant major and a warrant officer looked alike
   ['US', /Quartermaster Sergeant|First Sergeant|Coxswain|Quartermaster|Boatswain's Mate|Technical Sergeant|^Colonel \/ Colonel Commandant/], // WWII's T/Sgt wore today's SFC stripes // three chevrons and a tie; the old rating badges

@@ -198,6 +198,24 @@ const tests = {
     VolunteerHonoursModule.onAgeUp(gb.engine.context());
     assert.ok(gb.state.honors.some((h) => /Special Constabulary Long Service/.test(h.name)));
   },
+  'no two ranks of a service wear the same badge (detectives match their uniformed rank)'() {
+    const dupes = [];
+    for (const cc of ['US', 'GB', 'DE', 'FR', 'IN', 'JP', 'AU']) {
+      for (const p of PROFESSION_LIST) {
+        const seen = new Map();
+        for (const l of p.levels) {
+          const s = jobInsignia({ professionId: p.id, levelId: l.id, title: l.title }, p, cc) ?? '';
+          if (!s) continue;
+          const prev = seen.get(s);
+          const base = (x) => x.replace(/^det([A-Z])/, (q, c) => c.toLowerCase());
+          if (prev && base(prev.id) !== base(l.id) && (prev.grade ?? 0) < (l.grade ?? 0) && !/clergy|Clergy|jesuits|aviation|charterAviation/.test(p.id)) dupes.push(`${cc} ${p.id}: ${prev.id} = ${l.id}`);
+          else if (!prev) seen.set(s, l);
+        }
+      }
+    }
+    assert.deepEqual(dupes, []);
+    assert.notEqual(jobInsignia({ professionId: 'fire', levelId: 'chief_cmd2' }, getProfession('fire'), 'US'), jobInsignia({ professionId: 'fire', levelId: 'chief_cmd3' }, getProfession('fire'), 'US'));
+  },
   'women in the police before integration'() {
     life('US', 1940);
     setEraYear(1950);
