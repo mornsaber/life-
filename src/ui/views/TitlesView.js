@@ -128,9 +128,12 @@ function pilotLicence(state) {
 }
 
 function otherPapers(state) {
+  // A retired member's card (publicsafety/ServiceLife.js).
+  const rs = state.retiredService;
+  const retired = rs?.card ? paper({ bg: '#e6e2d6', head: rs.card.split(':')[0], lines: [['', rs.address ?? ''], ['', `${rs.employer}, ${rs.years} years`]], note: rs.card.includes(':') ? rs.card.split(':').slice(1).join(':').trim() : 'Retired in good standing.' }) : '';
   const sea = heldIn(state, 'maritime');
-  if (!sea.length) return '';
-  return paper({ bg: '#dfe9ee', head: 'Seafarer\'s Papers', lines: sea.map((id) => ['', CREDENTIALS[id].name]), note: 'A discharge book and certificates of competency.' });
+  if (!sea.length) return retired;
+  return retired + paper({ bg: '#dfe9ee', head: 'Seafarer\'s Papers', lines: sea.map((id) => ['', CREDENTIALS[id].name]), note: 'A discharge book and certificates of competency.' });
 }
 
 /** Passport covers of their day: burgundy in the EU from 1985, America's blue from 1976. */

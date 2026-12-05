@@ -25,6 +25,7 @@
  *   exemptionUsed  lifetime gift-tax exemption spent on gifts above the annual exclusion
  *   gifts        { [personId]: balance } given during your life
  */
+import { nextServiceLine } from '../publicsafety/ServiceLife.js';
 import { inheritTitles } from '../world/BoughtTitles.js';
 import { houseTitle } from '../world/Houses.js';
 import { newCommunity } from '../community/Religions.js';
@@ -358,7 +359,7 @@ export function buildHeirState(rng, old, childId) {
   if (old.era) s.era = structuredClone(old.era);
   // What the family keeps (people/FamilyLegacy.js): the heirlooms, and the chance to keep the seat.
   const seatHome = old.dynasty?.seat ? old.housing.properties.find((p) => p.id === old.dynasty.seat.propertyId) : null;
-  s.dynasty = { heirlooms: inheritHeirlooms(old), seat: null, matchAsked: null,
+  s.dynasty = { heirlooms: inheritHeirlooms(old), seat: null, matchAsked: null, serviceLine: nextServiceLine(old),
     seatOffer: seatHome ? { property: structuredClone(seatHome), value: Math.round(seatHome.value), name: old.dynasty.seat.name, since: old.dynasty.seat.since } : null };
   s.character.regionId = old.character.regionId;
   s.character.residencySince = 0;
