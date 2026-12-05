@@ -151,8 +151,9 @@ export const CivilianStaffModule = {
       const p = getProfession(data.id);
       if (!p) return undefined;
       try {
-        hire(ctx, { professionId: p.id, levelId: (p.levels[1] ?? p.levels[0]).id, employer: createEmployer(rngOf(state, 0x7e7), state, p, state.character.regionId) });
-        ctx.log(`You went back on base as a civilian: ${state.career.job?.title}.`, '🗃️', 'milestone');
+        const ok = hire(ctx, { professionId: p.id, levelId: (p.levels[1] ?? p.levels[0]).id, employer: createEmployer(rngOf(state, 0x7e7), state, p, state.character.regionId) });
+        if (ok && state.career.job) ctx.log(`You went back on base as a civilian: ${state.career.job.title}.`, '🗃️', 'milestone');
+        else ctx.log('The civilian post went to someone else in the end.', '🗃️', 'info');
       } catch { /* the hiring rules of the day */ }
       return undefined;
     },

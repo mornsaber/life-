@@ -84,7 +84,7 @@ function communityYear(ctx) {
 }
 
 const EVENTS = [
-  { id: 'scam', icon: '📞', title: 'A Call from "Your Bank"', text: 'A polite caller says your account is compromised and you must move your savings to a "safe account" today.', options: [
+  { id: 'scam', from: 1995, icon: '📞', title: 'A Call from "Your Bank"', text: 'A polite caller says your account is compromised and you must move your savings to a "safe account" today.', options: [
     { id: 'hangup', label: '📵 Hang up and call the bank yourself', text: 'It was a scam. The bank thanked you; your neighbour wasn\'t so lucky.', happiness: 1 },
     { id: 'move', label: '💸 Do as they say', tone: 'danger', lose: 0.3, text: 'The money was gone by the evening. The police said it happens every day.' },
   ] },
@@ -96,7 +96,7 @@ const EVENTS = [
     { id: 'tests', label: '🔬 Have every test', text: 'It was caught early, and treated. You eat better now.', health: 3, stress: 4 },
     { id: 'wait', label: '🤞 Wait and see', tone: 'danger', text: 'It went away on its own — this time.', risk: { chance: 0.3, health: -15, text: 'It didn\'t go away. By the time you went back it was serious.' } },
   ] },
-  { id: 'senior', icon: '♟️', title: 'The Senior Centre', text: 'The centre down the road runs chess, line dancing and a walking group.', options: [
+  { id: 'senior', icon: '♟️', title: 'The Club for the Over-Sixties', text: 'The church hall down the road has a club for the retired: chess, a tea dance and a walking group.', options: [
     { id: 'join', label: '♟️ Join something', text: 'Tuesday chess became the highlight of your week.', happiness: 4, friend: true },
     { id: 'no', label: '🙅 Not for you', text: 'You kept your own company.' },
   ] },
@@ -109,7 +109,8 @@ const EVENTS = [
 function eventYear(ctx) {
   const { state, rng } = ctx;
   if (state.prompts.some((p) => p.type === 'retirementLife.event') || !rng.chance(0.45)) return;
-  const pool = EVENTS.filter((e) => !e.needsGrandkids || grandkids(state));
+  const y = (state.character.birthYear ?? 0) + state.character.age;
+  const pool = EVENTS.filter((e) => (!e.needsGrandkids || grandkids(state)) && !(e.from > y));
   const e = rng.pick(pool);
   ctx.prompt({ type: 'retirementLife.event', icon: e.icon, title: e.title, text: e.text, options: e.options.map(({ id, label, tone }) => ({ id, label, tone })), data: { id: e.id } });
 }

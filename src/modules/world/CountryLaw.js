@@ -679,36 +679,36 @@ fromPacks(ACCOUNTS, 'ACCOUNTS');
  */
 export const REFERENDUMS = {
   CA: {
-    electoralReform: { name: 'Provincial referendum on proportional representation', icon: '🗳️', support: 0.42, effects: { services: 1 }, pitch: 'Replace first-past-the-post with a proportional system.' },
-    transitLevy: { name: 'Municipal transit levy plebiscite', icon: '🚇', support: 0.5, effects: { levy: 200, services: 5 }, pitch: 'A dedicated levy for buses and light rail.' },
+    electoralReform: { from: 2005, name: 'Provincial referendum on proportional representation', icon: '🗳️', support: 0.42, effects: { services: 1 }, pitch: 'Replace first-past-the-post with a proportional system.' },
+    transitLevy: { from: 1970, name: 'Municipal transit levy plebiscite', icon: '🚇', support: 0.5, effects: { levy: 200, services: 5 }, pitch: 'A dedicated levy for buses and light rail.' },
   },
   GB: {
-    localMayor: { name: 'Referendum on a directly elected mayor', icon: '🏛️', support: 0.45, effects: { services: 2 }, pitch: 'Replace the council leader with a mayor elected by everyone.' },
-    councilTax: { name: 'Council tax referendum (above-cap rise)', icon: '🧾', support: 0.4, effects: { levy: 150, services: 6 }, pitch: 'Raise council tax beyond the cap to protect local services.' },
+    localMayor: { from: 2001, name: 'Referendum on a directly elected mayor', icon: '🏛️', support: 0.45, effects: { services: 2 }, pitch: 'Replace the council leader with a mayor elected by everyone.' },
+    councilTax: { from: 2012, name: 'Council tax referendum (above-cap rise)', icon: '🧾', support: 0.4, effects: { levy: 150, services: 6 }, pitch: 'Raise council tax beyond the cap to protect local services.' },
   },
   DE: {
-    buergerentscheid: { name: 'Bürgerentscheid on a new tram line', icon: '🚋', support: 0.52, effects: { levy: 120, services: 5 }, pitch: 'Build the long-planned tram extension.' },
-    housingVolksentscheid: { name: 'Volksentscheid on expropriating large landlords', icon: '🏘️', support: 0.48, effects: { services: 3, taxMult: 0.02 }, pitch: 'Buy out landlords owning 3,000+ flats to cap rents.' },
+    buergerentscheid: { from: 1995, name: 'Bürgerentscheid on a new tram line', icon: '🚋', support: 0.52, effects: { levy: 120, services: 5 }, pitch: 'Build the long-planned tram extension.' },
+    housingVolksentscheid: { from: 2021, name: 'Volksentscheid on expropriating large landlords', icon: '🏘️', support: 0.48, effects: { services: 3, taxMult: 0.02 }, pitch: 'Buy out landlords owning 3,000+ flats to cap rents.' },
   },
   KR: {
-    constitution: { name: 'Constitutional referendum (presidential term)', icon: '📜', support: 0.5, effects: { services: 1 }, pitch: 'Two four-year presidential terms instead of one five-year term.' },
+    constitution: { from: 1987, name: 'Constitutional referendum (presidential term)', icon: '📜', support: 0.5, effects: { services: 1 }, pitch: 'Two four-year presidential terms instead of one five-year term.' },
   },
   IT: {
-    abrogativeLabour: { name: 'Abrogative referendum on labour law', icon: '✊', support: 0.6, quorum: true, effects: { services: 2 }, pitch: 'Repeal limits on reinstatement after unfair dismissal.' },
-    abrogativeCitizenship: { name: 'Abrogative referendum on citizenship residency', icon: '🛂', support: 0.55, quorum: true, effects: { services: 1 }, pitch: 'Cut the residence needed to naturalize from 10 years to 5.' },
+    abrogativeLabour: { from: 1974, name: 'Abrogative referendum on labour law', icon: '✊', support: 0.6, quorum: true, effects: { services: 2 }, pitch: 'Repeal limits on reinstatement after unfair dismissal.' },
+    abrogativeCitizenship: { from: 2025, name: 'Abrogative referendum on citizenship residency', icon: '🛂', support: 0.55, quorum: true, effects: { services: 1 }, pitch: 'Cut the residence needed to naturalize from 10 years to 5.' },
   },
   MX: {
-    consulta: { name: 'Consulta popular on prosecuting former presidents', icon: '⚖️', support: 0.9, quorum: true, effects: { safety: 1 }, pitch: 'Should the authorities investigate past administrations?' },
+    consulta: { from: 2021, name: 'Consulta popular on prosecuting former presidents', icon: '⚖️', support: 0.9, quorum: true, effects: { safety: 1 }, pitch: 'Should the authorities investigate past administrations?' },
   },
   PH: {
-    plebiscite: { name: 'Plebiscite on dividing the province', icon: '🗺️', support: 0.5, effects: { services: 3, levy: 40 }, pitch: 'Split the province in two, with new capitals and offices.' },
+    plebiscite: { from: 1987, name: 'Plebiscite on dividing the province', icon: '🗺️', support: 0.5, effects: { services: 3, levy: 40 }, pitch: 'Split the province in two, with new capitals and offices.' },
   },
   AU: {
-    constitution: { name: 'Constitutional referendum', icon: '📜', support: 0.42, effects: { services: 1 }, pitch: 'Amend the constitution (needs a national majority and a majority of states).' },
-    councilAmalgamation: { name: 'Council amalgamation poll', icon: '🏛️', support: 0.45, effects: { levy: -60, services: -1 }, pitch: 'Merge neighbouring councils to cut costs.' },
+    constitution: { from: 1906, name: 'Constitutional referendum', icon: '📜', support: 0.42, effects: { services: 1 }, pitch: 'Amend the constitution (needs a national majority and a majority of states).' },
+    councilAmalgamation: { from: 1990, name: 'Council amalgamation poll', icon: '🏛️', support: 0.45, effects: { levy: -60, services: -1 }, pitch: 'Merge neighbouring councils to cut costs.' },
   },
   FR: {
-    referendumLocal: { name: 'Référendum local on a new tram line', icon: '🚋', support: 0.53, effects: { levy: 110, services: 5 }, pitch: 'Build the tram extension the region proposes.' },
+    referendumLocal: { from: 2004, name: 'Référendum local on a new tram line', icon: '🚋', support: 0.53, effects: { levy: 110, services: 5 }, pitch: 'Build the tram extension the region proposes.' },
   },
 };
 fromPacks(REFERENDUMS, 'REFERENDUMS');

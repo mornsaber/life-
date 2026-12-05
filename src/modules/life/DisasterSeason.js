@@ -61,7 +61,11 @@ export function seasonTick(main) {
   // Nothing left to prepare: the season comes and goes without a decision.
   if (!options.length) return;
   options.push({ id: 'nothing', label: '🤞 It won\'t happen this year' });
-  main.prompt({ type: 'disasterSeason.season', icon: DISASTER_LABEL[hz.type]?.icon ?? '⚠️', title: h.season, text: `Where you live, ${hz.type}s are the big one (about ${Math.round(hz.p * 100)}% a year). What will you do before the season?`, data: { type: hz.type }, options });
+  // A tropical storm is a hurricane in the Atlantic, a typhoon in the western Pacific, a cyclone in the Indian Ocean and around Australia.
+  const cc0 = state.character.countryId ?? 'US';
+  const storm = ['JP', 'CN', 'TW', 'PH', 'KR', 'VN', 'HK', 'MO'].includes(cc0) ? 'typhoon' : ['IN', 'BD', 'AU', 'MM', 'LK', 'PK', 'MG', 'MZ', 'FJ', 'NZ', 'OM'].includes(cc0) ? 'cyclone' : 'hurricane';
+  const title = hz.type === 'hurricane' && storm !== 'hurricane' ? `${storm[0].toUpperCase()}${storm.slice(1)} season is coming` : h.season;
+  main.prompt({ type: 'disasterSeason.season', icon: DISASTER_LABEL[hz.type]?.icon ?? '⚠️', title, text: `Where you live, ${hz.type === 'hurricane' ? storm : hz.type}s are the big one (about ${Math.round(hz.p * 100)}% a year). What will you do before the season?`, data: { type: hz.type }, options });
 }
 
 /** Big disasters move the insurance market for everyone in the state. */

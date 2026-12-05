@@ -3,6 +3,7 @@
  * combat / duty scenarios. Deployments are shared with the Reserves (a
  * mobilized reservist deploys exactly like an active-duty member).
  */
+import { demobTurn } from './Demobilization.js';
 import { battlefieldPromotion, captured } from './Wartime.js';
 import { academyYear } from './Academies.js';
 import { unitTick } from '../org/MilitaryUnits.js';
@@ -443,6 +444,8 @@ export function activeDutyTick(ctx, svc) {
   annualReview(ctx, svc);
   tryPromotion(ctx, svc);
   if (upOrOut(ctx, svc)) return;
+  if (demobTurn(ctx, svc)) return;
+  if (svc.demob) return;
   if (svc.conscript && svc.contractYearsLeft <= 0 && stopLoss(ctx.state, svc)) return holdForWar(ctx, svc, 'conscript');
   if (svc.conscript && svc.contractYearsLeft <= 0) {
     if (ctx.state.military.conscription) ctx.state.military.conscription.status = 'served';

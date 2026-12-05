@@ -20,6 +20,7 @@
  * svc.wartime, svc.warPromotions, svc.acting = { substantive, since }, svc.warEnlisted, svc.fiveStar
  * state.military.liability = { nation, branch, track, specialty, rankTitle, untilAge, name } | null
  */
+import { takeDischarge } from './Demobilization.js';
 import { clamp } from '../../core/Random.js';
 import { rankOf, rankTitles, branchOf, enlist, discharge, recallMaxAge } from './MilitaryEngine.js';
 import { warIn } from '../world/War.js';
@@ -576,7 +577,8 @@ export const WartimeModule = {
       const svc = state.military.service;
       if (!svc) return;
       svc.warEnlisted = false;
-      if (optionId === 'demob') return discharge(ctx, 'honorable', 'Demobilized at the end of the war.');
+      // Your turn by points or release group (military/Demobilization.js), or home at once elsewhere.
+      if (optionId === 'demob') return takeDischarge(ctx, svc) ? undefined : discharge(ctx, 'honorable', 'Demobilized at the end of the war.');
       if (data.promoted && rng.chance(0.7)) {
         svc.grade = Math.max(0, svc.grade - Math.min(2, data.promoted));
         svc.yearsInGrade = 0;
