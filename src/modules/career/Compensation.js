@@ -11,7 +11,7 @@ import { clearedPremium } from './ClearedWork.js';
 import { lawValue } from '../politics/Laws.js';
 import { knob } from '../../core/Difficulty.js';
 import { eraScale, countryWageFactor } from '../economy/EraEconomy.js';
-import { womensRate } from './EraPay.js';
+import { womensRate, PAY_RATES } from './EraPay.js';
 import { statuteIn } from '../politics/StatuteBook.js';
 import { yearNow } from '../world/Eras.js';
 
@@ -63,8 +63,12 @@ export function recalcSalary(state, job) {
   // Pay of its era: a wage in 1850 bought far less, in today's money (economy/EraEconomy.js).
   const era = eraScale(state, 'wage') * countryWageFactor(state);
   // The women's rate, before an equal pay law (career/EraPay.js).
-  const rate = womensRate(state, job);
-  if (rate < 1) job.womensRate = rate; else delete job.womensRate;
+  const womens = womensRate(state, job);
+  if (womens < 1) job.womensRate = womens; else delete job.womensRate;
+  // The scale for your kind, where the law or the employer kept one (world/Standing.js).
+  const scale = PAY_RATES.reduce((m, f) => m * f(state, job), 1);
+  if (scale < 1) job.scaleRate = scale; else delete job.scaleRate;
+  const rate = womens * scale;
   const total = Math.round(job.pay.total * knob(state, 'income') * era * rate);
   // Government pay stops at the legal cap, however senior the post.
   const cap = Math.round(payCap(job, state.character.countryId) * knob(state, 'income'));

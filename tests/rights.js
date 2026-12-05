@@ -40,11 +40,12 @@ const tests = {
   },
   'mixed marriage barred by race laws, and lawful after'() {
     const { state } = life('ZA', 1960, 'male', { skinTone: 1 });
-    state.character.skinTone = 1;
+    // The register, not the tone, decides (world/Standing.js).
+    Object.assign(state.character, { skinTone: 1, ancestry: 'white' });
     const partner = { id: 'pz', firstName: 'Z', gender: 'female', relation: 'partner', skinTone: 5 };
     assert.match(mixedMarriageBlock(state, partner), /Mixed Marriages/);
     const after = life('ZA', 1990, 'male').state;
-    after.character.skinTone = 1;
+    Object.assign(after.character, { skinTone: 1, ancestry: 'white' });
     assert.equal(mixedMarriageBlock(after, partner), null);
     assert.equal(mixedMarriageBlock(life('GB', 1960, 'male').state, partner), null);
   },

@@ -41,6 +41,7 @@ import { currentCircle, circleFriends, FRIEND_CAP } from './Friends.js';
 import { knob } from '../../core/Difficulty.js';
 import { noLuck, conceived } from './Fertility.js';
 import { personTone } from './SkinTone.js';
+import { personAncestry } from '../world/Standing.js';
 import { pickProfession, startCareer, homemakerOdds } from './NpcCareers.js';
 import { childMortality, childCause, maternalRisk, childbirthCause, periodRng } from '../health/PeriodHealth.js';
 import { longevityFactor } from '../world/Eras.js';
@@ -545,6 +546,7 @@ export const PeopleEngine = {
       if (!heir) return null;
       // The heir takes after the family (or their other parent).
       if (kid) heir.character.skinTone = personTone(old, kid);
+      if (kid) heir.character.ancestry = personAncestry(old, kid);
       // Arms granted to a parent pass to their children (who carry the name).
       if (old.arms?.granted && heir.character.lastName === old.character.lastName) heir.arms = { granted: { ...old.arms.granted, inherited: true } };
       engine.store.state = heir;

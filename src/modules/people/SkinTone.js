@@ -35,6 +35,8 @@ put('central_asia', ['KZ', 'UZ', 'KG', 'TJ', 'TM']);
 put('pacific', ['PG', 'SB', 'VU', 'TO', 'FJ', 'WS', 'MH']);
 put('anglo', ['CA', 'AU', 'NZ']);
 const weightsFor = (cc) => W[cc] ?? W[REGION[cc]] ?? W.south;
+/** The broad region a country's people come from (north, south, mena, south_asia, east_asia, se_asia, africa, horn, latam, caribbean, central_asia, pacific, anglo). */
+export const toneRegion = (cc) => REGION[cc] ?? (['US', 'GB'].includes(cc) ? 'anglo' : cc === 'BR' ? 'latam' : cc === 'ZA' ? 'africa' : 'south');
 
 const hash = (s) => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; };
 /** A tone drawn for someone from `cc`, steady for the same key. */

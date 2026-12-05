@@ -4,6 +4,7 @@
  */
 import { card, button, esc } from '../Components.js';
 import { rightsSummary } from '../../modules/legal/Rights.js';
+import { standingOf } from '../../modules/world/Standing.js';
 import { yearNow, PRESENT } from '../../modules/world/Eras.js';
 import { deathPenaltyThen, transportationHere, debtorsPrisonHere, prohibitionHere, policeHere, sexBetweenMenCriminal, sameSexMarriageLegal, divorceBarred } from '../../modules/legal/LawOfTheDay.js';
 
@@ -33,4 +34,13 @@ export function rightsCard(state) {
   if (state.character.age < 12) return '';
   const rows = rightsSummary(state);
   return card(`Your Rights in ${yearNow(state)}`, `<ul class="history">${rows.map((r) => `<li>${r.icon} <b>${esc(r.label)}</b>: <span class="${r.bad ? 'neg' : ''}">${esc(r.text)}</span></li>`).join('')}</ul>`, { icon: '📜' });
+}
+
+/** Your place in society: the category the law of the day put you in (world/Standing.js). */
+export function standingCard(state) {
+  if (state.character.age < 6) return '';
+  const s = standingOf(state);
+  if (!s) return '';
+  const rows = s.rows ?? [];
+  return card('Your Place in Society', `<p><b>${esc(s.label)}</b>. ${esc(s.text)}</p>${rows.length ? `<ul class="history">${rows.map((r) => `<li>${r.icon} <span class="${r.bad ? 'neg' : ''}">${esc(r.text)}</span></li>`).join('')}</ul>` : ''}`, { icon: '🪪' });
 }

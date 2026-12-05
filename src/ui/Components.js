@@ -508,6 +508,12 @@ export function newLifeForm(rngName) {
           <label><input type="radio" name="skinTone" value="" checked> 🎲 By where you're born</label>
           ${[1, 2, 3, 4, 5].map((t) => `<label><input type="radio" name="skinTone" value="${t}" aria-label="${TONE_LABELS[t]}"> ${toned('🧑', t)}</label>`).join('')}
         </fieldset>
+        <fieldset class="gender skin">
+          <legend>Background</legend>
+          <label><input type="radio" name="ancestry" value="" checked> 🎲 By where you're born</label>
+          ${[['white', 'European'], ['black', 'African descent'], ['asian', 'Asian'], ['indigenous', 'Indigenous'], ['mixed', 'Mixed'], ['jewish', 'Jewish']].map(([v, l]) => `<label><input type="radio" name="ancestry" value="${v}"> ${l}</label>`).join('')}
+        </fieldset>
+        <p class="fine">🪪 Where and when you're born, your background can decide your place in society: apartheid's register, a colony's "natives", the Pale, a reservation.</p>
         <h3 class="form-step">2 · Where you're born</h3>
         <label class="country-pick">Country<select name="countryId">${crowns.country}${Object.values(PLANNED).length ? `<optgroup label="Coming later">${Object.values(PLANNED).map((c) => `<option disabled>${c.flag} ${esc(c.name)}</option>`).join('')}</optgroup>` : ''}</select></label>
         <p class="fine">👑 a kingdom with a royal family · ⚜️ a former monarchy whose royal house still exists.</p>

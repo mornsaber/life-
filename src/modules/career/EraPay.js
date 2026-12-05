@@ -69,6 +69,9 @@ export function retireOnMarriageCustom(state, job) {
   return Boolean(until && yearNow(state) < until && job?.sector === 'private' && ['large', 'enterprise', 'mega'].includes(job.employer?.size));
 }
 
+/** Other rates of pay for the same work (world/Standing.js: the "native" and "African" scales). Each returns a multiplier. */
+export const PAY_RATES = [];
+
 /** The glass ceiling: senior posts went to men, more so before the law. */
 export function ceilingFactor(state, job, grade) {
   if (state.character.gender !== 'female' || (grade ?? 0) < 5) return 1;

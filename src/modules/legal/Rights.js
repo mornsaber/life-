@@ -23,6 +23,7 @@ import { statuteIn, womenVoteHere, suffrageYearHere, SUFFRAGE_FROM, WIVES_OWN, D
 import { skinToneOf, personTone } from '../people/SkinTone.js';
 import { stateIdOf } from '../life/Regions.js';
 import { spouseOf } from '../people/People.js';
+import { standingVote, mixedByLaw } from '../world/Standing.js';
 import { statuteOverride, CIVIL_UNION_FROM, WOMEN_CREDIT_FROM } from '../politics/StatuteBook.js';
 export { CIVIL_UNION_FROM, WOMEN_CREDIT_FROM };
 
@@ -87,9 +88,11 @@ export function mixedMarriageBan(state) {
 export function mixedMarriageBlock(state, person) {
   const ban = mixedMarriageBan(state);
   if (!ban || !person) return null;
+  // South Africa's law went by the population register, Germany's by descent (world/Standing.js).
+  const byLaw = mixedByLaw(state, person);
+  if (byLaw != null) return byLaw ? `${['DE', 'AT'].includes(cc(state)) ? 'Marriage between Jews and "Germans"' : 'Marriage across the colour line'} is against ${ban.name} (until ${ban.until})` : null;
   const a = skinToneOf(state);
   const b = personTone(state, person);
-  // Germany's laws were about descent, not colour: the game can't see that, so only colour counts.
   return Math.abs(a - b) >= 2 && (a >= 4 || b >= 4) ? `Marriage across the colour line is against ${ban.name} (until ${ban.until})` : null;
 }
 
@@ -116,7 +119,9 @@ export function voteHere(state) {
   if (state.character.age < 21 && y < 1970) return { ok: false, why: 'Not until 21' };
   if (state.character.age < 18) return { ok: false, why: 'Not until 18' };
   if (female(state) && !womenVoteHere(state)) return { ok: false, why: `Women can't vote here (until ${suffrageYearHere(state)})` };
-  if (historic(state) && c === 'ZA' && y < 1994 && skinToneOf(state) >= 3) return { ok: false, why: 'Only white South Africans vote (until 1994)' };
+  // Descent: apartheid, the indigénat, the first peoples, the Pale... (world/Standing.js).
+  const barred = historic(state) ? standingVote(state) : null;
+  if (barred) return { ok: false, why: barred };
   if (historic(state) && c === 'US' && y < 1965 && skinToneOf(state) >= 4 && ['AL', 'AR', 'FL', 'GA', 'LA', 'MS', 'NC', 'SC', 'TN', 'TX', 'VA'].includes(stateIdOf(state))) {
     return { ok: false, why: 'Poll taxes and literacy tests keep Black voters off the rolls (until the Voting Rights Act, 1965)' };
   }

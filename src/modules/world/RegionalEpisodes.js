@@ -14,6 +14,8 @@
  *            Africa, the Great Lakes, southern Africa, the Andes, Central America, the
  *            Caribbean, South and Southeast Asia, the Pacific, the Nordics and the Low Countries.
  */
+import { groupHere } from './Standing.js';
+
 const cc = (s) => s.character.countryId ?? 'US';
 const age = (s) => s.character.age;
 const hap = (s, id) => Boolean(s.era?.events?.[id]);
@@ -119,13 +121,13 @@ export const REGIONAL_EPISODES = [
       { id: 'state', label: '🏛️ Keep your state job', effect: L('You kept your state job, and your neighbour got rich.', '🏛️') },
     ] },
   // ---- South Africa ----
-  { id: 'za.passLaws', icon: '📕', title: 'The Passbook', when: WH('apartheid', ['ZA'], 1952, 1986, 16),
+  { id: 'za.passLaws', icon: '📕', title: 'The Passbook', when: (s, y) => WH('apartheid', ['ZA'], 1952, 1986, 16)(s, y) && groupHere(s) === 'native',
     text: 'The police are checking passbooks at the station again. Without the right stamp, you can be arrested and sent away.',
     options: [
       { id: 'burn', label: '🔥 Join the pass-burning protest', effect: L('You burned your passbook with the others outside the police station.', '🔥', { stats: { happiness: 4 }, risk: [0.3, 'You were arrested and held for weeks.', { happiness: -12, health: -5 }] }) },
       { id: 'carry', label: '📕 Carry it and keep your head down', effect: L('You carried it every day, and hated it every day.', '📕', { stats: { stress: 6 } }) },
     ] },
-  { id: 'za.soweto', icon: '✊', title: 'Soweto', when: WH('apartheid', ['ZA'], 1976, 1976, 12, 25),
+  { id: 'za.soweto', icon: '✊', title: 'Soweto', when: (s, y) => WH('apartheid', ['ZA'], 1976, 1976, 12, 25)(s, y) && groupHere(s) !== 'white',
     text: 'The students are marching against being taught in Afrikaans. The police are waiting.',
     options: [
       { id: 'march', label: '✊ March with the students', effect: L('You marched with the students on the 16th of June. The police opened fire.', '✊', { stats: { stress: 12 }, risk: [0.15, 'You were shot in the leg.', { health: -20 }] }) },

@@ -16,7 +16,6 @@
 import { historyYear } from './NewStates.js';
 import { PERIOD_RUNGS, COUNTRY_RUNGS, PROFESSION_RUNGS } from './PeriodRungs.js';
 import { currentYear } from '../../core/State.js';
-import { skinToneOf } from '../people/SkinTone.js';
 import { sovereignIn } from './HistoricalData.js';
 import { dataRegime, regionStateAt, eraMortality, presentGap, periodCurrency as dataCurrency, DATA_COUNTRIES, setDataYear } from './HistoricalData.js';
 import { PACKS } from './packs/index.js';
@@ -186,8 +185,6 @@ export const MEN_ONLY_UNTIL = {
   nuclearEng: 1965, structuralEng: 1960, law: 1920, anglicanClergy: 1994, clergy: 1956, airTrafficControl: 1960,
   athletics: 1972, privateMilitary: 2000, caseOfficer: 1960, foreignService: 1925, swissGuard: 9999, vaticanGendarmerie: 9999,
 };
-/** Skilled work reserved for white South Africans under apartheid's job reservation. */
-const APARTHEID_RESERVED = ['trades', 'plumbing', 'welding', 'carpentry', 'ironworking', 'craneOperator', 'lineworker', 'railroad', 'aviation', 'airTrafficControl', 'manufacturing', 'mechanicalEng', 'electricalEng'];
 
 /** More rules, registered by world/History.js (segregation needs your US state, which this leaf can't import). */
 const EXTRA_WORK = [];
@@ -208,7 +205,7 @@ export function eraWorkBlock(state, profession) {
   if (profession?.untilYear && y >= profession.untilYear) return 'This work has all but disappeared';
   const menUntil = MEN_ONLY_UNTIL[id] ?? MEN_ONLY_UNTIL[profession?.template];
   if (menUntil && y < menUntil && state.character.gender === 'female') return menUntil > PRESENT ? 'Closed to women' : `Closed to women (until about ${menUntil})`;
-  if (apartheidHere(state) && skinToneOf(state) >= 3 && APARTHEID_RESERVED.includes(id)) return 'Reserved for white workers under apartheid';
+  // Job reservation under apartheid, and the other bars of descent: world/Standing.js.
   for (const rule of EXTRA_WORK) { const r = rule(state, profession); if (r) return r; }
   return null;
 }
@@ -391,6 +388,8 @@ export function colonyStage(state, cc) {
     if ((rec?.done ?? []).includes(i)) continue;
     const st = stages[i];
     if (st.from && y < st.from) return null;
+    // The next ruler has already arrived (France in Algiers from 1830, Britain in Cyprus from 1878).
+    if (stages[i + 1]?.from && y >= stages[i + 1].from && !(rec?.done ?? []).includes(i + 1)) continue;
     // A condominium has two rulers; you live under the one whose side you're on (Condominium.js).
     const ruler = st.rulers ? condominiumSide(state, cc, st) : st.ruler;
     // A League mandate that lived past 1946 became a UN trust territory.

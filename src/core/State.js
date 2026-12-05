@@ -216,6 +216,7 @@ export function createInitialState(rng, options = {}) {
       lastName,
       gender,
       ...(Number(options.skinTone) >= 1 && Number(options.skinTone) <= 5 ? { skinTone: Number(options.skinTone) } : {}),
+      ...(['white', 'black', 'asian', 'indigenous', 'mixed', 'jewish'].includes(options.ancestry) ? { ancestryChoice: options.ancestry } : {}),
       age: 0,
       birthYear: startYear,
       alive: true,

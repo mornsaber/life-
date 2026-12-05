@@ -62,6 +62,7 @@ function startNewLife(form) {
     lastName: data.get('lastName'),
     gender: gender === 'random' ? undefined : gender,
     skinTone: data.get('skinTone') || undefined,
+    ancestry: data.get('ancestry') || undefined,
     ...birthOptions(data),
     challenge: data.get('challenge') || null,
     sandbox: data.get('sandbox') === 'on',
