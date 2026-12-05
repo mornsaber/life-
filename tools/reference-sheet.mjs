@@ -135,13 +135,22 @@ for (const cc of NATIONS) {
     const mil = militarySection(cc, y);
     const civ = civilSection(cc, y);
     const vol = y >= 1900 ? volunteerSection(cc, y) : '';
-    body += `<h2>${label}</h2>${mil ? `<h3 style="color:#8fb8ff;font-size:14px">Armed forces</h3>${mil}` : ''}${civ ? `<h3 style="color:#8fb8ff;font-size:14px">Police, fire, ambulance and other uniformed services</h3>${civ}` : ''}${vol ? `<h3 style="color:#8fb8ff;font-size:14px">Volunteer emergency services</h3>${vol}` : ''}`;
+    body += `<section class="eraBlock" data-era="${label}"><h2>${COUNTRIES[cc]?.name ?? cc} — ${label}</h2>${mil ? `<h3 style="color:#8fb8ff;font-size:14px">Armed forces</h3>${mil}` : ''}${civ ? `<h3 style="color:#8fb8ff;font-size:14px">Police, fire, ambulance and other uniformed services</h3>${civ}` : ''}${vol ? `<h3 style="color:#8fb8ff;font-size:14px">Volunteer emergency services</h3>${vol}` : ''}</section>`;
   }
   setEraYear(null);
   const html = `<!doctype html><meta charset="utf-8"><style>${CSS}</style><body>${body}</body>`;
   writeFileSync(`${OUT}/${cc}.html`, html);
   await page.setContent(html);
   await page.screenshot({ path: `${OUT}/${cc}.png`, fullPage: true });
+  // One image per era too, cut into parts under 7,800px (image viewers and uploads choke on taller).
+  const eras = await page.evaluate(() => [...document.querySelectorAll('.eraBlock')].map((el) => { const r = el.getBoundingClientRect(); return { label: el.dataset.era, top: r.top + scrollY, height: r.height }; }));
+  for (const e of eras) {
+    const parts = Math.ceil(e.height / 7800);
+    for (let i = 0; i < parts; i++) {
+      const h = Math.min(7800, e.height - i * 7800);
+      await page.screenshot({ path: `${OUT}/${cc}-${e.label}${parts > 1 ? `-part${i + 1}` : ''}.png`, fullPage: true, clip: { x: 0, y: e.top + i * 7800, width: 1580, height: h } });
+    }
+  }
   console.log(`${cc}: ${OUT}/${cc}.png`);
 }
 await browser.close();
