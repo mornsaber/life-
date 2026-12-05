@@ -247,9 +247,17 @@ export function levelById(profession, levelId) {
   return profession.levels.find((l) => l.id === levelId);
 }
 
+/**
+ * Rungs the law of the day doesn't have yet (career/CivilianStaff.js: a civilian analyst before
+ * civilianisation, a community support officer before the act): skipped over, not a dead end.
+ * Each hook is (profession, level) → true to skip.
+ */
+export const LEVEL_SKIPS = [];
+const skipped = (profession, l) => LEVEL_SKIPS.some((f) => f(profession, l));
+
 export function entryLevels(profession, size) {
   const ladder = ladderFor(profession, size);
-  return ladder.filter((l, i) => i === 0 || l.entry);
+  return ladder.filter((l, i) => (i === 0 || l.entry) && (i === 0 || !skipped(profession, l)));
 }
 
 /** The level(s) you can be promoted into next. Two results = a track fork. */
@@ -258,7 +266,7 @@ export function nextLevels(profession, size, levelId) {
   const idx = ladder.findIndex((l) => l.id === levelId);
   if (idx === -1) return [];
   const current = ladder[idx];
-  const after = ladder.slice(idx + 1);
+  const after = ladder.slice(idx + 1).filter((l) => !skipped(profession, l));
   if (current.track === 'shared') {
     const nextShared = after.find((l) => l.track === 'shared');
     if (nextShared) return [nextShared];
@@ -268,7 +276,7 @@ export function nextLevels(profession, size, levelId) {
   if (next) return [next];
   // The end of a specialist (or management) track: senior people compete for
   // the next rung on the other track rather than staying stuck forever.
-  const other = ladder.filter((l) => (l.track === 'ic' || l.track === 'mgmt') && l.track !== current.track && l.grade > current.grade && !l.appointed);
+  const other = ladder.filter((l) => (l.track === 'ic' || l.track === 'mgmt') && l.track !== current.track && l.grade > current.grade && !l.appointed && !skipped(profession, l));
   const cross = other.sort((a, b) => a.grade - b.grade)[0];
   return cross ? [cross] : [];
 }

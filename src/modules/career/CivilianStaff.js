@@ -9,15 +9,36 @@
  *   Civilian → sworn  civilian staff young and fit enough can be put forward for the academy by
  *                     their own department, and join as a recruit.
  *   Veterans          leaving the services with no job lined up, a veteran is offered a civilian
- *                     post in the defence department (veterans' preference).
+ *                     post in the defence department, where the law gives veterans preference.
  *
- * The whole thing is optional: with "Civilian staff jobs" off in Settings (world/Eras.js GAME_OPTIONS),
- * the careers are hidden and nothing here is offered; a job you already hold stays yours.
+ * What exists is the law's business, not a setting (politics/StatuteBook.js; a bill can change it):
+ *   policeCivilians         civilianisation: analysts, scenes-of-crime examiners, civilian managers.
+ *                           Before it, the civilian side stops at the records office and the bench.
+ *   communitySupportOfficers  uniformed civilian patrol (America's CSOs, England's PCSOs from 2002):
+ *                           designated powers, and a common road to the constable's oath.
+ *   fireSafetyCivilians     civilian fire prevention, inspection and plans review.
+ *   veteransPreference      veterans to the front of the list for the defence department's posts.
+ *   seniorExecutiveService  the top rung of the defence civilian ladder.
+ * The rungs a law hasn't opened are skipped on the way up (career/Ladder.js LEVEL_SKIPS).
+ *
+ * And the politics of it, year by year:
+ *   The law arrives     civilian posts open in your force; the new PCSOs are on the beat.
+ *   Civilianisation     with money tight, desk posts held by sworn officers are civilianised: back
+ *                       to the street, or stay on the desk as a civilian with your pay protected.
+ *   Cuts                when the police budget is cut, civilian staff go first: voluntary
+ *                       redundancy, or take your chances.
+ *   Strikes             civilian staff may strike where unions are lawful; their sworn colleagues may not.
+ *   Designated powers   a PCSO's half-hour detention, fixed penalties, and the "plastic police" jibes.
+ *
+ * state.career.job.protectedPay = { salary, until }; state.civilianLaws = { [statute]: yearSeen }
  */
 import { hire, leaveJob } from './CareerEngine.js';
 import { getProfession, PROFESSIONS } from './JobTrees.js';
 import { createEmployer } from './Employers.js';
-import { GAME_OPTIONS, eraWorkBlock, eraHidden } from '../world/Eras.js';
+import { eraWorkBlock, eraHidden, getEraState, yearNow } from '../world/Eras.js';
+import { statuteIn, STATUTES } from '../politics/StatuteBook.js';
+import { LEVEL_SKIPS } from './Ladder.js';
+import { budgetOf } from '../publicsafety/ServiceBudget.js';
 import { Random } from '../../core/Random.js';
 
 /** The sworn careers and the civilian posts in the same agency. */
@@ -32,15 +53,17 @@ const open = (state, id) => { const p = safeProf(id) ?? PROFESSIONS[id]; return 
 const rngOf = (state, salt) => new Random((((state.world?.seed ?? 7) * 2741) ^ (state.character.age * 131 + salt)) >>> 0);
 
 /** The level of the other side's ladder nearest your grade (not above it), from the bottom. */
-function levelFor(prof, grade, mgmt) {
-  const lv = prof.levels.filter((l) => (l.track === 'mgmt') === Boolean(mgmt) || !l.track);
+/** A rung the law of the day hasn't opened yet. */
+export const closedByLaw = (state, level) => Boolean(level?.statute && state && !statuteIn(state, level.statute));
+function levelFor(prof, grade, mgmt, state) {
+  const lv = prof.levels.filter((l) => ((l.track === 'mgmt') === Boolean(mgmt) || l.track === 'shared') && !closedByLaw(state, l));
   return [...lv].reverse().find((l) => (l.grade ?? 0) <= grade) ?? prof.levels[0];
 }
 
 /** Where you could cross to, from the job you hold now. */
 export function crossings(state) {
   const job = state.career?.job;
-  if (!job || !GAME_OPTIONS.civilianStaff) return [];
+  if (!job) return [];
   const id = base(job);
   const out = [];
   for (const to of CIVILIAN_FOR[id] ?? []) if (open(state, to)) out.push({ to, kind: 'civilian', label: `🗂️ Move to a civilian post: ${getProfession(to).name}`, hint: 'Same department, same years of service; no more patrol or fireground' });
@@ -62,7 +85,7 @@ export function crossOver(ctx, to, reason = '') {
   const years = job.yearsAtEmployer ?? 0;
   const from = job.title;
   const toSworn = Boolean(SWORN_FOR[base(job)] === to);
-  const level = toSworn ? prof.levels[0] : levelFor(prof, job.grade ?? 2, job.track === 'mgmt');
+  const level = toSworn ? prof.levels[0] : levelFor(prof, job.grade ?? 2, job.track === 'mgmt', state);
   // Same employer: the old post ends, the new one starts the same day.
   leaveJob(ctx, toSworn ? `Entered the academy at ${employer.name}` : `Moved to a civilian post at ${employer.name}`);
   const ok = hire(ctx, { professionId: prof.id, levelId: level.id, employer });
@@ -75,14 +98,115 @@ export function crossOver(ctx, to, reason = '') {
   return true;
 }
 
+let wired = false;
+const CIVIL_LAWS = ['policeCivilians', 'communitySupportOfficers', 'fireSafetyCivilians', 'veteransPreference', 'seniorExecutiveService'];
+/** The civilian-staff laws in force here this year, for the Career tab: [{ id, name, icon, on, effect }]. */
+const LAW_SIDE = { policeCivilians: ['police'], communitySupportOfficers: ['police'], fireSafetyCivilians: ['fire'], veteransPreference: ['defence'], seniorExecutiveService: ['defence'] };
+export const civilianLaws = (state) => CIVIL_LAWS.map((id) => ({ id, name: STATUTES[id].name, icon: STATUTES[id].icon, on: statuteIn(state, id), effect: STATUTES[id].effect, side: LAW_SIDE[id] }));
+const POLICE_SIDE = ['policeStaff', 'crimeScene', ...POLICE];
+const FIRE_SIDE = ['fireCivilian', ...FIRE];
+/** Which side of the services a job is on: 'police', 'fire', 'defence' or null. */
+export const civilianSide = (job) => { const id = base(job); return POLICE_SIDE.includes(id) ? 'police' : FIRE_SIDE.includes(id) ? 'fire' : id === 'defenseCivilian' ? 'defence' : null; };
+
+/** Your old pay, kept for a few years after your post was civilianised. */
+function protectPay(ctx, job) {
+  const pp = job.protectedPay;
+  if (!pp) return;
+  if (ctx.state.character.age >= pp.until) { delete job.protectedPay; return void ctx.log('Your pay protection ran out: you are on the civilian scale now.', '🛡️', 'info'); }
+  const gap = Math.round(pp.salary - (job.salary ?? 0));
+  if (gap > 0) ctx.earn(gap, 'Pay protection', { wage: true });
+}
+
+/** A law arrives while you work there: the new posts, the new colleagues. */
+function lawArrives(ctx, job) {
+  const { state } = ctx;
+  const id = base(job);
+  const seen = (state.civilianLaws ??= {});
+  const y = yearNow(state);
+  const say = [
+    ['policeCivilians', POLICE_SIDE, 'The force is civilianising: civilian analysts, scenes-of-crime examiners and managers, so that warrant cards go back on the street.', '🗂️'],
+    ['communitySupportOfficers', POLICE_SIDE, 'The first community support officers are on the beat: blue-trimmed uniforms, no warrant cards, half an hour\'s power to hold someone for a constable.', '🦺'],
+    ['fireSafetyCivilians', FIRE_SIDE, 'Fire safety is going civilian: inspectors and plans examiners who never rode an engine.', '📐'],
+  ];
+  for (const [law, sides, text, icon] of say) {
+    if (!sides.includes(id)) continue;
+    const on = statuteIn(state, law);
+    if (on && seen[law] == null) {
+      seen[law] = y;
+      // Only news when it came in during your time there.
+      const joined = y - (job.yearsAtEmployer ?? 0);
+      if ((job.yearsAtEmployer ?? 0) >= 1 && !statuteIn(state, law, state.character.countryId ?? 'US', joined)) { ctx.log(text, icon, 'info'); return true; }
+    } else if (!on && seen[law] != null) {
+      delete seen[law];
+      ctx.log(`${STATUTES[law].name}: repealed. The posts it made are frozen as they stand.`, icon, 'warn');
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Money, unions and the beat: the year's politics on the civilian side. */
+function politics(ctx, job, rng) {
+  const { state } = ctx;
+  const id = base(job);
+  const seen = (job.civilianSeen ??= {});
+  const service = POLICE_SIDE.includes(id) ? 'police' : FIRE_SIDE.includes(id) ? 'fire' : null;
+  if (!service) return;
+  const money = budgetOf(state, service);
+  const civilian = isCivilian(id);
+  // Civilianisation drive: a sworn officer long on a desk, the post handed to a civilian.
+  if (!civilian && service === 'police' && statuteIn(state, 'policeCivilians') && money < 0.98 && !seen.review
+    && (job.yearsAtEmployer ?? 0) >= 10 && state.character.age >= 38 && rng.chance(0.08)) {
+    const to = crossings(state).find((c) => c.kind === 'civilian' && c.to === 'policeStaff');
+    if (to) {
+      seen.review = 1;
+      return void ctx.prompt({ type: 'civilianStaff.review', icon: '📋', title: 'The Civilianisation Review', text: 'The review has found your post "does not require police powers". A civilian can do it for two-thirds of the money. You can go back to response policing, or stay on the desk as police staff.', options: [
+        { id: 'street', label: '🚓 Back on the street', hint: 'Keep the warrant card; shifts and nights again' },
+        { id: 'civ', label: '🗂️ Stay, as a civilian', hint: 'Your pay protected for 3 years, then the civilian scale' },
+      ], data: { to: 'policeStaff', protectYears: 3 } });
+    }
+  }
+  if (!civilian) return;
+  // Cuts: civilian staff go first.
+  if (money < 0.9 && !seen.redundancy && rng.chance(0.2)) {
+    seen.redundancy = 1;
+    return void ctx.prompt({ type: 'civilianStaff.redundancy', icon: '✂️', title: 'Voluntary Redundancy', text: `The ${service === 'police' ? 'force' : 'service'} has to save money, and the officers' numbers are protected. Civilian posts are being cut: volunteers first.`, options: [
+      { id: 'take', label: '📦 Take the package', hint: 'A lump sum, and out' },
+      { id: 'stay', label: '🤞 Stay and hope', hint: 'Compulsory redundancies may follow' },
+    ], data: {} });
+  }
+  // A strike: lawful for civilian staff where unions are, never for the sworn.
+  if (money < 0.95 && statuteIn(state, 'tradeUnionsLegal') && !seen[`strike${Math.floor(yearNow(state) / 5)}`] && rng.chance(0.06)) {
+    seen[`strike${Math.floor(yearNow(state) / 5)}`] = 1;
+    return void ctx.prompt({ type: 'civilianStaff.strike', icon: '✊', title: 'Ballot for Action', text: 'Pay has fallen behind for years and the union has balloted the civilian staff: control-room operators, detention officers, records. The officers can\'t strike; you can.', options: [
+      { id: 'out', label: '✊ Walk out', hint: 'Two days, and a picket at the station gate' },
+      { id: 'in', label: '🚶 Go in', hint: 'Someone has to answer the phones' },
+    ], data: {} });
+  }
+  // A community support officer's designated powers.
+  if (job.levelId === 'cso' && rng.chance(0.12)) {
+    const lines = statuteIn(state, 'communitySupportOfficers') ? [
+      'You held a shoplifter for the full thirty minutes your designated powers allow. The constable arrived at minute twenty-nine.',
+      'Someone shouted "plastic police!" from a car. The child you\'d just walked home asked what it meant.',
+      'You poured away the cider of three fifteen-year-olds in the park, under your powers to seize alcohol. They\'ll be back tomorrow.',
+      'A fixed penalty notice for a dog fouling the war memorial. The owner called his councillor; the councillor thanked you.',
+    ] : ['You walked the beat with no warrant card and no powers beyond a citizen\'s, which everyone on the estate seemed to know.'];
+    return void ctx.log(rng.pick(lines), '🦺', 'info');
+  }
+}
+const isCivilian = (id) => ['policeStaff', 'crimeScene', 'fireCivilian', 'defenseCivilian'].includes(id);
+
 export const CivilianStaffModule = {
   id: 'civilianStaff',
   order: 41,
   setup(engine) {
+    // The rungs a law hasn't opened are passed over on the way up (once, however many engines).
+    if (!wired) { wired = true; LEVEL_SKIPS.push((profession, level) => closedByLaw(getEraState(), level)); }
     // Leaving the services with nothing lined up: the defence department's civilian posts, veterans first.
     engine.bus.on('military:discharged', ({ ctx, type }) => {
       const { state } = ctx;
-      if (!GAME_OPTIONS.civilianStaff || type === 'kia' || type === 'dishonorable' || state.career?.job || !state.character.alive) return;
+      // Only where the law puts veterans first.
+      if (!statuteIn(state, 'veteransPreference') || type === 'kia' || type === 'dishonorable' || state.career?.job || !state.character.alive) return;
       const cc = state.character.countryId ?? 'US';
       const id = [cc === 'US' ? 'defenseCivilian' : `${cc.toLowerCase()}_defenseCivilian`].find((k) => safeProf(k) && open(state, k));
       if (id) (state.civilianOffer ??= {}).veteran = id;
@@ -94,7 +218,7 @@ export const CivilianStaffModule = {
     const vet = state.civilianOffer?.veteran;
     if (vet) {
       delete state.civilianOffer.veteran;
-      if (GAME_OPTIONS.civilianStaff && !state.career?.job && !state.military?.service && open(state, vet)) {
+      if (statuteIn(state, 'veteransPreference') && !state.career?.job && !state.military?.service && open(state, vet)) {
         const p = getProfession(vet);
         return void ctx.prompt({ type: 'civilianStaff.veteran', icon: '🗃️', title: 'A Civilian Post', text: `The ${p.name.toLowerCase()} side has openings, and veterans go to the front of the list. Same base, same mess hall, no uniform.`, options: [
           { id: 'take', label: `🗃️ Take a post: ${(p.levels[1] ?? p.levels[0]).title}` },
@@ -103,7 +227,11 @@ export const CivilianStaffModule = {
       }
     }
     const job = state.career?.job;
-    if (!job || !GAME_OPTIONS.civilianStaff || state.prompts.some((p) => p.type.startsWith('civilianStaff.'))) return;
+    if (!job) return;
+    // Pay protection runs whatever else happens this year.
+    protectPay(ctx, job);
+    if (state.prompts.some((p) => p.type.startsWith('civilianStaff.'))) return;
+    if (lawArrives(ctx, job)) return;
     const id = base(job);
     const seen = (job.civilianSeen ??= {});
     const rng = rngOf(state, 0xc1f);
@@ -118,7 +246,7 @@ export const CivilianStaffModule = {
       ], data: {} });
     }
     // A capable civilian, put forward for the academy by their own department.
-    if (SWORN_FOR[id] && !seen.academy && (job.yearsAtEmployer ?? 0) >= 2 && rng.chance(0.15)) {
+    if (SWORN_FOR[id] && !seen.academy && (job.yearsAtEmployer ?? 0) >= 2 && rng.chance(job.levelId === 'cso' ? 0.3 : 0.15)) {
       const c = crossings(state).find((x) => x.kind === 'sworn' && !x.disabled);
       if (!c) return;
       seen.academy = 1;
@@ -126,7 +254,9 @@ export const CivilianStaffModule = {
         { id: 'go', label: c.label, hint: c.hint },
         { id: 'stay', label: '🗂️ Stay a civilian' },
       ], data: { to: c.to } });
+      return;
     }
+    politics(ctx, job, rng);
   },
   actions: {
     /** arg: the career to move to (a civilian post in the same department, or the academy). */
@@ -144,6 +274,43 @@ export const CivilianStaffModule = {
     academy(ctx, data, optionId) {
       if (optionId !== 'go') return ctx.log('You thanked the chief and stayed on the civilian side.', '🗂️', 'info');
       crossOver(ctx, data.to);
+    },
+    review(ctx, data, optionId) {
+      const { state } = ctx;
+      if (optionId === 'street') { ctx.stat('stress', 6); return ctx.log('You handed the desk to a civilian and went back on the street, on nights, at your age.', '🚓', 'warn'); }
+      const before = state.career.job?.salary ?? 0;
+      if (!crossOver(ctx, data.to, 'Your post was civilianised. ')) return undefined;
+      const years = data.protectYears ?? 3;
+      state.career.job.protectedPay = { salary: before, until: state.character.age + years };
+      return ctx.log(`Your old pay is protected for ${years} years, then you go onto the civilian scale.`, '🛡️', 'info');
+    },
+    redundancy(ctx, data, optionId) {
+      const { state } = ctx;
+      const job = state.career.job;
+      if (!job) return undefined;
+      if (optionId === 'take') {
+        const months = Math.min(21, Math.max(3, Math.round((job.yearsAtEmployer ?? 1) * 1.5)));
+        const pay = Math.round(((job.salary ?? 0) * months) / 12);
+        leaveJob(ctx, 'Took voluntary redundancy');
+        ctx.earn(pay, 'Voluntary redundancy', { wage: true });
+        return ctx.log(`You took voluntary redundancy: ${months} months' pay, and a leaving card from the control room.`, '📦', 'info');
+      }
+      if (rngOf(state, 0x4ed).chance(0.35)) {
+        leaveJob(ctx, 'Made compulsorily redundant', { fired: true });
+        ctx.stat('stress', 10);
+        return ctx.log('The volunteers weren\'t enough. Your post went in the second round, on statutory terms.', '📦', 'bad');
+      }
+      return ctx.log('You stayed, and survived the cuts. Three posts on your floor didn\'t; the work did.', '🗂️', 'info');
+    },
+    strike(ctx, data, optionId) {
+      const { state } = ctx;
+      if (optionId === 'out') {
+        ctx.stat('stress', 4);
+        const won = rngOf(state, 0x57f).chance(0.45);
+        if (won && state.career.job) state.career.job.salary = Math.round(state.career.job.salary * 1.03);
+        return ctx.log(won ? 'The civilian staff walked out for two days: custody, control rooms and the front counters ran on sergeants. The authority found another 3 per cent.' : 'You struck for two days and lost two days\' pay. The offer didn\'t move.', '✊', won ? 'good' : 'warn');
+      }
+      return ctx.log('You crossed the picket line. Some of your colleagues still don\'t speak to you.', '🚶', 'info');
     },
     veteran(ctx, data, optionId) {
       if (optionId !== 'take') return ctx.log('You turned down the civilian post.', '🗃️', 'info');

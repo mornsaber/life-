@@ -172,6 +172,36 @@ Object.assign(STATUTES, {
     effect: 'A tax on incomes: without it the state lives on customs, excise and land.' },
 });
 
+/* ---- The civilian side of the uniformed services (career/CivilianStaff.js) ---- */
+/**
+ * Civilianisation: the law that let forces employ civilians beyond the clerk's desk (analysts,
+ * scenes-of-crime examiners, civilian managers). England's Police Act 1964 (s.10), America's Omnibus
+ * Crime Control and Safe Streets Act 1968 (the LEAA's money), Japan's Police Law 1954, Sweden's
+ * national police 1965, France's police technique et scientifique 1985, Spain's 1986 organic law,
+ * the Netherlands' Police Act 1993, Ireland's Garda Síochána Act 2005.
+ */
+export const POLICE_CIVILIANS_FROM = { GB: 1964, IE: 2005, US: 1968, CA: 1970, AU: 1971, NZ: 1972, DE: 1970, AT: 1975, CH: 1975, FR: 1985, NL: 1993, BE: 1998, JP: 1954, KR: 1991, IT: 1981, ES: 1986, PT: 1987, SE: 1965, NO: 1995, DK: 1973, FI: 1973, IN: 1990, ZA: 1995, '*': 1980 };
+/** Uniformed civilian patrol staff: America's community service officers (after the 1967 President's Commission), Dutch stadswachten (1994), French adjoints de sécurité (1997), German Wachpolizei (2000), England's PCSOs (Police Reform Act 2002), Victoria's protective services officers (2011). */
+export const SUPPORT_OFFICERS_FROM = { US: 1970, NL: 1994, FR: 1997, DE: 2000, GB: 2002, AU: 2011, '*': 9999 };
+/** Fire safety by civilians: America's Federal Fire Prevention and Control Act 1974 (after "America Burning"), Ireland's Fire Services Act 1981, Britain's Fire and Rescue Services Act 2004. */
+export const FIRE_SAFETY_FROM = { US: 1974, CA: 1975, NZ: 1975, AU: 1980, IE: 1981, DE: 1980, FR: 1980, GB: 2004, '*': 1985 };
+/** Veterans first for public jobs: America's Veterans' Preference Act 1944, Canada's Civil Service Act 1918, Australia's Re-establishment acts (1920). */
+export const VETERANS_PREFERENCE_FROM = { US: 1944, CA: 1918, AU: 1920, '*': 9999 };
+/** A senior executive service: America's Civil Service Reform Act 1978, Australia's SES 1984, Britain's Senior Civil Service 1996. */
+export const SENIOR_EXECUTIVE_FROM = { US: 1979, AU: 1984, CA: 1981, GB: 1996, NZ: 1988, '*': 1960 };
+Object.assign(STATUTES, {
+  policeCivilians: { name: 'Civilian police staff', icon: '🗂️', lean: 'business', from: 1900, history: since(POLICE_CIVILIANS_FROM, 1980),
+    effect: 'Forces may employ civilians as analysts, scenes-of-crime examiners and managers, freeing officers for the street.' },
+  communitySupportOfficers: { name: 'Community support officers', icon: '🦺', lean: 'business', from: 1960, history: since(SUPPORT_OFFICERS_FROM, 9999),
+    effect: 'Uniformed civilian patrol staff with limited designated powers: detain for half an hour, issue fixed penalties, seize alcohol.' },
+  fireSafetyCivilians: { name: 'Civilian fire safety officers', icon: '📐', lean: 'labor', from: 1900, history: since(FIRE_SAFETY_FROM, 1985),
+    effect: 'Fire prevention, inspection and plans review by civilian specialists, not only uniformed officers.' },
+  veteransPreference: { name: 'Veterans\' preference', icon: '🎖️', lean: 'labor', from: 1865, history: since(VETERANS_PREFERENCE_FROM, 9999),
+    effect: 'Veterans go to the front of the list for public jobs, the defence department\'s civilian posts first.' },
+  seniorExecutiveService: { name: 'A senior executive service', icon: '🏛️', lean: 'business', from: 1900, history: since(SENIOR_EXECUTIVE_FROM, 1960),
+    effect: 'A corps of senior career civil servants above the graded service, movable between departments.' },
+});
+
 // Public ownership of each sector of the economy: nationalise it, or sell it (Ownership.js).
 for (const [id, sec] of Object.entries(SECTORS)) {
   STATUTES[`ownership_${id}`] = { name: `Public ownership of ${sec.label}`, icon: sec.icon, lean: 'labor', from: sec.from,

@@ -1,7 +1,7 @@
 /**
  * Civilian staff inside the agencies (career/CivilianStaff.js): moving between sworn and civilian
- * posts in the same department, light duty, the academy, veterans' posts, and the Settings switch
- * that turns the whole thing off. Also: with several uniforms, the one you wear now comes first.
+ * posts in the same department, light duty, the academy, veterans' posts, and the laws that decide
+ * which civilian posts exist (civilianisation, community support officers, veterans' preference). Also: with several uniforms, the one you wear now comes first.
  *
  *   node tests/civilian-staff.js
  */
@@ -14,15 +14,17 @@ import { PROFESSIONS, getProfession } from '../src/modules/career/JobTrees.js';
 import { createEmployer } from '../src/modules/career/Employers.js';
 import { hire } from '../src/modules/career/CareerEngine.js';
 import { crossings } from '../src/modules/career/CivilianStaff.js';
-import { GAME_OPTIONS, eraHidden, eraWorkBlock } from '../src/modules/world/Eras.js';
+import { eraHidden } from '../src/modules/world/Eras.js';
+import { nextLevels } from '../src/modules/career/Ladder.js';
+import { civilianLaws } from '../src/modules/career/CivilianStaff.js';
 import { uniformCard } from '../src/ui/Uniform.js';
 import { VIEWS } from '../src/ui/Renderer.js';
 
 const mem = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 const clean = (html) => { const i = html.search(/NaN|undefined|\[object/); assert.ok(i < 0, i < 0 ? '' : html.slice(Math.max(0, i - 60), i + 70)); };
-function worker(pid, lvl = 2, { age = 30, seed = 3 } = {}) {
+function worker(pid, lvl = 2, { age = 30, seed = 3, cc = 'US', year = 1990 } = {}) {
   const e = new Engine({ store: new Store(mem()), rng: new Random(seed), modules: MODULES });
-  const st = e.newLife({ countryId: 'US', startYear: 1960 });
+  const st = e.newLife({ countryId: cc, startYear: year - age });
   st.character.age = age;
   Object.assign(st.stats, { health: 90, fitness: 70, smarts: 70 });
   const p = PROFESSIONS[pid];
@@ -76,19 +78,52 @@ const tests = {
     e.resolvePrompt(p.id, 'take');
     assert.equal(st.career.job?.professionId, 'defenseCivilian');
   },
-  'switched off in Settings: hidden, not offered; a job already held stays'() {
-    const { st } = worker('policeStaff', 1);
-    GAME_OPTIONS.civilianStaff = false;
-    try {
-      assert.ok(eraHidden(st, getProfession('policeStaff')));
-      assert.ok(eraHidden(st, getProfession('gb_defenseCivilian')), 'country versions too');
-      assert.ok(eraWorkBlock(st, getProfession('crimeScene')));
-      assert.deepEqual(crossings(st), []);
-      assert.equal(st.career.job.professionId, 'policeStaff', 'still employed');
-      const cop = worker('police', 3).st;
-      assert.deepEqual(crossings(cop), [], 'no civilian moves offered');
-    } finally { GAME_OPTIONS.civilianStaff = true; }
-    assert.ok(!eraHidden(st, getProfession('policeStaff')));
+  'the law decides the rungs: civilianisation, community support officers, and a bill can undo them'() {
+    const ids = (st, pid, from) => nextLevels(getProfession(pid), st.career.job.employer.size, from).map((l) => l.id);
+    // England in 1990: civilianised (Police Act 1964), but no PCSOs until 2002.
+    const gb = worker('policeStaff', 0, { cc: 'GB', year: 1990 }).st;
+    assert.ok(!ids(gb, 'policeStaff', 'clerk').includes('cso'), 'no PCSOs before the Police Reform Act');
+    const gb2 = worker('policeStaff', 0, { cc: 'GB', year: 2008 }).st;
+    assert.ok(ids(gb2, 'policeStaff', 'clerk').includes('cso'), 'PCSOs after 2002');
+    // Ireland before the Garda Síochána Act 2005: civilian crime scene work stops at the technician.
+    const ie = worker('crimeScene', 1, { cc: 'IE', year: 1995 }).st;
+    assert.deepEqual(ids(ie, 'crimeScene', 'tech'), [], 'no civilian CSIs yet');
+    // A bill repeals civilianisation in this world: the analyst rung closes.
+    const us = worker('policeStaff', 2, { year: 1990 }).st;
+    assert.ok(ids(us, 'policeStaff', 'senior').includes('analyst'));
+    (us.laws ??= {}).federal = { ...(us.laws.federal ?? {}), policeCivilians: false };
+    assert.ok(!ids(us, 'policeStaff', 'senior').includes('analyst'), 'repealed');
+    assert.ok(civilianLaws(us).some((l) => l.id === 'policeCivilians' && !l.on));
+    assert.ok(!eraHidden(us, getProfession('policeStaff')), 'the records office is always there');
+  },
+  'no veterans\' preference, no veterans\' post'() {
+    const e = new Engine({ store: new Store(mem()), rng: new Random(9), modules: MODULES });
+    const st = e.newLife({ countryId: 'US', startYear: 1930 });
+    st.character.age = 26; st.prompts = [];
+    (st.laws ??= {}).federal = { veteransPreference: false };
+    st.civilianOffer = { veteran: 'defenseCivilian' };
+    e.ageUp();
+    assert.ok(!st.prompts.some((x) => x.type === 'civilianStaff.veteran'));
+  },
+  'the civilianisation review: back to the street, or a civilian with your pay protected'() {
+    const { e, st } = worker('police', 3, { age: 45, year: 1985 });
+    st.career.job.yearsAtEmployer = 15;
+    st.serviceBudget = { police: 0.9, fire: 1, ems: 1, history: [] };
+    let p = null;
+    for (let i = 0; i < 40 && !p; i++) { st.prompts = []; st.career.job.civilianSeen = { lightDuty: 1 }; e.ageUp(); st.serviceBudget.police = 0.9; p = st.prompts.find((x) => x.type === 'civilianStaff.review'); if (st.character.age > 60) break; }
+    assert.ok(p, 'reviewed');
+    const before = st.career.job.salary;
+    e.resolvePrompt(p.id, 'civ');
+    assert.equal(st.career.job.professionId, 'policeStaff');
+    assert.equal(st.career.job.protectedPay.salary, before);
+  },
+  'cuts: civilian staff are offered voluntary redundancy first'() {
+    const { e, st } = worker('policeStaff', 2, { year: 1985 });
+    let p = null;
+    for (let i = 0; i < 30 && !p; i++) { st.prompts = []; st.serviceBudget = { police: 0.8, fire: 1, ems: 1, history: [] }; e.ageUp(); p = st.prompts.find((x) => x.type === 'civilianStaff.redundancy'); }
+    assert.ok(p, 'offered');
+    e.resolvePrompt(p.id, 'take');
+    assert.ok(!st.career.job, 'left with the package');
   },
   'with more than one uniform, the one you wear now is drawn first and the others beside it'() {
     const { e, st } = worker('fire', 3);

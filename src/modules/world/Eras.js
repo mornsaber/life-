@@ -197,7 +197,6 @@ export function eraWorkBlock(state, profession) {
   const fb = futureWorkBlock(state, profession);
   if (fb) return fb;
   if (profession?.untilYear && y >= profession.untilYear) return 'This work has all but disappeared';
-  if (!GAME_OPTIONS.civilianStaff && isCivilianStaff(profession)) return 'Civilian staff jobs are switched off in Settings';
   if (y >= PRESENT) return null;
   const id = profession?.id;
   const from = PROFESSION_FROM[id] ?? profession?.fromYear ?? PROFESSION_FROM[profession?.template];
@@ -865,15 +864,12 @@ export function futureWorkBlock(state, profession) {
 }
 
 /** Professions this life's world doesn't have at all: not yet invented, long gone, a future that never came, a colony's service where there's no colony. The job board hides them. */
-/** Optional parts of the game the player can switch off in Settings (they apply to every life). */
-export const GAME_OPTIONS = { civilianStaff: true };
 /** The civilian careers inside the uniformed agencies (career/CivilianStaff.js). */
 export const CIVILIAN_STAFF = ['policeStaff', 'crimeScene', 'fireCivilian', 'defenseCivilian'];
 export const isCivilianStaff = (p) => CIVILIAN_STAFF.includes(p?.template ?? p?.id) || CIVILIAN_STAFF.includes(p?.id);
 
 export function eraHidden(state, p) {
   if (p.templateOnly) return true;
-  if (!GAME_OPTIONS.civilianStaff && isCivilianStaff(p)) return true;
   const y = yearNow(state);
   const from = PROFESSION_FROM[p.id] ?? p.fromYear ?? PROFESSION_FROM[p.template];
   if (from && y < from) return true;

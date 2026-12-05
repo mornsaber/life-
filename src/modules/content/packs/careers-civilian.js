@@ -13,6 +13,11 @@
  *                   headquarters (the US Army and Navy's civilians, the War Department's clerks, the
  *                   General Schedule from 1949, the Department of Defense from 1947)
  *
+ * Which rungs exist is the law's business (politics/StatuteBook.js, changeable by a bill): a rung
+ * marked `statute` is skipped on the way up until that law is in force: civilian analysts and
+ * managers after civilianisation, community support officers after their act, civilian fire
+ * safety officers after the fire prevention acts, a senior executive service after its reform.
+ *
  * They are hired by the same agency as the sworn staff (org/OrgTypes.js: the police department's
  * civilian divisions, the defence department's installations), so a civilian analyst works for the
  * same chief and the same organisation chart. Ladders and period words (world/PeriodRungs.js)
@@ -31,13 +36,13 @@ const careers = {
     entry: { education: { level: 'highschool' } },
     ladder: [
       ['clerk', 'Police Records Clerk', 2],
-      ['cso', 'Community Service Officer', 3, { years: 1 }],
+      ['cso', 'Community Service Officer', 3, { years: 1, entry: true, statute: 'communitySupportOfficers' }],
       ['senior', 'Senior Records Specialist', 4],
-      ['analyst', 'Crime Analyst', 5, { track: 'ic', minSize: 'medium' }],
-      ['seniorAnalyst', 'Senior Crime Analyst', 6, { track: 'ic', minSize: 'large' }],
+      ['analyst', 'Crime Analyst', 5, { track: 'ic', minSize: 'medium', statute: 'policeCivilians' }],
+      ['seniorAnalyst', 'Senior Crime Analyst', 6, { track: 'ic', minSize: 'large', statute: 'policeCivilians' }],
       ['supervisor', 'Records & Support Supervisor', 5, { track: 'mgmt', abilities: ['supervise'], reports: 12 }],
-      ['manager', 'Civilian Services Manager', 6, { track: 'mgmt', minSize: 'medium', abilities: ['supervise', 'budget'], reports: 40 }],
-      ['director', 'Director of Administrative Services', 8, { track: 'mgmt', minSize: 'large', abilities: ['supervise', 'hire', 'budget', 'delegate', 'policy'], reports: 200 }],
+      ['manager', 'Civilian Services Manager', 6, { track: 'mgmt', minSize: 'medium', abilities: ['supervise', 'budget'], reports: 40, statute: 'policeCivilians' }],
+      ['director', 'Director of Administrative Services', 8, { track: 'mgmt', minSize: 'large', abilities: ['supervise', 'hire', 'budget', 'delegate', 'policy'], reports: 200, statute: 'policeCivilians' }],
     ],
   },
 
@@ -51,11 +56,11 @@ const careers = {
     ladder: [
       ['evidence', 'Evidence Technician', 3],
       ['tech', 'Crime Scene Technician', 4, { years: 1 }],
-      ['csi', 'Crime Scene Investigator', 5],
-      ['latent', 'Latent Print Examiner', 6, { track: 'ic', minSize: 'medium' }],
-      ['senior', 'Senior Crime Scene Investigator', 6, { track: 'ic' }],
-      ['supervisor', 'Crime Scene Unit Supervisor', 6, { track: 'mgmt', abilities: ['supervise'], reports: 10 }],
-      ['manager', 'Forensic Services Manager', 7, { track: 'mgmt', minSize: 'large', abilities: ['supervise', 'hire', 'budget'], reports: 40 }],
+      ['csi', 'Crime Scene Investigator', 5, { statute: 'policeCivilians' }],
+      ['latent', 'Latent Print Examiner', 6, { track: 'ic', minSize: 'medium', statute: 'policeCivilians' }],
+      ['senior', 'Senior Crime Scene Investigator', 6, { track: 'ic', statute: 'policeCivilians' }],
+      ['supervisor', 'Crime Scene Unit Supervisor', 6, { track: 'mgmt', abilities: ['supervise'], reports: 10, statute: 'policeCivilians' }],
+      ['manager', 'Forensic Services Manager', 7, { track: 'mgmt', minSize: 'large', abilities: ['supervise', 'hire', 'budget'], reports: 40, statute: 'policeCivilians' }],
     ],
   },
 
@@ -68,10 +73,10 @@ const careers = {
     entry: { education: { level: 'highschool' } },
     ladder: [
       ['clerk', 'Fire Department Administrative Assistant', 2],
-      ['prevention', 'Fire Prevention Specialist', 3],
-      ['inspector', 'Fire Inspector (civilian)', 4, { years: 1 }],
-      ['plans', 'Fire Plans Examiner', 5, { track: 'ic' }],
-      ['engineer', 'Fire Protection Engineer', 6, { track: 'ic', minSize: 'medium' }],
+      ['prevention', 'Fire Prevention Specialist', 3, { statute: 'fireSafetyCivilians' }],
+      ['inspector', 'Fire Inspector (civilian)', 4, { years: 1, statute: 'fireSafetyCivilians' }],
+      ['plans', 'Fire Plans Examiner', 5, { track: 'ic', statute: 'fireSafetyCivilians' }],
+      ['engineer', 'Fire Protection Engineer', 6, { track: 'ic', minSize: 'medium', statute: 'fireSafetyCivilians' }],
       ['planner', 'Emergency Management Planner', 5, { track: 'ic', minSize: 'medium' }],
       ['manager', 'Fire Department Administrative Manager', 6, { track: 'mgmt', abilities: ['supervise', 'budget'], reports: 20 }],
       ['director', 'Deputy Director of Administration', 7, { track: 'mgmt', minSize: 'large', abilities: ['supervise', 'hire', 'budget', 'delegate'], reports: 80 }],
@@ -93,7 +98,7 @@ const careers = {
       ['contracting', 'Contracting Officer (GS-13)', 6, { track: 'ic', minSize: 'enterprise' }],
       ['supervisor', 'Supervisory Program Manager (GS-14)', 7, { track: 'mgmt', abilities: ['supervise', 'budget'], reports: 30 }],
       ['chief', 'Division Chief (GS-15)', 8, { track: 'mgmt', abilities: ['supervise', 'hire', 'budget', 'delegate'], reports: 150 }],
-      ['ses', 'Senior Executive Service (Deputy Assistant Secretary)', 10, { track: 'mgmt', minSize: 'enterprise', abilities: ['supervise', 'hire', 'budget', 'delegate', 'policy', 'sign'], reports: 2000 }],
+      ['ses', 'Senior Executive Service (Deputy Assistant Secretary)', 10, { statute: 'seniorExecutiveService', track: 'mgmt', minSize: 'enterprise', abilities: ['supervise', 'hire', 'budget', 'delegate', 'policy', 'sign'], reports: 2000 }],
     ],
   },
 };

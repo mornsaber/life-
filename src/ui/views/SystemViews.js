@@ -61,7 +61,6 @@ export function settingsPanel(settings, { canUndo = false } = {}) {
       <p class="fine">Answers only decisions with one obviously safe choice (and any decision with a single option), and notes each one in your life story: ${Object.keys(ROUTINE).map((t) => esc(t.split('.')[1])).join(', ')}.</p>
     </fieldset>
     <fieldset class="setting"><legend>Optional parts of the game</legend>
-      <label><input type="checkbox" data-setting="civilianStaff"${settings.civilianStaff !== false ? ' checked' : ''}> Civilian staff jobs in the police, fire service and defence department</label>
       <p class="fine">Records clerks, crime analysts, crime scene technicians, fire inspectors and defence civilians, working for the same force as the sworn staff, with moves between the two sides. Off: these jobs aren't offered (one you already hold stays yours).</p>
     </fieldset>
     <fieldset class="setting"><legend>Help</legend>

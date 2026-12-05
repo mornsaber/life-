@@ -61,7 +61,7 @@ import { BODIES } from '../../modules/org/Bodies.js';
 import { canTerminate, SUPERVISION_PER_YEAR } from '../../modules/org/Supervision.js';
 import { internalMoves, formerEmployers, rehireCheck, workforceGap } from '../../modules/org/Reentry.js';
 import { WORKPLACE_ACTIONS } from '../../modules/career/WorkplaceActions.js';
-import { crossings } from '../../modules/career/CivilianStaff.js';
+import { crossings, civilianLaws, civilianSide } from '../../modules/career/CivilianStaff.js';
 import { APPLICATIONS_PER_YEAR, hireChance } from '../../modules/career/InterviewSystem.js';
 import { DUTIES, canDelegate } from '../../modules/career/ManagementEngine.js';
 import { WORKFORCE_MODES } from '../../modules/career/ContractingSystem.js';
@@ -259,6 +259,7 @@ function currentJob(state) {
       ${crossings(state).map((c) => button(esc(c.label), 'civilianStaff.cross', { arg: c.to, hint: c.hint, disabled: Boolean(c.disabled) })).join('')}
     </div>
     ${summerPanel(state, job)}
+    ${civilianSide(job) ? disclosure('job.civilLaw', '⚖️ The law on civilian staff', `<ul class="history">${civilianLaws(state).filter((l) => l.side.includes(civilianSide(job))).map((l) => `<li>${l.icon} <b>${esc(l.name)}</b>: <span class="${l.on ? '' : 'neg'}">${l.on ? 'in force' : 'not law here'}</span>. ${esc(l.effect)}</li>`).join('')}</ul>${job.protectedPay ? `<p class="fine">🛡️ Your old pay is protected until age ${job.protectedPay.until}.</p>` : ''}<p class="fine">A bill in the legislature can change any of these.</p>`) : ''}
     ${disclosure('job.ladder', '🪜 Career ladder', progression(state, job, profession, size))}
     ${disclosure('job.pay', '💵 Pay, benefits & powers', `${payBreakdown(job, state.character.countryId)}
       <div class="benefits">${benefitsSummary(b).map((x) => chip(esc(x))).join(' ')}${b.pension ? ` ${chip(`🏦 ${PENSION_PLANS[b.pension].short}`, 'green')}` : ''}</div>
