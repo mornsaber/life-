@@ -44,6 +44,7 @@ import { BODIES } from '../../modules/org/Bodies.js';
 import { canTerminate, SUPERVISION_PER_YEAR } from '../../modules/org/Supervision.js';
 import { internalMoves, formerEmployers, rehireCheck, workforceGap } from '../../modules/org/Reentry.js';
 import { WORKPLACE_ACTIONS } from '../../modules/career/WorkplaceActions.js';
+import { crossings } from '../../modules/career/CivilianStaff.js';
 import { APPLICATIONS_PER_YEAR, hireChance } from '../../modules/career/InterviewSystem.js';
 import { DUTIES, canDelegate } from '../../modules/career/ManagementEngine.js';
 import { WORKFORCE_MODES } from '../../modules/career/ContractingSystem.js';
@@ -238,6 +239,7 @@ function currentJob(state) {
     ${needs?.length ? `<p class="fine">🔐 Promotion to ${esc(needs[0].l.title)} triggers a ${esc(needs[0].c.clearanceNeeded)} clearance investigation.</p>` : ''}
     <div class="action-grid">${WORKPLACE_ACTIONS.map((a) => button(`${a.icon} ${a.label}`, `career.${a.id}`, { hint: a.id === 'askRaise' ? (onBands(job) ? 'Out-of-cycle raise up your band' : 'Quality Step Increase') : a.desc })).join('')}
       ${lateral ? button(`🔀 Move to ${esc(lateral.title)}`, 'career.switchTrack', { hint: `${TRACK_LABEL[lateral.track]} track` }) : ''}
+      ${crossings(state).map((c) => button(esc(c.label), 'civilianStaff.cross', { arg: c.to, hint: c.hint, disabled: Boolean(c.disabled) })).join('')}
     </div>
     ${summerPanel(state, job)}
     ${disclosure('job.ladder', '🪜 Career ladder', progression(state, job, profession, size))}

@@ -16,6 +16,7 @@ import { QUALS } from '../modules/military/Schools.js';
 import { yearNow, setEraYear, periodTitle } from '../modules/world/Eras.js';
 import { getProfession } from '../modules/career/JobTrees.js';
 import { workOutfit, peakBraid, rankShare, volunteerOutfit } from './Workwear.js';
+import { SERVICES as VOL_SERVICES } from '../modules/emergency/EmergencyEngine.js';
 import { womensService } from '../modules/military/WomensServices.js';
 import { emergent, techKnown, namedWars } from '../modules/industry/IndustryEngine.js';
 import { COMMONWEALTH_FORCES } from './Insignia.js';
@@ -372,14 +373,26 @@ function hairUnderCap(y, colour = '#4a3020') {
   return `${knot}${sides}`;
 }
 
-export function uniformSvg(state, { dress = false, volunteer = null, small = false } = {}) {
+/** The kind of uniformed service a job is (police, fire, ambulance), or null. Civilian staff wear none. */
+const civilOf = (pid) => (!pid || /Civilian|policeStaff|crimeScene/.test(pid) ? null : /police|sheriff|trooper|marshal|corrections|jail|prison|gendarm|borderPatrol/i.test(pid) ? 'police' : /fire/i.test(pid) ? 'fire' : /^ems$|privateEms/i.test(pid) ? 'ems' : null);
+/** Whether the day job has a uniform or work clothes of its own. */
+export const jobHasUniform = (state) => { const job = state.career?.job; if (!job) return false; const pid = getProfession(job.professionId)?.template ?? job.professionId; return Boolean(civilOf(pid) || workOutfit(state, job)); };
+/**
+ * Which uniform to draw: a volunteer service's (\`volunteer\`), the services' (\`mode: 'military'\`), the day
+ * job's (\`mode: 'job'\`), or by default the one you wear now: full-time service first, then a job with a
+ * uniform of its own, and only then the uniform you last wore in the services.
+ */
+export function uniformSvg(state, { dress = false, volunteer = null, small = false, mode = null } = {}) {
   // A volunteer service's own uniform (the résumé, the service card): its rank, not the day job's.
   const vol = volunteer;
-  const svc = vol ? null : state.military?.service ?? null;
-  const last = vol ? null : svc ?? (state.military?.history ?? []).at(-1) ?? null;
-  const job = vol ? null : state.career?.job;
+  const svc = vol || mode === 'job' ? null : state.military?.service ?? null;
+  const fullTime = svc?.component === 'active';
+  const job0 = vol || mode === 'military' ? null : state.career?.job;
+  const jobDressed = Boolean(job0 && (mode === 'job' || !fullTime) && jobHasUniform(state));
+  const last = vol || mode === 'job' || (jobDressed && mode !== 'military') ? null : svc ?? (state.military?.history ?? []).at(-1) ?? null;
+  const job = last && !jobDressed ? null : job0;
   const pid = job ? getProfession(job.professionId)?.template ?? job.professionId : null;
-  const civil = !last && pid ? (/police|sheriff|trooper|marshal|corrections|jail|prison|gendarm|borderPatrol/i.test(pid) ? 'police' : /fire/i.test(pid) ? 'fire' : /^ems$|privateEms/i.test(pid) ? 'ems' : null) : null;
+  const civil = !last && pid ? civilOf(pid) : null;
   const y = yearNow(state);
   const work = vol ? volunteerOutfit(vol.serviceId, vol.rankIndex, { y: vol.year ?? y, cc: vol.cc ?? state.character.countryId ?? 'US', female: state.character.gender === 'female', top: vol.top ?? 6 }) : !last && !civil ? workOutfit(state, job) : null;
   if (!last && !civil && !work) return '';
@@ -440,20 +453,48 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   </svg>`;
 }
 
+/** Your other uniforms, as small figures: the reserve's (when the day job has its own), and each volunteer service's. */
+function otherUniforms(state, jobDressed) {
+  const out = [];
+  const svc = state.military?.service;
+  if (jobDressed && svc) {
+    let cap = '';
+    try { cap = `${rankOf(svc).title}, ${branchOf(svc).name}${svc.component === 'reserve' ? ' (reserve)' : ''}`; } catch { cap = 'The services'; }
+    out.push([uniformSvg(state, { mode: 'military', small: true }), cap]);
+  }
+  const em = state.emergency ?? {};
+  for (const [id, m] of Object.entries(em)) {
+    if (!m || id === 'history' || !VOL_SERVICES[id]) continue;
+    const svcDef = VOL_SERVICES[id];
+    let title = '';
+    try { title = svcDef.ranks[m.rankIndex]?.title ?? ''; } catch { title = ''; }
+    out.push([uniformSvg(state, { volunteer: { serviceId: id, rankIndex: m.rankIndex, top: svcDef.ranks.length - 1 }, small: true }), `${title}${title ? ', ' : ''}${m.unit ?? svcDef.name}`]);
+  }
+  return out.filter(([svg]) => svg);
+}
+
 export function uniformCard(state) {
+  const svcNow = state.military?.service ?? null;
+  const job0 = state.career?.job ?? null;
+  // The uniform you wear now: full-time service first, then a job with a uniform of its own, then the one you last wore.
+  const jobDressed = Boolean(job0 && svcNow?.component !== 'active' && jobHasUniform(state));
   const svg = uniformSvg(state);
-  if (!svg) return '';
-  const work = state.military?.service || (state.military?.history ?? []).length ? null : workOutfit(state, state.career?.job);
-  const parade = !work || work.gala ? uniformSvg(state, { dress: true }) : '';
-  const svc = state.military?.service ?? (state.military?.history ?? []).at(-1);
+  const others = otherUniforms(state, jobDressed);
+  if (!svg && !others.length) return '';
+  const work = jobDressed ? workOutfit(state, job0) : null;
+  const parade = svg && (!work || work.gala) ? uniformSvg(state, { dress: true }) : '';
+  const svc = jobDressed ? null : svcNow ?? (state.military?.history ?? []).at(-1) ?? null;
   let caption = '';
-  try { caption = svc ? `${state.military.service ? rankOf(svc).title : svc.rankTitle}, ${branchOf(svc).name}` : state.career?.job?.title ?? ''; } catch { caption = ''; }
+  try { caption = svc ? `${svcNow ? rankOf(svc).title : svc.rankTitle}, ${branchOf(svc).name}` : job0?.title ?? ''; } catch { caption = ''; }
   const corps = svc?.female ? womensService(svc.nation ?? 'US', svc.branch, yearNow(state)) : null;
   const arm = svc?.branch === 'army' ? CORPS[svc.specialty] : null;
-  const job = state.military?.service ? null : state.career?.job;
+  const job = jobDressed ? job0 : null;
   let sb = null; let rank = '';
   try { if (job) { const p = getProfession(job.professionId); const cc = state.character.countryId ?? 'US'; sb = serviceBadge(job, p, cc); rank = jobInsignia(job, p, cc) ?? ''; } } catch { sb = null; }
   const parts = job ? `<p class="fine"><b>Rank insignia:</b> ${rank || '<span class="muted">none at this grade</span>'}${sb ? ` · <b>Service badge:</b> ${sb.svg} ${esc(sb.label)}` : ''}</p><p class="fine muted">Rank changes with each promotion; the service badge says who you serve with and stays the same.</p>` : '';
-  const pair = `<figure style="margin:0;text-align:center">${svg}<figcaption class="fine">${work ? (work.gala ? 'On duty' : work.kind === 'vestments' ? 'As worn' : 'At work') : 'Service dress'}</figcaption></figure>${parade ? `<figure style="margin:0;text-align:center">${parade}<figcaption class="fine">${work ? 'Gala dress' : 'Parade dress'}</figcaption></figure>` : ''}`;
-  return card(work ? (work.kind === 'vestments' ? 'Vestments' : work.kind === 'work' ? 'Work Clothes' : 'Uniform') : 'Uniform', `<div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap">${pair}<div><b>${esc(caption)}</b>${parts}<p class="fine">${work ? `${esc(work.note)} ` : ''}${state.military?.service || work ? 'As you wear it now' : 'As you last wore it'}, in the pattern of ${yearNow(state)}${corps ? ` (${esc(corps.name)})` : ''}.</p>${arm ? `<p class="fine"><span style="display:inline-block;width:.9em;height:.9em;border-radius:2px;background:${arm.colour};vertical-align:middle"></span> ${esc(arm.name)}: the corps colour on your shoulder straps and its badge on your cap.</p>` : ''}${serviceMarks(state).length ? `<p class="fine">${serviceMarks(state).map((m) => m.svg).join(' ')}</p>` : ''}</div></div>`, { icon: work ? (work.kind === 'vestments' ? '⛪' : work.kind === 'work' ? '🧥' : '👔') : '🪖' });
+  const pair = svg ? `<figure style="margin:0;text-align:center">${svg}<figcaption class="fine">${work ? (work.gala ? 'On duty' : work.kind === 'vestments' ? 'As worn' : 'At work') : 'Service dress'}</figcaption></figure>${parade ? `<figure style="margin:0;text-align:center">${parade}<figcaption class="fine">${work ? 'Gala dress' : 'Parade dress'}</figcaption></figure>` : ''}` : '';
+  const main = svg ? `<div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap">${pair}<div><b>${esc(caption)}</b>${parts}<p class="fine">${work ? `${esc(work.note)} ` : ''}${svcNow || job ? 'As you wear it now' : 'As you last wore it'}, in the pattern of ${yearNow(state)}${corps ? ` (${esc(corps.name)})` : ''}.</p>${arm ? `<p class="fine"><span style="display:inline-block;width:.9em;height:.9em;border-radius:2px;background:${arm.colour};vertical-align:middle"></span> ${esc(arm.name)}: the corps colour on your shoulder straps and its badge on your cap.</p>` : ''}${serviceMarks(state).length ? `<p class="fine">${serviceMarks(state).map((m) => m.svg).join(' ')}</p>` : ''}</div></div>` : '';
+  const rest = others.length ? `<h4 class="sub">${svg ? 'Your other uniforms' : 'Your uniforms'}</h4><div class="uniform-row" style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:flex-start">${others.map(([fig, cap]) => `<figure style="margin:0;text-align:center;width:96px">${fig}<figcaption class="fine" style="overflow-wrap:anywhere">${esc(cap)}</figcaption></figure>`).join('')}</div>` : '';
+  const title = work ? (work.kind === 'vestments' ? 'Vestments' : work.kind === 'work' ? 'Work Clothes' : 'Uniform') : others.length && !svg ? 'Uniforms' : 'Uniform';
+  return card(others.length && svg ? (title === 'Uniform' ? 'Uniforms' : `${title} & Uniforms`) : title, main + rest, { icon: work ? (work.kind === 'vestments' ? '⛪' : work.kind === 'work' ? '🧥' : '👔') : '🪖' });
 }

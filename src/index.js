@@ -9,6 +9,7 @@
  *   /              → Search the story  S     → Saves     ?  → Shortcuts
  *   Esc            → Close a panel     Tab   → Stays inside open dialogs
  */
+import { GAME_OPTIONS } from './modules/world/Eras.js';
 import { setLanguage } from './ui/i18n.js';
 import { Engine } from './core/Engine.js';
 import { Store } from './core/State.js';
@@ -42,6 +43,7 @@ function applySettings() {
   setLanguage(settings.lang ?? 'en');
   engine.autoResolver = settings.autoResolve ? routineChoice : null;
   engine.promptBudget = (DECISION_LEVELS[settings.decisions] ?? DECISION_LEVELS.focused).budget;
+  GAME_OPTIONS.civilianStaff = settings.civilianStaff !== false;
   renderer.settings = settings;
 }
 applySettings();
