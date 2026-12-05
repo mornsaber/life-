@@ -19,7 +19,7 @@ import { PACKS } from '../modules/world/packs/index.js';
 import { branchOf } from '../modules/military/MilitaryEngine.js';
 const GOLD = '#d4a017';
 const SILVER = '#c9ced6';
-import { policeShield, sheriffStar, fireCross, emsShield, brunswickStar, capStar, polizeistern, rfWreath, flamingGrenade, itEagle } from './Badges.js';
+import { policeShield, sheriffStar, fireCross, emsShield, brunswickStar, capStar, polizeistern, rfWreath, flamingGrenade, itEagle, militsiyaCockade } from './Badges.js';
 import { badgeNumber, seniorityNumber, rankWord, badgeTier, badgeDevice } from '../modules/career/BadgeNumbers.js';
 
 const svg = (w, body, h = 34) => `<svg class="insignia-svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${drawGlyphs(body)}</svg>`;
@@ -1260,6 +1260,12 @@ function rawJobInsignia(job, profession, country = 'US') {
     const r = itPoliceRank(t);
     if (r !== undefined) return r;
   }
+  // Brazil's state military police wear the army's pattern: chevrons, then stars (with a bar for field officers).
+  if (POLICE_LIKE.includes(key) && country === 'BR') {
+    const t = String(localAgency(country, key)?.titles?.[id] ?? profession?.levels?.find((l) => l.id === id)?.title ?? '');
+    const r = brPmRank(t);
+    if (r !== undefined) return r;
+  }
   // A detective rung with a uniformed rank's title (France's Capitaine, Italy's Commissario) wears that rank.
   if (POLICE_LIKE.includes(key)) {
     const titles = localAgency(country, key)?.titles;
@@ -1297,6 +1303,19 @@ function itPoliceRank(t) {
     [/^(Primo dirigente|Dirigente di settore|Vice comandante)$/, () => itLaurel(1)],
     [/^(Dirigente superiore|Vice comandante generale|Comandante vicario)$/, () => itLaurel(2)],
     [/^(Questore|Comandante della Polizia Locale|Dirigente generale)/, () => itLaurel(3)],
+  ];
+  const hit = R.find(([re]) => re.test(t));
+  return hit ? hit[1]() : undefined;
+}
+
+/** Brazilian military police (PM) by title; undefined for the Polícia Civil's plain-clothes rungs. */
+const brStars = (n, bar = false) => svg(Math.max(18, n * 12 + 6), `${Array.from({ length: n }, (_, i) => `<text x="${9 + i * 12}" y="20" font-size="13" text-anchor="middle" fill="${GOLD}">★</text>`).join('')}${bar ? `<rect x="3" y="25" width="${n * 12 + 2}" height="3" fill="${GOLD}"/>` : ''}`);
+function brPmRank(t) {
+  if (!/\bPM\b|da PM$/.test(t)) return undefined;
+  const R = [
+    [/^Soldado/, () => null], [/^Cabo/, () => chevrons(2, 0, '', GOLD)], [/^(3º )?Sargento/, () => chevrons(3, 0, '', GOLD)], [/^Subtenente/, () => brStars(1).replace(/★/, '◆')],
+    [/^(2º )?Tenente(?!-)/, () => brStars(1)], [/^1º Tenente/, () => brStars(2)], [/^Capitão/, () => brStars(3)],
+    [/^Major/, () => brStars(1, true)], [/^Tenente-coronel/, () => brStars(2, true)], [/^Coronel|^Comandante-geral/, () => brStars(3, true)],
   ];
   const hit = R.find(([re]) => re.test(t));
   return hit ? hit[1]() : undefined;
@@ -1493,6 +1512,7 @@ function breastBadge(job, key, id, country, y, us) {
       return { svg: brunswickStar({ crown, word, number: n }), label: `Helmet plate: the Brunswick star${crown ? ' under the crown' : ''}${n != null ? `, with your number (${n}, by seniority)` : ''}` };
     }
     // The badges of their own forces: the Polizeistern, the RF wreath, the gendarmes' grenade, the Italian eagle.
+    if (country === 'RU' && y >= 1918 && y < 2011) return { svg: militsiyaCockade({ soviet: y < 1992 }), label: y < 1992 ? 'The militsiya\'s cockade: the red star on the gold oval' : 'The militsiya\'s cockade, in the Russian tricolour' };
     if (['DE', 'AT'].includes(country) && y >= 1950) return { svg: polizeistern({ gold, blue: y >= 2000 }), label: `Cap badge: the Polizeistern, the state's arms on the eight-pointed star${gold ? ', in gold for the senior service' : ''}` };
     if (key === 'gendarmerie' && ['FR', 'BE', 'LU', 'IT', 'ES', 'PT', 'NL'].includes(country)) return { svg: flamingGrenade({ gold, mark: country === 'IT' ? 'RI' : '' }), label: `Cap badge: the flaming grenade of the ${country === 'IT' ? 'Carabinieri' : 'gendarmerie'}` };
     if (country === 'FR' && y >= 1966) return { svg: rfWreath({ gold }), label: `Cap badge of the Police nationale: RF in oak and laurel${gold ? ', in gold for an officer' : ''}` };

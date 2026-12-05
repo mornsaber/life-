@@ -9,7 +9,7 @@ import { Engine } from '../src/core/Engine.js';
 import { Store } from '../src/core/State.js';
 import { Random } from '../src/core/Random.js';
 import { MODULES } from '../src/modules/registry.js';
-import { setEraYear, PRESENT, branchExists, eraHidden, eraWorkBlock } from '../src/modules/world/Eras.js';
+import { setEraYear, PRESENT, branchExists, eraHidden, eraWorkBlock, periodText } from '../src/modules/world/Eras.js';
 import { professionsFor } from '../src/modules/career/JobTrees.js';
 import { createEmployer } from '../src/modules/career/Employers.js';
 import { hire } from '../src/modules/career/CareerEngine.js';
@@ -37,7 +37,10 @@ const cell = (title, fig, ins, badge) => `<div class="c">${fig ? small(fig, 0.5)
 
 function lifeAt(cc, y) {
   const engine = new Engine({ store: new Store(memory()), rng: new Random(y), modules: MODULES });
-  const state = engine.newLife({ countryId: cc, startYear: y - 30, gender: 'male' });
+  // Born in the sheet's year, so the world's history up to then is already written (colonies freed,
+  // regimes changed); then made thirty, with the clock left at the sheet's year.
+  const state = engine.newLife({ countryId: cc, startYear: y, gender: 'male' });
+  state.character.birthYear = y - 30;
   state.character.age = 30;
   state.prompts = [];
   state.honors = [];
@@ -80,7 +83,9 @@ function militarySection(cc, y) {
 function civilSection(cc, y) {
   let html = '';
   const probe = lifeAt(cc, y).state;
-  const offered = professionsFor(probe).filter((p) => (UNIFORMED.test(p.id) || UNIFORMED.test(p.name ?? '')) && !eraHidden(probe, p) && !eraWorkBlock(probe, p));
+  // Only the careers a citizen there could join (not the Gurkhas or the Swiss Guard for a German).
+  const joinable = (p) => { try { return !p.eligible || p.eligible(probe)?.ok !== false; } catch { return true; } };
+  const offered = professionsFor(probe).filter((p) => (UNIFORMED.test(p.id) || UNIFORMED.test(p.name ?? '')) && !eraHidden(probe, p) && !eraWorkBlock(probe, p) && joinable(p));
   for (const p of offered) {
     const pid = p.id;
     const levels = p.levels.filter((l) => !/_cmd\d/.test(l.id)).sort((a, b) => (a.grade ?? 0) - (b.grade ?? 0) || (a.track === 'mgmt') - (b.track === 'mgmt'));
@@ -137,7 +142,9 @@ for (const cc of NATIONS) {
     const mil = militarySection(cc, y);
     const civ = civilSection(cc, y);
     const vol = y >= 1900 ? volunteerSection(cc, y) : '';
-    body += `<section class="eraBlock" data-era="${label}"><h2>${COUNTRIES[cc]?.name ?? cc} — ${label}</h2>${mil ? `<h3 style="color:#8fb8ff;font-size:14px">Armed forces</h3>${mil}` : ''}${civ ? `<h3 style="color:#8fb8ff;font-size:14px">Police, fire, ambulance and other uniformed services</h3>${civ}` : ''}${vol ? `<h3 style="color:#8fb8ff;font-size:14px">Volunteer emergency services</h3>${vol}` : ''}</section>`;
+    // Worded as the game words it that year (world/Eras.js periodText): the militsiya, not the police, in 1975.
+    setEraYear(y);
+    body += periodText(`<section class="eraBlock" data-era="${label}"><h2>${COUNTRIES[cc]?.name ?? cc} — ${label}</h2>${mil ? `<h3 style="color:#8fb8ff;font-size:14px">Armed forces</h3>${mil}` : ''}${civ ? `<h3 style="color:#8fb8ff;font-size:14px">Police, fire, ambulance and other uniformed services</h3>${civ}` : ''}${vol ? `<h3 style="color:#8fb8ff;font-size:14px">Volunteer emergency services</h3>${vol}` : ''}</section>`);
   }
   setEraYear(null);
   const html = `<!doctype html><meta charset="utf-8"><style>${CSS}</style><body>${body}</body>`;

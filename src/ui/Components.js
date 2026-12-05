@@ -555,7 +555,7 @@ export function tombstone({ headline, name, born, died, age, cause, epitaph, dis
       <p class="dates">${born} – ${died} · Age ${age}</p>
       <p class="cause">${esc(cause)}</p>
       ${distinctions.length ? `<p class="distinctions">${distinctions.map(esc).join('<br>')}</p>` : ''}
-      ${badge || shield ? `<div class="tomb-badges" style="display:flex;justify-content:center;align-items:center;gap:1rem;margin:.4rem auto">${badge ? `<div class="tomb-badge" title="${esc(badge.label)}" style="transform:scale(1.3)">${badge.svg}</div>` : ''}${shield ? `<div class="tomb-shield" title="${esc(shield.label)}">${shield.svg}</div>` : ''}</div>${shield ? `<p class="fine" style="margin:0">${esc(shield.label)}</p>` : ''}` : ''}
+      ${badge || shield ? `<div class="tomb-badges" style="display:flex;justify-content:center;align-items:center;gap:1rem;margin:.4rem auto">${badge ? `<div class="tomb-badge" title="${esc(badge.label)}" style="transform:scale(1.3)">${badge.svg}</div>` : ''}${shield ? `<div class="tomb-shield" title="${esc(shield.label)}">${shield.svg}</div>` : ''}</div>${shield ? `<p class="distinctions" style="margin:.1rem 0 .3rem">${esc(shield.label)}</p>` : ''}` : ''}
       <p class="epitaph">“${esc(epitaph)}”</p>
       ${honors.length ? `<div class="tomb-rack">${ribbonRack(honors)}</div>` : ''}
       ${kv(facts)}

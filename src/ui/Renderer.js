@@ -9,6 +9,9 @@ import { COURTS } from '../modules/legal/Judiciary.js';
 import { resumeView } from './views/ResumeView.js';
 import { titlesCard, titleMarketCard, walletCard } from './views/TitlesView.js';
 import { uniformCard, insigniaHistoryCard, peakBadge, shieldOnStone, keepsakeCard } from './Uniform.js';
+import { finalBadge } from '../modules/career/Keepsakes.js';
+import { addressOf } from '../modules/career/BadgeNumbers.js';
+const addressOfJob = (state) => { try { return state.career?.job ? addressOf(state) : null; } catch { return null; } };
 import { insigniaCodexCard } from './views/PublicSafetyView.js';
 import { warHere } from '../modules/world/War.js';
 import { t as tr } from './i18n.js';
@@ -818,6 +821,7 @@ export class Renderer {
     else if (responders.some((h) => h.saves >= 10)) epitaph = 'They ran toward danger so others could live.';
     else if (felon) epitaph = 'Complicated. Remembered anyway.';
     else if (topMil) epitaph = 'Served with honor.';
+    else if (finalBadge(state) || addressOfJob(state)) epitaph = /fire/i.test(finalBadge(state)?.professionId ?? state.career.job?.professionId ?? '') ? 'They ran toward the fire.' : 'They kept the peace.';
     else if (peakJob?.peakGrade >= 9) epitaph = 'Made it to the top.';
     else if (netWorth(state) > 1e6) epitaph = 'Died rich.';
 

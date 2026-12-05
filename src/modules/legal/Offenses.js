@@ -155,7 +155,7 @@ export const DEFENSE = {
   plead: { label: '🙇 Plead guilty for a reduced sentence', cost: 0, factor: null },
   publicDefender: { label: '🧑‍⚖️ Go to trial with a public defender', cost: 0, factor: 0.85 },
   privateAttorney: { label: '👔 Hire a private defense attorney', cost: 15000, factor: 0.65 },
-  topFirm: { label: '🏛️ Retain a top white-collar defense firm', cost: 75000, factor: 0.45 },
+  topFirm: { label: '🏛️ Retain a top white-collar defense firm', cost: 35000, factor: 0.45 },
   self: { label: '⚖️ Represent yourself (you\'re a lawyer)', cost: 0, factor: 0.7 },
 };
 

@@ -517,7 +517,11 @@ export const colonialWorkOpen = (state) => {
   const key = `${yearNow(state)}|${state.character.countryId}|${home}|${freed}`;
   const hit = COLONIAL_OPEN.get(state);
   if (hit?.key === key) return hit.value;
-  const value = Boolean(colonialHere(state)) || empireColonies(state, home).length > 0;
+  // An empire's colonial service outlived few of its colonies: France's corps of colonial administrators
+  // closed in 1959 (the overseas territories since are run by prefects), Italy's with Somalia, Belgium's with
+  // the Congo, the Netherlands' with New Guinea; Britain's Overseas Civil Service ran down to Hong Kong.
+  const SERVICE_UNTIL = { FR: 1960, IT: 1960, BE: 1962, NL: 1962, JP: 1945, DE: 1919, PT: 1975, ES: 1976, GB: 1997 };
+  const value = Boolean(colonialHere(state)) || (empireColonies(state, home).length > 0 && !(yearNow(state) >= (SERVICE_UNTIL[home] ?? 9999)));
   COLONIAL_OPEN.set(state, { key, value });
   return value;
 };
@@ -1784,6 +1788,13 @@ const RENAMES = [
   [/\bINTUC\b/g, 1947, (y) => (y >= 1920 ? 'the AITUC' : 'the workers\' association')],
   [/\bunder erasure from the Federal Central Register\b/g, 1971, () => 'from the criminal register'],
   [/\bFederal Central Register\b/g, 1971, () => 'criminal register'],
+  // The Soviet and Russian militsiya (1917–2011), before the police of 2011.
+  [/\bPolice of Russia \(MVD\)/g, 2011, (y) => (y < 1918 ? 'Imperial Russian Police' : y < 1992 ? 'Soviet Militsiya (MVD)' : 'Militsiya (MVD of Russia)')],
+  [/\b(Ryadovoy|Serzhant|Starshina|Leitenant|Kapitan|Mayor|Polkovnik|General-mayor|General-leitenant|General-polkovnik) politsii\b/g, 2011, (y, r) => `${r} militsii`],
+  [/\bMoscow University of the MVD\b/g, 2002, (y) => (y < 1992 ? 'Higher School of the MVD of the USSR' : 'Moscow Institute of the MVD')],
+  // Spain: the Policía Armada (the "grises") under Franco, the Policía Nacional from 1978, the Cuerpo Nacional de Policía from 1986.
+  [/\bPolicía Nacional \(Seguridad Ciudadana\)/g, 1978, (y) => (y < 1941 ? 'Cuerpo de Seguridad y Asalto' : 'Policía Armada (Seguridad Ciudadana)')],
+  [/\bComisaría de Policía Nacional\b/g, 1978, () => 'Comisaría de la Policía Armada'],
   [/\bIRS debt\b/g, 1953, () => 'tax debt'],
   [/\bIRS\b/g, 1953, (y) => ((getEraState()?.character?.countryId ?? 'US') !== 'US' ? 'tax office' : y >= 1913 || (y >= 1862 && y < 1873) ? 'Bureau of Internal Revenue' : 'county tax collector')],
   [/\bFBI\b/g, 1935, (y) => (y >= 1908 ? 'Bureau of Investigation' : 'Pinkertons')],

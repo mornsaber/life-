@@ -16,8 +16,8 @@
  *
  * state.legal = { record[], investigations[], incarceration, probationYears, flags }
  */
-import { offenseNameIn } from './LocalLaw.js';
 import { wageScale } from '../economy/EraEconomy.js';
+import { offenseNameIn } from './LocalLaw.js';
 import { addRecord } from '../../core/State.js';
 import { clamp } from '../../core/Random.js';
 import { hasCredential } from '../credentials/LicensingEngine.js';
@@ -33,6 +33,8 @@ import { juvenileCourt } from './JuvenileCourt.js';
 import { drugLawHere, corruptionHere } from '../crime/CrimeWorld.js';
 import { yearNow } from '../world/Eras.js';
 import { showResult } from '../life/ResultCards.js';
+/** Lawyers' fees follow what people earn, not the price of bread (the cheaper of the two). */
+const feeLevel = (state) => Math.min(priceLevel(state), wageScale(state));
 
 /**
  * Hooks the crime modules set (crime/index.js), so they can shape what happens without the
@@ -267,7 +269,7 @@ function courtPrompt(ctx, offenseId, context, evidence, abroad) {
   const options = ['plead', 'publicDefender', 'privateAttorney', 'topFirm'].map((id) => ({
     id,
     label: id === 'publicDefender' && aid ? `🧑‍⚖️ Go to trial with a ${aid}` : DEFENSE[id].label,
-    hint: DEFENSE[id].cost ? `$${Math.round(DEFENSE[id].cost * priceLevel(state)).toLocaleString()} retainer` : id === 'plead' ? 'Certain conviction, lighter sentence' : 'Free',
+    hint: DEFENSE[id].cost ? `$${Math.round(DEFENSE[id].cost * feeLevel(state)).toLocaleString()} retainer` : id === 'plead' ? 'Certain conviction, lighter sentence' : 'Free',
   }));
   if (hasCredential(state, 'barLicense')) options.push({ id: 'self', label: DEFENSE.self.label, hint: 'Free · risky' });
   ctx.prompt({
@@ -372,7 +374,7 @@ export const JusticeResolvers = {
   court(ctx, data, optionId) {
     const { rng } = ctx;
     const defense = DEFENSE[optionId];
-    if (defense.cost) ctx.spend(Math.round(defense.cost * priceLevel(ctx.state)), `Legal fees (${defense.label.slice(2).trim()})`, { allowDebt: true });
+    if (defense.cost) ctx.spend(Math.round(defense.cost * feeLevel(ctx.state)), `Legal fees (${defense.label.slice(2).trim()})`, { allowDebt: true });
     if (optionId === 'plead') return sentence(ctx, data.offenseId, { plea: true, abroad: data.abroad, factor: data.custody ? 0.85 : 1 });
     // A felony case goes on: the prosecutor's offer, then (if you refuse) the trial.
     if (data.felonyCase) return bailPrompt(ctx, { ...data, defense: optionId });

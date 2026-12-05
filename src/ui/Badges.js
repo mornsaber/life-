@@ -184,3 +184,9 @@ export function itEagle({ gold = true } = {}) {
   const m = gold ? GOLD : SILVER;
   return box(40, 40, `<path d="M3 16 Q10 10 16 15 L20 12 L24 15 Q30 10 37 16 Q31 17 27 22 L24 21 L20 33 L16 21 L13 22 Q9 17 3 16 Z" fill="${m.fill}" stroke="${m.edge}" stroke-width=".6"/><rect x="15" y="4" width="10" height="5" fill="${m.fill}" stroke="${m.edge}" stroke-width=".5"/><path d="M15 4 V2.5 H17 V4 M19 4 V2.5 H21 V4 M23 4 V2.5 H25 V4" stroke="${m.edge}" stroke-width=".6" fill="none"/><path d="M16 14 H24 V22 Q20 26 16 22 Z" fill="#1d2540"/>${text(20, 21, 'RI', 5, m.fill)}`);
 }
+/** The Soviet militsiya's cap cockade: a red star on a gold oval with rays (to 1991); Russia's militsiya then kept the oval, with the tricolour. */
+export function militsiyaCockade({ soviet = true } = {}) {
+  const rays = Array.from({ length: 24 }, (_, i) => { const a = (i * Math.PI) / 12; return `<line x1="${(20 + 9 * Math.cos(a)).toFixed(1)}" y1="${(21 + 12 * Math.sin(a)).toFixed(1)}" x2="${(20 + 13 * Math.cos(a)).toFixed(1)}" y2="${(21 + 17 * Math.sin(a)).toFixed(1)}" stroke="${GOLD.fill}" stroke-width="1"/>`; }).join('');
+  const centre = soviet ? '<path d="M20 13 L22.2 18.8 L28.3 18.8 L23.4 22.4 L25.2 28.2 L20 24.6 L14.8 28.2 L16.6 22.4 L11.7 18.8 L17.8 18.8 Z" fill="#c8102e"/>' : '<rect x="15" y="15" width="10" height="4" fill="#f2f2f2"/><rect x="15" y="19" width="10" height="4" fill="#1c3f94"/><rect x="15" y="23" width="10" height="4" fill="#d52b1e"/>';
+  return box(40, 40, `${rays}<ellipse cx="20" cy="21" rx="9" ry="12" fill="${GOLD.deep}" stroke="${GOLD.edge}" stroke-width=".8"/>${centre}`);
+}
