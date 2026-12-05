@@ -37,6 +37,8 @@ import { fitsEra, yearNow } from '../world/Eras.js';
 import { treatedAcuteDeath, available, treatmentWorks } from './PeriodHealth.js';
 import { priceLevel } from '../world/Countries.js';
 import { serviceOfJob } from '../publicsafety/Uniformed.js';
+import { getProfession } from '../career/JobTrees.js';
+import { CREDENTIALS } from '../credentials/CredentialRegistry.js';
 
 /** Yearly traumatic exposure by profession (before calls/combat added over the bus). */
 export const OCCUPATIONAL_TRAUMA = { police: 4, statePolice: 4, fire: 4, ems: 5, corrections: 4, cps: 4, gameWarden: 2, medical: 2, nursing: 2, intelligence: 1, prosecution: 1, publicDefender: 1 };
@@ -107,7 +109,7 @@ function diagnose(ctx, c, how) {
 }
 
 /** Yearly onset probability for each condition: its base rate, times what your habits do to it. */
-function onsetChance(state, id, h) {
+export function onsetChance(state, id, h) {
   return baseOnset(state, id, h) * lifestyleRisk(state, id) * geneFactor(state, id);
 }
 function baseOnset(state, id, h) {
@@ -126,7 +128,14 @@ function baseOnset(state, id, h) {
     case 'anxiety': return age < 13 ? 0 : 0.003 + (stress > 65 ? 0.015 : 0);
     case 'ptsd': return h.trauma <= 26 ? 0 : Math.min(0.25, (h.trauma - 26) * 0.003) * (happiness > 70 ? 0.7 : 1);
     case 'alcohol': return age < 16 ? 0 : 0.0025 + (stress > 75 ? 0.006 : 0) + (has('ptsd') ? 0.03 : 0) + (has('depression') ? 0.01 : 0);
-    case 'opioids': return age < 16 ? 0 : 0.0005 + (has('backInjury') ? 0.012 : 0) + (has('ptsd') ? 0.004 : 0);
+    case 'opioids': {
+      // An injury's painkillers are the usual road in, and still a narrow one; the American
+      // prescription epidemic (about 1996–2016) widened it.
+      if (age < 16) return 0;
+      const y = yearNow(state);
+      const era = (state.character.countryId ?? 'US') === 'US' && y >= 1996 && y <= 2016 ? 1.6 : y < 1995 ? 0.6 : 1;
+      return (0.0003 + (has('backInjury') ? 0.003 : 0) + (has('ptsd') ? 0.0015 : 0)) * era;
+    }
     case 'gambling': return age < 18 ? 0 : 0.0015;
     case 'copd': return age < 40 ? 0 : 0.0003 + (age - 40) * 0.00002;
     case 'stroke': return age < 45 ? 0 : 0.001 + (age - 45) * 0.00018 + (untreated('hypertension') ? 0.006 : 0) + (has('diabetes') ? 0.002 : 0) + (has('heartDisease') ? 0.003 : 0);
@@ -202,6 +211,15 @@ function progress(ctx) {
   }
 }
 
+/** The licences and certificates your present post requires (entry, and the rung you hold). */
+function requiredCredentials(state) {
+  const job = state.career?.job;
+  if (!job) return new Set();
+  const p = getProfession(job.professionId);
+  const level = p?.levels?.find((l) => l.id === job.levelId);
+  return new Set([...(p?.entry?.credentials ?? []), ...(level?.req?.credentials ?? []), ...(p?.levels?.[0]?.req?.credentials ?? [])]);
+}
+
 function addictionEffects(ctx, c, def) {
   const { state, rng } = ctx;
   // Only someone with a car out front faces the choice to drive.
@@ -228,7 +246,10 @@ function addictionEffects(ctx, c, def) {
     if (held.length) {
       ctx.emit('credential:suspend', { ids: held, years: 3, reason: 'substance use — licensing board / medical certificate' });
       state.health.boardSuspended = [...new Set([...state.health.boardSuspended, ...held])];
-      if (state.career.job && DUTY_STANDARD[state.career.job.professionId] !== undefined) ctx.emit('career:resign', { reason: 'Lost license over substance use', fired: true });
+      // Only a licence the job needs costs the job (a pilot's medical, a doctor's or nurse's registration).
+      const needed = requiredCredentials(state);
+      const lostNeeded = held.filter((id) => needed.has(id));
+      if (state.career.job && lostNeeded.length) ctx.emit('career:resign', { reason: `Lost the licence the job requires (${lostNeeded.map((id) => CREDENTIALS[id]?.name ?? id).join(', ')}) over substance use`, fired: true });
     }
   }
 }

@@ -17,7 +17,7 @@ import { yearNow, setEraYear, periodTitle } from '../modules/world/Eras.js';
 import { getProfession } from '../modules/career/JobTrees.js';
 import { workOutfit, peakBraid, rankShare, volunteerOutfit, assignmentOutfit } from './Workwear.js';
 import { departmentPatch } from './Badges.js';
-import { addressOf } from '../modules/career/BadgeNumbers.js';
+import { addressOf, badgeTier } from '../modules/career/BadgeNumbers.js';
 import { SERVICES as VOL_SERVICES } from '../modules/emergency/EmergencyEngine.js';
 import { womensService } from '../modules/military/WomensServices.js';
 import { emergent, techKnown, namedWars } from '../modules/industry/IndustryEngine.js';
@@ -402,7 +402,9 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   if (!last && !civil && !work) return '';
   const cc = vol ? vol.cc ?? state.character.countryId ?? 'US' : last?.nation ?? (last ? 'US' : state.character.countryId ?? 'US');
   const branch = last?.branch ?? null;
-  const officer = last ? last.track !== 'enlisted' : work ? work.rank === 'shoulder' : ['mgmt'].includes(job?.track);
+  // Where rank is worn: in a police, fire or ambulance service chevrons (to sergeant) go on both sleeves
+  // and the bars, leaves and stars of lieutenant and up on the shoulders; elsewhere by track.
+  const officer = last ? last.track !== 'enlisted' : work ? work.rank === 'shoulder' : civil && job ? badgeTier(job.acting?.levelId ?? job.levelId) === 'command' : ['mgmt'].includes(job?.track);
   // Seniority on the cap: a row of gold on the peak for field and senior officers, two for generals,
   // admirals and chiefs; red cap band and collar tabs for the British pattern's colonels and generals.
   let senior = 0;

@@ -51,6 +51,12 @@ const tests = {
     assert.match(uniformCard(worker('fire', 'firefighter', { assignment: { id: 'hazmat' } }).st), /encapsulating suit/);
     assert.match(uniformCard(worker('ems', 'paramedic', { assignment: { id: 'air' } }).st), /flight suit/);
   },
+  'chevrons on the sleeves to sergeant; shoulder insignia from lieutenant'() {
+    const sgt = uniformSvg(worker('police', 'sergeant').st);
+    const lt = uniformSvg(worker('police', 'lieutenant').st);
+    assert.doesNotMatch(sgt, /M41 47 L53 44/, 'a sergeant has no officer\'s shoulder straps');
+    assert.match(lt, /M41 47 L53 44/, 'a lieutenant wears rank on the shoulders');
+  },
   'acting rank on the badge'() {
     const { st } = worker('police', 'officer', { acting: { levelId: 'sergeant', title: 'Acting Sergeant', until: 99 } });
     const b = serviceBadge(st.career.job, PROFESSIONS.police, 'US');
