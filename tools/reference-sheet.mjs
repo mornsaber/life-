@@ -41,6 +41,8 @@ function lifeAt(cc, y) {
   state.character.age = 30;
   state.prompts = [];
   state.honors = [];
+  // A new life sets the era to its birth year: draw as of the sheet's year.
+  setEraYear(y);
   return { engine, state };
 }
 

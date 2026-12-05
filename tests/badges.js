@@ -42,7 +42,7 @@ const tests = {
     assert.match(badge('police', 'officer', 'GB').label, /Brunswick star under the crown/);
     assert.match(badge('police', 'officer', 'IE', 1990).label, /Garda/);
     assert.match(badge('police', 'officer', 'IE', 1910).label, /Brunswick/, 'the RIC before 1922');
-    assert.match(badge('police', 'officer', 'DE').svg, /POLIZEI/);
+    assert.match(badge('police', 'officer', 'DE', 1930).svg, /POLIZEI/, 'the plain police star before the Polizeistern');
     assert.match(badge('police', 'officer', 'US', 1885).label, /Patrolman's star/);
     assert.match(badge('fire', 'firefighter', 'US', 1860).label, /helmet front/);
     assert.match(badge('police', 'officer', 'GB', 1850).label, /Collar number/);
@@ -56,6 +56,15 @@ const tests = {
     for (const lvl of ['lieutenant', 'captain', 'deputyChief', 'chief']) assert.ok(!/No\./.test(badge('police', lvl).label), `${lvl}: rank, no number`);
     assert.match(badge('police', 'captain').svg, /<rect[^>]+height="5.2"/, 'a captain\'s bars on the seal');
     assert.ok(!/No\./.test(badge('fire', 'captain').label), 'fire officers: no number');
+  },
+  'continental police: the Polizeistern, the RF wreath, the gendarmes\' grenade, the Italian eagle, each from its year'() {
+    assert.match(badge('police', 'officer', 'DE', 1990).label, /Polizeistern/);
+    assert.doesNotMatch(badge('police', 'officer', 'DE', 1930).label, /Polizeistern/, 'the star is post-war');
+    assert.match(badge('statePolice', 'trooper', 'FR', 1990).label, /RF in oak and laurel/);
+    assert.doesNotMatch(badge('statePolice', 'trooper', 'FR', 1950).label, /RF/, 'the Police nationale dates from 1966');
+    assert.match(badge('gendarmerie', PROFESSIONS.gendarmerie.levels[0].id, 'FR', 1990).label, /flaming grenade/);
+    assert.match(badge('statePolice', 'trooper', 'IT', 1990).label, /Polizia di Stato/);
+    assert.doesNotMatch(badge('statePolice', 'trooper', 'IT', 1970).label, /Polizia di Stato/, 'reformed in 1981');
   },
   'nothing for jobs that carry no badge'() {
     assert.equal(badge('policeStaff', 'clerk'), null);

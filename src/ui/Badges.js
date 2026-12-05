@@ -154,3 +154,33 @@ export function departmentPatch(name, service = 'police') {
     <text x="18" y="13.5" font-size="${size}" font-weight="800" text-anchor="middle" fill="${fg}" font-family="Arial, sans-serif">${place}</text>${emblem}
     <text x="18" y="38" font-size="${word.length > 10 ? 2.6 : 3.6}" font-weight="800" text-anchor="middle" fill="${fg}" font-family="Arial, sans-serif">${word}</text></svg>`;
 }
+
+/* ---- Continental police badges ------------------------------------------------------- */
+/** Germany's Polizeistern (West German states from the 1950s): an eight-pointed star, the state arms in the middle. */
+export function polizeistern({ gold = false, blue = false } = {}) {
+  const m = gold ? GOLD : SILVER;
+  const pts = [];
+  for (let i = 0; i < 16; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 8;
+    const r = i % 2 ? 9 : 17;
+    pts.push(`${(20 + r * Math.cos(a)).toFixed(2)},${(21 + r * Math.sin(a)).toFixed(2)}`);
+  }
+  const field = blue ? '#1f3f7a' : '#2f6b3a';
+  return box(40, 40, `<polygon points="${pts.join(' ')}" fill="${m.fill}" stroke="${m.edge}" stroke-width=".8"/><ellipse cx="20" cy="21" rx="7" ry="8.5" fill="${field}" stroke="${m.edge}" stroke-width=".6"/><path d="M20 15 L22.5 19 L26 18.5 L23.5 22 L25 26 L20 24 L15 26 L16.5 22 L14 18.5 L17.5 19 Z" fill="${m.fill}"/>`);
+}
+/** France's Police nationale (1966): the RF monogram in a wreath of oak and laurel. */
+export function rfWreath({ gold = false } = {}) {
+  const m = gold ? GOLD : SILVER;
+  const leaves = (side) => Array.from({ length: 6 }, (_, i) => { const a = (side * (200 - i * 26) * Math.PI) / 180; const x = 20 + 14 * Math.cos(a); const y = 21 + 14 * Math.sin(a); return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="3.2" ry="1.6" fill="${m.fill}" stroke="${m.edge}" stroke-width=".4" transform="rotate(${(side * (200 - i * 26) + 90).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`; }).join('');
+  return box(40, 40, `<circle cx="20" cy="21" r="10" fill="#1d2540"/>${leaves(1)}${leaves(-1)}${text(20, 24.5, 'RF', 9, m.fill)}<rect x="13" y="33" width="14" height="3" fill="#1d4fa0"/><rect x="17.7" y="33" width="4.6" height="3" fill="#f2f2f2"/><rect x="22.3" y="33" width="4.7" height="3" fill="#c0242f"/>`);
+}
+/** The flaming grenade of the gendarmeries and the Carabinieri, with a monogram on the ball. */
+export function flamingGrenade({ gold = false, mark = '' } = {}) {
+  const m = gold ? GOLD : SILVER;
+  return box(40, 40, `<path d="M20 4 Q24 10 21 14 Q27 10 28 16 Q25 15 23 18 Q30 16 26 22 L14 22 Q10 16 17 18 Q15 15 12 16 Q13 10 19 14 Q16 10 20 4 Z" fill="${m.fill}" stroke="${m.edge}" stroke-width=".6"/><circle cx="20" cy="28" r="9" fill="${m.fill}" stroke="${m.edge}" stroke-width=".8"/>${mark ? text(20, 30.8, mark, 7, m.edge) : ''}`);
+}
+/** Italy's Polizia di Stato (1981): the eagle with the RI shield under a turreted crown. */
+export function itEagle({ gold = true } = {}) {
+  const m = gold ? GOLD : SILVER;
+  return box(40, 40, `<path d="M3 16 Q10 10 16 15 L20 12 L24 15 Q30 10 37 16 Q31 17 27 22 L24 21 L20 33 L16 21 L13 22 Q9 17 3 16 Z" fill="${m.fill}" stroke="${m.edge}" stroke-width=".6"/><rect x="15" y="4" width="10" height="5" fill="${m.fill}" stroke="${m.edge}" stroke-width=".5"/><path d="M15 4 V2.5 H17 V4 M19 4 V2.5 H21 V4 M23 4 V2.5 H25 V4" stroke="${m.edge}" stroke-width=".6" fill="none"/><path d="M16 14 H24 V22 Q20 26 16 22 Z" fill="#1d2540"/>${text(20, 21, 'RI', 5, m.fill)}`);
+}

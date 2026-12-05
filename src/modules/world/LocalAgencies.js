@@ -358,6 +358,23 @@ Object.assign(LOCAL_AGENCIES.FR, {
   policeStaff: { name: 'Personnels administratifs de la police', employer: (city) => `Police nationale — ${town(city)} (personnels administratifs)`, titles: { clerk: 'Adjoint administratif', cso: 'Agent de sécurité de la voie publique', senior: 'Secrétaire administratif', analyst: 'Analyste criminel', seniorAnalyst: 'Analyste criminel principal', supervisor: 'Chef de bureau', manager: 'Attaché d\'administration', director: 'Directeur des ressources' } },
   crimeScene: { name: 'Police technique et scientifique', employer: (city) => `Police technique et scientifique — ${town(city)}`, titles: { evidence: 'Agent spécialisé de PTS', tech: 'Technicien de PTS', csi: 'Technicien principal de PTS', latent: 'Expert en traces papillaires', senior: 'Technicien en chef de PTS', supervisor: 'Ingénieur de PTS', manager: 'Ingénieur en chef de PTS' } },
 });
+Object.assign(LOCAL_AGENCIES.DE, {
+  fireCivilian: { name: 'Verwaltung der Feuerwehr', employer: (city) => `Feuerwehr ${town(city)} — Verwaltung und Brandschutz`, titles: { clerk: 'Verwaltungsangestellter', prevention: 'Brandschutzsachbearbeiter' } },
+  airportFire: { name: 'Flughafenfeuerwehr', employer: (city) => `Flughafenfeuerwehr ${town(city)}` },
+});
+Object.assign(LOCAL_AGENCIES.FR, {
+  fireCivilian: { name: 'Personnels administratifs du SDIS', employer: (city) => `SDIS — ${town(city)} (personnels administratifs et techniques)`, titles: { clerk: 'Adjoint administratif', prevention: 'Préventionniste' } },
+  airportFire: { name: 'SSLIA (pompiers d\'aéroport)', employer: (city) => `SSLIA de l'aéroport de ${town(city)}` },
+});
+Object.assign(LOCAL_AGENCIES.IT, {
+  policeStaff: { name: 'Personale civile dell\'Amministrazione dell\'Interno', employer: (city) => `Questura di ${town(city)} — personale civile`, titles: { clerk: 'Assistente amministrativo', senior: 'Funzionario amministrativo' } },
+  crimeScene: { name: 'Polizia Scientifica (personale tecnico)', employer: (city) => `Gabinetto di Polizia Scientifica di ${town(city)}`, titles: { tech: 'Tecnico di laboratorio', csi: 'Operatore di sopralluogo' } },
+  fireCivilian: { name: 'Personale amministrativo dei Vigili del Fuoco', employer: (city) => `Comando Provinciale dei Vigili del Fuoco di ${town(city)} — servizi amministrativi`, titles: { clerk: 'Operatore amministrativo', prevention: 'Funzionario di prevenzione incendi' } },
+  airportFire: { name: 'Vigili del Fuoco aeroportuali', employer: (city) => `Distaccamento aeroportuale dei Vigili del Fuoco — ${town(city)}` },
+});
+Object.assign(LOCAL_AGENCIES.GB, {
+  airportFire: { name: 'Airport Fire & Rescue Service', employer: (city) => `${town(city)} Airport Fire & Rescue Service` },
+});
 Object.assign(LOCAL_AGENCIES.AU, {
   policeStaff: { name: 'Police Unsworn Staff', employer: (c, s, sn) => `${sn} Police — corporate services`, titles: { clerk: 'Administration Officer', cso: 'Protective Services Officer', senior: 'Senior Administration Officer', analyst: 'Intelligence Analyst', seniorAnalyst: 'Senior Intelligence Analyst', supervisor: 'Team Leader', manager: 'Manager, Corporate Services', director: 'Executive Director, Corporate Services' } },
   crimeScene: { name: 'Forensic Services', employer: (c, s, sn) => `${sn} Police — forensic services`, titles: { evidence: 'Exhibit Officer', tech: 'Forensic Technician', csi: 'Crime Scene Examiner', latent: 'Fingerprint Expert', senior: 'Senior Crime Scene Examiner', supervisor: 'Team Leader, Crime Scene', manager: 'Director, Forensic Services' } },

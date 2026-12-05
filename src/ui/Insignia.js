@@ -19,7 +19,7 @@ import { PACKS } from '../modules/world/packs/index.js';
 import { branchOf } from '../modules/military/MilitaryEngine.js';
 const GOLD = '#d4a017';
 const SILVER = '#c9ced6';
-import { policeShield, sheriffStar, fireCross, emsShield, brunswickStar, capStar } from './Badges.js';
+import { policeShield, sheriffStar, fireCross, emsShield, brunswickStar, capStar, polizeistern, rfWreath, flamingGrenade, itEagle } from './Badges.js';
 import { badgeNumber, seniorityNumber, rankWord, badgeTier, badgeDevice } from '../modules/career/BadgeNumbers.js';
 
 const svg = (w, body, h = 34) => `<svg class="insignia-svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${drawGlyphs(body)}</svg>`;
@@ -1252,6 +1252,14 @@ function rawJobInsignia(job, profession, country = 'US') {
   // Brazil's Civil Police (the detective rungs) wear no military rank; India's inspectors wear stars.
   if (POLICE_LIKE.includes(key) && country === 'BR' && profession?.levels?.find((l) => l.id === id)?.track === 'ic') return null;
   if (POLICE_LIKE.includes(key) && country === 'IN' && IN_POLICE[id]) return IN_POLICE[id]();
+  // Italy's police (the Polizia di Stato's pattern of 1981, which the Polizia Locale follows closely): silver
+  // chevrons for the agenti and assistenti, bars for the sovrintendenti, stars for the ispettori, gold towers
+  // for the commissari, and a laurel for the dirigenti.
+  if (POLICE_LIKE.includes(key) && country === 'IT' && (eraYear() ?? PRESENT) >= 1981) {
+    const t = String(localAgency(country, key)?.titles?.[id] ?? profession?.levels?.find((l) => l.id === id)?.title ?? '').replace(/\s*\(.*\)$/, '');
+    const r = itPoliceRank(t);
+    if (r !== undefined) return r;
+  }
   // A detective rung with a uniformed rank's title (France's Capitaine, Italy's Commissario) wears that rank.
   if (POLICE_LIKE.includes(key)) {
     const titles = localAgency(country, key)?.titles;
@@ -1263,6 +1271,35 @@ function rawJobInsignia(job, profession, country = 'US') {
   if (FIRE_LIKE.includes(key)) return fireInsignia(id, country, profession);
   if (EMS_LIKE.includes(key)) return draw(emsRank(id), country) || null;
   return null;
+}
+
+/** Italian police rank by title (undefined: not an Italian police title). */
+const itTowers = (n, bar = false) => svg(Math.max(16, n * 12 + 4), `${Array.from({ length: n }, (_, i) => `<path d="M${4 + i * 12} 24 V12 H${6 + i * 12} V9 H${8 + i * 12} V12 H${10 + i * 12} V9 H${12 + i * 12} V12 H${14 + i * 12} V24 Z" fill="${GOLD}"/>`).join('')}${bar ? `<rect x="3" y="27" width="${n * 12}" height="2.4" fill="${GOLD}"/>` : ''}`);
+const itLaurel = (n) => svg(Math.max(24, n * 12 + 8), `<path d="M4 28 Q${n * 6 + 4} 36 ${n * 12 + 4} 28" fill="none" stroke="${GOLD}" stroke-width="2"/>${Array.from({ length: n }, (_, i) => `<text x="${10 + i * 12}" y="22" font-size="13" text-anchor="middle" fill="${GOLD}">★</text>`).join('')}`);
+function itPoliceRank(t) {
+  const R = [
+    [/^(Allievo agente|Agente in prova|Agente)$/, () => null],
+    [/^Agente scelto$/, () => chevrons(1, 0, '', SILVER)],
+    [/^Assistente capo$/, () => chevrons(3, 0, '', SILVER)],
+    [/^Assistente$/, () => chevrons(2, 0, '', SILVER)],
+    [/^Vice sovrintendente$/, () => bars(1, SILVER)],
+    [/^Sovrintendente capo$/, () => bars(3, SILVER)],
+    [/^Sovrintendente$/, () => bars(2, SILVER)],
+    [/^Vice ispettore$/, () => stars(1)],
+    [/^Ispettore superiore$/, () => stars(3)],
+    [/^Ispettore capo$/, () => stars(2)],
+    [/^Ispettore$/, () => stars(1)],
+    [/^Vice commissario$/, () => itTowers(1)],
+    [/^Commissario capo$/, () => itTowers(3)],
+    [/^Commissario$/, () => itTowers(2)],
+    [/^Vice questore aggiunto$/, () => itTowers(2, true)],
+    [/^Vice questore$/, () => itTowers(3, true)],
+    [/^(Primo dirigente|Dirigente di settore|Vice comandante)$/, () => itLaurel(1)],
+    [/^(Dirigente superiore|Vice comandante generale|Comandante vicario)$/, () => itLaurel(2)],
+    [/^(Questore|Comandante della Polizia Locale|Dirigente generale)/, () => itLaurel(3)],
+  ];
+  const hit = R.find(([re]) => re.test(t));
+  return hit ? hit[1]() : undefined;
 }
 
 /* --- civilian ranks of their day ----------------------------------- */
@@ -1437,7 +1474,7 @@ const GOLD_RANKS = /sergeant|Sergeant|lieutenant|Lieutenant|captain|Captain|chie
 const TOP_RANK = /chief|superintendent|undersheriff|^warden|director|administrator|regional|chiefPatrol/;
 /** undefined: no opinion (fall through); null: no badge; otherwise { svg, label }. */
 function breastBadge(job, key, id, country, y, us) {
-  const police = POLICE_LIKE.includes(key) || key === 'probation';
+  const police = POLICE_LIKE.includes(key) || key === 'probation' || key === 'gendarmerie';
   const fire = FIRE_LIKE.includes(key);
   const ems = key === 'ems' || key === 'privateEms';
   if (!police && !fire && !ems) return undefined;
@@ -1455,6 +1492,11 @@ function breastBadge(job, key, id, country, y, us) {
       const n = t === 'command' || top ? null : seniorityNumber(job, t);
       return { svg: brunswickStar({ crown, word, number: n }), label: `Helmet plate: the Brunswick star${crown ? ' under the crown' : ''}${n != null ? `, with your number (${n}, by seniority)` : ''}` };
     }
+    // The badges of their own forces: the Polizeistern, the RF wreath, the gendarmes' grenade, the Italian eagle.
+    if (['DE', 'AT'].includes(country) && y >= 1950) return { svg: polizeistern({ gold, blue: y >= 2000 }), label: `Cap badge: the Polizeistern, the state's arms on the eight-pointed star${gold ? ', in gold for the senior service' : ''}` };
+    if (key === 'gendarmerie' && ['FR', 'BE', 'LU', 'IT', 'ES', 'PT', 'NL'].includes(country)) return { svg: flamingGrenade({ gold, mark: country === 'IT' ? 'RI' : '' }), label: `Cap badge: the flaming grenade of the ${country === 'IT' ? 'Carabinieri' : 'gendarmerie'}` };
+    if (country === 'FR' && y >= 1966) return { svg: rfWreath({ gold }), label: `Cap badge of the Police nationale: RF in oak and laurel${gold ? ', in gold for an officer' : ''}` };
+    if (country === 'IT' && y >= 1981) return { svg: itEagle({ gold: true }), label: 'Cap badge of the Polizia di Stato: the eagle and the RI shield' };
     const word = POLICE_WORD[country] ?? 'POLICE';
     return { svg: capStar({ gold, word }), label: `Cap badge: the ${word.toLowerCase()} star${gold ? ', in gold for an officer' : ''}` };
   }
