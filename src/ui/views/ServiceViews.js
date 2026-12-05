@@ -29,7 +29,7 @@ import {
   BRANCHES, SPECIALTIES, officerEducation, ocsName, rankOf, specialtyName, enlistmentEligibility, promotionOutlook, FLAG_LOOKS, annualActivePay, commissionedYears, DISCHARGE_LABEL, RETIREMENT_YEARS, retirementYearsFor,
 } from '../../modules/military/MilitaryEngine.js';
 import { pensionMultiplier, militaryHonors } from '../../modules/military/MedalEngine.js';
-import { serviceLimit, transferEligibility, transferChance, UP_OR_OUT_GRADES, PASSOVER_LIMIT, retirementOutlook } from '../../modules/military/Separation.js';
+import { serviceLimit, transferEligibility, transferChance, UP_OR_OUT_GRADES, PASSOVER_LIMIT, retirementOutlook, stopLoss, holdName } from '../../modules/military/Separation.js';
 import { volunteerServiceHere } from '../../modules/world/CountryLaw.js';
 import { SERVICES, SERVICE_LIST, joinEligibility, nextRankStatus, rankOfMember } from '../../modules/emergency/EmergencyEngine.js';
 import { getCredential } from '../../modules/credentials/CredentialRegistry.js';
@@ -350,7 +350,7 @@ export function militaryView(state) {
       ${svc.track === 'enlisted' ? button(ocsName(state) === 'OCS' ? '🎓 Apply to OCS' : '🎓 Seek a commission', 'military.applyOCS', { hint: canOcs ? 'Become an officer' : `Needs ${ocsNeed.label}`, disabled: !canOcs }) : ''}
       ${button(svc.component === 'active' ? '🏡 Transfer to Reserves' : '🪖 Go Active Duty', 'military.switchComponent', { hint: svc.yearsOfService < 2 ? 'After 2 yrs' : 'Resets contract', disabled: svc.yearsOfService < 2 })}
       ${((g) => button('🎓 Transfer GI Bill', 'military.transferGiBill', { hint: g.ok ? 'To your children · +4 yrs' : g.reason, disabled: !g.ok }))(giBillTransferEligibility(state))}
-      ${button('🎖️ Retire', 'military.retire', { hint: `${retirementYearsFor(svc)}+ yrs · ×${pensionMultiplier(state).toFixed(2)} pension`, disabled: svc.yearsOfService < retirementYearsFor(svc) })}
+      ${button('🎖️ Retire', 'military.retire', { hint: stopLoss(state, svc) ? `Not while the war is on (${holdName(state, svc)})` : `${retirementYearsFor(svc)}+ yrs · ×${pensionMultiplier(state).toFixed(2)} pension`, disabled: svc.yearsOfService < retirementYearsFor(svc) || stopLoss(state, svc) })}
       ${button('🚪 Leave the Service', 'military.leaveService', { variant: 'danger', hint: 'Early separation, objector status or desertion', disabled: Boolean(state.yearly['military.leave']) })}
     </div>
     ${transferForm(state)}

@@ -25,6 +25,7 @@ const hasStemDegree = (state) => (state.education?.degrees ?? []).some((d) => ST
 import { nationalBranch } from '../world/NationalForces.js';
 import { SERVICE_TERMS, upOrOutApplies } from '../world/MilitaryLocal.js';
 import { warIn } from '../world/War.js';
+import { yearNow } from '../world/Eras.js';
 
 /** High-year tenure: maximum years of service at each grade (index = grade, 0-based). */
 export const ENLISTED_HYT = [6, 6, 8, 10, 14, 20, 26, 29, 32];
@@ -75,11 +76,27 @@ export const mandatoryRetirementAge = (svc) => {
 const deferredAge = (svc) => mandatoryRetirementAge(svc) + (isFlag(svc) ? (svc.grade >= 9 || svc.topPost ? 4 : 2) : 0);
 /** Past the limits for years or age (a tour in progress may still defer the retirement). */
 export const pastTenure = (state, svc) => tenureYears(svc) >= maxServiceYears(svc) || state.character.age >= mandatoryRetirementAge(svc);
-/** A major war suspends the retirement laws (stop-loss), up to four years past the age limit. */
+/**
+ * A war your own forces are fighting holds everyone in: no one goes home when a contract runs out
+ * (America's stop-loss from 1990; "for the duration" before it and elsewhere), conscripts serve on,
+ * voluntary separation and retirement are refused, and the retirement laws wait (up to four years
+ * past the age limit). Discharges the service imposes (medical, disciplinary, a conviction) still happen.
+ */
 export const stopLoss = (state, svc) => {
-  const w = warIn(state, svc.nation ?? 'US');
-  return Boolean(w && w.phase !== 'ceasefire' && w.intensity >= 3);
+  const w = warIn(state, svc?.nation ?? 'US');
+  return Boolean(w && w.phase !== 'ceasefire');
 };
+/** What the hold was called where and when you served. */
+export const holdName = (state, svc) => ((svc?.nation ?? 'US') === 'US' && yearNow(state) >= 1990 ? 'stop-loss' : 'held for the duration');
+/** Your contract ran out (or you've reached the limits) in a war: one more year, and the next. */
+export function holdForWar(ctx, svc, why = 'contract') {
+  svc.contractYearsLeft = Math.max(svc.contractYearsLeft ?? 0, 1);
+  const name = holdName(ctx.state, svc);
+  ctx.log(why === 'conscript'
+    ? 'Your national service should have ended this year. Not in a war: conscripts serve until it is over.'
+    : `Your ${why === 'retire' ? 'retirement date' : 'enlistment'} came and went: ${name}. Nobody leaves while the war is on.`, '⛓️', 'warn');
+  ctx.stat('stress', 3);
+}
 /** How long past the age limit a waiver can carry you (and the most waivers a career gets). */
 export const WAIVER_YEARS = 6;
 export const MAX_WAIVERS = 2;
@@ -234,7 +251,7 @@ export function leaveServicePrompt(ctx) {
     title: 'Leaving Before Your Contract Is Up',
     text: `${rankOf(svc).title} · ${svc.contractYearsLeft} year${svc.contractYearsLeft === 1 ? '' : 's'} left on your obligation. The service doesn't let people go easily.`,
     options: [
-      { id: 'separate', label: '📝 Request early separation (hardship / school)', hint: 'Rarely approved; honorable or general discharge' },
+      stopLoss(state, svc) ? { id: 'separate', label: '📝 Request early separation (hardship / school)', hint: `Not in wartime: ${holdName(state, svc)}`, disabled: true } : { id: 'separate', label: '📝 Request early separation (hardship / school)', hint: 'Rarely approved; honorable or general discharge' },
       { id: 'objector', label: '🕊️ Apply as a conscientious objector', hint: 'Long shot; honorable discharge if approved' },
       { id: 'desert', label: '🏃 Desert your unit', hint: 'OTH discharge, a federal warrant, court-martial if caught', tone: 'danger' },
       { id: 'stay', label: '🫡 Never mind — serve out your contract' },
@@ -248,6 +265,7 @@ export function resolveLeaveService(ctx, _data, optionId) {
   if (!svc || optionId === 'stay') return;
   bumpYearly(state, 'military.leave');
   const kids = (state.people?.list ?? []).some((p) => p.alive && p.relation === 'child' && state.character.age + p.ageOffset < 18);
+  if (optionId === 'separate' && stopLoss(state, svc)) return ctx.log(`Your request for separation was returned unread: ${holdName(state, svc)}.`, '📭', 'warn');
   if (optionId === 'separate') {
     const chance = clamp(0.15 + (kids ? 0.15 : 0) + (state.stats.health < 50 ? 0.15 : 0) + (svc.contractYearsLeft <= 1 ? 0.25 : 0), 0.05, 0.7);
     if (rng.chance(chance)) discharge(ctx, svc.eval < 45 || svc.disciplinary ? 'general' : 'honorable', 'Early separation approved.');

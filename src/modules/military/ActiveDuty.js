@@ -15,7 +15,7 @@ import { hasCondition } from '../health/Conditions.js';
 import { PIPELINES, pipelineFor } from './SpecialOpsCatalog.js';
 import { serviceWar, serviceWarFactor, serviceCombatFactor, warContribution } from '../world/War.js';
 import { nationalOverseas } from '../world/NationalForces.js';
-import { upOrOut, mustRetire, waiverOpen } from './Separation.js';
+import { upOrOut, mustRetire, waiverOpen, stopLoss, holdForWar } from './Separation.js';
 import { postAbroad } from '../world/Posting.js';
 import { pickFresh } from '../../core/Pools.js';
 import { clamp } from '../../core/Random.js';
@@ -259,6 +259,8 @@ function resolveDutyEvent(ctx, data, optionId) {
 /* ------------------------------------------------------------------ */
 
 export function openContractReview(ctx, svc) {
+  // A war holds you in: the contract (or the retirement date) waits until it is over.
+  if (stopLoss(ctx.state, svc) && !svc.mandatoryRetirement && svc.contractYearsLeft <= 0) return holdForWar(ctx, svc, 'contract');
   const otherComponent = svc.component === 'active' ? 'reserve' : 'active';
   const mandatory = mustRetire(ctx.state, svc);
   if (mandatory) svc.mandatoryRetirement = mandatory;
@@ -441,6 +443,7 @@ export function activeDutyTick(ctx, svc) {
   annualReview(ctx, svc);
   tryPromotion(ctx, svc);
   if (upOrOut(ctx, svc)) return;
+  if (svc.conscript && svc.contractYearsLeft <= 0 && stopLoss(ctx.state, svc)) return holdForWar(ctx, svc, 'conscript');
   if (svc.conscript && svc.contractYearsLeft <= 0) {
     if (ctx.state.military.conscription) ctx.state.military.conscription.status = 'served';
     discharge(ctx, 'honorable', 'Completed national service');

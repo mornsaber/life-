@@ -18,7 +18,7 @@ import { awardMedal } from './MedalEngine.js';
 import { reserveTick } from './Reserves.js';
 import { meetsEducation } from '../../core/State.js';
 import { MOS, mosFor, mosEligibility, hasDirectPath, directGrade, directCredit, enlistedStartGrade, defaultMos, DIRECT_COMMISSIONS, DIRECT_MAX_AGE } from './MOS.js';
-import { transferBranch, leaveServicePrompt, resolveLeaveService, stopLoss } from './Separation.js';
+import { transferBranch, leaveServicePrompt, resolveLeaveService, stopLoss, holdName, holdForWar } from './Separation.js';
 import { LeadershipActions, LeadershipResolvers } from '../org/MilitaryUnits.js';
 import { SpecialOpsActions, SpecialOpsResolvers } from './SpecialOps.js';
 import { UcmjResolvers, imposeNjp } from './UCMJ.js';
@@ -310,6 +310,7 @@ export const MilitaryModule = {
       const svc = withService(ctx);
       if (!svc) return;
       if (svc.yearsOfService < retirementYearsFor(svc)) return ctx.toast(`A pension from the day you leave needs ${retirementYearsFor(svc)} years of service.`, 'warn');
+      if (stopLoss(ctx.state, svc)) return ctx.toast(`Not while the war is on: ${holdName(ctx.state, svc)}`, 'warn');
       discharge(ctx, 'retired', `${svc.yearsOfService} years of faithful service.`);
     },
   },
@@ -418,6 +419,8 @@ export const MilitaryModule = {
           svc.continuedUntil = state.character.age + (flag ? 3 : 2);
           ctx.log(`Your waiver was approved: you serve on as a ${rankOf(svc).title} until ${svc.continuedUntil}.`, '📝', 'good');
         } else discharge(ctx, 'retired', `Waiver denied after ${svc.yearsOfService} years of faithful service.`);
+      } else if (stopLoss(state, svc) && !svc.mandatoryRetirement) {
+        holdForWar(ctx, svc, optionId === 'retire' ? 'retire' : 'contract');
       } else if (optionId === 'retire') {
         discharge(ctx, 'retired', `${svc.yearsOfService} years of faithful service.`);
       } else {
