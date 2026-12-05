@@ -21,9 +21,9 @@ import { serviceBadge } from '../src/ui/Insignia.js';
 
 const mem = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 const clean = (html) => { const i = html.search(/NaN|undefined|\[object/); assert.ok(i < 0, i < 0 ? '' : html.slice(Math.max(0, i - 60), i + 70)); };
-function worker(pid, lvl, extra = {}, cc = 'US') {
+function worker(pid, lvl, extra = {}, cc = 'US', startYear = 1960, gender = undefined) {
   const e = new Engine({ store: new Store(mem()), rng: new Random(3), modules: MODULES });
-  const st = e.newLife({ countryId: cc, startYear: 1960 });
+  const st = e.newLife({ countryId: cc, startYear, ...(gender ? { gender } : {}) });
   st.character.age = 30;
   const p = PROFESSIONS[pid];
   hire(e.context(), { professionId: pid, levelId: lvl, employer: createEmployer(new Random(3), st, p, st.character.regionId) });
@@ -56,6 +56,18 @@ const tests = {
     const lt = uniformSvg(worker('police', 'lieutenant').st);
     assert.doesNotMatch(sgt, /M41 47 L53 44/, 'a sergeant has no officer\'s shoulder straps');
     assert.match(lt, /M41 47 L53 44/, 'a lieutenant wears rank on the shoulders');
+  },
+  'no peaked cap on duty for American and Canadian police from 1995; it comes out for parades'() {
+    const bare = (svg) => /translate\(0 -9\)">\s*<\/g>/.test(svg);
+    for (const [lvl, g] of [['officer', 'male'], ['officer', 'female'], ['sergeant', 'male'], ['lieutenant', 'female'], ['captain', 'male']]) {
+      const { st } = worker('police', lvl, {}, 'US', 1975, g);
+      assert.ok(bare(uniformSvg(st)), `${lvl} (${g}) bareheaded in 2005`);
+      assert.ok(!bare(uniformSvg(st, { dress: true })), `${lvl} (${g}) capped on parade`);
+    }
+    assert.ok(bare(uniformSvg(worker('police', 'officer', {}, 'CA', 1975).st)), 'Canada too');
+    assert.ok(!bare(uniformSvg(worker('police', 'officer', {}, 'US', 1950).st)), 'a 1980 officer wears the cap');
+    assert.ok(!bare(uniformSvg(worker('police', 'officer', {}, 'GB', 1975).st)), 'a British constable keeps the helmet');
+    assert.ok(bare(uniformSvg(worker('police', 'officer', { assignment: { id: 'traffic' } }, 'US', 1975).st)), 'traffic too');
   },
   'acting rank on the badge'() {
     const { st } = worker('police', 'officer', { acting: { levelId: 'sergeant', title: 'Acting Sergeant', until: 99 } });

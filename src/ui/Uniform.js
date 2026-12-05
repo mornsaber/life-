@@ -277,8 +277,6 @@ function policeHat(cc, y, officer, cap, female = false) {
   if (['DE', 'AT'].includes(cc)) return y < 1919 ? pickel : y < 1970 ? shako : cap('#2f4f3a', '#2f4f3a');
   if (['FR', 'BE'].includes(cc) || (cc === 'JP' && y < 1946)) return kepi(cc === 'FR' && y >= 1900 ? '#c0242f' : SILVER);
   if (cc === 'US' && y < 1900) return officer ? cap('#1d2540', GOLD) : custodian;
-  // American patrol officers have gone bareheaded (or in a ball cap) since the 1990s; the brass keep the cap.
-  if (cc === 'US' && y >= 1995 && !officer) return '';
   return cap('#1d2540', officer ? GOLD : '#1d2540');
 }
 /**
@@ -413,6 +411,9 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
     else if (civil && job) { const f = rankShare(job); senior = f >= 0.95 ? 2 : f >= 0.7 ? 1 : 0; }
   } catch { senior = 0; }
   const redTabs = svc && branch === 'army' && ['GB', 'CA', 'AU', 'NZ', 'IN', 'ZA'].includes(cc) && y >= 1902 && (() => { try { const r = rankOf(svc); return svc.track === 'officer' && r.max && r.grade / r.max >= 0.55; } catch { return false; } })();
+  // American and Canadian police on duty have gone without the peaked cap since the 1990s, whatever
+  // the rank; it comes out for parades, funerals and ceremonies (dress uniform).
+  const bareheaded = civil === 'police' && !dress && ['US', 'CA'].includes(cc) && y >= 1995;
   const female = state.character.gender === 'female';
   let c = work ? { coat: work.coat, legs: work.legs } : dress ? dressCloth(cc, branch, y, civil) : cloth(cc, branch, y, civil);
   // The Border Patrol's green.
@@ -465,7 +466,7 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
     <circle cx="34" cy="96" r="5" fill="#e8c39e"/><circle cx="86" cy="96" r="5" fill="#e8c39e"/>
     ${work && !work.buttons ? '' : [60, 70, 80, 90].map((yy) => `<circle cx="60" cy="${yy}" r="1.4" fill="${work?.buttons ?? GOLD}"/>`).join('')}${dress && !work ? dressExtras(state, officer, c, civil) : ''}
     <rect x="54" y="36" width="12" height="8" fill="#e8c39e"/>${work ? (dress && work.gala ? work.gala.over : work.over) : ''}<circle cx="60" cy="30" r="11" fill="#e8c39e"/>${female ? hairUnderCap(y) : ''}
-    <g transform="translate(0 -9)">${work ? (dress && work.gala ? work.gala.hat : work.hat) : seniorCap(headdress(cc, branch, y, officer, civil, female), senior, redTabs)}</g>${redTabs ? '<rect x="52" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/><rect x="63" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/>' : ''}
+    <g transform="translate(0 -9)">${work ? (dress && work.gala ? work.gala.hat : work.hat) : (bareheaded ? '' : seniorCap(headdress(cc, branch, y, officer, civil, female), senior, redTabs))}</g>${redTabs ? '<rect x="52" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/><rect x="63" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/>' : ''}
     ${ribbons}${work ? '' : quals}
     ${corps ? `<rect x="78" y="46" width="12" height="3" rx="1.5" fill="${corps.colour}"/><rect x="30" y="46" width="12" height="3" rx="1.5" fill="${corps.colour}"/>${y >= 1902 ? `<g transform="translate(60 17) scale(.7)">${corps.badge(officer ? GOLD : SILVER)}</g>` : ''}` : ''}
     ${dutyBelt}${stripes}${straps}${badge ? rankOn(badge) : ''}${sbSvg}${patches}${!last && !vol && !patch ? unitFlashes(state).slice(0, 1).map((f) => fitInto(f.svg, 28.8, 48.5, 10.4, 7)).join('') : ''}
