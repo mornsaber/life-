@@ -8,6 +8,7 @@ import { CREDENTIAL_LIST, CATEGORIES, FLIGHT_BLOCK } from '../../modules/credent
 import { pursueEligibility, hasCredential, findSponsor, transferStatus, validHere, passChance, prepCost, ATTEMPTS_PER_YEAR, reinstatementStatus } from '../../modules/credentials/LicensingEngine.js';
 import { RECIPROCITY_LABEL, CREDENTIALS } from '../../modules/credentials/CredentialRegistry.js';
 import { careerCredentialsCard } from './JobLicensesView.js';
+import { workTrainingCard } from './WorkTraining.js';
 import { proficiencyLanguage } from '../../modules/world/Languages.js';
 import { credentialExists, yearNow } from '../../modules/world/Eras.js';
 
@@ -103,7 +104,7 @@ export function licensesView(state, ui = {}) {
   }
 
   const promoCard = careerCredentialsCard(state, ui);
-  return `${promoCard}${card('Licenses & Certifications', `
+  return `${promoCard}${workTrainingCard(state)}${card('Licenses & Certifications', `
     <p><b>${held}</b> active · ${state.credentials.training.length} in training · ${left} of ${ATTEMPTS_PER_YEAR} new credentials left this year</p>
     <details class="fine"><summary>How credentials work</summary>
       <p>One registry for every license and certification. Employers, agencies and volunteer units pay for job-relevant credentials from their training budgets; police, fire, EMS, federal, ${yearNow(state) >= 1920 ? 'airline and transit' : 'railway'} employers run funded academies for their own hires and put you through the licences your job requires (failed exams are retaken the next year). Certifications for a promotion are yours to pursue. Convictions can suspend or revoke credentials.</p>

@@ -49,6 +49,14 @@ const tests = {
     const n1 = badge('police', 'officer', 'GB', 1850).svg;
     assert.equal(n1, badge('police', 'officer', 'GB', 1855).svg, 'the collar number stays the same');
   },
+  'numbers run by seniority, and only up to sergeant'() {
+    const n = (years, lvl = 'officer') => Number(badge('police', lvl, 'US', 1990, { yearsAtEmployer: years, yearsInLevel: years, employer: { name: 'Metro City Police Department', size: 'large' } }).label.match(/No\. (\d+)/)?.[1]);
+    assert.ok(n(0) > n(10) && n(10) > n(25), `a recruit's number is high, a veteran's low (${n(0)}, ${n(10)}, ${n(25)})`);
+    assert.ok(n(0, 'sergeant') < n(0), 'sergeants have their own, smaller series');
+    for (const lvl of ['lieutenant', 'captain', 'deputyChief', 'chief']) assert.ok(!/No\./.test(badge('police', lvl).label), `${lvl}: rank, no number`);
+    assert.match(badge('police', 'captain').svg, /<rect[^>]+height="5.2"/, 'a captain\'s bars on the seal');
+    assert.ok(!/No\./.test(badge('fire', 'captain').label), 'fire officers: no number');
+  },
   'nothing for jobs that carry no badge'() {
     assert.equal(badge('policeStaff', 'clerk'), null);
   },
