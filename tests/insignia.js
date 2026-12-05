@@ -112,7 +112,7 @@ const tests = {
     const sb = (y, id, lv, cc) => { setEraYear(y); try { return serviceBadge({ professionId: id, levelId: lv }, getProfession(id), cc); } finally { setEraYear(PRESENT); } };
     // Rank and badge are apart: a constable has no rank, but wore a collar number; an agent no rank, but a badge.
     assert.ok(!at(1880, 'police', 'officer', 'GB') && sb(1880, 'police', 'officer', 'GB'), 'a Victorian constable: no rank, a collar number');
-    assert.ok(!at(PRESENT, 'police', 'officer', 'GB') && !sb(PRESENT, 'police', 'officer', 'GB'));
+    assert.ok(!at(PRESENT, 'police', 'officer', 'GB') && /Brunswick star/.test(sb(PRESENT, 'police', 'officer', 'GB')?.label ?? ''), 'a constable wears no rank, only the helmet plate');
     assert.ok(!at(1860, 'fire', 'firefighter', 'US') && sb(1860, 'fire', 'firefighter', 'US'), 'a volunteer fireman\'s helmet front');
     assert.ok(sb(1920, 'transit', 'operator', 'GB') && !sb(PRESENT, 'transit', 'operator', 'GB'), 'the tram driver\'s cap plate went with the cap');
     assert.ok(at(1920, 'transit', 'superintendent', 'GB'), 'an inspector\'s braid is rank');

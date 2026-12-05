@@ -9,7 +9,16 @@ import { workLifeCard } from '../../modules/career/WorkLife.js';
 import { MISSIONS, openMissions, missionAllowance, missionEligibility } from '../../modules/career/IntlService.js';
 import { intlOrgsCard } from './IntlOrgsView.js';
 import { shipCard, bureauCard, sportCard } from './AbroadWorkCards.js';
-import { jobInsignia } from '../Insignia.js';
+import { jobInsignia, serviceBadge } from '../Insignia.js';
+
+/** The badge you carry (the shield, the star, the Maltese cross), large enough to read. */
+function breastBadgeFigure(job, profession, cc) {
+  let b = null;
+  try { b = serviceBadge(job, profession, cc); } catch { b = null; }
+  if (!b) return '';
+  const big = b.svg.replace(/width="([\d.]+)" height="([\d.]+)"/, (m, w, h) => `width="${w * 1.5}" height="${h * 1.5}"`);
+  return `<figure class="breast-badge" style="margin:0;text-align:center;max-width:96px;flex:0 0 auto">${big}<figcaption class="fine" style="overflow-wrap:anywhere">${esc(b.label)}</figcaption></figure>`;
+}
 import { isEmployed } from '../../core/State.js';
 import { branchOf, rankOf } from '../../modules/military/MilitaryEngine.js';
 import { courtTitle } from '../../modules/legal/Judiciary.js';
@@ -208,7 +217,7 @@ function currentJob(state) {
 
   return card(esc(job.title), `
     <div class="job-head">
-      ${rankBadge(payGradeShort(job, state.character.countryId), job.title, (job.grade - 1) / 9, { icon: profession.icon, insignia: jobInsignia(job, profession, insigniaCountry(state, profession)) ?? '' })}
+      <div style="display:flex;gap:.6rem;align-items:center"><div style="flex:1;min-width:0">${rankBadge(payGradeShort(job, state.character.countryId), job.title, (job.grade - 1) / 9, { icon: profession.icon, insignia: jobInsignia(job, profession, insigniaCountry(state, profession)) ?? '' })}</div>${breastBadgeFigure(job, profession, insigniaCountry(state, profession))}</div>
       <div class="job-meta">
         <p>${chip(esc(employerLabel(job)))} ${chip(EMPLOYER_SIZES[size].label + ' employer')} ${chip(TRACK_LABEL[job.track], job.track === 'mgmt' ? 'cyan' : job.track === 'ic' ? 'green' : '')} ${chip(job.employer.national || orgOf(state, job.employer)?.national ? '🏛️ National public service' : SECTOR_LABEL[job.sector])}${job.informal ? ` ${chip('🤝 Informal: cash pay, no contract', 'warn')}` : ''} ${job.posting ? chip(`🛂 ${esc(job.posting.city)} — immunity`, 'honor') : ''}${job.cleared ? chip(`🔐 Cleared program · +${Math.round(clearedPremium(job) * 100)}% pay`, 'honor') : job.clearance ? chip(`🔐 ${job.clearance}`) : ''}</p>
         ${kv([

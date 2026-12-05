@@ -19,6 +19,8 @@ import { PACKS } from '../modules/world/packs/index.js';
 import { branchOf } from '../modules/military/MilitaryEngine.js';
 const GOLD = '#d4a017';
 const SILVER = '#c9ced6';
+import { policeShield, sheriffStar, fireCross, emsShield, brunswickStar, capStar } from './Badges.js';
+
 const svg = (w, body, h = 34) => `<svg class="insignia-svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${drawGlyphs(body)}</svg>`;
 
 /* --- primitives ---------------------------------------------------- */
@@ -1274,11 +1276,11 @@ const cuffBraid = (n, mark = '') => svg(36, `${mark ? `<text x="18" y="9" font-s
 /** A fireman's rank before bugles (to about 1870, the volunteer companies): a foreman's speaking-trumpet badge. */
 const BRITISH_POLICE = ['GB', 'IE', 'AU', 'NZ'];
 /** A British constable's collar number (worn on the high collar until shoulder numbers replaced it). */
-const collarNumber = () => svg(34, `<rect x="3" y="10" width="28" height="14" rx="2" fill="#1d2540"/><text x="17" y="21" font-size="9" text-anchor="middle" fill="${SILVER}" font-family="serif">${eraYear() % 97 + 101}</text>`);
+const collarNumber = (n = 101) => svg(34, `<rect x="3" y="10" width="28" height="14" rx="2" fill="#1d2540"/><text x="17" y="21" font-size="9" text-anchor="middle" fill="${SILVER}" font-family="serif">${n}</text>`);
 /** An American patrolman's six-pointed breast star (before the shield badge). */
 const patrolStar = () => svg(32, `<path d="M16 2 L20 10 L29 10 L23 16 L29 24 L20 23 L16 31 L12 23 L3 24 L9 16 L3 10 L12 10 Z" fill="${SILVER}" stroke="#666" stroke-width=".8"/><circle cx="16" cy="16" r="3" fill="#ddd"/>`, 34);
 /** A volunteer fire company's leather helmet front. */
-const helmetFront = () => svg(32, `<path d="M4 6 H28 L26 28 Q16 33 6 28 Z" fill="#1d1d1d" stroke="${GOLD}" stroke-width="1"/><text x="16" y="21" font-size="10" text-anchor="middle" fill="${GOLD}" font-family="serif">${eraYear() % 9 + 1}</text>`, 34);
+const helmetFront = (n = 1) => svg(32, `<path d="M4 6 H28 L26 28 Q16 33 6 28 Z" fill="#1d1d1d" stroke="${GOLD}" stroke-width="1"/><text x="16" y="21" font-size="10" text-anchor="middle" fill="${GOLD}" font-family="serif">${n}</text>`, 34);
 function periodCivilBadge(key, id, country) {
   const y = eraYear();
   if (y >= PRESENT) return undefined;
@@ -1426,6 +1428,62 @@ export const COMMONWEALTH_FORCES = COMMONWEALTH;
  * turn gold for supervisors, but it is not rank. Shown on the uniform card, apart from the rank.
  * Returns { svg, label } or null.
  */
+
+/* --- Breast badges (ui/Badges.js): the shield, the star, the Maltese cross --------------- */
+/** A number that stays with the job: from the employer, the profession and the age you joined. */
+function badgeNumber(job, lo, hi) {
+  const k = `${job?.employer?.name ?? ''}|${job?.professionId ?? ''}|${job?.startAge ?? ''}`;
+  let h = 2166136261;
+  for (let i = 0; i < k.length; i++) h = Math.imul(h ^ k.charCodeAt(i), 16777619) >>> 0;
+  return lo + (h % (hi - lo + 1));
+}
+const SERVICE_WORD = { police: 'POLICE', transitPolice: 'TRANSIT', universityPolice: 'CAMPUS', airportPolice: 'AIRPORT', privatePolice: 'SPECIAL', corrections: 'CORRECTION', jail: 'CORRECTION', federalPrisons: 'CORRECTION', privatePrisons: 'CORRECTION', gameWarden: 'WARDEN', borderPatrol: 'BORDER PATROL', probation: 'PROBATION', statePolice: 'STATE POLICE' };
+const POLICE_WORD = { DE: 'POLIZEI', AT: 'POLIZEI', CH: 'POLIZEI', FR: 'POLICE', BE: 'POLICE', IT: 'POLIZIA', ES: 'POLICÍA', PT: 'POLÍCIA', BR: 'POLÍCIA', NL: 'POLITIE', MX: 'POLICÍA', AR: 'POLICÍA' };
+/** The word on the ribbon: the rank, or the service's word for those below sergeant. */
+function rankWord(id, word) {
+  const r = String(id ?? '').replace(/_cmd\d+$/, '');
+  const W = { recruit: 'RECRUIT', cadet: 'CADET', trainee: 'TRAINEE', trooper: 'TROOPER', deputy: 'DEPUTY', detective: 'DETECTIVE', seniorDetective: 'DETECTIVE', detSergeant: 'SERGEANT', detLieutenant: 'LIEUTENANT', detCaptain: 'CAPTAIN', sergeant: 'SERGEANT', lieutenant: 'LIEUTENANT', captain: 'CAPTAIN', major: 'MAJOR', deputyChief: 'DEP. CHIEF', chief: 'CHIEF', superintendent: 'SUPT.', undersheriff: 'UNDERSHERIFF', deputyWarden: 'DEP. WARDEN', warden: 'WARDEN', investigator: 'INVESTIGATOR', majorCrimes: 'INVESTIGATOR', commander: 'COMMANDER', administrator: 'ADMINISTRATOR', supervisory: 'SUPERVISOR', supervisor: 'SUPERVISOR', firefighter: 'FIREFIGHTER', engineer: 'ENGINEER', inspector: 'INSPECTOR', battalion: 'BATT. CHIEF', emt: 'EMT', paramedic: 'PARAMEDIC', criticalCare: 'PARAMEDIC', flight: 'FLIGHT MEDIC', fto: 'FTO' };
+  return W[r] ?? word;
+}
+const GOLD_RANKS = /sergeant|Sergeant|lieutenant|Lieutenant|captain|Captain|chief|Chief|major|super|warden|undersheriff|commander|administrator|detective|Detective|investigator|majorCrimes|supervis|watch|pail|regional|battalion|deputy(?!$)|director/;
+const TOP_RANK = /chief|superintendent|undersheriff|^warden|director|administrator|regional|chiefPatrol/;
+/** undefined: no opinion (fall through); null: no badge; otherwise { svg, label }. */
+function breastBadge(job, key, id, country, y, us) {
+  const police = POLICE_LIKE.includes(key) || key === 'probation';
+  const fire = FIRE_LIKE.includes(key);
+  const ems = key === 'ems' || key === 'privateEms';
+  if (!police && !fire && !ems) return undefined;
+  const gold = GOLD_RANKS.test(id) || job?.track === 'mgmt';
+  const top = TOP_RANK.test(id);
+  const metal = gold ? 'gold' : 'silver';
+  if (police && !us) {
+    if (BRITISH_POLICE.includes(country)) {
+      if (y < 1870) return { svg: collarNumber(badgeNumber(job, 21, 499)), label: 'Collar number' };
+      // An Garda Síochána (1923): its own cap badge, no crown.
+      if (country === 'IE' && y >= 1923) return { svg: capStar({ gold, word: 'GARDA' }), label: 'Garda cap badge' };
+      const crown = country !== 'IE' || y < 1922;
+      const word = 'POLICE';
+      return { svg: brunswickStar({ crown, word, number: top ? null : badgeNumber(job, 101, 999) }), label: `Helmet plate: the Brunswick star${crown ? ' under the crown' : ''}${top ? '' : ', with your number'}` };
+    }
+    const word = POLICE_WORD[country] ?? 'POLICE';
+    return { svg: capStar({ gold, word }), label: `Cap badge: the ${word.toLowerCase()} star${gold ? ', in gold for an officer' : ''}` };
+  }
+  if (!us) return undefined;
+  const word = SERVICE_WORD[key] ?? 'POLICE';
+  const number = top ? null : badgeNumber(job, fire ? 100 : 1000, fire ? 9999 : 29999);
+  if (key === 'sheriff') return { svg: sheriffStar({ gold, rank: rankWord(id, 'DEPUTY') }), label: `Sheriff's star, ${metal}` };
+  if (police) {
+    if (y < 1900 && !gold) return { svg: patrolStar(), label: 'Patrolman\'s star' };
+    const rank = rankWord(id, ['officer', 'senior', 'agent'].includes(id) && key !== 'police' ? (key.includes('Prison') || key === 'corrections' || key === 'jail' ? 'OFFICER' : word) : word);
+    return { svg: policeShield({ gold, rank, number, word, eagleTop: key !== 'universityPolice' && key !== 'privatePolice' }), label: `${gold ? 'Gold' : 'Silver'} shield${number != null ? ` No. ${number}` : ''}${gold && /detective/i.test(id) ? ': the detective\'s gold shield' : gold ? '' : ' (gold from sergeant up)'}` };
+  }
+  if (fire) {
+    if (y < 1870) return ['firefighter', 'engineer', 'recruit'].includes(id) ? { svg: helmetFront(badgeNumber(job, 1, 9)), label: 'Company helmet front' } : undefined;
+    return { svg: fireCross({ gold, rank: rankWord(id, 'FIREFIGHTER'), number }), label: `${gold ? 'Gold' : 'Silver'} Maltese cross${number != null ? ` No. ${number}` : ''}${gold ? '' : ' (gold for officers)'}` };
+  }
+  if (y < 1973) return undefined;
+  return { svg: emsShield({ gold, rank: rankWord(id, 'EMT'), number }), label: `EMS shield with the Star of Life${number != null ? `, No. ${number}` : ''}` };
+}
 export function serviceBadge(job, profession, country = 'US') {
   country = insigniaNation(country, { police: true }) ?? 'US';
   const key = profession?.template ?? profession?.id ?? job?.professionId;
@@ -1437,11 +1495,8 @@ export function serviceBadge(job, profession, country = 'US') {
   const AGENCY = { usms: 'U.S. Marshal\'s star', atf: 'ATF special agent\'s badge', fbi: 'FBI special agent\'s badge', dea: 'DEA special agent\'s badge', usss: 'Secret Service star' };
   if (AGENCY[key] && country === 'US' && id !== 'trainee') return { svg: key === 'usms' ? marshalStar(senior ? GOLD : SILVER) : agencyShield(senior ? GOLD : SILVER, key === 'usss' ? '★' : '♛'), label: `${AGENCY[key]}${senior ? ', in gold for a supervisor' : ''}` };
   if (key === 'parkService' && country === 'US' && id !== 'seasonal') return { svg: rangerBadge(senior ? GOLD : SILVER), label: `Park ranger's badge${senior ? ', in gold' : ''}` };
-  if (POLICE_LIKE.includes(key) && ['officer', 'senior', 'trooper', 'recruit'].includes(id)) {
-    if (BRITISH_POLICE.includes(country) && y < 1930) return { svg: collarNumber(), label: 'Collar number' };
-    if (us && y < 1900) return { svg: patrolStar(), label: 'Patrolman\'s star' };
-  }
-  if (FIRE_LIKE.includes(key) && us && y < 1870 && ['firefighter', 'engineer', 'recruit'].includes(id)) return { svg: helmetFront(), label: 'Company helmet front' };
+  const breast = breastBadge(job, key, id, country, y, us);
+  if (breast !== undefined) return breast;
   if (key === 'transit' && ['trainee', 'operator', 'senior', 'rail'].includes(id) && y < 1970) { const w = id === 'rail' || y < 1930 ? 'MOTORMAN' : 'DRIVER'; return { svg: capPlate(w), label: `Cap plate (${w.toLowerCase()})` }; }
   if (key === 'railroad' && id === 'conductor') return { svg: capPlate('CONDUCTOR'), label: 'Conductor\'s cap plate' };
   return null;

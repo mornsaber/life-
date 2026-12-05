@@ -429,7 +429,7 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   // The service badge (not rank) on the breast, or the cap plate on the cap.
   let sb = null;
   try { sb = !last && job ? serviceBadge(job, getProfession(job.professionId), state.character.countryId ?? 'US') : null; } catch { sb = null; }
-  const sbSvg = sb ? (/plate/i.test(sb.label) ? fitInto(sb.svg, 51, 20, 18, 5) : fitInto(sb.svg, 44, 53, 9, 10)) : '';
+  const sbSvg = sb ? (/plate/i.test(sb.label) ? fitInto(sb.svg, 51, 20, 18, 5) : /badge-svg/.test(sb.svg) ? fitInto(sb.svg, 42.5, 51, 11, 13) : fitInto(sb.svg, 44, 53, 9, 10)) : '';
   // Ribbons on the left breast, three to a row.
   const ribbons = work && !work.ribbons ? '' : (state.honors ?? []).filter((h) => h.ribbon).slice(0, 9).map((h, i) => {
     const stripes = Array.isArray(h.ribbon) ? h.ribbon.map((s) => (Array.isArray(s) ? s[0] : s)) : ['#8b0a1d'];
