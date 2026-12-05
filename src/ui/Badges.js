@@ -134,15 +134,17 @@ export function departmentPatch(name, service = 'police') {
   const h = hashOf(n);
   const [bg, fg] = PATCH_COLOURS[h % PATCH_COLOURS.length];
   const shape = (h >> 4) % 4;
-  const place = n.replace(/\b(Police|Fire|Rescue|Department|Dept\.?|Service|Services|Brigade|Constabulary|County|Sheriff'?s|Office|Ambulance|EMS|Bureau|of|the|and|&|—|-)\b/gi, ' ').replace(/[—–-]/g, ' ').trim().split(/\s+/).filter(Boolean).slice(0, 2).join(' ').toUpperCase() || 'CITY';
-  const word = service === 'fire' ? 'FIRE' : service === 'ems' ? 'EMS' : service === 'sheriff' ? 'SHERIFF' : 'POLICE';
+  const place = n.replace(/\b(Police|Fire|Rescue|Department|Dept\.?|Service|Services|Brigade|Constabulary|County|Sheriff'?s|Office|Ambulance|EMS|Bureau|Corrections|Correctional|Prisons?|Patrol|Border|National|Park|Forest|Wildlife|Fish|Game|of|the|and|&|—|-)\b/gi, ' ').replace(/[—–-]/g, ' ').trim().split(/\s+/).filter(Boolean).slice(0, 2).join(' ').toUpperCase() || 'CITY';
+  const word = { fire: 'FIRE', ems: 'EMS', sheriff: 'SHERIFF', corrections: 'CORRECTIONS', border: 'BORDER PATROL', ranger: 'PARK RANGER', warden: 'GAME WARDEN', forester: 'FOREST SERVICE' }[service] ?? 'POLICE';
   const outline = [
     'M3 4 H33 V26 Q33 36 18 42 Q3 36 3 26 Z',
     'M3 12 Q3 2 18 2 Q33 2 33 12 V40 H3 Z',
     'M18 2 A19 19 0 1 1 17.9 2 Z',
     'M3 8 Q18 0 33 8 V34 Q18 44 3 34 Z',
   ][shape];
-  const emblem = service === 'fire'
+  // Rangers and wardens wear a tree (or the arrowhead's sequoia and bison, reduced to a pine); the others a star.
+  const pine = `<path d="M18 17 L23 25 H20.5 L24 31 H12 L15.5 25 H13 Z" fill="${fg}"/><rect x="17" y="31" width="2" height="3" fill="${fg}"/>`;
+  const emblem = ['ranger', 'warden', 'forester'].includes(service) ? pine : service === 'fire'
     ? `<path d="M18 25 L14 17 Q18 19 22 17 Z M18 25 L14 33 Q18 31 22 33 Z M18 25 L10 21 Q12 25 10 29 Z M18 25 L26 21 Q24 25 26 29 Z" fill="${fg}"/>`
     : service === 'ems'
       ? [0, 60, 120].map((r) => `<rect x="17" y="18" width="2" height="14" fill="${fg}" transform="rotate(${r} 18 25)"/>`).join('')
@@ -150,5 +152,5 @@ export function departmentPatch(name, service = 'police') {
   const size = Math.min(4.6, (26 / Math.max(1, place.length)) * 1.7).toFixed(2);
   return `<svg class="insignia-svg patch-svg" viewBox="0 0 36 44" width="36" height="44" aria-hidden="true"><path d="${outline}" fill="${bg}" stroke="${fg}" stroke-width="1.6"/>
     <text x="18" y="13.5" font-size="${size}" font-weight="800" text-anchor="middle" fill="${fg}" font-family="Arial, sans-serif">${place}</text>${emblem}
-    <text x="18" y="38" font-size="3.6" font-weight="800" text-anchor="middle" fill="${fg}" font-family="Arial, sans-serif">${word}</text></svg>`;
+    <text x="18" y="38" font-size="${word.length > 10 ? 2.6 : 3.6}" font-weight="800" text-anchor="middle" fill="${fg}" font-family="Arial, sans-serif">${word}</text></svg>`;
 }

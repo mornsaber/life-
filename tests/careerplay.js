@@ -27,7 +27,8 @@ function worker(seed = 3, prefer = null) {
   state.education.degrees.push({ type: 'highschool', programId: 'highschool', major: null, year: 18 });
   const open = professionsFor(state).filter((p) => applicationEligibility(state, p.id).ok);
   const pick = [...(prefer ? open.filter((p) => prefer.test(p.id)) : []), ...open];
-  for (const p of pick.slice(0, 8)) { engine.dispatch('career.apply', p.id); solve(engine, state); if (state.career.job) break; }
+  // Applications are a roll of the dice: try each opening a few times (the yearly cap reset between tries).
+  for (let t = 0; t < 4 && !state.career.job; t++) for (const p of pick.slice(0, 8)) { state.yearly = {}; engine.dispatch('career.apply', p.id); solve(engine, state); if (state.career.job) break; }
   return { engine, state };
 }
 

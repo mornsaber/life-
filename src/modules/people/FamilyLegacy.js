@@ -22,6 +22,7 @@ import { currentYear } from '../../core/State.js';
 import { rep } from '../life/Reputation.js';
 import { makePerson } from './PeopleEngine.js';
 import { partnerOf, parentsOf, clampRel } from './People.js';
+import { finalBadge } from '../career/Keepsakes.js';
 
 const dyn = (state) => (state.dynasty ??= { heirlooms: [], seat: null, seatOffer: null });
 const sideRng = (state, salt) => new Random((((state.world?.seed ?? 1) * 6151 + state.character.age * 433 + salt) >>> 0));
@@ -76,6 +77,9 @@ export function heirloomsFrom(old) {
   const out = [];
   const top = [...(old.honors ?? [])].sort((a, b) => (b.prestige ?? 0) - (a.prestige ?? 0))[0];
   if (top && (top.prestige ?? 0) >= 3) out.push({ name: `${who} ${top.name}`, icon: top.icon ?? '🏅', value: 800 + (top.prestige ?? 3) * 600, story: top.citation ? `"${String(top.citation).slice(0, 110)}"` : 'in its original case' });
+  // The badge from the drawer: the shield, star or fire badge they wore last, with its number.
+  const kept = finalBadge(old);
+  if (kept) out.push({ name: `${who} ${/fire/i.test(kept.professionId) ? 'fire badge' : kept.professionId === 'sheriff' ? 'star' : 'badge'}`, icon: '🛡️', value: 150, story: `"${kept.address}", ${kept.employer}` });
   const mil = old.military?.history?.at(-1);
   if (mil) out.push({ name: `${who} service medals`, icon: '🎖️', value: 300, story: `from ${mil.yearsOfService ?? 'their'} years in uniform` });
   const biz = old.business?.current ?? old.business?.holdings?.[0];

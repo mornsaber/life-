@@ -25,7 +25,8 @@ function corporate(seed = 3, cc = 'US') {
   Object.assign(state.stats, { smarts: 85, health: 90 });
   state.education.degrees.push({ type: 'bachelor', programId: 'bachelor', major: 'business', year: 22 });
   const open = professionsFor(state).filter((p) => applicationEligibility(state, p.id).ok && p.sector === 'private');
-  for (const p of open.slice(0, 10)) { engine.dispatch('career.apply', p.id); solve(engine, state); if (isCorporate(state.career.job)) break; }
+  // Applications are a roll of the dice: try each opening a few times (a yearly cap resets between tries).
+  for (let t = 0; t < 4 && !isCorporate(state.career.job); t++) for (const p of open.slice(0, 12)) { state.yearly = {}; engine.dispatch('career.apply', p.id); solve(engine, state); if (isCorporate(state.career.job)) break; }
   const job = state.career.job;
   if (job) { job.employer.size = 'enterprise'; job.grade = Math.max(job.grade ?? 1, 5); job.salary = Math.max(job.salary ?? 0, 90000); }
   return { engine, state, ctx: engine.context(), job };

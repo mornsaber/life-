@@ -86,3 +86,14 @@ export function addressOf(state, job = state.career?.job) {
   const noun = /fire/i.test(key) ? 'badge' : key === 'sheriff' ? 'star' : 'shield';
   return `${rank} ${last}${n != null ? `, ${noun} ${n}` : ''}`.trim();
 }
+
+/** The radio as a call comes in: "Sergeant Diaz, shield 412: car versus tree on the bypass." (null if no rank) */
+export function radioCall(state, what, where = null) {
+  let a = null;
+  try { a = addressOf(state); } catch { a = null; }
+  if (!a) return null;
+  // Before the radio car (the 1930s) the call came by call box, telegraph or a runner from the station.
+  const y = (state.character.birthYear ?? 2000) + (state.character.age ?? 0);
+  const how = y >= 1933 ? '📻' : '📞';
+  return `${how} “${a}: ${what}${where ? `, ${where}` : ''}.”`;
+}

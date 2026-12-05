@@ -59,13 +59,15 @@ function bringUp(ctx, rng) {
   const { state } = ctx;
   const age = state.character.age;
   const cands = living(state).flatMap((p) => (p.memories ?? []).map((m, i) => ({ p, m, i })))
-    .filter(({ p, m }) => age - m.age >= 3 && !m.forgiven && (m.raised == null || age - m.raised >= 5) && ageOf(state, p) >= 12);
+    .filter(({ p, m }) => age - m.age >= 3 && !m.forgiven && (m.raised == null || age - m.raised >= 5) && (m.times ?? 0) < (m.tone === 'bad' ? 3 : 2) && ageOf(state, p) >= 12);
   if (!cands.length) return;
   // Grudges come up more between people who don't get on; fond memories between those who do.
   const pick = rng.weighted(cands, ({ p, m }) => (m.tone === 'bad' ? 1 + (100 - (p.relationship ?? 60)) / 25 : 1 + (p.relationship ?? 60) / 50));
   if (!pick) return;
   const { p, m, i } = pick;
   m.raised = age;
+  // A memory comes back once or twice in a life (a grudge three times), not every five years.
+  m.times = (m.times ?? 0) + 1;
   const line = (LINES[m.kind] ?? null)?.(p.firstName);
   if (m.tone !== 'bad') {
     p.relationship = clampRel(p.relationship + 3);

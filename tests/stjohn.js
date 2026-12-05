@@ -33,8 +33,9 @@ const mod = MODULES.find((m) => m.id === 'stJohn');
 
 const tests = {
   'St John Ambulance: the Service Medal at ten years, then nomination to the Order'() {
-    const { engine, state } = life({ gender: 'female' }, 4);
-    year(engine, state, 30);
+    // A life that reaches thirty (accidents happen in any seed).
+    let engine; let state;
+    for (let seed = 4; seed < 30; seed++) { ({ engine, state } = life({ gender: 'female' }, seed)); year(engine, state, 30); if (state.character.alive) break; }
     state.prompts = [];
     engine.dispatch('emergency.join', 'ambulance');
     const amb = state.emergency.ambulance;

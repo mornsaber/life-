@@ -106,6 +106,7 @@ const tests = {
     engine.dispatch('politicsOfTheDay.buySeat');
     assert.equal(state.politics.office?.id, 'gb_mp');
     const ny = life('US', 1900, 30);
+    ny.state.character.regionId = 'nyc'; // Tammany's city; a small town has no machine
     ny.engine.dispatch('politicsOfTheDay.machine');
     assert.equal(ny.state.politics.machine.rank, 0);
     assert.match(VIEWS.politics(ny.state, {}), /Ward heeler/);

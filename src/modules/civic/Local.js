@@ -13,17 +13,18 @@
  */
 import { clamp } from '../../core/Random.js';
 import { REFERENDUMS } from '../world/CountryLaw.js';
+import { yearNow } from '../world/Eras.js';
 
 export const MEASURES = {
-  schoolBond: { name: 'School construction bond', icon: '🏫', support: 0.56, effects: { taxMult: 0.06, services: 7 }, pitch: 'Rebuild aging schools; paid for with a property-tax increase.' },
-  transitTax: { name: 'Half-cent transit sales tax', icon: '🚇', support: 0.5, effects: { levy: 260, services: 5 }, pitch: 'More buses and rail; everyone pays a little more at the register.', unless: 'transitTax' },
-  safetyLevy: { name: 'Public safety levy', icon: '🚓', support: 0.55, effects: { taxMult: 0.04, safety: 9 }, pitch: 'Hire more police officers, firefighters and paramedics.' },
-  parksBond: { name: 'Parks & libraries bond', icon: '🌳', support: 0.53, effects: { taxMult: 0.03, services: 4 }, pitch: 'New trails, a renovated library, longer hours.' },
-  housingBond: { name: 'Affordable housing bond', icon: '🏘️', support: 0.5, effects: { taxMult: 0.03, services: 3 }, pitch: 'Build subsidized housing for working families and seniors.' },
-  taxCap: { name: 'Property tax cap', icon: '✂️', support: 0.52, effects: { taxMult: -0.1, services: -6, safety: -3 }, pitch: 'Cap property taxes; the city will have to cut somewhere.' },
-  repealTransit: { name: 'Repeal the transit tax', icon: '🛑', support: 0.45, effects: { levy: -260, services: -5 }, pitch: 'Scrap the half-cent transit tax.', requires: 'transitTax' },
-  fireMerger: { name: 'Fire district consolidation', icon: '🚒', support: 0.48, effects: { levy: -80, safety: 2 }, pitch: 'Merge three small fire districts to save money.' },
-  libraryLevy: { name: 'Library operating levy', icon: '📚', support: 0.58, effects: { levy: 60, services: 2 }, pitch: 'Keep branch libraries open on weekends.' },
+  schoolBond: { from: 1850, name: 'School construction bond', icon: '🏫', support: 0.56, effects: { taxMult: 0.06, services: 7 }, pitch: 'Rebuild aging schools; paid for with a property-tax increase.' },
+  transitTax: { from: 1970, name: 'Half-cent transit sales tax', icon: '🚇', support: 0.5, effects: { levy: 260, services: 5 }, pitch: 'More buses and rail; everyone pays a little more at the register.', unless: 'transitTax' },
+  safetyLevy: { from: 1950, name: 'Public safety levy', icon: '🚓', support: 0.55, effects: { taxMult: 0.04, safety: 9 }, pitch: 'Hire more police officers, firefighters and paramedics.' },
+  parksBond: { from: 1900, name: 'Parks & libraries bond', icon: '🌳', support: 0.53, effects: { taxMult: 0.03, services: 4 }, pitch: 'New trails, a renovated library, longer hours.' },
+  housingBond: { from: 1980, name: 'Affordable housing bond', icon: '🏘️', support: 0.5, effects: { taxMult: 0.03, services: 3 }, pitch: 'Build subsidized housing for working families and seniors.' },
+  taxCap: { from: 1978, name: 'Property tax cap', icon: '✂️', support: 0.52, effects: { taxMult: -0.1, services: -6, safety: -3 }, pitch: 'Cap property taxes; the city will have to cut somewhere.' },
+  repealTransit: { from: 1975, name: 'Repeal the transit tax', icon: '🛑', support: 0.45, effects: { levy: -260, services: -5 }, pitch: 'Scrap the half-cent transit tax.', requires: 'transitTax' },
+  fireMerger: { from: 1950, name: 'Fire district consolidation', icon: '🚒', support: 0.48, effects: { levy: -80, safety: 2 }, pitch: 'Merge three small fire districts to save money.' },
+  libraryLevy: { from: 1900, name: 'Library operating levy', icon: '📚', support: 0.58, effects: { levy: 60, services: 2 }, pitch: 'Keep branch libraries open on weekends.' },
 };
 
 // Each country's referendums, out of sight of the US list.
@@ -51,6 +52,8 @@ export function localTaxMult(state, regionId) {
 export function eligibleMeasures(state) {
   const local = localPolicy(state);
   return measurePool(state).filter(([id, m]) => {
+    // Measures of their day: no transit sales tax before the 1970s, no tax revolt before Proposition 13.
+    if (m.from && yearNow(state) < m.from) return false;
     if (m.requires && !local.passed.includes(m.requires)) return false;
     if (m.unless && local.passed.includes(m.unless)) return false;
     // The same measure doesn't come back within 4 years of the last vote.

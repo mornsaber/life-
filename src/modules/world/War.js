@@ -382,8 +382,13 @@ function refugeeArrivals(ctx, rng) {
     ...state.world.global.filter((g) => g.intensity >= 2).map((g) => g.where),
     ...Object.values(state.world.wars).filter((x) => x.country !== here(state) && x.homeFront >= 0.3 && x.phase !== 'ceasefire').map((x) => COUNTRIES[x.country]?.name ?? x.country),
   ];
+  // Once for each war: the families who came from it are part of the town after that.
   if (!sources.length || !rng.chance(0.12)) return;
-  const picked = rng.pick(sources);
+  const seen = (state.world.refugeesFrom ??= []);
+  const fresh = sources.filter((x) => !seen.includes(x));
+  if (!fresh.length) return;
+  const picked = rng.pick(fresh);
+  seen.push(picked);
   const from = /^(Philippines|United States|United Kingdom|Netherlands)$/.test(picked) ? `the ${picked}` : picked;
   ctx.prompt({
     type: 'world.refugees', icon: '🧳', title: 'Refugees Arrive',

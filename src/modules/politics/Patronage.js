@@ -41,6 +41,8 @@ export function honourPowers(state) {
   if (VICE_REGAL.test(o.id)) return { kind: 'viceRegal', label: 'Recommendations from Government House', perYear: 2, maxTier: Math.max(0, Math.min(nonPeerTop, 2)), peers: false };
   if (head) return { kind: 'list', label: (def.level ?? 0) >= 5 ? 'The honours list' : 'Honours nominations', perYear: 4, maxTier: Math.max(0, nonPeerTop), peers: tiers.some((t) => t.peer) };
   if (def.executive && (def.level ?? 0) >= 4) return { kind: 'governor', label: cc(state) === 'US' ? 'The state\'s distinguished service awards' : 'Honours nominations', perYear: 2, maxTier: Math.max(0, Math.min(nonPeerTop, 1)), peers: false, civic: cc(state) === 'US' ? 'the state\'s Distinguished Service Medal' : null };
+  // A legislator or a territory's delegate in Congress has no honours to recommend (and America none to give).
+  if (/delegate|representative|senator|legislat|assembly|council/i.test(`${o.id} ${o.title ?? ''}`) && !/cabinet|minister/i.test(o.id)) return null;
   if (/cabinet|minister/i.test(o.id) || o.title) return { kind: 'minister', label: 'Nominations from your department', perYear: 1, maxTier: Math.max(0, Math.min(nonPeerTop, 1)), peers: false };
   if (o.id === 'mayor' || /mayor/.test(o.id)) return { kind: 'mayor', label: 'Civic honours', perYear: 1, maxTier: -1, peers: false, civic: cc(state) === 'US' ? 'the key to the city' : 'the freedom of the city' };
   if ((def.level ?? 0) >= 3) return { kind: 'member', label: 'Nominations for the honours list', perYear: 1, maxTier: 0, peers: false };

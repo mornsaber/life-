@@ -387,4 +387,7 @@ export const pocketBoroughs = (state) => cc(state) === 'GB' && yearNow(state) < 
 export const seatPrice = (state) => Math.round(500000 * priceLevel(state));
 /** City machines (Tammany Hall and its cousins), about 1850–1960: you climb by delivering votes. */
 export const MACHINE_RANKS = ['Ward heeler', 'Precinct captain', 'District leader', 'Ward boss', 'Boss of the machine'];
-export const machineHere = (state) => cc(state) === 'US' && yearNow(state) >= 1850 && yearNow(state) < 1965;
+/** The big-city machines: Tammany, Chicago's Democrats, Philadelphia's Republicans, Pendergast,
+ * Hague, Crump, the Old Regulars; not a frontier town or a farm county. */
+const MACHINE_CITIES = new Set(['nyc', 'chicago', 'philadelphia', 'boston', 'pittsburgh', 'detroit', 'neworleans', 'sf', 'losangeles', 'midcity', 'dayton', 'minneapolis', 'atlanta', 'nashville', 'sanantonio', 'houston', 'dallas', 'dc', 'norfolk']);
+export const machineHere = (state) => cc(state) === 'US' && yearNow(state) >= 1850 && yearNow(state) < 1965 && MACHINE_CITIES.has(state.character.regionId);

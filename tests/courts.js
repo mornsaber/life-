@@ -62,7 +62,8 @@ const tests = {
     const { engine, state } = lawyer('DE', { age: 27, seed: 6 });
     for (let i = 0; i < 20 && !currentCourt(state); i++) { state.yearly = {}; engine.dispatch('judiciary.sitExam'); }
     assert.equal(currentCourt(state), 'DE.probe');
-    years(engine, state, 6);
+    // Probation lasts three to five years; promotion is by seniority, a year at a time.
+    for (let i = 0; i < 10 && currentCourt(state) === 'DE.probe'; i++) years(engine, state, 1);
     assert.ok(['DE.amtsgericht', 'DE.landgericht'].includes(currentCourt(state)), currentCourt(state));
     assert.equal(benchEligibility(state, 'DE.bgh').ok, false, 'the BGH is elected by the Richterwahlausschuss after long service');
   },

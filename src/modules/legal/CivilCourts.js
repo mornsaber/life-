@@ -15,6 +15,7 @@ import { clamp } from '../../core/Random.js';
 import { hasFelony, isIncarcerated } from '../../core/State.js';
 import { currentCourt } from './Judiciary.js';
 import { JUSTICE } from '../world/CountryLaw.js';
+import { plannedHere } from '../world/Ownership.js';
 import { priceLevel, isCitizen } from '../world/Countries.js';
 import { fitsEra } from '../world/Eras.js';
 import { eraYear, yearNow } from '../world/Eras.js';
@@ -66,6 +67,14 @@ function juryTick(ctx) {
   const { state, rng } = ctx;
   if (state.character.age < 18 || !isCitizen(state, state.character.countryId ?? 'US') || isIncarcerated(state) || hasFelony(state) || currentCourt(state) || state.prompts.some((p) => p.type === 'civil.jury')) return;
   // Countries without juries (Mexico, the Philippines, India) never summon you; lay-judge systems pick fewer people.
+  // Under Soviet-type law: no juries, but elected people's assessors sitting beside the judge.
+  if (plannedHere(state)) {
+    if (!rng.chance(0.02)) return;
+    return void ctx.prompt({ type: 'civil.jury', icon: '📨', title: 'A People\'s Assessor', text: 'Your workplace has put your name forward, and you have been elected a people\'s assessor at the district people\'s court: two weeks a year on the bench beside the judge, your wage paid as usual.', options: [
+      { id: 'serve', label: '🧑‍⚖️ Take your seat' },
+      { id: 'postpone', label: '📅 Ask to be excused this year' },
+    ], data: {} });
+  }
   const j = JUSTICE[state.character.countryId];
   if (j && j.trial === 'bench') return;
   if (!rng.chance(j?.trial === 'lay' ? 0.02 : 0.06)) return;

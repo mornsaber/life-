@@ -1785,7 +1785,7 @@ const RENAMES = [
   [/\bunder erasure from the Federal Central Register\b/g, 1971, () => 'from the criminal register'],
   [/\bFederal Central Register\b/g, 1971, () => 'criminal register'],
   [/\bIRS debt\b/g, 1953, () => 'tax debt'],
-  [/\bIRS\b/g, 1953, (y) => ((getEraState()?.character?.countryId ?? 'US') !== 'US' ? 'tax office' : y >= 1862 ? 'Bureau of Internal Revenue' : 'tax collector')],
+  [/\bIRS\b/g, 1953, (y) => ((getEraState()?.character?.countryId ?? 'US') !== 'US' ? 'tax office' : y >= 1913 || (y >= 1862 && y < 1873) ? 'Bureau of Internal Revenue' : 'county tax collector')],
   [/\bFBI\b/g, 1935, (y) => (y >= 1908 ? 'Bureau of Investigation' : 'Pinkertons')],
   [/\bDEA\b/g, 1973, (y) => (y >= 1930 ? 'Federal Bureau of Narcotics' : 'narcotics')],
   [/\bATF\b/g, 1972, (y) => (y >= 1920 ? 'Prohibition Bureau' : 'revenue')],

@@ -18,6 +18,7 @@ import { addHonor } from '../../../core/State.js';
 import { skill, engineKey } from './Kit.js';
 import { activate } from './EmergencyMgmt.js';
 import { startScene } from '../Scenes.js';
+import { radioCall } from '../BadgeNumbers.js';
 
 export const ROLES = {
   responder: { label: 'Responder', ids: ['police', 'sheriff', 'statePolice', 'transitPolice', 'universityPolice', 'airportPolice', 'privatePolice', 'fire', 'airportFire', 'stateFire', 'privateFire', 'ems', 'privateEms', 'borderPatrol', 'usms', 'fbi', 'atf'] },
@@ -64,7 +65,7 @@ function rolePrompt(ctx, incident, mutualAid = false) {
     case 'media': options = [{ id: 'scene', label: '🎥 Report from the scene', hint: 'The story of the year' }, { id: 'careful', label: '📝 Careful, verified reporting', hint: 'Slower, right' }]; break;
     default: options = [{ id: 'volunteer', label: '🤝 Go and help — sandbags, shelters, blood drives' }, { id: 'donate', label: '💵 Donate', hint: '$500' }, { id: 'safe', label: '🏠 Stay safe with your family' }];
   }
-  ctx.prompt({ type: mutualAid ? 'majorIncidents.mutualAid' : 'majorIncidents.respond', icon: incident.icon ?? '🚨', title: mutualAid ? 'Mutual Aid Request' : `Major Incident: ${incident.name.replace(/^the /, '').replace(/^./, (c) => c.toUpperCase())}`, text: `${where}.\n${text}`, options: mutualAid ? [...options, { id: 'decline', label: '🙅 Stay home — your own area needs you' }] : options, data: { name: incident.name, kind: incident.kind, severity: incident.severity ?? 2, role } });
+  ctx.prompt({ type: mutualAid ? 'majorIncidents.mutualAid' : 'majorIncidents.respond', icon: incident.icon ?? '🚨', title: mutualAid ? 'Mutual Aid Request' : `Major Incident: ${incident.name.replace(/^the /, '').replace(/^./, (c) => c.toUpperCase())}`, text: `${radioCall(state, mutualAid ? 'mutual aid request' : 'all units', null) ? `${radioCall(state, mutualAid ? 'mutual aid request' : 'all units', null)}\n` : ''}${where}.\n${text}`, options: mutualAid ? [...options, { id: 'decline', label: '🙅 Stay home — your own area needs you' }] : options, data: { name: incident.name, kind: incident.kind, severity: incident.severity ?? 2, role } });
 }
 
 function record(state, entry) {

@@ -97,8 +97,9 @@ const tests = {
     assert.ok(servicePassports(state).some((p) => p.country === 'HS' && p.kind === 'diplomatic'));
   },
   'a conclave: a cardinal elector chooses a name and reigns as pope; renunciation makes a Pope Emeritus'() {
-    const { engine, state } = life({ countryId: 'IT', gender: 'male' }, 8);
-    year(engine, state, 62);
+    // A life that reaches sixty-two (accidents happen in any seed).
+    let engine; let state;
+    for (let seed = 8; seed < 40; seed++) { ({ engine, state } = life({ countryId: 'IT', gender: 'male' }, seed)); year(engine, state, 62); if (state.character.alive) break; }
     catholic(state);
     state.people.list = state.people.list.filter((p) => p.relation !== 'spouse');
     giveJob(engine, 'catholicClergy', 'cardinal');

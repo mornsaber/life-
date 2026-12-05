@@ -145,7 +145,9 @@ function yearTick(ctx) {
   const s = f.score;
   const infamous = isInfamous(state);
   // One fame moment a year at most.
-  if (!infamous && s >= 25 && f.deals.length < 3 && rng.chance(0.3)) {
+  // A brand asks, then waits: three offers turned down and they stop calling.
+  if (!infamous && s >= 25 && f.deals.length < 3 && rng.chance(0.3) && (f.declined ?? 0) < 3 && age - (f.offeredAt ?? -9) >= 3) {
+    f.offeredAt = age;
     const brand = rng.pick(brandsNow(yearNow(state)));
     // Brands pay what fame is worth here and then (a star in 1920s Bombay signed for far less).
     const amount = Math.max(100, Math.round(s * s * 40 * localWage(state) / 100) * 100);
@@ -238,7 +240,7 @@ export const FameModule = {
   resolvers: {
     endorse(ctx, data, optionId) {
       const { state, rng } = ctx;
-      if (optionId !== 'accept') return ctx.log('You turned the endorsement down.', '🙅', 'info');
+      if (optionId !== 'accept') { fm(state).declined = (fm(state).declined ?? 0) + 1; return ctx.log('You turned the endorsement down.', '🙅', 'info'); }
       fm(state).deals.push({ brand: data.brand, amount: data.amount, until: state.character.age + 2 });
       ctx.log(`You signed with ${data.brand}: $${data.amount.toLocaleString()} a year.`, '🤝', 'good');
       if (data.brand === 'a crypto exchange' && rng.chance(0.35)) scandal(ctx, 9, 'the crypto exchange you promoted collapsed, taking fans\' savings with it');

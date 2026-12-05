@@ -21,7 +21,7 @@ import { VIOLATIONS, MONTHLY_FINE, LIEN_AT, hoaFor, newHoa, boardOdds } from './
 import { homeKey, makeNeighbor, avgRel, bumpRel, LIFE_EVENTS, SITUATIONS, TRAITS } from './Neighbors.js';
 import { CAUSES, TACTICS } from './Activism.js';
 import { transitBoardEligibility, boardTick, resolveBoardDecision } from './TransitBoard.js';
-import { fitsEra } from '../world/Eras.js';
+import { fitsEra, yearNow } from '../world/Eras.js';
 
 const recognize = (state, n) => {
   state.politics.recognition = Math.min(100, state.politics.recognition + n);
@@ -85,7 +85,10 @@ function hoaTick(ctx) {
     return;
   }
   const typeHoa = PROPERTY_TYPES[home.type]?.hoa ?? 0;
-  if (!hoaFor(rng, home, typeHoa)) {
+  // Homeowners' associations are an American (and Canadian) institution of the 1960s suburbs and after.
+  const hoaLand = ['US', 'CA'].includes(state.character.countryId ?? 'US') && yearNow(state) >= 1964;
+  const inHoa = hoaFor(rng, home, typeHoa);
+  if (!hoaLand || !inHoa) {
     c.hoa = null;
     return;
   }
@@ -215,8 +218,8 @@ function localTick(ctx) {
   const local = localPolicy(state);
   if (['owner', 'renting'].includes(status) && local.levy > 0) ctx.spend(local.levy, 'Local levies (voter-approved)', { allowDebt: true });
   if (state.character.age >= 18 && local.services !== 50) ctx.stat('happiness', Math.round((local.services - 50) / 15));
-  // A ballot most years.
-  if (state.character.age < 18 || state.legal.incarceration || !isCitizen(state, state.character.countryId ?? 'US') || !rng.chance(0.6) || state.prompts.some((p) => p.type === 'civic.ballot')) return;
+  // A measure worth a decision every few years (the rest pass on the ballot without you noticing).
+  if (state.character.age < 18 || state.legal.incarceration || !isCitizen(state, state.character.countryId ?? 'US') || !rng.chance(0.25) || state.prompts.some((p) => p.type === 'civic.ballot')) return;
   const ids = eligibleMeasures(state);
   if (!ids.length) return;
   // Referendums abroad come up far less often than US ballot measures.

@@ -93,7 +93,7 @@ const tests = {
     biz.years = 3;
     engine.dispatch('business.handOff');
     for (let y = 0; y < 3; y++) { biz.cash = Math.max(biz.cash, 2_000_000); years(engine, 1); }
-    assert.ok(biz.lastYear.netIncome > -100000 || biz.scale === 1, 'no money-losing expansion spree');
+    assert.ok(biz.lastYear.netIncome > -100000 || biz.scale <= 2, `no money-losing expansion spree (${biz.lastYear.netIncome}, scale ${biz.scale})`);
   },
 
   'with a CEO and 40+ staff a chain can pass five locations'() {

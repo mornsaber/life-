@@ -12,6 +12,7 @@
  *   UnionsAndLabor    union membership, CBAs, strikes, organizing drives
  */
 import { addressOf } from './BadgeNumbers.js';
+import { keepBadge } from './Keepsakes.js';
 import { layoffFactor, closureRisk } from '../industry/Sync.js';
 import { childWorkAge } from '../world/ChildLabour.js';
 import { licensedHere } from '../credentials/CredentialRegistry.js';
@@ -545,6 +546,8 @@ export function leaveJob(ctx, reason, { fired = false } = {}) {
   const { state } = ctx;
   const job = state.career.job;
   if (!job) return;
+  // The badge comes home with you, unless you were thrown out (career/Keepsakes.js).
+  if (!fired) keepBadge(state, job, 'leaving');
   state.career.history.push({
     professionId: job.professionId,
     title: job.title,
@@ -655,6 +658,9 @@ export function promote(ctx, levelId) {
     ctx.emit('clearance:grant', { level: check.clearanceNeeded, concealed: result.concealed });
   }
   const oldSalary = job.salary;
+  // The old shield goes in a drawer: a keepsake (career/Keepsakes.js).
+  const kept = keepBadge(state, job, 'promotion');
+  const prevLevelId = job.levelId;
   applyLevel(job, level);
   logRung(state, job, 'up');
   unionAfterMove(ctx, job);
@@ -674,7 +680,7 @@ export function promote(ctx, levelId) {
   let address = null;
   try { address = addressOf(state, job); } catch { address = null; }
   ctx.log(`Promoted to ${job.title} [G${level.grade}]! New salary: $${job.salary.toLocaleString()}.${address ? ` At roll call from today: “${address}”.` : ''}`, '⬆️', 'good');
-  ctx.emit('career:promoted', { job });
+  ctx.emit('career:promoted', { job, prevLevelId, kept });
   ctx.toast(`Promoted: ${job.title}`, 'good');
   ctx.stat('happiness', 10);
   return true;

@@ -10,6 +10,7 @@ import { pickFresh } from '../../core/Pools.js';
 import { L } from '../career/Ladder.js';
 import { addHonor } from '../../core/State.js';
 import { clamp } from '../../core/Random.js';
+import { yearNow } from '../world/Eras.js';
 import { postAbroad, endPosting } from '../world/Posting.js';
 import { COUNTRIES } from '../world/Countries.js';
 
@@ -216,7 +217,8 @@ export const FederalAgencies = {
     fed.stability = Math.round(clamp(fed.stability + (55 - fed.stability) * 0.1 + downturn + rng.int(election ? -15 : -6, election ? 10 : 6), 0, 100));
     // Shutdowns are a US budget phenomenon; other governments keep running on a provisional budget.
     // ...and a deadlocked budget (divided government, a deficit fight) shuts it down too.
-    fed.shutdown = !state.character.countryId && ((fed.stability < 35 && rng.chance(0.55)) || Boolean(state.gov?.budgets?.['national:US']?.shutdown));
+    // Furloughs came with the 1980 Civiletti opinions; since then a handful (1981, 1995–96, 2013, 2018–19), not most years.
+    fed.shutdown = !state.character.countryId && ((fed.stability < 35 && rng.chance(0.55) && fed.stability < 25 && yearNow(state) >= 1980) || Boolean(state.gov?.budgets?.['national:US']?.shutdown));
 
     const job = state.career.job;
     if (!job || job.sector !== 'federal') return;

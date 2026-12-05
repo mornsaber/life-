@@ -60,6 +60,8 @@ export const yellowRibbon = (state) => (state.military.transition?.track === 'ed
 /** During service: TAP in your final year. */
 export function transitionTick(ctx, svc) {
   if (!nearSeparation(svc) || svc.tapDone || ctx.state.prompts.some((p) => p.type === 'military.tap')) return;
+  // TAP is America's, from 1991 (the 1990 defence act); before it, and elsewhere, you were simply discharged.
+  if (svc.nation || yearNow(ctx.state) < 1991) return;
   ctx.prompt({
     type: 'military.tap',
     icon: '🧭',

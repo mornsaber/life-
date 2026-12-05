@@ -57,16 +57,20 @@ const protectedJob = (job) => Boolean(job?.tenured || job?.abilities?.includes('
 
 export const RATINGS = { top: { label: 'Top of the curve', icon: '🌟', factor: 1.15 }, meets: { label: 'Meets expectations', icon: '✔️', factor: 1 }, bottom: { label: 'Bottom of the curve', icon: '🔻', factor: 0.75 } };
 
+const PUBLIC = new Set(['federal', 'state', 'municipal', 'public', 'military']);
 function calibrate(ctx, job, rng) {
   const { state } = ctx;
   const done = (state.career.projectsDone ?? []).some((p) => p.age >= (job.startAge ?? 0) && state.character.age - p.age <= 2);
   const score = (job.performance ?? 55) + ((job.boss ?? 50) - 50) / 2 + ((job.mentor?.bond ?? 0) >= 70 ? 6 : 0) + (done ? 6 : 0) + (atHeadOffice(state, job) ? 0 : -3) + rng.int(-8, 8);
   const rating = score >= 80 ? 'top' : score < 45 ? 'bottom' : 'meets';
+  const last = job.calibration?.rating;
   job.calibration = { rating, age: state.character.age };
+  // Said when it changes: the same verdict every year is no news.
+  if (rating === last) return;
   job.bottoms = rating === 'bottom' ? (job.bottoms ?? 0) + 1 : 0;
   const modern = yearNow(ctx.state) >= 1975;
-  if (rating === 'top') ctx.log(modern ? 'The calibration committee put you at the top of the curve for your level.' : 'Word came down that the partners think highly of you: first in line when there\'s a step up.', '🌟', 'good');
-  else if (rating === 'bottom') ctx.log(!modern ? 'The manager had you in to say you\'d been noticed, and not in a good way.' : `The calibration committee put you at the bottom of the curve. Your manager couldn't hold the line for you.`, '🔻', 'warn');
+  if (rating === 'top') ctx.log(modern && !PUBLIC.has(job.sector) ? 'The calibration committee put you at the top of the curve for your level.' : PUBLIC.has(job.sector) ? 'Your evaluations put you at the top of the list for the next step up.' : 'Word came down that the partners think highly of you: first in line when there\'s a step up.', '🌟', 'good');
+  else if (rating === 'bottom') ctx.log(!modern ? 'The manager had you in to say you\'d been noticed, and not in a good way.' : PUBLIC.has(job.sector) ? 'Your evaluation came back poor: a note on your file, and the next promotion list without your name.' : `The calibration committee put you at the bottom of the curve. Your manager couldn't hold the line for you.`, '🔻', 'warn');
 }
 PROMO_FACTORS.push((state, job) => RATINGS[job.calibration?.rating]?.factor ?? 1);
 

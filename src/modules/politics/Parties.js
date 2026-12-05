@@ -16,6 +16,10 @@ import { isCitizen } from '../world/Countries.js';
 import { fromPacks } from '../world/packs/index.js';
 import { eraYear, PRESENT } from '../world/Eras.js';
 import { mainPartyOf, joinableParties, partySystem } from './PartySystem.js';
+import { partyHere } from './CommunistParty.js';
+
+/** The chamber's name of the day: under one-party rule, the Party's own (the Supreme Soviet, not the State Duma). */
+const chamberName = (state, body) => { const c = electionsHere(state) === 'sham' ? partyHere(state)?.congress : null; return c ? c.replace(/^the /, '') : body.name; };
 
 /** Each country's main center-left (labor bloc) and center-right (business bloc) parties. */
 export const PARTY_NAMES = {
@@ -104,7 +108,7 @@ export function ballotPrompt(ctx, body) {
   if (kind === 'none') return;
   if (kind === 'sham') {
     ctx.prompt({
-      type: 'party.ballot', icon: '🗳️', title: `Election: ${body.name}`,
+      type: 'party.ballot', icon: '🗳️', title: `Election: ${chamberName(state, body)}`,
       text: 'Election day: one approved candidate per district, chosen by the Party. Turnout is compulsory and checked; a vote against means walking to a separate booth with a pen while officials watch.',
       options: [{ id: 'endorse', label: '✅ Drop the ballot in unmarked (a vote for)' }, { id: 'crossOut', label: '✏️ Cross out the name', tone: 'danger' }],
       data: { bodyId: body.id, sham: true },
@@ -112,9 +116,14 @@ export function ballotPrompt(ctx, body) {
     return;
   }
   const p = partyOf(state);
+  // Two-year houses (the US House) would ask every other year for life: unless you're in a party,
+  // you're asked at most every four years; the elections in between come and go in the log.
+  const last = ((state.civic ??= {}).ballotAt ??= {})[body.id];
+  if (!p && last != null && state.character.age - last < 4) return;
+  state.civic.ballotAt[body.id] = state.character.age;
   const lean = body.labor * 2 > body.seats ? 'labor' : 'business';
   ctx.prompt({
-    type: 'party.ballot', icon: '🗳️', title: `Election: ${body.name}`,
+    type: 'party.ballot', icon: '🗳️', title: `Election: ${chamberName(state, body)}`,
     text: `Campaign season. The ${partyName(state, lean)} holds the majority (${Math.max(body.labor, body.seats - body.labor)} of ${body.seats} seats).${p ? ` You're a ${PARTY_ROLES[p.role].label.toLowerCase()} in the ${partyName(state, p.bloc)}.` : ''}`,
     options: [
       { id: 'labor', label: `${PARTY_ICON.labor} Vote ${partyName(state, 'labor')}` },
@@ -148,7 +157,7 @@ export function ballotResult(ctx, body) {
       ctx.emit('legal:offense', { offenseId: 'antiState', context: 'voting against the Party\'s candidate', caught: true, evidence: 0.95 });
       return;
     }
-    return ctx.log(`${body.name} election: turnout 99.9%, and every official candidate elected with 99.9% of the vote.`, '🗳️', 'muted');
+    return ctx.log(`${chamberName(ctx.state, body)} election: turnout 99.9%, and every official candidate elected with 99.9% of the vote.`, '🗳️', 'muted');
   }
   const winner = body.labor * 2 > body.seats ? 'labor' : 'business';
   state.civic.votes = [...(state.civic.votes ?? []).slice(-19), { age: state.character.age, body: body.name, choice: b.choice, winner }];

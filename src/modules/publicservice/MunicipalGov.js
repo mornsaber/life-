@@ -31,7 +31,7 @@ const BUDGET_CHOICES = [
 
 export const MUNICIPAL_EVENTS = {
   police: {
-    title: 'Viral Arrest Video', text: 'A bystander video of your department making a rough arrest is trending. The community is demanding answers.',
+    from: 2008, title: 'Viral Arrest Video', text: 'A bystander video of your department making a rough arrest is trending. The community is demanding answers.',
     options: [
       { id: 'townhall', label: '🎤 Volunteer to speak at a community town hall', approval: 6, perf: 5, boss: -2, check: 'smarts' },
       { id: 'defend', label: '🛡️ Publicly defend your fellow officers', approval: -6, coworkers: 10, boss: 4 },
@@ -46,14 +46,14 @@ export const MUNICIPAL_EVENTS = {
     ],
   },
   ems: {
-    title: 'Hospital Wall Times', text: 'Ambulances are stuck for hours waiting to offload patients at the ER.',
+    from: 1995, title: 'Hospital Wall Times', text: 'Ambulances are stuck for hours waiting to offload patients at the ER.',
     options: [
       { id: 'escalate', label: '📞 Escalate to hospital administrators', perf: 5, boss: 2, check: 'smarts' },
       { id: 'tough', label: '⏳ Tough it out on scene', perf: 0, stress: 6 },
     ],
   },
   municipalAdmin: {
-    title: 'Public Records Request', text: 'A reporter filed a records request for embarrassing emails between council members.',
+    from: 1967, title: 'Public Records Request', text: 'A reporter filed a records request for embarrassing emails between council members.',
     options: [
       { id: 'release', label: '📂 Release them in full, as the law requires', approval: 8, boss: -8, perf: 3 },
       { id: 'redact', label: '🖍️ Redact heavily and dare them to sue', approval: -6, fiscal: -5, boss: 6 },
@@ -103,17 +103,17 @@ function adjustCity(state, { fiscal = 0, approval = 0, budgetId: id = null }) {
 /** More municipal events per department, so city careers don't repeat one scenario. */
 const MORE_MUNICIPAL_EVENTS = {
   police: [
-    { id: 'bodycam', title: 'Body Camera Footage', text: 'Your partner\'s body camera "malfunctioned" during a use-of-force incident. Yours was recording.', options: [
+    { id: 'bodycam', from: 2014, title: 'Body Camera Footage', text: 'Your partner\'s body camera "malfunctioned" during a use-of-force incident. Yours was recording.', options: [
       { id: 'release', label: '📼 Turn your footage over to internal affairs', approval: 5, perf: 4, coworkers: -10 },
       { id: 'delete', label: '🗑️ Let your footage "auto-delete"', approval: -2, coworkers: 6, stress: 8 },
     ] },
-    { id: 'community', title: 'Community Policing Grant', text: 'A federal grant would fund foot patrols in the neighborhood with the most shootings.', options: [
+    { id: 'community', from: 1994, title: 'Community Policing Grant', text: 'A federal grant would fund foot patrols in the neighborhood with the most shootings.', options: [
       { id: 'walk', label: '🚶 Volunteer to walk the beat', approval: 6, perf: 5, stress: 4 },
       { id: 'pass', label: '🚓 Stay on patrol in your car', approval: 0 },
     ] },
   ],
   fire: [
-    { id: 'cancer', title: 'Turnout Gear Study', text: 'A study links your department\'s old turnout gear to cancer. Replacing it costs $2 million.', options: [
+    { id: 'cancer', from: 2007, title: 'Turnout Gear Study', text: 'A study links your department\'s old turnout gear to cancer. Replacing it costs $2 million.', options: [
       { id: 'push', label: '📣 Push the union and council to replace it', approval: 3, fiscal: -4, perf: 3, boss: -2 },
       { id: 'wait', label: '⏳ Wait for next year\'s budget', coworkers: -4 },
     ] },
@@ -123,11 +123,11 @@ const MORE_MUNICIPAL_EVENTS = {
     ] },
   ],
   ems: [
-    { id: 'frequent', title: 'Frequent Flyer', text: 'The same caller has dialed 911 forty times this year — loneliness more than illness.', options: [
+    { id: 'frequent', from: 2010, title: 'Frequent Flyer', text: 'The same caller has dialed 911 forty times this year — loneliness more than illness.', options: [
       { id: 'refer', label: '🤝 Connect him with community paramedicine', approval: 4, perf: 4, fiscal: 1 },
       { id: 'transport', label: '🚑 Keep transporting every time', fiscal: -2 },
     ] },
-    { id: 'mci', title: 'Bus Crash', text: 'A school bus overturned. Twenty-two kids, four ambulances.', options: [
+    { id: 'mci', from: 1983, title: 'Bus Crash', text: 'A school bus overturned. Twenty-two kids, four ambulances.', options: [
       { id: 'triage', label: '🏷️ Run START triage as first-in medic', perf: 8, approval: 4, stress: 10, check: 'smarts' },
       { id: 'transport', label: '🚑 Load the worst patient and go', perf: 3, stress: 6 },
     ] },
@@ -137,7 +137,7 @@ const MORE_MUNICIPAL_EVENTS = {
       { id: 'rebid', label: '📑 Recommend rebidding it', approval: 4, boss: -6 },
       { id: 'award', label: '✍️ Award it to the low bidder', fiscal: 2, approval: -3, boss: 4 },
     ] },
-    { id: 'ransomware', title: 'Ransomware', text: 'Hackers encrypted the city\'s billing systems and want $400,000 in bitcoin.', options: [
+    { id: 'ransomware', from: 2013, title: 'Ransomware', text: 'Hackers encrypted the city\'s billing systems and want $400,000 in bitcoin.', options: [
       { id: 'restore', label: '💾 Refuse and rebuild from backups', fiscal: -3, approval: 2, perf: 4, stress: 8 },
       { id: 'pay', label: '💸 Pay the ransom quietly', fiscal: -5, approval: -4, perf: -2 },
     ] },
@@ -147,7 +147,7 @@ const MORE_MUNICIPAL_EVENTS = {
       { id: 'night', label: '🔧 Lead the crew through the night', perf: 7, approval: 4, stress: 8 },
       { id: 'contract', label: '📞 Call in an emergency contractor', fiscal: -4, perf: 3 },
     ] },
-    { id: 'lead', title: 'Lead Service Lines', text: 'Testing finds lead above the action level in an older neighborhood.', options: [
+    { id: 'lead', from: 1991, title: 'Lead Service Lines', text: 'Testing finds lead above the action level in an older neighborhood.', options: [
       { id: 'announce', label: '📢 Notify residents today and hand out filters', approval: 3, perf: 5, boss: -3 },
       { id: 'retest', label: '🧪 Quietly retest first', approval: -6, perf: -2 },
     ] },

@@ -14,6 +14,7 @@ import { CONTINENT } from '../modules/world/Travel.js';
 import { periodIcons } from './PeriodIcons.js';
 import { titleInsignia, militaryInsignia, jobInsignia, serviceBadge } from './Insignia.js';
 import { getProfession } from '../modules/career/JobTrees.js';
+import { keepsakeJob, finalBadge } from '../modules/career/Keepsakes.js';
 import { uniformSvg } from './Uniform.js';
 import { getEraState, periodDollars, yearNow } from '../modules/world/Eras.js';
 import { toned, TONE_LABELS } from '../modules/people/SkinTone.js';
@@ -342,6 +343,23 @@ function resultBadge(r) {
   try {
     // A ceremony (an investiture, a wedding in uniform): you, in parade dress.
     if (r.dress) { const st = getEraState(); const fig = st ? uniformSvg(st, { dress: true }) : ''; if (fig) return `<div class="result-figure" style="margin:.4rem auto;max-width:150px">${fig}</div><div class="fine muted">In parade dress</div>`; }
+    // A promotion in a uniformed service: the old badge beside the new one, and you in the new uniform.
+    if (r.job && r.prev) {
+      const p = getProfession(r.job.professionId);
+      const was = serviceBadge(keepsakeJob(r.prev), getProfession(r.prev.professionId), r.prev.country);
+      const now = serviceBadge(r.job, p, r.job.country);
+      const ins = jobInsignia(r.job, p, r.job.country);
+      const st = getEraState();
+      const fig = st ? uniformSvg(st) : '';
+      if (was?.svg && now?.svg) {
+        return `<div class="result-ceremony" style="display:flex;align-items:center;justify-content:center;gap:.6rem;margin:.4rem auto;flex-wrap:wrap">
+          <figure style="margin:0;opacity:.75;text-align:center">${was.svg}<figcaption class="fine muted">${esc(r.prev.title)}</figcaption></figure>
+          <span aria-hidden="true" style="font-size:1.4rem">→</span>
+          <figure style="margin:0;text-align:center"><div style="transform:scale(1.25)">${now.svg}</div><figcaption class="fine">${esc(r.job.title ?? '')}</figcaption></figure>
+          ${fig ? `<div class="result-figure" style="max-width:110px">${fig}</div>` : ''}
+        </div>${ins ? `<div class="result-badge" style="transform:scale(1.3);margin:.2rem auto">${ins}</div>` : ''}${r.ceremony ? `<p class="fine" style="margin:.3rem 0">${esc(r.ceremony)}</p>` : ''}`;
+      }
+    }
     const html = r.rank ? militaryInsignia(r.rank.code, r.rank.nation, { branch: r.rank.branch, title: r.rank.title }) : r.job ? jobInsignia(r.job, getProfession(r.job.professionId), r.job.country) : '';
     if (html) return `<div class="result-badge" style="transform:scale(1.8);margin:.6rem auto">${html}</div><div class="fine muted">New rank insignia</div>`;
     // No rank to wear (plain-clothes agents, rangers): the service badge, which a promotion may turn gold.
@@ -527,7 +545,7 @@ export function newLifeForm(rngName) {
   </div>`;
 }
 
-export function tombstone({ headline, name, born, died, age, cause, epitaph, distinctions = [], facts, honors, arms = '', badge = null }, extra = '') {
+export function tombstone({ headline, name, born, died, age, cause, epitaph, distinctions = [], facts, honors, arms = '', badge = null, shield = null }, extra = '') {
   return `<div class="tombstone-wrap">
     <div class="tombstone">
       <div class="rip">R.I.P.</div>
@@ -537,7 +555,7 @@ export function tombstone({ headline, name, born, died, age, cause, epitaph, dis
       <p class="dates">${born} – ${died} · Age ${age}</p>
       <p class="cause">${esc(cause)}</p>
       ${distinctions.length ? `<p class="distinctions">${distinctions.map(esc).join('<br>')}</p>` : ''}
-      ${badge ? `<div class="tomb-badge" title="${esc(badge.label)}" style="margin:.4rem auto;transform:scale(1.3)">${badge.svg}</div>` : ''}
+      ${badge || shield ? `<div class="tomb-badges" style="display:flex;justify-content:center;align-items:center;gap:1rem;margin:.4rem auto">${badge ? `<div class="tomb-badge" title="${esc(badge.label)}" style="transform:scale(1.3)">${badge.svg}</div>` : ''}${shield ? `<div class="tomb-shield" title="${esc(shield.label)}">${shield.svg}</div>` : ''}</div>${shield ? `<p class="fine" style="margin:0">${esc(shield.label)}</p>` : ''}` : ''}
       <p class="epitaph">“${esc(epitaph)}”</p>
       ${honors.length ? `<div class="tomb-rack">${ribbonRack(honors)}</div>` : ''}
       ${kv(facts)}

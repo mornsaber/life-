@@ -26,7 +26,8 @@ export function colonialPosting(state) {
 /** The service's real name for an empire and a territory: the Indian Civil Service only in India. */
 export function colonialEmployerName(professionId, ruler, cc, year) {
   const adj = rulerAdj(ruler);
-  const place = (COUNTRIES[cc]?.name ?? cc).replace(/^the /, '');
+  // "Kuwait, a British protectorate" → "Kuwait": the force is named for the place, not its status.
+  const place = (COUNTRIES[cc]?.name ?? cc).replace(/^the /, '').replace(/,.*$/, '');
   const IN = cc === 'IN' && ruler === 'GB';
   switch (professionId) {
     case 'colonialService': return IN ? 'the Indian Civil Service' : ({ GB: 'the Colonial Administrative Service', FR: 'the Corps of Colonial Administrators', NL: cc === 'ID' ? 'the Netherlands Indies Civil Service' : 'the Dutch Colonial Service', BE: 'the Congo Territorial Service', JP: `the Government-General of ${place}`, US: `the Insular Government of ${place}` })[ruler] ?? `the ${adj} Colonial Administration`;

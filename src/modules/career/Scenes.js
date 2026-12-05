@@ -21,6 +21,7 @@
 import { clamp } from '../../core/Random.js';
 import { addHonor, randomName } from '../../core/State.js';
 import { skill } from '../life/Skills.js';
+import { radioCall, addressOf } from './BadgeNumbers.js';
 import { rep } from '../life/Reputation.js';
 import { SCENES, UNITS } from '../content/packs/scenes-emergency.js';
 
@@ -61,7 +62,9 @@ function promptStep(ctx, def, stepId) {
   const step = def.steps[stepId];
   sc.step = stepId;
   const options = step.options.filter((o) => !o.when || o.when(state, sc)).map((o) => ({ id: o.id, label: fill(o.label, sc.data, state), ...(o.hint ? { hint: fill(o.hint, sc.data, state) } : {}), ...(o.tone ? { tone: o.tone } : {}) }));
-  ctx.prompt({ type: 'scenes.step', icon: step.icon ?? def.icon, title: `${def.title}${def.stepTitles === false ? '' : ` — ${step.title}`}`, text: fill(step.text, sc.data, state), options, data: { sceneId: def.id, step: stepId } });
+  // The call comes in by rank and number (career/BadgeNumbers.js), on the first step of a call.
+  const call = stepId === (def.start ?? 'start') ? radioCall(state, def.title.toLowerCase(), sc.data.place) : null;
+  ctx.prompt({ type: 'scenes.step', icon: step.icon ?? def.icon, title: `${def.title}${def.stepTitles === false ? '' : ` — ${step.title}`}`, text: `${call ? `${call}\n` : ''}${fill(step.text, sc.data, state)}`, options, data: { sceneId: def.id, step: stepId } });
 }
 
 /** Other modules shape a scene as it starts (career/Command.js: how prepared you were). fn(ctx, def, scene) */
@@ -115,7 +118,10 @@ function finish(ctx) {
   if (tier === 'outstanding' && rng.chance(def.honorChance ?? 0.6)) {
     const name = def.honor ?? 'Commendation';
     const id = `scene.${sc.id}.${state.character.age}`;
-    addHonor(state, { id, source: 'civil', name: `${name} — ${def.title}`, icon: '🎖️', prestige: 3, precedence: 55, citation: text });
+    // The citation names you as the department does: rank, name and number.
+    let who = null;
+    try { who = addressOf(state); } catch { who = null; }
+    addHonor(state, { id, source: 'civil', name: `${name} — ${def.title}`, icon: '🎖️', prestige: 3, precedence: 55, citation: who ? `Awarded to ${who}. ${text}` : text });
   }
   if (tier === 'bad' && def.inquiry !== false) {
     ctx.log(`${def.inquiryText ?? 'There will be a review of how it was handled.'}`, '🔍', 'warn');

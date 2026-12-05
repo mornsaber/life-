@@ -71,7 +71,7 @@ export function fandomTick(ctx) {
   const divisions = sportHere(state, y)?.divisions ?? 1;
   const roll = rng.float(0, 1);
   let text = null; let icon = '🏟️'; let mood = 0;
-  if (roll < 0.07 && f.division === 1) { f.titles++; text = `${f.club} won the ${f.sport === 'baseball' ? 'pennant' : f.sport === 'football' ? 'league' : 'premiership'}${f.titles === 1 ? ' for the first time in your lifetime' : ''}. You were there when they lifted it.`; icon = '🏆'; mood = 10; }
+  if (roll < 0.05 && f.division === 1) { f.titles++; text = `${f.club} won the ${f.sport === 'baseball' ? 'pennant' : f.sport === 'football' ? 'league' : 'premiership'}${f.titles === 1 ? ' for the first time in your lifetime' : ''}. You were there when they lifted it.`; icon = '🏆'; mood = 10; }
   else if (roll < 0.14 && divisions > 1 && f.division > 1) { f.division--; text = `Promotion! ${f.club} go up to the ${['', 'first division', 'second division', 'third division'][f.division] ?? 'next division'}.`; icon = '📈'; mood = 7; }
   else if (roll > 0.9 && divisions > 1 && f.division < divisions) { f.division++; text = `Relegation. ${f.club} went down on the last day of the season, and grown men cried on the terraces.`; icon = '📉'; mood = -6; }
   else if (roll > 0.85 && roll <= 0.9) {

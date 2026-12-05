@@ -645,7 +645,8 @@ function movementPrompt(ctx) {
   // National movements had their own decades: Bessarabia's after 1905, not under Alexander I.
   if (yearNow(state) < (st.movementFrom ?? (st.war ? 0 : 1850))) return;
   const rec = (state.era.colonies[hereOf(state)] ??= { done: [], pressure: 0 });
-  if (rec.asked != null && yearNow(state) - rec.asked < 4) return;
+  // Asked again every decade or so (every five years once you're in it), not every election cycle.
+  if (rec.asked != null && yearNow(state) - rec.asked < (rec.joined ? 5 : 10)) return;
   if (!sideRng(state, 0x30c).chance(0.35)) return;
   rec.asked = yearNow(state);
   const ruler = rulerAdj(st.ruler);

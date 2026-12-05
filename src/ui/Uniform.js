@@ -18,6 +18,7 @@ import { getProfession } from '../modules/career/JobTrees.js';
 import { workOutfit, peakBraid, rankShare, volunteerOutfit, assignmentOutfit } from './Workwear.js';
 import { departmentPatch } from './Badges.js';
 import { addressOf, badgeTier } from '../modules/career/BadgeNumbers.js';
+import { keepsakeJob, finalBadge } from '../modules/career/Keepsakes.js';
 import { SERVICES as VOL_SERVICES } from '../modules/emergency/EmergencyEngine.js';
 import { womensService } from '../modules/military/WomensServices.js';
 import { emergent, techKnown, namedWars } from '../modules/industry/IndustryEngine.js';
@@ -163,6 +164,32 @@ export function peakBadge(state) {
     const last = rows.at(-1);
     return last ? { svg: last.badge, label: last.title } : null;
   } catch { return null; }
+}
+
+/** The shield (or star, or fire badge) for the gravestone: the one you wore last, with how you were known. */
+export function shieldOnStone(state) {
+  try {
+    const job = state.career?.job;
+    let a = null;
+    try { a = job ? addressOf(state, job) : null; } catch { a = null; }
+    if (job && a) { const b = serviceBadge(job, getProfession(job.professionId), state.character.countryId ?? 'US'); return b?.svg ? { svg: b.svg, label: a } : null; }
+    const k = finalBadge(state);
+    if (!k) return null;
+    const b = serviceBadge(keepsakeJob(k), getProfession(k.professionId), k.country);
+    return b?.svg ? { svg: b.svg, label: k.address } : null;
+  } catch { return null; }
+}
+
+/** The badges kept in a drawer at home, oldest first (career/Keepsakes.js). */
+export function keepsakeCard(state) {
+  const ks = (state.keepsakes ?? []).filter((k) => k.kind === 'badge');
+  if (!ks.length) return '';
+  const cells = ks.map((k) => {
+    let svg = '';
+    try { svg = serviceBadge(keepsakeJob(k), getProfession(k.professionId), k.country)?.svg ?? ''; } catch { svg = ''; }
+    return `<figure style="margin:0;text-align:center;width:84px">${svg}<figcaption class="fine">${esc(k.title)}<br><span class="muted">${esc(k.employer)} · to age ${k.age}</span></figcaption></figure>`;
+  }).join('');
+  return card('🗃️ Badges Kept', `<p class="fine muted">Each promotion retired a badge; you kept them.</p><div style="display:flex;flex-wrap:wrap;gap:.5rem">${cells}</div>`);
 }
 
 /** Specialist units wear a shoulder flash: police units (SWAT, K-9, traffic…) and fire service teams (hazmat, rope rescue…). */
@@ -418,6 +445,11 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   let c = work ? { coat: work.coat, legs: work.legs } : dress ? dressCloth(cc, branch, y, civil) : cloth(cc, branch, y, civil);
   // The Border Patrol's green.
   if (pid === 'borderPatrol' && !dress) c = { coat: '#46603f', legs: '#46603f' };
+  // American corrections officers: grey shirt and navy trousers from the 1970s (police blue before).
+  const jailer = /^(corrections|jail|federalPrisons|privatePrisons)$/.test(pid ?? '');
+  if (jailer && !dress && cc === 'US' && y >= 1975) c = { coat: '#7d838c', legs: '#22283a' };
+  // Rangers, wardens and foresters: their own uniform (Workwear.js), with the service's patch, badge and years.
+  const ranger = !last && /^(parkService|gameWarden|forester)$/.test(pid ?? '') && Boolean(work);
   // Navies and air forces wear their own badge; the army its corps' colour and badge.
   const corps = last && branch === 'army' ? CORPS[last.specialty] ?? null : null;
   const skirt = work ? Boolean(work.skirt) : female && skirtWorn(cc, civil ?? branch, y, dress);
@@ -440,15 +472,18 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   // Long-service stripes on the left cuff: one for every five years in a police or fire department
   // (gold from sergeant up), and the US enlisted services' hash marks, one for every three years.
   const usEnlisted = last && last === svc && cc === 'US' && svc.track === 'enlisted';
-  const yearsIn = civil && job ? job.yearsAtEmployer ?? 0 : usEnlisted ? svc.yearsOfService ?? 0 : 0;
-  const stripeN = (civil && (!work || work.rank)) || usEnlisted ? Math.min(6, Math.floor(yearsIn / (civil ? 5 : 3))) : 0;
+  const yearsIn = (civil || ranger) && job ? job.yearsAtEmployer ?? 0 : usEnlisted ? svc.yearsOfService ?? 0 : 0;
+  const stripeN = ((civil || ranger) && (!work || work.rank)) || usEnlisted ? Math.min(6, Math.floor(yearsIn / (civil || ranger ? 5 : 3))) : 0;
   const stripeCol = usEnlisted ? GOLD : /gold/i.test(sb?.label ?? '') ? GOLD : SILVER;
   const stripes = stripeN ? Array.from({ length: stripeN }, (_, i) => `<path d="M29.5 ${91 - i * 2.4} L39 ${86.5 - i * 2.4}" stroke="${stripeCol}" stroke-width="1.3"/>`).join('') : '';
   // Patrol dress: the duty belt and holster (police, from 1900; not on parade).
-  const dutyBelt = civil === 'police' && !work && !dress && y >= 1900 ? '<rect x="40" y="88" width="42" height="3.6" fill="#141414"/><rect x="74" y="88" width="5.5" height="10" rx="1" fill="#141414"/><rect x="42" y="88" width="4" height="7" rx="1" fill="#2a2a2a"/>' : '';
+  // Inside the walls a corrections officer carries no gun: radio, cuffs and keys. Law-enforcement rangers armed from 1976.
+  const holster = '<rect x="74" y="88" width="5.5" height="10" rx="1" fill="#141414"/>';
+  const dutyBelt = (civil === 'police' && !work && !dress && y >= 1900) || (ranger && pid !== 'forester' && !dress && y >= 1976) ? `<rect x="40" y="88" width="42" height="3.6" fill="#141414"/>${jailer ? '<rect x="74" y="88" width="3" height="5" rx="1" fill="#2a2a2a"/><circle cx="78" cy="92" r="1.6" fill="none" stroke="#b8b8b8" stroke-width=".7"/>' : holster}<rect x="42" y="88" width="4" height="7" rx="1" fill="#2a2a2a"/>` : '';
   // The department's shoulder patch (American and Canadian forces from the 1950s, most others from the 1990s).
-  const patchOn = civil && job && (!work || work.rank) && (['US', 'CA'].includes(state.character.countryId ?? 'US') ? y >= 1955 : y >= 1995);
-  const patch = patchOn ? departmentPatch(job.employer?.name, pid === 'sheriff' ? 'sheriff' : civil) : '';
+  const patchOn = (civil || ranger) && job && (!work || work.rank) && (['US', 'CA'].includes(state.character.countryId ?? 'US') ? y >= 1955 : y >= 1995);
+  const patchKind = pid === 'sheriff' ? 'sheriff' : jailer ? 'corrections' : pid === 'borderPatrol' ? 'border' : pid === 'parkService' ? 'ranger' : pid === 'gameWarden' ? 'warden' : pid === 'forester' ? 'forester' : civil;
+  const patch = patchOn ? departmentPatch(job.employer?.name, patchKind) : '';
   const patches = patch ? `${fitInto(patch, 29, 46.5, 10, 9.5)}${fitInto(patch, 81, 46.5, 10, 9.5)}` : '';
   // Ribbons on the left breast, three to a row.
   const ribbons = work && !work.ribbons ? '' : (state.honors ?? []).filter((h) => h.ribbon).slice(0, 9).map((h, i) => {

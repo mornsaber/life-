@@ -76,7 +76,7 @@ export const RENT_TIERS = {
 };
 
 export const marketIndex = (state, regionId) => state.housing.market[regionId] ?? 1;
-const priceFactor = (regionId) => REGIONS[regionId].col ** 1.6;
+const priceFactor = (regionId) => (REGIONS[regionId]?.col ?? 1) ** 1.6;
 
 export function priceOf(state, type, regionId) {
   return PROPERTY_TYPES[type].base * priceFactor(regionId) * marketIndex(state, regionId) * eraScale(state, 'house') * countryHouse(state);

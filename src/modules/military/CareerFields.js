@@ -14,6 +14,7 @@
  *                  serve two years in a combat arms branch, then move over.
  */
 import { clamp } from '../../core/Random.js';
+import { yearNow } from '../world/Eras.js';
 import { yearlyCount, bumpYearly } from '../../core/State.js';
 import { MOS, mosFor, mosOf, mosEligibility, directGrade } from './MOS.js';
 import { requiredClearance, completeTraining, specialtyName, rankOf, branchOf } from './MilitaryEngine.js';
@@ -109,6 +110,10 @@ export function warrantEligibility(state, mosId) {
   if (!svc || !m || m.track !== 'warrant' || m.branch !== svc.branch) return { ok: false, reason: 'Unknown job' };
   if (svc.track !== 'enlisted') return { ok: false, reason: 'Enlisted members only' };
   if (!branchOf(svc).warrant?.length) return { ok: false, reason: 'This service has no warrant officer ranks' };
+  // The American warrant officer grades are newer than the services: the Marine Corps 1916, the Army
+  // 1918 (the Mine Planter Service), the Coast Guard 1920, the Air Force 1947 (the Navy's go back to 1775).
+  const since = svc.nation ? null : { marines: 1916, army: 1918, coastguard: 1920, airforce: 1947, spaceforce: 2019 }[svc.branch];
+  if (since && yearNow(state) < since) return { ok: false, reason: `No warrant officers in this service until ${since}` };
   if (svc.isNew) return { ok: false, reason: 'Finish initial training first' };
   if (svc.assignment || svc.commissioning || svc.topPost) return { ok: false, reason: 'Not during a special assignment' };
   if (yearlyCount(state, 'military.warrant')) return { ok: false, reason: 'One packet a year' };

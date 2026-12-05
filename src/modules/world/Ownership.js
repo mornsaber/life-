@@ -35,6 +35,8 @@ const BY_ID = Object.fromEntries(Object.entries(SECTORS).flatMap(([s, d]) => d.p
 export const sectorOf = (profession) => (profession ? BY_ID[profession.id] ?? BY_ID[profession.template] ?? null : null);
 export const statuteId = (sector) => `ownership_${sector}`;
 const planned = (cc) => regimeOf(cc)?.business === 'state';
+/** A planned economy here and now (the Soviet Union, the Eastern Bloc, Maoist China, North Korea). */
+export const plannedHere = (state) => planned(state.character.countryId ?? 'US');
 
 /** The share of a sector's employers the state owns here and now (0–1). */
 export function stateShare(state, sector, cc = state.character.countryId ?? 'US', y = yearNow(state)) {
@@ -188,9 +190,19 @@ export function privateEmployerName(state, profession, cc, city, rng) {
 }
 const own = (state) => (state.ownership ??= { seen: {} });
 
+/** Scenes of a market economy with no place in a planned one: clients, headhunters, sales, lockouts. */
+const MARKET_SCENES = new Set(['Expense Report', 'The Client Threatens to Walk', 'A Recruiter Calls', 'I Want Your Manager', 'Black Friday', 'Skip the Lockout?', 'Spot Bonus', 'Hiring Decision', 'Off Rate', 'The Shoplifter', 'Peak Season', 'Holiday Coverage', '🚧 The Property Line', '🎉 Block Party', 'The Block Party', '🌳 The Tree Dispute', 'The Development']);
+
 export const OwnershipModule = {
   id: 'ownership',
   order: 22.7,
+  setup(engine) {
+    // A planned economy has no clients to keep, no headhunters, no Black Friday and no lockouts; and
+    // a communal flat has no property line or block party.
+    (engine.promptFilters ??= []).push((state, spec) => !MARKET_SCENES.has(spec.title) || !plannedHere(state));
+    // The block party is an American street's, from the 1960s.
+    (engine.promptFilters ??= []).push((state, spec) => !/Block Party/.test(spec.title ?? '') || (['US', 'CA'].includes(state.character.countryId ?? 'US') && yearNow(state) >= 1960));
+  },
   onAgeUp(ctx) {
     const { state, rng } = ctx;
     const job = state.career?.job;
