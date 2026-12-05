@@ -15,7 +15,9 @@ import { rankOf, branchOf } from '../modules/military/MilitaryEngine.js';
 import { QUALS } from '../modules/military/Schools.js';
 import { yearNow, setEraYear, periodTitle } from '../modules/world/Eras.js';
 import { getProfession } from '../modules/career/JobTrees.js';
-import { workOutfit, peakBraid, rankShare, volunteerOutfit } from './Workwear.js';
+import { workOutfit, peakBraid, rankShare, volunteerOutfit, assignmentOutfit } from './Workwear.js';
+import { departmentPatch } from './Badges.js';
+import { addressOf } from '../modules/career/BadgeNumbers.js';
 import { SERVICES as VOL_SERVICES } from '../modules/emergency/EmergencyEngine.js';
 import { womensService } from '../modules/military/WomensServices.js';
 import { emergent, techKnown, namedWars } from '../modules/industry/IndustryEngine.js';
@@ -394,7 +396,9 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   const pid = job ? getProfession(job.professionId)?.template ?? job.professionId : null;
   const civil = !last && pid ? civilOf(pid) : null;
   const y = yearNow(state);
-  const work = vol ? volunteerOutfit(vol.serviceId, vol.rankIndex, { y: vol.year ?? y, cc: vol.cc ?? state.character.countryId ?? 'US', female: state.character.gender === 'female', top: vol.top ?? 6 }) : !last && !civil ? workOutfit(state, job) : null;
+  // A posting within the rank (detectives, traffic, the dog section, the armed unit, rescue, hazmat, the air ambulance) brings its own kit.
+  const posting = !vol && !last && civil && job?.assignment?.id && !dress ? assignmentOutfit(job.assignment.id, { y, cc: state.character.countryId ?? 'US', female: state.character.gender === 'female', coat: cloth(state.character.countryId ?? 'US', null, y, civil).coat }) : null;
+  const work = vol ? volunteerOutfit(vol.serviceId, vol.rankIndex, { y: vol.year ?? y, cc: vol.cc ?? state.character.countryId ?? 'US', female: state.character.gender === 'female', top: vol.top ?? 6 }) : posting ?? (!last && !civil ? workOutfit(state, job) : null);
   if (!last && !civil && !work) return '';
   const cc = vol ? vol.cc ?? state.character.countryId ?? 'US' : last?.nation ?? (last ? 'US' : state.character.countryId ?? 'US');
   const branch = last?.branch ?? null;
@@ -429,7 +433,20 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   // The service badge (not rank) on the breast, or the cap plate on the cap.
   let sb = null;
   try { sb = !last && job ? serviceBadge(job, getProfession(job.professionId), state.character.countryId ?? 'US') : null; } catch { sb = null; }
-  const sbSvg = sb ? (/plate/i.test(sb.label) ? fitInto(sb.svg, 51, 20, 18, 5) : /badge-svg/.test(sb.svg) ? fitInto(sb.svg, 42.5, 51, 11, 13) : fitInto(sb.svg, 44, 53, 9, 10)) : '';
+  const sbSvg = sb ? (work?.badgeAt === 'belt' ? `<rect x="40" y="88" width="42" height="3.5" fill="#1d1d1d"/>${fitInto(sb.svg, 46, 84, 8, 10)}` : /plate/i.test(sb.label) ? fitInto(sb.svg, 51, 20, 18, 5) : /badge-svg/.test(sb.svg) ? fitInto(sb.svg, 42.5, 51, 11, 13) : fitInto(sb.svg, 44, 53, 9, 10)) : '';
+  // Long-service stripes on the left cuff: one for every five years in a police or fire department
+  // (gold from sergeant up), and the US enlisted services' hash marks, one for every three years.
+  const usEnlisted = last && last === svc && cc === 'US' && svc.track === 'enlisted';
+  const yearsIn = civil && job ? job.yearsAtEmployer ?? 0 : usEnlisted ? svc.yearsOfService ?? 0 : 0;
+  const stripeN = (civil && (!work || work.rank)) || usEnlisted ? Math.min(6, Math.floor(yearsIn / (civil ? 5 : 3))) : 0;
+  const stripeCol = usEnlisted ? GOLD : /gold/i.test(sb?.label ?? '') ? GOLD : SILVER;
+  const stripes = stripeN ? Array.from({ length: stripeN }, (_, i) => `<path d="M29.5 ${91 - i * 2.4} L39 ${86.5 - i * 2.4}" stroke="${stripeCol}" stroke-width="1.3"/>`).join('') : '';
+  // Patrol dress: the duty belt and holster (police, from 1900; not on parade).
+  const dutyBelt = civil === 'police' && !work && !dress && y >= 1900 ? '<rect x="40" y="88" width="42" height="3.6" fill="#141414"/><rect x="74" y="88" width="5.5" height="10" rx="1" fill="#141414"/><rect x="42" y="88" width="4" height="7" rx="1" fill="#2a2a2a"/>' : '';
+  // The department's shoulder patch (American and Canadian forces from the 1950s, most others from the 1990s).
+  const patchOn = civil && job && (!work || work.rank) && (['US', 'CA'].includes(state.character.countryId ?? 'US') ? y >= 1955 : y >= 1995);
+  const patch = patchOn ? departmentPatch(job.employer?.name, pid === 'sheriff' ? 'sheriff' : civil) : '';
+  const patches = patch ? `${fitInto(patch, 29, 46.5, 10, 9.5)}${fitInto(patch, 81, 46.5, 10, 9.5)}` : '';
   // Ribbons on the left breast, three to a row.
   const ribbons = work && !work.ribbons ? '' : (state.honors ?? []).filter((h) => h.ribbon).slice(0, 9).map((h, i) => {
     const stripes = Array.isArray(h.ribbon) ? h.ribbon.map((s) => (Array.isArray(s) ? s[0] : s)) : ['#8b0a1d'];
@@ -449,7 +466,7 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
     <g transform="translate(0 -9)">${work ? (dress && work.gala ? work.gala.hat : work.hat) : seniorCap(headdress(cc, branch, y, officer, civil, female), senior, redTabs)}</g>${redTabs ? '<rect x="52" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/><rect x="63" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/>' : ''}
     ${ribbons}${work ? '' : quals}
     ${corps ? `<rect x="78" y="46" width="12" height="3" rx="1.5" fill="${corps.colour}"/><rect x="30" y="46" width="12" height="3" rx="1.5" fill="${corps.colour}"/>${y >= 1902 ? `<g transform="translate(60 17) scale(.7)">${corps.badge(officer ? GOLD : SILVER)}</g>` : ''}` : ''}
-    ${straps}${badge ? rankOn(badge) : ''}${sbSvg}${!last && !vol ? unitFlashes(state).slice(0, 1).map((f) => fitInto(f.svg, 28.8, 48.5, 10.4, 7)).join('') : ''}
+    ${dutyBelt}${stripes}${straps}${badge ? rankOn(badge) : ''}${sbSvg}${patches}${!last && !vol && !patch ? unitFlashes(state).slice(0, 1).map((f) => fitInto(f.svg, 28.8, 48.5, 10.4, 7)).join('') : ''}
   </svg>`;
 }
 
@@ -481,7 +498,10 @@ export function uniformCard(state) {
   const svg = uniformSvg(state);
   const others = otherUniforms(state, jobDressed);
   if (!svg && !others.length) return '';
-  const work = jobDressed ? workOutfit(state, job0) : null;
+  const pidC = job0 ? getProfession(job0.professionId)?.template ?? job0.professionId : null;
+  const civilC = jobDressed ? civilOf(pidC) : null;
+  const postingC = civilC && job0?.assignment?.id ? assignmentOutfit(job0.assignment.id, { y: yearNow(state), cc: state.character.countryId ?? 'US', female: state.character.gender === 'female' }) : null;
+  const work = jobDressed ? postingC ?? (civilC ? null : workOutfit(state, job0)) : null;
   const parade = svg && (!work || work.gala) ? uniformSvg(state, { dress: true }) : '';
   const svc = jobDressed ? null : svcNow ?? (state.military?.history ?? []).at(-1) ?? null;
   let caption = '';
@@ -491,7 +511,11 @@ export function uniformCard(state) {
   const job = jobDressed ? job0 : null;
   let sb = null; let rank = '';
   try { if (job) { const p = getProfession(job.professionId); const cc = state.character.countryId ?? 'US'; sb = serviceBadge(job, p, cc); rank = jobInsignia(job, p, cc) ?? ''; } } catch { sb = null; }
-  const parts = job ? `<p class="fine"><b>Rank insignia:</b> ${rank || '<span class="muted">none at this grade</span>'}${sb ? ` · <b>Service badge:</b> ${sb.svg} ${esc(sb.label)}` : ''}</p><p class="fine muted">Rank changes with each promotion; the service badge says who you serve with and stays the same.</p>` : '';
+  let address = null;
+  try { address = job ? addressOf(state, job) : null; } catch { address = null; }
+  const patchShown = civilC && job && (!work || work.rank) && (['US', 'CA'].includes(state.character.countryId ?? 'US') ? yearNow(state) >= 1955 : yearNow(state) >= 1995);
+  const extra = job ? `${address ? `<p class="fine"><b>On the radio and at roll call:</b> “${esc(address)}”</p>` : ''}${patchShown ? `<p class="fine"><b>Shoulder patch:</b> ${departmentPatch(job.employer?.name, pidC === 'sheriff' ? 'sheriff' : civilC)} ${esc(job.employer?.name ?? '')}</p>` : ''}${civilC && (job.yearsAtEmployer ?? 0) >= 5 ? `<p class="fine"><b>Service stripes:</b> ${Math.min(6, Math.floor((job.yearsAtEmployer ?? 0) / 5))} on the cuff, one for every five years.</p>` : ''}` : '';
+  const parts = job ? `${extra}<p class="fine"><b>Rank insignia:</b> ${rank || '<span class="muted">none at this grade</span>'}${sb ? ` · <b>Service badge:</b> ${sb.svg} ${esc(sb.label)}` : ''}</p><p class="fine muted">Rank changes with each promotion; the service badge says who you serve with and stays the same.</p>` : '';
   const pair = svg ? `<figure style="margin:0;text-align:center">${svg}<figcaption class="fine">${work ? (work.gala ? 'On duty' : work.kind === 'vestments' ? 'As worn' : 'At work') : 'Service dress'}</figcaption></figure>${parade ? `<figure style="margin:0;text-align:center">${parade}<figcaption class="fine">${work ? 'Gala dress' : 'Parade dress'}</figcaption></figure>` : ''}` : '';
   const main = svg ? `<div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap">${pair}<div><b>${esc(caption)}</b>${parts}<p class="fine">${work ? `${esc(work.note)} ` : ''}${svcNow || job ? 'As you wear it now' : 'As you last wore it'}, in the pattern of ${yearNow(state)}${corps ? ` (${esc(corps.name)})` : ''}.</p>${arm ? `<p class="fine"><span style="display:inline-block;width:.9em;height:.9em;border-radius:2px;background:${arm.colour};vertical-align:middle"></span> ${esc(arm.name)}: the corps colour on your shoulder straps and its badge on your cap.</p>` : ''}${serviceMarks(state).length ? `<p class="fine">${serviceMarks(state).map((m) => m.svg).join(' ')}</p>` : ''}</div></div>` : '';
   const rest = others.length ? `<h4 class="sub">${svg ? 'Your other uniforms' : 'Your uniforms'}</h4><div class="uniform-row" style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:flex-start">${others.map(([fig, cap]) => `<figure style="margin:0;text-align:center;width:96px">${fig}<figcaption class="fine" style="overflow-wrap:anywhere">${esc(cap)}</figcaption></figure>`).join('')}</div>` : '';

@@ -11,6 +11,7 @@
  *   ContractingSystem direct staff vs. contractors
  *   UnionsAndLabor    union membership, CBAs, strikes, organizing drives
  */
+import { addressOf } from './BadgeNumbers.js';
 import { layoffFactor, closureRisk } from '../industry/Sync.js';
 import { childWorkAge } from '../world/ChildLabour.js';
 import { licensedHere } from '../credentials/CredentialRegistry.js';
@@ -670,7 +671,9 @@ export function promote(ctx, levelId) {
   syncPostForLevel(ctx, job);
   job.supervisorId = chainOfCommand(state, job)?.supervisor?.id ?? null;
   computeOpenings(state, job);
-  ctx.log(`Promoted to ${job.title} [G${level.grade}]! New salary: $${job.salary.toLocaleString()}.`, '⬆️', 'good');
+  let address = null;
+  try { address = addressOf(state, job); } catch { address = null; }
+  ctx.log(`Promoted to ${job.title} [G${level.grade}]! New salary: $${job.salary.toLocaleString()}.${address ? ` At roll call from today: “${address}”.` : ''}`, '⬆️', 'good');
   ctx.emit('career:promoted', { job });
   ctx.toast(`Promoted: ${job.title}`, 'good');
   ctx.stat('happiness', 10);

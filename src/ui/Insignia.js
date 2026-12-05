@@ -20,6 +20,7 @@ import { branchOf } from '../modules/military/MilitaryEngine.js';
 const GOLD = '#d4a017';
 const SILVER = '#c9ced6';
 import { policeShield, sheriffStar, fireCross, emsShield, brunswickStar, capStar } from './Badges.js';
+import { badgeNumber, seniorityNumber, rankWord, badgeTier, badgeDevice } from '../modules/career/BadgeNumbers.js';
 
 const svg = (w, body, h = 34) => `<svg class="insignia-svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${drawGlyphs(body)}</svg>`;
 
@@ -1430,61 +1431,8 @@ export const COMMONWEALTH_FORCES = COMMONWEALTH;
  */
 
 /* --- Breast badges (ui/Badges.js): the shield, the star, the Maltese cross --------------- */
-/** A number that stays with the job (collar numbers and the like): from the employer, the profession and the age you joined. */
-function badgeNumber(job, lo, hi) {
-  const k = `${job?.employer?.name ?? ''}|${job?.professionId ?? ''}|${job?.startAge ?? ''}`;
-  let h = 2166136261;
-  for (let i = 0; i < k.length; i++) h = Math.imul(h ^ k.charCodeAt(i), 16777619) >>> 0;
-  return lo + (h % (hi - lo + 1));
-}
-/** How many sworn members a force has (its real headcount where the org knows it). */
-const FORCE_SIZE = { small: 40, medium: 400, large: 3000, enterprise: 15000, mega: 35000 };
-/**
- * Badge numbers by seniority, as many departments issue them: badge 1 is the longest-serving member of
- * that rank, a recruit gets the highest number, and the number falls as the senior people ahead of you
- * retire. Each rank that carries a number has its own, smaller series (sergeants' shields are numbered
- * among the sergeants). Lieutenants and above carry rank, not a number.
- */
-function seniorityNumber(job, tier) {
-  const staff = job?.employer?.agencyStaff ?? FORCE_SIZE[job?.employer?.size] ?? 400;
-  const pool = Math.max(8, Math.round(staff * (tier === 'line' ? 0.85 : 0.12)));
-  const years = tier === 'line' ? job?.yearsAtEmployer ?? 0 : job?.yearsInLevel ?? 0;
-  const career = tier === 'line' ? 30 : 15;
-  const ahead = Math.max(0, 1 - years / career);
-  const jitter = (badgeNumber(job, 0, 999) / 999) * 0.15;
-  return Math.max(1, Math.round(pool * Math.min(1, ahead * (0.85 + jitter))) + (years < 1 ? 0 : 0));
-}
 const SERVICE_WORD = { police: 'POLICE', transitPolice: 'TRANSIT', universityPolice: 'CAMPUS', airportPolice: 'AIRPORT', privatePolice: 'SPECIAL', corrections: 'CORRECTION', jail: 'CORRECTION', federalPrisons: 'CORRECTION', privatePrisons: 'CORRECTION', gameWarden: 'WARDEN', borderPatrol: 'BORDER PATROL', probation: 'PROBATION', statePolice: 'STATE POLICE' };
 const POLICE_WORD = { DE: 'POLIZEI', AT: 'POLIZEI', CH: 'POLIZEI', FR: 'POLICE', BE: 'POLICE', IT: 'POLIZIA', ES: 'POLICÍA', PT: 'POLÍCIA', BR: 'POLÍCIA', NL: 'POLITIE', MX: 'POLICÍA', AR: 'POLICÍA' };
-/** The word on the ribbon: the rank, or the service's word for those below sergeant. */
-function rankWord(id, word) {
-  const r = String(id ?? '').replace(/_cmd\d+$/, '');
-  const W = { recruit: 'RECRUIT', cadet: 'CADET', trainee: 'TRAINEE', trooper: 'TROOPER', deputy: 'DEPUTY', detective: 'DETECTIVE', seniorDetective: 'DETECTIVE', detSergeant: 'SERGEANT', detLieutenant: 'LIEUTENANT', detCaptain: 'CAPTAIN', sergeant: 'SERGEANT', lieutenant: 'LIEUTENANT', captain: 'CAPTAIN', major: 'MAJOR', deputyChief: 'DEP. CHIEF', chief: 'CHIEF', superintendent: 'SUPT.', undersheriff: 'UNDERSHERIFF', deputyWarden: 'DEP. WARDEN', warden: 'WARDEN', investigator: 'INVESTIGATOR', majorCrimes: 'INVESTIGATOR', commander: 'COMMANDER', administrator: 'ADMINISTRATOR', supervisory: 'SUPERVISOR', supervisor: 'SUPERVISOR', firefighter: 'FIREFIGHTER', engineer: 'ENGINEER', inspector: 'INSPECTOR', battalion: 'BATT. CHIEF', emt: 'EMT', paramedic: 'PARAMEDIC', criticalCare: 'PARAMEDIC', flight: 'FLIGHT MEDIC', fto: 'FTO' };
-  return W[r] ?? word;
-}
-/** Which ranks carry a number: the line (and its senior grades and specialists), and sergeants; not lieutenants and above. */
-const NUMBERED_LINE = /^(recruit|cadet|trainee|officer|senior|trooper|deputy|court|agent|firefighter|engineer|driver|inspector|emt|paramedic|criticalCare|flight|warden|gang|classification|reentry|investigator|detective|seniorDetective|majorCrimes)$/;
-const NUMBERED_SUPER = /^(sergeant|detSergeant|supervisory|fto|supervisor)$/;
-function badgeTier(id) {
-  const r = String(id ?? '');
-  if (NUMBERED_LINE.test(r)) return 'line';
-  if (NUMBERED_SUPER.test(r)) return 'supervisor';
-  return 'command';
-}
-/** The rank device on the badge's centre. */
-function badgeDevice(id) {
-  const r = String(id ?? '');
-  const cmd = Number(r.match(/_cmd(\d)$/)?.[1] ?? 0);
-  if (cmd) return `star${cmd}`;
-  if (/^(sergeant|detSergeant|supervisory|supervisor|fto)$/.test(r)) return 'chev3';
-  if (/^(lieutenant|detLieutenant)$/.test(r)) return 'bar1';
-  if (/^(captain|detCaptain)$/.test(r)) return 'bar2';
-  if (/^(major|battalion|commander|watch)$/.test(r)) return 'leaf1';
-  if (/^(deputyChief|deputyWarden|deputy_?Chief|assistantChief)$/.test(r)) return 'star2';
-  if (/^(undersheriff|superintendent|warden|pail|director|administrator|associateWarden)$/.test(r)) return 'star3';
-  if (/^(chief|chiefPatrol|regional)$/.test(r)) return 'star4';
-  return null;
-}
 const GOLD_RANKS = /sergeant|Sergeant|lieutenant|Lieutenant|captain|Captain|chief|Chief|major|super|warden|undersheriff|commander|administrator|detective|Detective|investigator|majorCrimes|supervis|watch|pail|regional|battalion|deputy(?!$)|director/;
 const TOP_RANK = /chief|superintendent|undersheriff|^warden|director|administrator|regional|chiefPatrol/;
 /** undefined: no opinion (fall through); null: no badge; otherwise { svg, label }. */
@@ -1533,7 +1481,8 @@ function breastBadge(job, key, id, country, y, us) {
 export function serviceBadge(job, profession, country = 'US') {
   country = insigniaNation(country, { police: true }) ?? 'US';
   const key = profession?.template ?? profession?.id ?? job?.professionId;
-  const id = job?.levelId;
+  // Acting rank: the badge of the post you're filling ("A/SERGEANT"), back to your own when it ends.
+  const id = job?.acting?.levelId ?? job?.levelId;
   if (!key || !id) return null;
   const y = eraYear();
   const us = !['GB', 'IE', 'AU', 'NZ', 'DE', 'AT', 'FR', 'IT', 'ES', 'IN', 'BR', 'JP', 'CN', 'KR', 'RU'].includes(country);
@@ -1542,6 +1491,7 @@ export function serviceBadge(job, profession, country = 'US') {
   if (AGENCY[key] && country === 'US' && id !== 'trainee') return { svg: key === 'usms' ? marshalStar(senior ? GOLD : SILVER) : agencyShield(senior ? GOLD : SILVER, key === 'usss' ? '★' : '♛'), label: `${AGENCY[key]}${senior ? ', in gold for a supervisor' : ''}` };
   if (key === 'parkService' && country === 'US' && id !== 'seasonal') return { svg: rangerBadge(senior ? GOLD : SILVER), label: `Park ranger's badge${senior ? ', in gold' : ''}` };
   const breast = breastBadge(job, key, id, country, y, us);
+  if (breast && job?.acting?.levelId) return { svg: breast.svg.replace(/(<text[^>]*>)([A-Z. ]+)(<\/text>)/, (m, a, w, b) => `${a}A/${w}${b}`), label: `${breast.label} — acting rank: the badge goes back when the post does`, acting: true };
   if (breast !== undefined) return breast;
   if (key === 'transit' && ['trainee', 'operator', 'senior', 'rail'].includes(id) && y < 1970) { const w = id === 'rail' || y < 1930 ? 'MOTORMAN' : 'DRIVER'; return { svg: capPlate(w), label: `Cap plate (${w.toLowerCase()})` }; }
   if (key === 'railroad' && id === 'conductor') return { svg: capPlate('CONDUCTOR'), label: 'Conductor\'s cap plate' };

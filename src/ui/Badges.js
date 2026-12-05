@@ -121,3 +121,34 @@ export function capStar({ gold = false, word = 'POLICE' } = {}) {
   }
   return box(40, 40, `<polygon points="${pts.join(' ')}" fill="${m.fill}" stroke="${m.edge}" stroke-width=".8"/><circle cx="20" cy="21" r="7" fill="#2f6b3a"/>${text(20, 22.4, word, fit(word, 12, 2.8), '#fff')}`);
 }
+
+/* ---- Department shoulder patches ---------------------------------------------------- */
+const PATCH_COLOURS = [['#1d2b5a', '#d4a017'], ['#0f3d2e', '#e8e2c8'], ['#5a1420', '#e8c34a'], ['#202020', '#c9ced6'], ['#123a6b', '#f2f2f2'], ['#3b2a5a', '#d9b44a'], ['#7a1c1c', '#f2f2f2'], ['#1f4f6f', '#f0c040']];
+const hashOf = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h; };
+/**
+ * A department's shoulder patch: its own shape and colours, its place name over the service's emblem.
+ * Drawn from the department's name, so a merger or a rename brings a new patch.
+ */
+export function departmentPatch(name, service = 'police') {
+  const n = String(name ?? 'Department');
+  const h = hashOf(n);
+  const [bg, fg] = PATCH_COLOURS[h % PATCH_COLOURS.length];
+  const shape = (h >> 4) % 4;
+  const place = n.replace(/\b(Police|Fire|Rescue|Department|Dept\.?|Service|Services|Brigade|Constabulary|County|Sheriff'?s|Office|Ambulance|EMS|Bureau|of|the|and|&|—|-)\b/gi, ' ').replace(/[—–-]/g, ' ').trim().split(/\s+/).filter(Boolean).slice(0, 2).join(' ').toUpperCase() || 'CITY';
+  const word = service === 'fire' ? 'FIRE' : service === 'ems' ? 'EMS' : service === 'sheriff' ? 'SHERIFF' : 'POLICE';
+  const outline = [
+    'M3 4 H33 V26 Q33 36 18 42 Q3 36 3 26 Z',
+    'M3 12 Q3 2 18 2 Q33 2 33 12 V40 H3 Z',
+    'M18 2 A19 19 0 1 1 17.9 2 Z',
+    'M3 8 Q18 0 33 8 V34 Q18 44 3 34 Z',
+  ][shape];
+  const emblem = service === 'fire'
+    ? `<path d="M18 25 L14 17 Q18 19 22 17 Z M18 25 L14 33 Q18 31 22 33 Z M18 25 L10 21 Q12 25 10 29 Z M18 25 L26 21 Q24 25 26 29 Z" fill="${fg}"/>`
+    : service === 'ems'
+      ? [0, 60, 120].map((r) => `<rect x="17" y="18" width="2" height="14" fill="${fg}" transform="rotate(${r} 18 25)"/>`).join('')
+      : `<path d="M18 18 L19.8 23 L25 23 L20.8 26 L22.4 31 L18 28 L13.6 31 L15.2 26 L11 23 L16.2 23 Z" fill="${fg}"/>`;
+  const size = Math.min(4.6, (26 / Math.max(1, place.length)) * 1.7).toFixed(2);
+  return `<svg class="insignia-svg patch-svg" viewBox="0 0 36 44" width="36" height="44" aria-hidden="true"><path d="${outline}" fill="${bg}" stroke="${fg}" stroke-width="1.6"/>
+    <text x="18" y="13.5" font-size="${size}" font-weight="800" text-anchor="middle" fill="${fg}" font-family="Arial, sans-serif">${place}</text>${emblem}
+    <text x="18" y="38" font-size="3.6" font-weight="800" text-anchor="middle" fill="${fg}" font-family="Arial, sans-serif">${word}</text></svg>`;
+}

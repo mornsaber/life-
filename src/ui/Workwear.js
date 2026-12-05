@@ -441,3 +441,27 @@ export function volunteerOutfit(serviceId, rankIndex, { y = 2000, cc = 'US', fem
     default: return { kind: 'work', coat: '#5a5a5a', legs: '#3b4a6b', hat: '', over: hiVis(), buttons: null, rank, note: 'A volunteer\'s reflective vest.' };
   }
 }
+
+/* ---- Specialist postings: what a posting changes about the uniform ---- */
+const fedora = (c = '#3a3a40') => `<path d="M47 30 Q47 18 60 18 Q73 18 73 30 Z" fill="${c}"/><path d="M37 30 Q60 25 83 30 Q60 35 37 30 Z" fill="${c}"/><rect x="47" y="26" width="26" height="2.4" fill="#1d1d1d"/>`;
+const tacHelmet = (c = '#2b2f36') => `<path d="M45 33 Q44 15 60 14 Q76 15 75 33 L71 35 Q60 31 49 35 Z" fill="${c}"/>`;
+const flightHelmet = () => `<path d="M45 34 Q44 14 60 13 Q76 14 75 34 Z" fill="#f2f2f2"/><rect x="50" y="24" width="20" height="5" rx="2" fill="#1d1d1d" opacity=".8"/>`;
+const k9Patch = () => `<rect x="64" y="58" width="12" height="7" rx="1" fill="#1d1d1d"/><text x="70" y="63.2" font-size="4" font-weight="800" text-anchor="middle" fill="#f2c94c" font-family="Arial">K-9</text>`;
+/**
+ * The outfit a posting brings, or null where the posting keeps the ordinary uniform: plain clothes for
+ * detectives (the badge on the belt), the armed units' tactical kit, traffic's high-visibility jacket,
+ * the rescue and hazmat crews' kit, the flight suit of the air ambulance.
+ */
+export function assignmentOutfit(assignmentId, { y = 2000, cc = 'US', female = false, coat = NAVY } = {}) {
+  const crown = CROWN.includes(cc);
+  switch (assignmentId) {
+    case 'cid': return { kind: 'uniform', coat: y < 1970 ? '#4a4540' : '#3d4048', legs: y < 1970 ? '#4a4540' : '#2f3238', hat: y < 1965 && !female ? fedora() : '', over: shirtTie(y < 1970 ? '#6b1f1f' : '#2a4a7a'), buttons: '#555', rank: null, badgeAt: 'belt', skirt: female && y < 1975, note: y < 1965 ? 'Plain clothes: a suit and a hat, the badge clipped to the belt.' : 'Plain clothes: the suit, the badge on the belt beside the gun.' };
+    case 'armed': case 'tactical': return y < 1968 ? null : { kind: 'uniform', coat: '#2b2f36', legs: '#2b2f36', hat: tacHelmet(), over: plateCarrier(), buttons: null, rank: 'sleeve', note: 'Tactical dress: the helmet and the plate carrier over the dark uniform.' };
+    case 'traffic': return y < 1925 ? null : { kind: 'uniform', coat, legs: coat, hat: crown ? peaked('#f6f6f4', '#1d1d1d', '#c9ced6') : peaked(coat, coat, '#c9ced6'), over: y >= 1975 ? hiVis() : belt('#f6f6f4'), buttons: '#c9ced6', rank: 'sleeve', note: y >= 1975 ? 'Traffic: the high-visibility jacket over the uniform.' : crown ? 'Traffic: the white cap of the motor patrols.' : 'Traffic: a white Sam Browne belt for the road.' };
+    case 'k9': return { kind: 'uniform', coat, legs: coat, hat: peaked(coat, coat, '#c9ced6'), over: k9Patch() + belt('#1d1d1d'), buttons: '#c9ced6', rank: 'sleeve', note: 'The dog section: the ordinary uniform with the K-9 patch.' };
+    case 'rescue': return { kind: 'work', coat: '#d9541e', legs: '#2b2b2b', hat: hardHat('#d9541e'), over: letters('RESCUE', '#fff'), buttons: null, rank: null, note: 'Technical rescue: the orange coverall and helmet.' };
+    case 'hazmat': return y < 1975 ? null : { kind: 'work', coat: '#e6d33a', legs: '#e6d33a', hat: hood('#e6d33a'), over: '', buttons: null, rank: null, note: 'Hazardous materials: the encapsulating suit.' };
+    case 'air': return { kind: 'work', coat: '#2d3a4a', legs: '#2d3a4a', hat: flightHelmet(), over: nameBadge(), buttons: null, rank: null, note: 'The air ambulance: a flight suit and helmet.' };
+    default: return null;
+  }
+}
