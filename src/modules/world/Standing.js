@@ -52,10 +52,12 @@ import { arrive } from './Migration.js';
 import { PROFESSIONS } from '../career/JobTrees.js';
 import { PROMO_FACTORS, addLevelGate } from '../career/CareerEngine.js';
 import { PAY_RATES } from '../career/EraPay.js';
+import { statuteIn } from '../politics/StatuteBook.js';
+import { toneRegion } from '../people/SkinTone.js';
 
 /* ------------------------------------------------------------------ ancestry (people/Ancestry.js) */
 export { GROUPS, deriveGroup, toneForGroup, ancestryOf, personAncestry, jewish, groupHere, africanDescent, childGroup } from '../people/Ancestry.js';
-import { GROUPS, toneForGroup, ancestryOf, personAncestry, jewish, groupHere, POP, NATIVE_TONE, AFRICA, LATAM, WEST_COAST, birthCountry, keyOf, personJewish } from '../people/Ancestry.js';
+import { GROUPS, toneForGroup, ancestryOf, personAncestry, jewish, groupHere, POP, NATIVE_TONE, AFRICA, LATAM, WEST_COAST, birthCountry, keyOf, personJewish, africanDescent, casteOf, confessionOf } from '../people/Ancestry.js';
 
 /* ------------------------------------------------------------------ the place */
 
@@ -75,6 +77,39 @@ const SOVIET = ['RU', 'UA', 'BY', 'MD', 'GE', 'AM', 'AZ', 'KZ', 'KG', 'TJ', 'TM'
  * { system, label, text, rows: [{ icon, text, bad }], work, pay, ceiling: [grade, factor], top, vote }
  */
 export function standingOf(state) {
+  if (!historic(state)) return null;
+  return withCaste(state, withConfession(state, baseStanding(state)));
+}
+
+/** Caste, where it was the law's and the village's business (India and Nepal). */
+function withCaste(state, s) {
+  const caste = casteOf(state);
+  const c = cc(state);
+  if (!caste || !['dalit', 'adivasi'].includes(caste) || !['IN', 'NP'].includes(c)) return s;
+  const y = yearNow(state);
+  const dalit = caste === 'dalit';
+  const after = c === 'IN' && y >= 1950;
+  const label = dalit ? (after ? 'Scheduled Caste (Dalit)' : y >= 1935 ? 'one of the "Scheduled Castes" (the "untouchables")' : 'one of the "Depressed Classes" (the "untouchables")') : (after ? 'Scheduled Tribe (Adivasi)' : 'an Adivasi (a "hill tribe")');
+  const rows = [
+    ...(dalit && !after ? [{ icon: '🚰', text: 'The village well, the temple and the school bench are closed to you; even your shadow is said to pollute.', bad: true }] : []),
+    ...(dalit && after ? [{ icon: '📜', text: 'The constitution (1950) abolishes untouchability and reserves you places in government jobs, universities and the legislature; the village has its own ideas.', bad: false }] : []),
+    ...(!dalit ? [{ icon: '🌳', text: after ? 'Reserved places in jobs and colleges; the forest laws and the dams take your land.' : 'The forest laws make your forests the government\'s.', bad: !after }] : []),
+  ];
+  const base = s ?? { system: 'caste', label: '', text: '', rows: [] };
+  return { ...base, system: base.system === 'caste' || !s ? 'caste' : base.system, label: s ? `${s.label}; ${label}` : `${label[0].toUpperCase()}${label.slice(1)}`, text: s ? s.text : (after ? 'The law is on your side now; custom often is not.' : 'Caste decides where you may live, draw water, work and pray.'), rows: [...(base.rows ?? []), ...rows], ceiling: after ? base.ceiling : [4, Math.min(0.5, base.ceiling?.[1] ?? 1)], reserved: after, caste };
+}
+/** Catholic in Northern Ireland: Stormont's state, the Troubles, and fair employment. */
+function withConfession(state, s) {
+  const y = yearNow(state);
+  if ((state.character.countryId ?? 'US') !== 'GB' || stateIdOf(state) !== 'GB-NIR' || y < 1921 || y >= 1998 || confessionOf(state) !== 'catholic') return s;
+  const fair = y >= 1989 ? 1 : y >= 1976 ? 0.85 : 0.6;
+  return { ...(s ?? {}), system: 'ulster', label: 'A Catholic in Northern Ireland', text: y < 1972 ? '"A Protestant parliament for a Protestant people": Stormont, the B-Specials, and the shipyard gates.' : 'Direct rule from London, the army on the streets, and a long war.', rows: [
+    ...(y < 1969 ? [{ icon: '🗳️', text: 'Only ratepayers vote in council elections, and the wards are drawn to keep Derry\'s council Unionist.', bad: true }] : []),
+    ...(y < 1976 ? [{ icon: '🏭', text: 'The shipyard, the engineering works and the civil service hire few Catholics.', bad: true }] : [{ icon: '⚖️', text: y < 1989 ? 'The Fair Employment Act (1976) forbids religious discrimination; few cases are won.' : 'The 1989 Fair Employment Act monitors every workforce.', bad: false }]),
+  ], ceiling: fair < 1 ? [5, fair] : s?.ceiling, pay: fair < 1 ? Math.max(0.85, fair) : s?.pay };
+}
+
+function baseStanding(state) {
   if (!historic(state)) return null;
   const y = yearNow(state);
   const c = cc(state);
@@ -169,6 +204,9 @@ export function standingOf(state) {
     return { system: 'castas', label, text: peninsular ? 'Born in Spain: the viceroyalty\'s highest posts are yours.' : g === 'white' ? 'A criollo: rich perhaps, but the top posts go to men born in Spain.' : g === 'native' ? 'An indio: you pay the Crown\'s tribute, under your own república de indios.' : 'One of the castas: "impure blood" bars the university, the priesthood and the professions.', rows: [],
       work: !['white'].includes(g) && g !== 'native' ? 'castas' : g === 'native' ? 'castas' : null, ceiling: peninsular ? null : [6, g === 'white' ? 0.6 : 0.2], top: !peninsular };
   }
+  // The colour line in the white-majority countries, until a race relations act.
+  const minority = colourLine(state, { y, c, g });
+  if (minority) return minority;
   if (g === 'native' && TRIBUTE_UNTIL[c] && y < TRIBUTE_UNTIL[c] && !col) return { system: 'tribute', label: 'Indígena', text: 'The republic still collects the old tribute from its Indians (the "contribución de indígenas").', rows: [] };
   // Algeria's Jews: citizens by the Crémieux decree (1870), stripped of it under Vichy (1940–43).
   if (c === 'DZ' && jewish(state) && ruler === 'FR' && y >= 1870) {
@@ -203,6 +241,27 @@ export function registerLabel(state, g) {
   if (ruler === 'ES' && LATAM[c]) return g === 'white' ? 'Español' : g === 'native' ? 'Indio' : g === 'black' ? 'Negro or mulato' : 'Mestizo';
   if (jc) return g === 'black' ? 'Colored' : g === 'white' ? 'White' : PLAIN[g];
   return PLAIN[g] ?? null;
+}
+
+const SOUTH = ['AL', 'AR', 'FL', 'GA', 'LA', 'MS', 'NC', 'SC', 'TN', 'TX', 'VA', 'OK', 'KY'];
+const WHITE_MAJORITY = ['US', 'GB', 'CA', 'AU', 'NZ', 'FR', 'DE', 'NL', 'BE', 'IE', 'SE', 'IT', 'ES'];
+/** Black and Asian lives in the white-majority countries before the law forbade the colour bar. */
+function colourLine(state, { y, c, g }) {
+  if (!WHITE_MAJORITY.includes(c) || statuteIn(state, 'raceRelations')) return null;
+  const fromAbroad = g === 'native' && !['north', 'south', 'anglo'].includes(toneRegion(birthCountry(state)));
+  if (!africanDescent(state) && !fromAbroad && !['black', 'indian', 'chinese', 'japanese', 'mixed'].includes(g)) return null;
+  if (c === 'US') {
+    if (!africanDescent(state) || y < 1866) return null;
+    const south = SOUTH.includes(stateIdOf(state));
+    return { system: 'colourLine', label: south ? 'Colored, under Jim Crow' : 'Negro (the colour line in the North)', text: south ? 'Segregated by law: separate schools, the back of the bus, the jobs nobody white wants.' : 'No law against you, and no law for you: "white only" in the want ads, the union that won\'t take you, the neighbourhood the bank won\'t lend in.', rows: [
+      { icon: '💵', text: 'The same work pays less, when they\'ll hire you at all.', bad: true },
+      ...(south ? [] : [{ icon: '🏘️', text: 'Restrictive covenants and redlining keep you to a few neighbourhoods.', bad: true }]),
+    ], pay: south ? 0.7 : 0.85, ceiling: [5, 0.5] };
+  }
+  if (y < 1945 && c !== 'GB' && c !== 'FR') return null;
+  return { system: 'colourLine', label: c === 'GB' || c === 'IE' ? 'Coloured (as Britain said then)' : 'A minority', text: 'No law forbids the colour bar: the landlady\'s card in the window, the dance hall that won\'t let you in, the promotion that goes to someone else.', rows: [
+    { icon: '🏠', text: '"No Irish, no Blacks, no dogs": the lodging cards in the windows.', bad: true },
+  ], pay: 0.9, ceiling: [4, 0.6] };
 }
 
 function saVote(y, g) {
@@ -286,6 +345,8 @@ export function standingPay(state, job) {
 /** The ceiling: senior posts were for the ruler's men, or the right colour. */
 export function standingPromo(state, job, target) {
   const s = standingOf(state);
+  // India's reservations (1950): places kept for the Scheduled Castes and Tribes in government service.
+  if (s?.reserved && GOV.includes(job?.sector)) return 1.2;
   if (!s?.ceiling || (target?.grade ?? 0) < s.ceiling[0]) return 1;
   return s.ceiling[1];
 }
@@ -463,8 +524,18 @@ function adulthood(ctx, rng) {
       { id: 'no', label: '🙅 Not at that price', hint: 'Stay who you are' },
     ], data: { odds: petition.odds } });
   }
+  // The colour line in Britain and America, before the law.
+  if (s.system === 'colourLine') {
+    if (c === 'GB' && y === 1963 && once(state, 'bristol')) return void ctx.log('In Bristol, the bus company won\'t employ Black or Asian crews. Paul Stephenson\'s boycott, on the model of Montgomery, won: the colour bar on the buses ended on 28 August, the day of the March on Washington.', '🚌', 'good');
+    if (c === 'GB' && y === 1958 && once(state, 'nottingHill')) { ctx.stat('stress', 8); return void ctx.log('Notting Hill: a week of Teddy boys with iron bars hunting West Indians through the streets, and the West Indians fighting back.', '🔥', 'bad'); }
+    if (rng.chance(0.05) && once(state, `line${Math.floor(y / 7)}`)) {
+      ctx.stat('happiness', -4);
+      return void ctx.log(rng.pick(c === 'US' ? ['The ad said "experienced machinist wanted". The foreman looked at you and said the job was gone.', 'The union local took your dues and gave the overtime to the white men.', 'The bank\'s map has your street shaded red. No mortgage, whatever you earn.'] : ['The room to let was let, the landlady said, with the card still in the window.', 'The dance hall had a "members only" night whenever you came.', 'The foreman said the men wouldn\'t work under you, and gave the charge-hand job to someone else.']), '🚫', 'warn');
+    }
+    return;
+  }
   // The colour bar, everyday.
-  if (s.system !== 'castas' && s.ceiling && rng.chance(0.04) && once(state, `bar${Math.floor(y / 6)}`)) {
+  if (colonialHere(state) && s.system !== 'castas' && s.ceiling && rng.chance(0.04) && once(state, `bar${Math.floor(y / 6)}`)) {
     ctx.stat('happiness', -4);
     const scenes = [
       'At the station a European told the guard to have you put out of the first-class carriage. Your ticket said first class. You went.',

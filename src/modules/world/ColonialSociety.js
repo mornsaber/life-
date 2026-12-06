@@ -17,17 +17,23 @@
  *   Lebanese of West Africa  the trading house between the European firms and the market;
  *                   Nigeria's Indigenisation Decrees (1972, 1977).
  *
+ * And the lines inside a nation: caste in India (the well and the temple, Ambedkar's conversion at
+ * Nagpur in 1956), Northern Ireland's Catholics (civil rights 1968, internment 1971, the Troubles,
+ * the Good Friday Agreement), and the Windrush generation (1948–73, and the scandal of 2018).
+ *
  * Its own random stream. state.colonialSociety = { seen: {}, club, servants }
  */
 import { Random } from '../../core/Random.js';
 import { yearNow, colonialHere } from './Eras.js';
-import { groupHere } from '../people/Ancestry.js';
+import { groupHere, casteOf, confessionOf } from '../people/Ancestry.js';
+import { stateIdOf } from '../life/Regions.js';
 import { COUNTRIES } from './Countries.js';
 import { arrive } from './Migration.js';
 import { PROFESSIONS } from '../career/JobTrees.js';
 import { createEmployer } from '../career/Employers.js';
 import { hire } from '../career/CareerEngine.js';
 import { wageScale } from '../economy/EraEconomy.js';
+import { toneRegion } from '../people/SkinTone.js';
 
 const cc = (state) => state.character.countryId ?? 'US';
 const rngOf = (state, salt = 0) => new Random((((state.world?.seed ?? 3) * 4271) ^ (state.character.age * 911 + 0xc5c + salt)) >>> 0);
@@ -159,13 +165,95 @@ function levantine(ctx, rng) {
   }
 }
 
+/** The Windrush generation: Commonwealth citizens who came to Britain to work, 1948–1973, and the scandal of 2018. */
+const COMMONWEALTH_REGIONS = ['caribbean', 'south_asia', 'africa'];
+function windrush(ctx) {
+  const { state } = ctx;
+  const w = ensure(state).windrush;
+  if (!w || cc(state) !== 'GB' || state.character.age < 18) return false;
+  const y = yearNow(state);
+  if (y === 2018 && w.arrived < 1973 && !isCitizenOfGB(state) && once(state, 'windrushScandal')) {
+    ctx.prompt({ type: 'colonialSociety.windrushScandal', icon: '✉️', title: 'A Letter from the Home Office', text: `You came here in ${w.arrived}, as a child of the Commonwealth with every right to. Now a letter says you have no proof of your right to be here: the "hostile environment". Your employer has been told to let you go; the NHS wants a bill paid.`, options: [
+      { id: 'fight', label: '📰 Go to your MP and the papers', hint: 'The Guardian is collecting cases' },
+      { id: 'quiet', label: '🤐 Keep your head down and gather papers', hint: 'Fifty years of payslips' },
+    ], data: {} });
+    return true;
+  }
+  return false;
+}
+/** Caste in India: the well and the temple, Ambedkar's conversion (1956), reserved places. */
+function casteScenes(ctx, rng) {
+  const { state } = ctx;
+  const caste = casteOf(state);
+  if (caste !== 'dalit' || cc(state) !== 'IN') return false;
+  const y = yearNow(state);
+  if (y === 1956 && state.character.age >= 16 && once(state, 'nagpur')) {
+    ctx.prompt({ type: 'colonialSociety.nagpur', icon: '☸️', title: 'Nagpur, October 1956', text: 'Dr Ambedkar, who wrote the constitution, is leaving Hinduism: on 14 October at Nagpur he will take the Three Refuges and the Five Precepts, and has called on the "untouchables" to follow him into Buddhism. Hundreds of thousands are going.', options: [
+      { id: 'convert', label: '☸️ Go to Nagpur, and convert', hint: 'Out of caste, if not out of the village\'s eyes' },
+      { id: 'stay', label: '🕉️ Stay in your family\'s faith', hint: 'Change it from inside' },
+    ], data: {} });
+    return true;
+  }
+  if (rng.chance(y < 1950 ? 0.06 : 0.03) && once(state, `caste${Math.floor(y / 8)}`)) {
+    ctx.stat('happiness', -5);
+    ctx.log(rng.pick(y < 1950 ? ['You were beaten for drawing water from the upper-caste well in a drought year.', 'At school you sat outside the classroom door, on the step, and listened.', 'The temple priest had the steps washed after your shadow fell on them.'] : ['A clerk read your surname and your file went to the bottom of the pile.', 'The landlord in the city asked your caste before your name, and the flat was let.', 'Your reserved seat at the college: classmates called you a "quota" student all year.']), '🚫', 'warn');
+    return true;
+  }
+  return false;
+}
+/** Northern Ireland, 1968–1998: civil rights, internment, the long war. */
+function ulsterScenes(ctx, rng) {
+  const { state } = ctx;
+  if (cc(state) !== 'GB' || stateIdOf(state) !== 'GB-NIR') return false;
+  const y = yearNow(state);
+  const conf = confessionOf(state);
+  const a = state.character.age;
+  if (conf === 'catholic' && y === 1968 && a >= 16 && once(state, 'nicra')) {
+    ctx.prompt({ type: 'colonialSociety.nicra', icon: '✊', title: 'Duke Street, Derry', text: 'The Civil Rights Association is marching on 5 October for "one man, one vote", fair housing and fair jobs. The Minister of Home Affairs has banned it. The RUC will be waiting.', options: [
+      { id: 'march', label: '✊ March', hint: 'Batons, and the television cameras' },
+      { id: 'home', label: '🏠 Stay home', hint: 'Watch it on the news' },
+    ], data: {} });
+    return true;
+  }
+  if (conf === 'catholic' && state.character.gender !== 'female' && y === 1971 && a >= 18 && a <= 45 && rng.chance(0.08) && once(state, 'internment')) {
+    ctx.stat('stress', 20);
+    ctx.stat('health', -6);
+    ctx.log('Operation Demetrius, 9 August: soldiers took you from your bed at 4 a.m. Internment without trial in Long Kesh, the hoods, the noise. You were never charged.', '⛓️', 'bad');
+    return true;
+  }
+  if (y === 1972 && once(state, 'bloodySunday')) { ctx.stat('stress', 6); ctx.log('Bloody Sunday in Derry: thirteen marchers shot dead by the Paras. Everything got worse after that.', '🕯️', 'bad'); return true; }
+  if (y === 1998 && a >= 18 && once(state, 'gfa')) { ctx.stat('happiness', 6); ctx.log('You voted in the referendum on the Good Friday Agreement. 71 per cent said yes.', '🕊️', 'milestone'); return true; }
+  if (y >= 1970 && y < 1998 && rng.chance(0.05) && once(state, `troubles${Math.floor(y / 5)}`)) {
+    ctx.stat('stress', 6);
+    ctx.log(rng.pick(['A bomb in the town centre on a Saturday afternoon. The warning came too late.', 'The army searched your street at dawn, house by house.', 'A neighbour was shot on his doorstep. Nobody saw anything.', 'Another funeral, another cortège through the estate.']), '💥', 'bad');
+    return true;
+  }
+  return false;
+}
+const isCitizenOfGB = (state) => (state.migration?.citizenships ?? []).includes('GB') || (state.migration?.birthCountry ?? 'GB') === 'GB';
+
 export const ColonialSocietyModule = {
   id: 'colonialSociety',
   order: 14.6,
+  setup(engine) {
+    // Coming to Britain from the Commonwealth, 1948–1973: the Windrush years.
+    engine.bus.on('migration:moved', (payload) => {
+      const ctx = payload?.ctx;
+      const state = ctx?.state ?? engine.state;
+      if (!state || payload.to !== 'GB') return;
+      const y = yearNow(state);
+      const from = state.migration?.birthCountry ?? payload.from;
+      if (y < 1948 || y > 1973 || !COMMONWEALTH_REGIONS.includes(toneRegion(from))) return;
+      ensure(state).windrush = { arrived: y, from };
+      if (ctx && y <= 1962) ctx.log(y === 1948 ? 'You came over on the Empire Windrush, with 491 others, to Tilbury, in your best suit.' : 'You came to the "mother country" with a cardboard suitcase and a letter from a cousin in Brixton. It was colder than anyone had said.', '🚢', 'milestone');
+    });
+  },
   onAgeUp(ctx) {
     const { state } = ctx;
     if (!state.character.alive || !state.era || state.character.age < 16 || state.prompts.some((p) => p.type?.startsWith('colonialSociety.'))) return;
+    if (windrush(ctx)) return;
     const rng = rngOf(state);
+    if (casteScenes(ctx, rng) || ulsterScenes(ctx, rng)) return;
     const g = groupHere(state);
     if (g === 'white') return void settler(ctx, rng);
     if (g === 'mixed') return void anglo(ctx, rng);
@@ -208,6 +296,27 @@ export const ColonialSocietyModule = {
       if (optionId === 'stay') return ctx.log('You stayed. The community grew smaller every year; the Christmas dance went on.', '🇮🇳', 'info');
       if (optionId === 'AU' && !rngOf(ctx.state, 3).chance(0.4)) return ctx.log('Australia House turned you down: "not of predominantly European descent". White Australia.', '🚫', 'bad');
       return goTo(ctx, optionId, optionId === 'GB' ? 'You sailed for Tilbury. In England they called you Indian; in India they had called you English.' : 'You emigrated to Perth, and kept quiet about your grandmother.');
+    },
+    nagpur(ctx, data, optionId) {
+      const { state } = ctx;
+      if (optionId !== 'convert') return ctx.log('You stayed in your family\'s faith, and fought caste from inside it.', '🕉️', 'info');
+      const c = state.community;
+      if (c?.faith) c.faith.traditionId = 'buddhist';
+      ctx.stat('happiness', 6);
+      return ctx.log('At Nagpur, with half a million others, you took the Three Refuges. "I was born a Hindu," Ambedkar said, "but I will not die one." Nor will you.', '☸️', 'milestone');
+    },
+    nicra(ctx, data, optionId) {
+      if (optionId !== 'march') return ctx.log('You watched it on the television: the RUC batoning a Westminster MP in Duke Street. The Troubles began that night, some say.', '📺', 'info');
+      ctx.stat('health', -5);
+      return ctx.log('You marched in Duke Street. The RUC charged with batons and water cannon from both ends; the pictures went round the world.', '✊', 'warn');
+    },
+    windrushScandal(ctx, data, optionId) {
+      const { state } = ctx;
+      ctx.stat('stress', 15);
+      ctx.stat('happiness', -10);
+      if (state.career?.job) ctx.emit('career:resign', { reason: 'Let go: no proof of the right to work' });
+      if (optionId === 'fight') return ctx.log('Your story ran on the front page. The Home Secretary resigned, the Prime Minister apologised, and the papers came through. The compensation scheme took four years.', '📰', 'warn');
+      return ctx.log('You spent a year gathering fifty years of school reports, payslips and letters. In the end a Windrush taskforce caseworker confirmed what you already knew.', '📂', 'warn');
     },
     kenyaAsians(ctx, data, optionId) {
       if (optionId === 'stay') return ctx.log('You stayed, applied for citizenship, and waited. The licence came in the end; for others it didn\'t.', '🏪', 'info');

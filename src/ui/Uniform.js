@@ -518,14 +518,35 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
  * badges on them, cropped from the full figure. Only the uniform you wear now (in the services, or
  * a job with one): not one you used to wear. '' when you're not in uniform.
  */
-export function uniformPortrait(state) {
-  if (state.character.age < 16 || state.legal?.incarceration || !state.character.alive) return '';
+export function uniformPortrait(state, { past = false } = {}) {
+  if (state.character.age < 16 || state.legal?.incarceration || (!state.character.alive && !past)) return '';
   const svc = state.military?.service;
-  if (!svc && !jobHasUniform(state)) return '';
+  if (!svc && !jobHasUniform(state) && !(past && state.military?.history?.length)) return '';
   let svg = '';
   try { svg = uniformSvg(state); } catch { svg = ''; }
   if (!svg) return '';
   return svg.replace(/class="uniform-svg" viewBox="0 0 120 160" width="\d+" height="\d+"/, 'class="uniform-svg avatar-uniform" viewBox="31 3 58 58" width="100%" height="100%"').replace('aria-label="Uniform"', 'aria-label="In uniform"');
+}
+
+/**
+ * The portrait for a life's end: the highest uniformed post it held (a job with a uniform, or the
+ * services), drawn as it was worn. '' for a life never in uniform.
+ */
+export function lifePortrait(state) {
+  const job = state.career?.job;
+  const jobs = [...(state.career?.history ?? []), ...(job ? [job] : [])].sort((a, b) => (b.peakGrade ?? b.grade ?? 0) - (a.peakGrade ?? a.grade ?? 0));
+  const alive = { ...state.character, alive: true };
+  const legal = { ...(state.legal ?? {}), incarceration: null };
+  for (const j of jobs) {
+    const fake = { ...state, character: alive, legal, career: { ...state.career, job: { ...j, employer: j.employer ?? { name: j.employerName } } }, military: { ...state.military, service: null, history: [] } };
+    let p = '';
+    try { p = jobHasUniform(fake) ? uniformPortrait(fake) : ''; } catch { p = ''; }
+    if (p) return p;
+  }
+  if (state.military?.service || state.military?.history?.length) {
+    try { return uniformPortrait({ ...state, character: alive, legal, career: { ...state.career, job: null } }, { past: true }); } catch { return ''; }
+  }
+  return '';
 }
 
 /** Your other uniforms, as small figures: the reserve's (when the day job has its own), and each volunteer service's. */

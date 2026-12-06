@@ -1015,7 +1015,12 @@ export function careerOnAgeUp(ctx) {
   const upForIt = job.performance >= 70 || (job.performance >= 55 && job.yearsInLevel >= 4);
   if (upForIt && status.eligible) {
     job.lowYears = 0;
-    ctx.log(`Annual review${by}: ${rating} (${job.performance}%). You're up for promotion.`, '🌟', 'good');
+    // One review a year at most, and after a review that went nowhere, a year's wait before the next.
+    const waiting = job.lastReviewAge != null && state.character.age - job.lastReviewAge < 2 && job.levelId === job.lastReviewLevel;
+    ctx.log(`Annual review${by}: ${rating} (${job.performance}%). ${waiting ? 'Your name is on the list for next year.' : 'You\'re up for promotion.'}`, '🌟', 'good');
+    if (waiting) return;
+    job.lastReviewAge = state.character.age;
+    job.lastReviewLevel = job.levelId;
     bumpYearly(state, 'career.requestPromotion');
     openPromotionReview(ctx);
   } else if (job.performance < 35) {
@@ -1045,6 +1050,10 @@ export function careerOnAgeUp(ctx) {
   } else {
     job.lowYears = 0;
     if (job.performance >= 50) job.warnings = Math.max(0, job.warnings - 1);
+    // An ordinary year's review goes in the diary when something changed, or every few years.
+    const same = job.lastRating === rating && (job.yearsInLevel ?? 0) % 3 !== 0;
+    job.lastRating = rating;
+    if (same) return;
     ctx.log(`Annual review at ${job.employer.name}${by}: ${rating} (${job.performance}%). ${onBands(job) ? '' : `${payGradeLabel(job, state.character.countryId)}, step ${job.step}, `}$${job.salary.toLocaleString()}/yr.${raiseNote}${job.performance >= 75 && status.noOpening ? ` Ready to move up — but ${status.reason.charAt(0).toLowerCase()}${status.reason.slice(1)}.` : ''}`, '📈');
   }
 }

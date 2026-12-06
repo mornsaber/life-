@@ -29,7 +29,7 @@ const JSON_OUT = process.argv.find((a) => a.startsWith('--json='))?.split('=')[1
 /** --life=N replays only that life (same seed), to reproduce a finding. */
 const ONLY = process.argv.find((a) => a.startsWith('--life='))?.split('=')[1];
 export let lastState = null;
-const COUNTRIES = ['US', 'GB', 'FR', 'DE', 'IT', 'ZA', 'IN', 'JP', 'AU', 'CA', 'BR', 'MX', 'IE', 'ES', 'NG', 'RU'];
+const COUNTRIES = ['US', 'GB', 'FR', 'DE', 'IT', 'ZA', 'IN', 'JP', 'AU', 'CA', 'BR', 'MX', 'IE', 'ES', 'NG', 'RU', 'KE', 'DZ', 'ID', 'MY', 'JM'];
 const BAD_TEXT = /\bundefined\b|\bNaN\b|\[object Object\]|\bnull\b|\$-\d|Infinity/;
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };

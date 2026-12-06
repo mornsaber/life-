@@ -83,7 +83,7 @@ const tests = {
     assert.equal(standingPromo(india, {}, { grade: 3 }), 1);
     assert.match(standingTopGate(india, { grade: 10 }), /governorships/);
     assert.equal(standingOf(life('IN', 1900, 'white').state)?.ceiling, undefined, 'a European in India');
-    assert.equal(standingOf(life('IN', 1990, 'native').state), null, 'after independence');
+    assert.equal(standingOf(life('IN', 1990, 'native', { caste: 'upper' }).state), null, 'after independence (caste aside)');
   },
   'a petition granted crosses the line'() {
     const { state, engine } = life('AO', 1940, 'native');

@@ -51,7 +51,11 @@ function recruit(state, rng, { temper } = {}) {
   const women = statuteIn(state, 'womenInUniform', cc(state));
   const gender = women && rng.chance(0.25) ? 'female' : 'male';
   const n = randomName(rng, gender);
-  return { id: `cr${yearNow(state)}${rng.int(100, 999)}`, firstName: n.firstName, lastName: n.lastName, gender, temper: temper ?? rng.pick(['steady', 'steady', 'hothead', 'joker', 'oldHand', 'bent', 'rookie']), trust: rng.int(35, 60), joined: yearNow(state) - rng.int(0, 12), alive: true };
+  const m = { id: `cr${yearNow(state)}${rng.int(100, 999)}`, firstName: n.firstName, lastName: n.lastName, gender, temper: temper ?? rng.pick(['steady', 'steady', 'hothead', 'joker', 'oldHand', 'bent', 'rookie']), trust: rng.int(35, 60), joined: yearNow(state) - rng.int(0, 12), alive: true };
+  // A rookie joined in the last couple of years; an old hand long ago.
+  if (m.temper === 'rookie') m.joined = Math.max(m.joined, yearNow(state) - 2);
+  if (m.temper === 'oldHand') m.joined = Math.min(m.joined, yearNow(state) - 15);
+  return m;
 }
 
 /** Your crew as it is now (for the screens): { unit, house, members, partner, wall }. */

@@ -154,3 +154,21 @@ export function africanDescent(state) {
   if (a === 'native') return ['africa', 'horn', 'caribbean'].includes(toneRegion(birthCountry(state)));
   return false;
 }
+
+/* ---- Caste (India and Nepal, for those raised Hindu) and confession (Northern Ireland) ---- */
+const raisedIn = (state) => state.community?.upbringing ?? state.community?.faith?.traditionId ?? null;
+/**
+ * Your caste, where it was the law's and the village's business: dalit (the "untouchables", the
+ * Scheduled Castes of 1950), adivasi (the Scheduled Tribes), backward (the Other Backward Classes),
+ * or upper (the "twice-born"). Steady for the same life; null outside South Asia's Hindus.
+ */
+export function casteOf(state) {
+  if (state.character.caste) return state.character.caste;
+  const from = birthCountry(state);
+  if (!['IN', 'NP'].includes(from) || ancestryOf(state) !== 'native') return null;
+  if (raisedIn(state) && raisedIn(state) !== 'hindu') return null;
+  const rng = new Random(hash(`${from}:${keyOf(state)}:caste`));
+  return rng.weighted(['dalit', 'adivasi', 'backward', 'upper'], (c) => ({ dalit: 16, adivasi: 8, backward: 46, upper: 30 })[c]);
+}
+/** Catholic or Protestant, by upbringing (Northern Ireland's line). */
+export const confessionOf = (state) => { const t = raisedIn(state); return t === 'catholic' ? 'catholic' : TRADITIONS[t]?.group === 'Christian' ? 'protestant' : null; };

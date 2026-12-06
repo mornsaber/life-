@@ -32,6 +32,8 @@ import { clamp } from '../../core/Random.js';
 import { stampDegrees } from '../education/EducationEngine.js';
 import { fromPacks } from './packs/index.js';
 import { regimeOf } from './Regimes.js';
+import { groupHere, africanDescent, birthCountry } from '../people/Ancestry.js';
+import { toneRegion } from '../people/SkinTone.js';
 
 export const LANGUAGE_CLASS_COST = 1200;
 const EU = ['DE', 'IT'];
@@ -75,8 +77,12 @@ export function routesTo(state, to) {
   // Compatriots, not foreigners: Beijing treats Taiwan, Hong Kong and Macau residents as its own.
   const compatriot = compatriotRoute(state, to);
   if (compatriot && !bannedFrom(state, to)) return [compatriot];
+  // Doors shut by descent: White Australia, Chinese exclusion, the Asiatic Barred Zone, Canada's continuous-journey rule.
+  const bar = ancestryBar(state, to);
+  if (bar?.closed) return [{ kind: 'closed', ok: false, odds: 0, fee: 0, reason: bar.reason, label: `🚫 ${bar.label}` }];
   // EU, Common Travel Area and trans-Tasman citizens just move: no visa, the right to live and work.
-  const free = freeMovementTo(citizenshipsOf(state), to) ?? subjectRight(state, to);
+  // Britain's Commonwealth citizens did too, until the vouchers of 1962 (for the white "patrials", until 1971 and beyond).
+  const free = freeMovementTo(citizenshipsOf(state), to) ?? (bar?.voucher ? null : subjectRight(state, to));
   if (free && !bannedFrom(state, to)) return [{ kind: 'freeMovement', ok: true, odds: 1, fee: 0, label: `🤝 Move freely (${free})`, scheme: free }];
   const banned = bannedFrom(state, to);
   const era = !banned && ERA_ROUTES.fn?.(state, to);
@@ -85,7 +91,36 @@ export function routesTo(state, to) {
     ? { kind, ok: false, reason: `Barred from re-entry until age ${state.migration.bans[to]}`, label: `${VISA_KINDS[kind].icon} ${IMMIGRATION[to].visas[kind].name}` }
     : { kind, ...visaEligibility(state, to, kind), label: `${VISA_KINDS[kind].icon} ${IMMIGRATION[to].visas[kind].name}` }));
   const asylum = asylumRoute(state, to);
-  return [...(asylum ? [asylum] : []), ...visas, irregularRoute(state, to)];
+  // A quota by origin (America's national origins quotas, 1924–65; Britain's work vouchers from 1962): longer odds.
+  const visasNow = bar?.odds ? visas.map((v) => (v.ok ? { ...v, odds: (v.odds ?? 0.5) * bar.odds, note: bar.reason } : v)) : visas;
+  return [...(asylum ? [asylum] : []), ...visasNow, irregularRoute(state, to)];
+}
+
+const EUROPEAN = ['north', 'south', 'anglo'];
+/**
+ * Immigration law by descent, for someone of your ancestry moving to `to` this year: { closed, label,
+ * reason } where the door was shut, { odds, reason } where a quota narrowed it, { voucher } for
+ * Britain's Commonwealth Immigrants Acts, or null.
+ */
+export function ancestryBar(state, to) {
+  const y = yearNow(state);
+  const g = groupHere(state);
+  const from = birthCountry(state);
+  const region = toneRegion(from);
+  const white = g === 'white' || (EUROPEAN.includes(region) && !africanDescent(state) && !['indian', 'chinese', 'japanese'].includes(g));
+  const asian = ['indian', 'chinese', 'japanese'].includes(g) || (!white && ['south_asia', 'east_asia', 'se_asia'].includes(region));
+  const chinese = g === 'chinese' || ['CN', 'HK', 'TW'].includes(from);
+  if (to === 'AU' && y >= 1901 && y < 1973 && !white) return { closed: true, label: 'White Australia', reason: 'The Immigration Restriction Act: an officer gives the dictation test in whatever European language you can\'t write' };
+  if (to === 'NZ' && y >= 1920 && y < 1974 && !white) return { closed: true, label: 'The permit system', reason: 'New Zealand admits "persons of British birth and parentage" freely; everyone else needs a permit, which non-whites seldom get' };
+  if (to === 'US' && chinese && y >= 1882 && y < 1943) return { closed: true, label: 'Chinese Exclusion', reason: 'The Chinese Exclusion Act bars Chinese labourers (until 1943)' };
+  if (to === 'US' && asian && y >= 1917 && y < 1952) return { closed: true, label: 'The Asiatic Barred Zone', reason: 'The 1917 and 1924 Immigration Acts bar immigrants from Asia (until 1952)' };
+  if (to === 'CA' && chinese && y >= 1923 && y < 1947) return { closed: true, label: 'The Chinese Immigration Act', reason: 'Canada admits no Chinese immigrants (1923–47)' };
+  if (to === 'CA' && asian && !chinese && y >= 1908 && y < 1947) return { closed: true, label: 'The continuous-journey rule', reason: 'Only those who sail direct from their home country may land: no ship does from India (the Komagata Maru, 1914)' };
+  // The national origins quotas (1924–65): generous for northwestern Europe, a few hundred places for the south and east, fewer still for Africa and the Middle East; the Americas exempt.
+  const NW = ['GB', 'IE', 'DE', 'NL', 'BE', 'LU', 'FR', 'CH', 'AT', 'DK', 'NO', 'SE', 'FI', 'IS'];
+  if (to === 'US' && y >= 1924 && y < 1965 && !NW.includes(from) && !['latam', 'caribbean', 'anglo'].includes(region)) return { odds: EUROPEAN.includes(region) ? 0.35 : 0.25, reason: 'The national origins quotas (1924–65): a few hundred places a year for your country' };
+  if (to === 'GB' && y >= 1962 && !white) return { voucher: true, odds: 0.4, reason: y < 1971 ? 'The Commonwealth Immigrants Act: you need a Ministry of Labour work voucher' : 'The Immigration Act 1971: no right of abode without a British-born parent or grandparent' };
+  return null;
 }
 
 /**

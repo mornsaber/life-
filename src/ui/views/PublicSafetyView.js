@@ -1,4 +1,6 @@
 /** Police and fire on the Career tab. */
+import { uniformPortrait } from '../Uniform.js';
+import { toneFrom } from '../../modules/people/SkinTone.js';
 import { optionOfDay } from '../../modules/world/Eras.js';
 import { esc, button, card, chip, kv, disclosure } from '../Components.js';
 import { areaOk, AREAS, SHIFTS as PSHIFTS, UNITS, BUREAUS, isCop, unitEligibility, unitName, bureauName, isDetective } from '../../modules/publicsafety/PoliceLife.js';
@@ -157,16 +159,33 @@ function crewBadge(state, c, m) {
 }
 
 /** How a colleague is addressed, with their own badge (rank, number by their seniority), or ''. */
+/** A crew member's own post: the same job as yours, at the rank their years would bring. */
+function theirJob(state, c, m) {
+  if (c.service === 'military' || m.civilian) return null;
+  const job = state.career?.job;
+  const profession = job ? getProfession(job.professionId) : null;
+  const levels = (profession?.levels ?? []).filter((l) => l.track !== 'mgmt');
+  if (!levels.length) return null;
+  const years = Math.max(0, (state.character.birthYear + state.character.age) - m.joined);
+  const level = levels[Math.min(levels.length - 1, Math.floor(years / 6))];
+  return { profession, years, theirs: { ...job, levelId: level.id, title: level.title, acting: null, assignment: null, yearsAtEmployer: years, yearsInLevel: years % 6, startAge: m.joined } };
+}
+/** Their face, in the uniform of their rank (ui/Uniform.js), or nothing. */
+function crewFace(state, c, m) {
+  try {
+    const t = theirJob(state, c, m);
+    if (!t) return '';
+    const who = { ...state, character: { ...state.character, firstName: m.firstName, lastName: m.lastName, gender: m.gender, skinTone: m.skinTone ?? toneFrom(state.character.countryId ?? 'US', m.id) }, career: { ...state.career, job: t.theirs }, military: { ...state.military, service: null, history: [] }, honors: [], emergency: {} };
+    const svg = uniformPortrait(who);
+    return svg ? `<span class="crew-face">${svg}</span>` : '';
+  } catch { return ''; }
+}
 function crewAddress(state, c, m) {
   if (c.service === 'military') return '';
   try {
-    const job = state.career?.job;
-    const profession = job ? getProfession(job.professionId) : null;
-    const levels = (profession?.levels ?? []).filter((l) => l.track !== 'mgmt');
-    if (!levels.length) return '';
-    const years = Math.max(0, (state.character.birthYear + state.character.age) - m.joined);
-    const level = levels[Math.min(levels.length - 1, Math.floor(years / 6))];
-    const theirs = { ...job, levelId: level.id, title: level.title, acting: null, assignment: null, yearsAtEmployer: years, yearsInLevel: years % 6, startAge: m.joined };
+    const t = theirJob(state, c, m);
+    if (!t) return '';
+    const { profession, theirs } = t;
     const a = addressOf({ character: { lastName: m.lastName, countryId: state.character.countryId } }, theirs);
     const b = serviceBadge(theirs, profession, state.character.countryId ?? 'US');
     return `${b ? `<span style="display:inline-block;vertical-align:middle;width:16px">${b.svg.replace(/width="[\d.]+" height="[\d.]+"/, 'width="16" height="19"')}</span>` : ''}${a ? ` <small>“${esc(a)}”</small>` : ''}`;
@@ -176,7 +195,7 @@ function crewAddress(state, c, m) {
 export function crewCard(state) {
   const c = crewNow(state);
   if (!c) return '';
-  const rows = c.members.map((m) => `<li>${m.civilian ? '' : crewBadge(state, c, m)} ${c.tempers[m.temper]?.icon ?? '👤'} <b>${esc(m.firstName)} ${esc(m.lastName)}</b>${m.civilian ? ` <small>🗂️ ${esc(m.civilian)} (civilian)</small>` : crewAddress(state, c, m)} <small>${esc(c.tempers[m.temper]?.label ?? '')} · ${Math.max(0, (state.character.birthYear + state.character.age) - m.joined)} years in${m.id === c.partner?.id ? ' · <b>your partner</b>' : ''} · trust ${Math.round(m.trust)}</small></li>`).join('');
+  const rows = c.members.map((m) => `<li>${crewFace(state, c, m)}${m.civilian ? '' : crewBadge(state, c, m)} ${c.tempers[m.temper]?.icon ?? '👤'} <b>${esc(m.firstName)} ${esc(m.lastName)}</b>${m.civilian ? ` <small>🗂️ ${esc(m.civilian)} (civilian)</small>` : crewAddress(state, c, m)} <small>${esc(c.tempers[m.temper]?.label ?? '')} · ${Math.max(0, (state.character.birthYear + state.character.age) - m.joined)} years in${m.id === c.partner?.id ? ' · <b>your partner</b>' : ''} · trust ${Math.round(m.trust)}</small></li>`).join('');
   const wall = c.wall.length ? `<p class="fine">🕯️ On the wall at ${esc(c.house)}: ${c.wall.map((x) => `${esc(x.name)} (${x.year}, ${esc(x.how)})`).join('; ')}.</p>` : '';
   return card(`${c.unit.replace(/^./, (x) => x.toUpperCase())}`, `<ul class="history">${rows}</ul>${wall}`, { icon: '👥' });
 }

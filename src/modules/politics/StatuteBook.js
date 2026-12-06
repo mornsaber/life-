@@ -188,6 +188,8 @@ export const FIRE_SAFETY_FROM = { US: 1974, CA: 1975, NZ: 1975, AU: 1980, IE: 19
 /** Veterans first for public jobs: America's Veterans' Preference Act 1944, Canada's Civil Service Act 1918, Australia's Re-establishment acts (1920). */
 export const VETERANS_PREFERENCE_FROM = { US: 1944, CA: 1918, AU: 1920, '*': 9999 };
 /** A senior executive service: America's Civil Service Reform Act 1978, Australia's SES 1984, Britain's Senior Civil Service 1996. */
+/** A law against race discrimination at work and in housing: America's Civil Rights Act 1964, Britain's Race Relations Act 1968 (public places from 1965), New Zealand 1971, France's loi Pleven 1972, Australia 1975, Canada 1977, the Netherlands 1994, Germany's AGG 2006. */
+export const RACE_RELATIONS_FROM = { US: 1964, GB: 1968, NZ: 1971, FR: 1972, AU: 1975, CA: 1977, NL: 1994, BE: 1981, SE: 1986, IE: 1998, DE: 2006, IT: 1993, ES: 2003, '*': 2000 };
 export const SENIOR_EXECUTIVE_FROM = { US: 1979, AU: 1984, CA: 1981, GB: 1996, NZ: 1988, '*': 1960 };
 Object.assign(STATUTES, {
   policeCivilians: { name: 'Civilian police staff', icon: '🗂️', lean: 'business', from: 1900, history: since(POLICE_CIVILIANS_FROM, 1980),
@@ -198,6 +200,8 @@ Object.assign(STATUTES, {
     effect: 'Fire prevention, inspection and plans review by civilian specialists, not only uniformed officers.' },
   veteransPreference: { name: 'Veterans\' preference', icon: '🎖️', lean: 'labor', from: 1865, history: since(VETERANS_PREFERENCE_FROM, 9999),
     effect: 'Veterans go to the front of the list for public jobs, the defence department\'s civilian posts first.' },
+  raceRelations: { name: 'A race relations act', icon: '🤝', lean: 'labor', from: 1940, history: since(RACE_RELATIONS_FROM, 2000),
+    effect: 'Makes it unlawful to refuse a job, a promotion, a home or service because of colour or race.' },
   seniorExecutiveService: { name: 'A senior executive service', icon: '🏛️', lean: 'business', from: 1900, history: since(SENIOR_EXECUTIVE_FROM, 1960),
     effect: 'A corps of senior career civil servants above the graded service, movable between departments.' },
 });

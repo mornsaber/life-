@@ -21,6 +21,11 @@ import { registerLabel } from '../src/modules/world/Standing.js';
 import { crewNow } from '../src/modules/publicsafety/Crew.js';
 import { statuteIn } from '../src/modules/politics/StatuteBook.js';
 import { avatarHtml } from '../src/ui/Avatar.js';
+import { standingOf } from '../src/modules/world/Standing.js';
+import { ancestryBar, routesTo } from '../src/modules/world/Migration.js';
+import { casteOf } from '../src/modules/people/Ancestry.js';
+import { lifePortrait } from '../src/ui/Uniform.js';
+import { crewCard } from '../src/ui/views/PublicSafetyView.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 function life(cc, year, extra = {}, opts = {}) {
@@ -128,6 +133,57 @@ const tests = {
     job(clerk.engine, clerk.state, 'policeStaff', 0);
     assert.doesNotMatch(avatarHtml(clerk.state), /avatar-uniform/, 'civilian staff wear no uniform');
     assert.doesNotMatch(avatarHtml(clerk.state), /👮/, 'nor the police officer emoji');
+  },
+  'the colour line in Britain and America, until a race relations act (and a bill can repeal it)'() {
+    const us = life('US', 1955, { ancestry: 'black', skinTone: 5 }).state;
+    us.character.regionId = 'nyc';
+    assert.equal(standingOf(us)?.system, 'colourLine');
+    assert.equal(standingOf(life('US', 1970, { ancestry: 'black', skinTone: 5 }).state)?.system ?? null, null, 'after the Civil Rights Act');
+    const gb = life('GB', 1960, { ancestry: 'black', skinTone: 5 }, { countryId: 'GB' }).state;
+    assert.match(standingOf(gb)?.label ?? '', /Coloured/);
+    (gb.laws ??= {}).nations = { GB: { raceRelations: true } };
+    assert.equal(standingOf(gb), null, 'a bill ended it early');
+  },
+  'doors shut by descent: White Australia, Chinese exclusion, the quotas, the vouchers'() {
+    const ind = life('IN', 1950, { ancestry: 'native' }).state;
+    assert.ok(ancestryBar(ind, 'AU')?.closed, 'White Australia');
+    assert.ok(!ancestryBar(life('IN', 1980, { ancestry: 'native' }).state, 'AU'), 'after 1973');
+    assert.ok(ancestryBar(life('CN', 1900, { ancestry: 'native' }).state, 'US')?.closed, 'Chinese exclusion');
+    assert.ok(ancestryBar(life('IT', 1930, { ancestry: 'white' }).state, 'US')?.odds < 1, 'the national origins quotas');
+    assert.equal(ancestryBar(life('GB', 1930, { ancestry: 'white' }).state, 'US'), null);
+    assert.ok(ancestryBar(life('JM', 1965, { ancestry: 'black', skinTone: 5 }).state, 'GB')?.voucher, 'the voucher scheme');
+    const r = routesTo(ind, 'AU');
+    assert.equal(r[0].kind, 'closed');
+  },
+  'caste: the Scheduled Castes, reservations, and Nagpur'() {
+    let found = null;
+    for (let seed = 1; seed < 80 && !found; seed++) {
+      const s = life('IN', 1960, { ancestry: 'native' }, { seed }).state;
+      if (s.community) s.community.upbringing = 'hindu';
+      if (casteOf(s) === 'dalit') found = s;
+    }
+    assert.ok(found, 'a Dalit life');
+    const st = standingOf(found);
+    assert.match(st.label, /Scheduled Caste/);
+    assert.ok(st.reserved);
+  },
+  'Northern Ireland: a Catholic under Stormont'() {
+    const s = life('GB', 1960, {}, { countryId: 'GB' }).state;
+    s.character.regionId = 'belfast';
+    s.community.upbringing = 'catholic';
+    assert.match(standingOf(s)?.label ?? '', /Catholic in Northern Ireland/);
+    s.community.upbringing = 'anglican';
+    assert.equal(standingOf(s), null);
+  },
+  'portraits: the tombstone remembers the uniform; the crew have faces'() {
+    const { engine, state } = life('US', 1990);
+    job(engine, state, 'police', 2);
+    state.character.alive = false;
+    assert.match(lifePortrait(state), /avatar-uniform/);
+    const gb = life('GB', 2008);
+    job(gb.engine, gb.state, 'police', 2);
+    gb.engine.ageUp();
+    assert.match(crewCard(gb.state), /crew-face/);
   },
 };
 

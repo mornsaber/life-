@@ -20,9 +20,10 @@ import { addHonor } from '../../core/State.js';
 import { COUNTRIES } from './Countries.js';
 import { declareWarWith, endWarNow, warIn } from './War.js';
 import { setEraLayer, setReformLayer } from './Regimes.js';
-import { leaveJob, hire } from '../career/CareerEngine.js';
+import { leaveJob, hire, promote } from '../career/CareerEngine.js';
 import { createEmployer } from '../career/Employers.js';
-import { ladderFor } from '../career/Ladder.js';
+import { ladderFor, nextLevels } from '../career/Ladder.js';
+import { groupHere } from '../people/Ancestry.js';
 import { orgOf } from '../org/Organizations.js';
 import { LEGISLATURES } from '../politics/NationalOffices.js';
 import { OFFICES } from '../politics/Offices.js';
@@ -951,6 +952,25 @@ function intoNationalService(ctx, job, cc, name, ruler = 'GB') {
   if (entries) for (let i = entries.length - 1; i >= 0; i -= 1) if (/^You were hired as/.test(entries[i].text)) { entries.splice(i, 1); break; }
   return nj;
 }
+/**
+ * Localisation (Africanisation, Indianisation, Malayanisation): at independence the expatriate
+ * officers leave, and the local officers who were held under the colour bar's ceiling are promoted
+ * into their places, often two ranks in as many years.
+ */
+function localise(ctx, rng) {
+  const { state } = ctx;
+  const job = state.career?.job;
+  if (!job || groupHere(state) === 'white') return;
+  const p = PROFESSIONS[job.professionId];
+  let steps = rng.chance(0.5) ? 2 : 1;
+  let rose = null;
+  while (steps-- > 0) {
+    const next = nextLevels(p, job.employer?.size ?? 'enterprise', state.career.job.levelId).find((l) => !l.appointed);
+    if (!next) break;
+    try { promote(ctx, next.id); rose = state.career.job.title; } catch { break; }
+  }
+  if (rose) ctx.log(`Localisation: the expatriate officers are going home, and their posts are being filled by people like you. You were promoted to ${rose}, a rank no one of your colour could have held a year ago.`, '📈', 'milestone');
+}
 /** At independence: kept on by the new government (most local officers), or let go with compensation. */
 function handOver(ctx, cc, st, job, rec, rng) {
   const { state } = ctx;
@@ -978,14 +998,18 @@ function handOver(ctx, cc, st, job, rec, rng) {
     const moved = intoNationalService(ctx, job, cc, name, st.ruler);
     if (moved) {
       ctx.stat('happiness', 3);
-      return ctx.log(`The ${rulerAdj(st.ruler)} service passed to the new government as ${moved.employer?.name ?? name}. You kept your rank, now ${moved.title}, answering to ${country}'s own ministers.`, '🏛️', 'milestone');
+      ctx.log(`The ${rulerAdj(st.ruler)} service passed to the new government as ${moved.employer?.name ?? name}. You kept your rank, now ${moved.title}, answering to ${country}'s own ministers.`, '🏛️', 'milestone');
+      localise(ctx, rng);
+      return undefined;
     }
     job.nationalized = { cc, since: state.character.age, from: job.employer?.name ?? p.name };
     job.titleMap = { ...(job.titleMap ?? {}), ...(NATIONAL_TITLES[job.professionId] ?? {}) };
     if (job.titleMap[job.levelId]) job.title = job.titleMap[job.levelId];
     job.employer = { ...(job.employer ?? {}), name, site: undefined };
     ctx.stat('happiness', 3);
-    return ctx.log(`The ${rulerAdj(st.ruler)} service passed to the new government as ${name}. You kept your rank as ${job.title}, now answering to ${country}'s own ministers.`, '🏛️', 'milestone');
+    ctx.log(`The ${rulerAdj(st.ruler)} service passed to the new government as ${name}. You kept your rank as ${job.title}, now answering to ${country}'s own ministers.`, '🏛️', 'milestone');
+    localise(ctx, rng);
+    return undefined;
   }
   const comp = Math.round((job.salary ?? 40000) * 1.5 / 100) * 100;
   leaveJob(ctx, job.levelId === 'governor' ? 'The Governor\'s office ended at independence' : 'Not kept on by the new government');

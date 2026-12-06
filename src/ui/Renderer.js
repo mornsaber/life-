@@ -8,7 +8,7 @@ import { counsellorSeat, excoSeat } from '../modules/world/PrivyCouncil.js';
 import { COURTS } from '../modules/legal/Judiciary.js';
 import { resumeView } from './views/ResumeView.js';
 import { titlesCard, titleMarketCard, walletCard } from './views/TitlesView.js';
-import { uniformCard, insigniaHistoryCard, peakBadge, shieldOnStone, keepsakeCard } from './Uniform.js';
+import { uniformCard, insigniaHistoryCard, peakBadge, shieldOnStone, keepsakeCard, lifePortrait } from './Uniform.js';
 import { finalBadge } from '../modules/career/Keepsakes.js';
 import { addressOf } from '../modules/career/BadgeNumbers.js';
 const addressOfJob = (state) => { try { return state.career?.job ? addressOf(state) : null; } catch { return null; } };
@@ -853,7 +853,10 @@ export class Renderer {
       officeName: topOffice && (OFFICES[topOffice.officeId].level ?? 0) >= 4 ? OFFICES[topOffice.officeId].name : null,
       peakJob, topMil, militaryName: topMil ? branchOf(topMil).name : null, famous: (state.fame?.score ?? 0) >= 60,
     });
+    let portrait = '';
+    try { portrait = lifePortrait(state); } catch { portrait = ''; }
     return {
+      portrait,
       headline,
       name: `${styledName(state)}${postNominals(state) ? ` ${postNominals(state)}` : ''}`,
       distinctions,
