@@ -29,6 +29,7 @@ import { hasCredential } from '../credentials/LicensingEngine.js';
 import { sitExam, listTick, nextExam } from './CivilService.js';
 import { cityPopulation } from '../org/Staffing.js';
 import { REGIONS } from '../life/Regions.js';
+import { yearNow } from '../world/Eras.js';
 
 export const FIRE_PROFESSIONS = ['fire', 'airportFire', 'stateFire', 'privateFire'];
 export const isFirefighter = (job) => FIRE_PROFESSIONS.includes(job?.professionId);
@@ -87,6 +88,7 @@ export function stationEligibility(state, id) {
   const job = state.career.job;
   if (!st || !isFirefighter(job)) return { ok: false, reason: 'Firefighters only' };
   if (!stationsFor(job.professionId).includes(id)) return { ok: false, reason: job.professionId === 'airportFire' ? 'Airport firefighters work the airport' : 'Not one of your department\'s stations' };
+  if (id === 'airport' && yearNow(state) < 1950) return { ok: false, reason: 'No airport crash-fire-rescue station yet (from the 1950s)' };
   // A city department's stations follow the city: no heavy rescue in a small town, no brush trucks in Manhattan.
   if (job.professionId === 'fire') {
     const pop = cityPopulation(state.character.regionId);
@@ -190,7 +192,8 @@ function callPrompt(ctx) {
     const w = rng.pick(WILDLAND_CALLS.filter((c) => c.id !== 'burnover' || rng.chance(0.4)));
     return ctx.prompt({ type: 'fireLife.call', icon: w.icon, title: w.title, text: w.text, options: w.options.map(({ id, label }) => ({ id, label })), data: { callId: w.id } });
   }
-  if (st === 'airport' && rng.chance(0.75)) {
+  // Crash-fire-rescue at airports: the 1950s on (the jet age's crash trucks).
+  if (st === 'airport' && yearNow(state) >= 1950 && rng.chance(0.75)) {
     const a = rng.pick(ARFF_CALLS.filter((c) => c.id !== 'crash' || rng.chance(0.25)));
     return ctx.prompt({ type: 'fireLife.call', icon: a.icon, title: a.title, text: a.text, options: a.options.map(({ id, label }) => ({ id, label })), data: { callId: a.id } });
   }

@@ -90,8 +90,8 @@ function serviceCard(state) {
       ['Mentoring', c.mentoring ? `🌱 ${esc(c.mentoring.mentee)} since age ${c.mentoring.since}` : 'None'],
     ])}
     <h4 class="sub">Volunteer (up to two)</h4><div class="toggle-row">${orgs}</div>
-    ${mentorName(state) ? '<h4 class="sub">Mentoring</h4>' : ''}<div class="toggle-row">${mentorName(state) && button(c.mentoring ? 'End the match' : `🌱 ${mentorName(state)}`, 'community.mentor', { variant: c.mentoring ? 'small ghost' : 'small', disabled: !c.mentoring && age < 21, hint: '21+ · background check' })}</div>
-    <p class="fine">Service counts toward a pardon, earns the President's Volunteer Service Award after five years, and is a good place to make friends.</p>`, { icon: '🤲', accent: 'green' });
+    ${mentorName(state) ? '<h4 class="sub">Mentoring</h4>' : ''}<div class="toggle-row">${mentorName(state) ? button(c.mentoring ? 'End the match' : `🌱 ${mentorName(state)}`, 'community.mentor', { variant: c.mentoring ? 'small ghost' : 'small', disabled: !c.mentoring && age < 21, hint: '21+ · background check' }) : ''}</div>
+    <p class="fine">${(state.character.countryId ?? 'US') === 'US' && yearNow(state) >= 2003 ? 'Service counts toward a pardon, earns the President\'s Volunteer Service Award after five years, and is a good place to make friends.' : 'Service speaks for you before a judge or a parole board, and is a good place to make friends.'}</p>`, { icon: '🤲', accent: 'green' });
 }
 
 const RITE_NAME = Object.fromEntries([...RITES, ...COMING_OF_AGE].map((r) => [r.id, `${r.icon} ${r.name}`]));
