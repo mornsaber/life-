@@ -47,7 +47,8 @@ export function carryingCosts(property, state = null) {
     // No title, no tax (an informal settlement's houses aren't on the rolls).
     tax: property.informal ? 0 : Math.round(property.value * st.propertyTax * localTaxMult(state, property.regionId)),
     insurance: property.insured ? insurancePremium(property) : 0,
-    hoa: property.hoaDues ?? PROPERTY_TYPES[property.type].hoa,
+    // Service charges are priced as the house is (era, country, town), not in today's dollars.
+    hoa: property.hoaDues ?? Math.round(PROPERTY_TYPES[property.type].hoa * Math.min(1.5, property.value / PROPERTY_TYPES[property.type].base)),
     upkeep: Math.round(property.value * (property.condition < 50 ? 0.015 : 0.01)),
   };
 }

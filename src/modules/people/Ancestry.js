@@ -172,3 +172,39 @@ export function casteOf(state) {
 }
 /** Catholic or Protestant, by upbringing (Northern Ireland's line). */
 export const confessionOf = (state) => { const t = raisedIn(state); return t === 'catholic' ? 'catholic' : TRADITIONS[t]?.group === 'Christian' ? 'protestant' : null; };
+
+/* ---- Nationality inside an empire: the Ottoman millets and the Soviet passport's "fifth line" ---- */
+/** Shares of each minority people by birthplace (the rest are the majority, null). */
+const PEOPLES = {
+  TR: { armenian: 8, greek: 7, assyrian: 1 },
+  RU: { german: 1, chechen: 0.4, korean: 0.1, kalmyk: 0.1 },
+  UA: { crimeanTatar: 0.6, german: 0.8 },
+  KZ: { german: 3, korean: 0.6 },
+  GE: { meskhetian: 1.5 },
+};
+const PEOPLE_FAITH = { armenian: 'orthodoxChristian', greek: 'orthodoxChristian', assyrian: 'orthodoxChristian', chechen: 'sunni', crimeanTatar: 'sunni', meskhetian: 'sunni', german: 'lutheran' };
+/**
+ * Your people inside the empire you were born in: Armenian, Greek or Assyrian in Ottoman Anatolia;
+ * Volga German, Chechen, Crimean Tatar, Korean, Kalmyk or Meskhetian Turk in the Russian and Soviet
+ * lands. Steady for the same life; null for the majority. (Jewish descent: jewish().)
+ */
+export function nationalityOf(state) {
+  if (state.character.nationality !== undefined) return state.character.nationality;
+  const from = birthCountry(state);
+  const p = PEOPLES[from];
+  if (!p) return null;
+  const faith = raisedIn(state);
+  const rng = new Random(hash(`${from}:${keyOf(state)}:people`));
+  // After 1915–23 few Armenians, Greeks or Assyrians were left in Anatolia.
+  const scale = from === 'TR' && (state.character.birthYear ?? 0) > 1922 ? 0.08 : 1;
+  const roll = rng.float(0, 100) / scale;
+  let acc = 0;
+  for (const [id, share] of Object.entries(p)) {
+    // A Christian-raised child of Anatolia is likelier Armenian or Greek; a Muslim one, not.
+    const w = faith && PEOPLE_FAITH[id] ? (TRADITIONS[faith]?.group === TRADITIONS[PEOPLE_FAITH[id]]?.group ? share * 6 : share * 0.1) : share;
+    acc += w;
+    if (roll < acc) return id;
+  }
+  return null;
+}
+export const PEOPLE_NAMES = { armenian: 'Armenian', greek: 'Greek (Rum)', assyrian: 'Assyrian', german: 'Soviet German', chechen: 'Chechen', korean: 'Koryo-saram (Soviet Korean)', kalmyk: 'Kalmyk', crimeanTatar: 'Crimean Tatar', meskhetian: 'Meskhetian Turk' };

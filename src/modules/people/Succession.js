@@ -23,6 +23,7 @@ import { titleOf, passesBySurvivorship } from '../realestate/Title.js';
 import { PROPERTY_TYPES, priceOf } from '../realestate/PropertyMarket.js';
 import { yearNow } from '../world/Eras.js';
 import { REGIONS } from '../life/Regions.js';
+import { standingOf } from '../world/Standing.js';
 
 const srng = (state) => {
   state.succession ??= {};
@@ -140,7 +141,10 @@ export function parentsEstate(ctx, cash) {
   const me = { id: 'you', gender: state.character.gender, age: state.character.age };
   const kids = [me, ...sibs.map((p) => ({ id: p.id, gender: p.gender, age: ageOf(state, p) }))];
   const eldestSon = kids.filter((k) => k.gender === 'male').sort((a, b) => b.age - a.age)[0] ?? null;
-  const wealth = state.people.wealth ?? 'low';
+  // Under a colour bar or a land act the family's house was what the law let them hold: a
+  // 'comfortable' African family in 1940s Johannesburg did not leave a mansion in a White suburb.
+  const barred = (standingOf(state)?.pay ?? 1) < 1;
+  const wealth = barred && state.people.wealth === 'upper' ? 'middle' : (state.people.wealth ?? 'low');
   const landed = law.primogeniture && wealth === 'upper';
   // The house, if they owned it: a family home where they lived, at today's prices there.
   const regionId = state.character.birthRegion ?? state.character.regionId;

@@ -54,6 +54,7 @@ import { PROMO_FACTORS, addLevelGate } from '../career/CareerEngine.js';
 import { PAY_RATES } from '../career/EraPay.js';
 import { statuteIn } from '../politics/StatuteBook.js';
 import { toneRegion } from '../people/SkinTone.js';
+import { peopleStanding, americasStanding } from './Peoples.js';
 
 /* ------------------------------------------------------------------ ancestry (people/Ancestry.js) */
 export { GROUPS, deriveGroup, toneForGroup, ancestryOf, personAncestry, jewish, groupHere, africanDescent, childGroup } from '../people/Ancestry.js';
@@ -78,7 +79,7 @@ const SOVIET = ['RU', 'UA', 'BY', 'MD', 'GE', 'AM', 'AZ', 'KZ', 'KG', 'TJ', 'TM'
  */
 export function standingOf(state) {
   if (!historic(state)) return null;
-  return withCaste(state, withConfession(state, baseStanding(state)));
+  return withCaste(state, withConfession(state, baseStanding(state) ?? peopleStanding(state) ?? americasStanding(state)));
 }
 
 /** Caste, where it was the law's and the village's business (India and Nepal). */

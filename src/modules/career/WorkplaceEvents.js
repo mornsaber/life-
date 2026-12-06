@@ -5,6 +5,7 @@
 import { pickFresh, eligible } from '../../core/Pools.js';
 import { deck } from '../content/decks.js';
 import { offenseName } from '../legal/Offenses.js';
+import { wageScale } from '../economy/EraEconomy.js';
 
 
 /** Signature moments only one kind of job has. */
@@ -55,6 +56,11 @@ export function resolveWorkEvent(ctx, data, optionId) {
     if (r.injury) ctx.emit('health:injury', { conditionId: 'backInjury', severity: rng.int(20, 50) });
     if (r.offense) ctx.emit('legal:offense', { offenseId: r.offense, context: event.title.toLowerCase(), caught: true });
   } else ctx.log(`${event.title}: ${o.text ?? `${o.label.replace(/^\S+\s/, '')}.`}`, '🏢');
+  // Written in today's dollars: a drought or a bonus is priced as wages are, for the era and the country.
+  money = Math.round(money * wageScale(state));
+  // and never more than a season's wages: a farmhand under a pay bar loses a share, not a fortune.
+  const salary = state.career.job?.salary ?? 0;
+  if (salary > 0 && Math.abs(money) > salary * 0.3) money = Math.sign(money) * Math.round(salary * 0.3);
   if (money > 0) ctx.earn(money, `${event.title} (${state.career.job?.employer.name ?? 'work'})`);
   else if (money < 0) ctx.spend(-money, event.title, { allowDebt: true });
   if (state.career.job) ctx.emit('career:adjust', { performance: perf, boss, coworkers });

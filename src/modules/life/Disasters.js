@@ -13,6 +13,7 @@
  * tornadoes give no warning. The aftermath — insurance claims, aid, rebuilding or selling — is
  * in realestate/HousingEngine.js.
  */
+import { wageScale } from '../economy/EraEconomy.js';
 import { stateIdOf, regionOf } from './Regions.js';
 import { STATES, DISASTER_LABEL } from './States.js';
 import { mitigates } from '../career/engines/EmergencyMgmt.js';
@@ -169,5 +170,6 @@ function afterStrike(ctx, disaster) {
 }
 
 /** Fuel, a motel and meals away from home, longer for a bigger storm. */
-export const evacuationCost = (state, severity) => Math.round((250 + severity * 450) * (state.character.countryId && state.character.countryId !== 'US' ? 0.8 : 1) * (state.disasterPrep?.kit ? 0.8 : 1) / 10) * 10;
+// Bus fare, a cart, a week with relatives: priced as wages are there and then.
+export const evacuationCost = (state, severity) => Math.max(1, Math.round((250 + severity * 450) * wageScale(state) * (state.disasterPrep?.kit ? 0.8 : 1) / 10) * 10);
 export { aidName };

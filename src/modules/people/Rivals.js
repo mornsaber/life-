@@ -214,14 +214,14 @@ export const RivalsModule = {
           return say(`What you told people finished ${r.name}'s career, for now.`, '📰', 'warn');
         case 'sue':
           ctx.spend(Math.round(25000 * wageScale(ctx.state)), 'Defamation suit', { allowDebt: true });
-          if (win(0.5)) { ctx.earn(40000, 'Defamation damages'); rep(ctx, 'neighbourhood', 5); return say(`You sued ${r.name} for defamation and won.`, '⚖️', 'good'); }
+          if (win(0.5)) { ctx.earn(Math.round(40000 * wageScale(ctx.state)), 'Defamation damages'); rep(ctx, 'neighbourhood', 5); return say(`You sued ${r.name} for defamation and won.`, '⚖️', 'good'); }
           return say(`Your defamation suit against ${r.name} failed.`, '⚖️', 'bad');
         case 'hitback':
           r.grudge = clamp(r.grudge + 10);
           rep(ctx, 'neighbourhood', -6, `A public feud with ${r.name}`);
           return say(`You and ${r.name} traded insults in public. Nobody came out well.`, '🗣️', 'bad');
         case 'match':
-          ctx.spend(Math.round(5000 * priceLevel(ctx.state)), 'Keeping up with a rival', { credit: true });
+          ctx.spend(Math.round(5000 * wageScale(ctx.state)), 'Keeping up with a rival', { credit: true });
           ctx.stat('happiness', 2);
           return say(`You spent to keep up with ${r.name}.`, '🛍️', 'info');
         default:

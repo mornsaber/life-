@@ -19,6 +19,7 @@ import { MORTGAGES } from '../world/CountryLaw.js';
 import { knob } from '../../core/Difficulty.js';
 import { loanInEra, yearNow } from '../world/Eras.js';
 import { africanDescent } from '../people/Ancestry.js';
+import { wageScale } from '../economy/EraEconomy.js';
 
 export const LOAN_TYPES = {
   // Before the 1930s: half down, a few years to pay, and a lump sum at the end (modelled as ten years).
@@ -225,7 +226,8 @@ export function originate(property, typeId, q) {
 
 /** Can you cover a bill (cash plus remaining card capacity)? */
 export function canCover(state, amount) {
-  return state.finances.cash - amount >= -(CARD_CAPACITY + qualifyingIncome(state) * 0.15);
+  // The cushion of credit is the era's and the country's: $15,000 today was a few pounds' tick at the shop.
+  return state.finances.cash - amount >= -(CARD_CAPACITY * wageScale(state) + qualifyingIncome(state) * 0.15);
 }
 
 export function foreclose(ctx, property) {

@@ -480,7 +480,7 @@ export const MigrationModule = {
     }
     const law = IMMIGRATION[here];
     if (res.status === 'visa') {
-      if (law.surcharge) ctx.spend(law.surcharge, 'Immigration Health Surcharge', { allowDebt: true });
+      if (law.surcharge && yearNow(state) >= 2015) ctx.spend(law.surcharge, 'Immigration Health Surcharge', { allowDebt: true });
       if (res.visa === 'student' && state.education.enrolled) res.studied = true;
       let ok = stillQualifies(state, res);
       // Graduates get a few years of work rights to find a job.

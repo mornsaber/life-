@@ -27,6 +27,12 @@ import { casteOf } from '../src/modules/people/Ancestry.js';
 import { lifePortrait } from '../src/ui/Uniform.js';
 import { crewCard } from '../src/ui/views/PublicSafetyView.js';
 
+import { CAMPAIGNS } from '../src/modules/world/Resistance.js';
+import { peopleStanding, americasStanding } from '../src/modules/world/Peoples.js';
+import { writeEpilogue } from '../src/modules/people/Epilogue.js';
+import { evacuationCost } from '../src/modules/life/Disasters.js';
+import { canCover } from '../src/modules/realestate/MortgageSystem.js';
+
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 function life(cc, year, extra = {}, opts = {}) {
   const engine = new Engine({ store: new Store(memory()), rng: new Random(opts.seed ?? 13), modules: MODULES });
@@ -184,6 +190,65 @@ const tests = {
     job(gb.engine, gb.state, 'police', 2);
     gb.engine.ageUp();
     assert.match(crewCard(gb.state), /crew-face/);
+  },
+  'resistance: a campaign joined is remembered, and the colony\'s movement with it'() {
+    const { engine, state, ctx } = life('IN', 1930, { ancestry: 'native' });
+    state.character.ancestry = 'native';
+    assert.ok(CAMPAIGNS.saltMarch && CAMPAIGNS.mk.armed);
+    ctx.prompt({ type: 'resistance.campaign', title: 'x', text: 'x', options: CAMPAIGNS.saltMarch.options.map(([id, label]) => ({ id, label })), data: { id: 'saltMarch' } });
+    const join = CAMPAIGNS.saltMarch.options.find((o) => !['no', 'refuse'].includes(o[0]))[0];
+    engine.resolvePrompt(state.prompts[0].id, join);
+    assert.equal(state.resistance.joined.saltMarch, 1930);
+  },
+  'resistance: exile with the ANC, and home in a free country'() {
+    const { engine, state, ctx } = life('ZA', 1965);
+    state.character.ancestry = 'native';
+    ctx.prompt({ type: 'resistance.campaign', title: 'x', text: 'x', options: [{ id: 'exile', label: 'x' }], data: { id: 'mk' } });
+    engine.resolvePrompt(state.prompts[0].id, 'exile');
+    assert.equal(state.resistance.exile.home, 'ZA');
+    assert.equal(state.character.countryId, 'ZM');
+  },
+  'peoples: the Ottoman millet, the special settler, the fifth line'() {
+    const tr = life('TR', 1900).state;
+    tr.character.nationality = 'armenian';
+    assert.equal(peopleStanding(tr).system, 'millet');
+    const ru = life('RU', 1960).state;
+    ru.character.nationality = 'chechen';
+    assert.equal(peopleStanding(ru).system, 'fifthLine');
+    ru.peoples = { settler: { since: 1944, people: 'chechen' }, seen: {} };
+    assert.equal(peopleStanding(ru).system, 'specialSettlement');
+    const gb = life('GB', 1960).state;
+    gb.character.nationality = null;
+    assert.equal(peopleStanding(gb), null);
+  },
+  'peoples: 1944, the deportation of the Chechens'() {
+    const { engine, state } = life('RU', 1944, { age: 29 });
+    state.character.nationality = 'chechen';
+    state.character.birthYear = 1914; // 30 in 1944, after the birthday
+    engine.ageUp();
+    assert.ok(state.peoples?.settler, 'deported');
+    assert.equal(state.character.countryId, 'KZ');
+  },
+  'Latin America: the colour line nobody admitted'() {
+    const br = life('BR', 1960).state;
+    br.character.ancestry = 'black';
+    assert.match(americasStanding(br)?.label ?? '', /./);
+    br.character.birthYear = 1965; br.character.age = 30;
+    assert.equal(americasStanding(br), null, 'after 1989');
+  },
+  'epilogue: the family history the grandchildren tell'() {
+    const { state } = life('ZA', 1980);
+    state.resistance = { joined: { mk: 1975 } };
+    state.character.alive = false;
+    const ep = writeEpilogue(state);
+    assert.ok(JSON.stringify(ep).includes('veteran'), 'the street named for them');
+  },
+  'money: era-priced shocks, not today\'s dollars'() {
+    const poor = life('IN', 1900).state;
+    const rich = life('US', 2020).state;
+    assert.ok(evacuationCost(poor, 2) * 10 < evacuationCost(rich, 2), 'an evacuation in 1900 India costs a fraction');
+    poor.finances.cash = 0;
+    assert.equal(canCover(poor, 10000), false, 'no $15,000 card limit in 1900');
   },
 };
 

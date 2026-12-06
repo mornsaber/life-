@@ -25,6 +25,28 @@ const LABEL = {
   dotcom: 'The dot-com bubble bursts', gfc: 'The banks crash', covid: 'A pandemic closes the world', aiWave: 'Thinking machines arrive', marsLanding: 'People walk on Mars', climateTipping: 'The climate tips',
 };
 
+/** The family's history as the grandchildren tell it: the camp, the boat, the removal, the struggle. */
+function familyHistory(state, from, rng, kids) {
+  const out = [];
+  const heir = kids[0]?.firstName ?? 'A grandchild';
+  const at = (lo, hi) => from + rng.int(lo, hi);
+  const st = state.standing ?? {};
+  const cs = state.colonialSociety ?? {};
+  const r = state.resistance;
+  const p = state.peoples ?? {};
+  if (st.interned) out.push({ year: at(5, 25), icon: '📜', text: `Your grandchildren found your camp ID tag from ${st.interned.camp} in a shoebox, and took it to the museum there. ${heir} read your name aloud at the pilgrimage.` });
+  if (cs.windrush) out.push({ year: at(5, 25), icon: '🚢', text: `On Windrush Day ${heir}'s children wore their great-grandparent's medals from ${cs.windrush.from === 'JM' ? 'Jamaica' : 'home'}, and told the school how you came in ${cs.windrush.arrived}.` });
+  if (st.seen?.removal) out.push({ year: at(5, 25), icon: '🏘️', text: `${heir} lodged a land claim for the house the bulldozers took. ${rng.chance(0.4) ? 'The claim was granted: a cheque, not the street.' : 'The claim is still in a file somewhere in Pretoria.'}` });
+  if (st.seen?.exodus || cs.seen?.goingHome) out.push({ year: at(5, 25), icon: '🧳', text: `${heir} went back once to see where you grew up. Someone else lives in the house; they let ${heir} look round the garden.` });
+  if (st.seen?.removed) out.push({ year: at(3, 15), icon: '🤝', text: `In the year of the national apology, ${heir} traced your mother's people and brought your story back to country.` });
+  if (st.residential) out.push({ year: at(3, 15), icon: '🧡', text: `${heir}'s children wear orange shirts every 30 September, and know why.` });
+  if (st.askedEmigrate && state.migration?.birthCountry && state.migration.birthCountry !== (state.character.countryId ?? 'US')) out.push({ year: at(5, 25), icon: '🕍', text: `${heir} searched the old records for your village, and found the name of the synagogue, and that nobody was left there.` });
+  if (r && Object.keys(r.joined ?? {}).length) out.push({ year: at(2, 20), icon: '✊', text: `A street in your home town was named for the ${Object.keys(r.joined).length > 1 ? 'veterans' : 'veteran'} of the struggle; ${heir} was asked to unveil the plaque with your name on it.` });
+  if (p.settler) out.push({ year: at(3, 20), icon: '🕯️', text: `${heir} lit a candle on the anniversary of the deportation, in a town that has a memorial for it now.` });
+  if (state.colonialSociety?.seen?.nagpur && state.community?.faith?.traditionId === 'buddhist') out.push({ year: at(2, 20), icon: '☸️', text: `Every 14 October your family goes to the Deekshabhoomi in Nagpur, where you converted.` });
+  return out.slice(0, 3);
+}
+
 export function writeEpilogue(state) {
   const from = yearNow(state);
   const to = from + SPAN;
@@ -42,6 +64,8 @@ export function writeEpilogue(state) {
     lines.push({ year, icon: '👪', text: `${k.firstName}${job ? `, a ${String(job).toLowerCase()},` : ''} ${married ? `married${nKids ? ` and had ${nKids === 1 ? 'a child' : `${nKids} children`}` : ''}` : 'never married'}${lived - age <= SPAN ? `, and died at ${lived}` : `, and was still living ${SPAN} years after you`}.` });
   }
   if (!kids.length) lines.push({ year: from + 1, icon: '🕯️', text: 'There were no children. A nephew cleared the house, and kept one photograph.' });
+  // What the family carried: the history that happened to you, told by the next generations.
+  for (const line of familyHistory(state, from, rng, kids)) lines.push(line);
   // The business.
   const biz = state.business?.current;
   if (biz) {

@@ -350,7 +350,12 @@ export const HousingEngine = {
           ctx.log(`You hired a property manager to rent out your ${p.typeName} while you're away.`, '🔑');
         }
       }
-      const tier = state.housing.rental?.tier ?? 'apartment';
+      // The same kind of place, if the new town's rents allow; otherwise the best you can carry.
+      const want = state.housing.rental?.tier ?? 'apartment';
+      const regionHere = state.character.regionId;
+      const fits = (t) => canCover(state, tierRent(state, t, regionHere) * 12);
+      const tier = fits(want) ? want : (Object.keys(RENT_TIERS).filter((t) => !RENT_TIERS[t].subsidized && fits(t)).sort((a, b) => tierRent(state, b, regionHere) - tierRent(state, a, regionHere))[0]
+        ?? Object.keys(RENT_TIERS).filter((t) => !RENT_TIERS[t].subsidized).sort((a, b) => tierRent(state, a, regionHere) - tierRent(state, b, regionHere))[0]);
       if (state.housing.rental) endLease(ctx, null, { fee: true });
       if (!isOnActiveDuty(state) && !hasHousingBenefit(state) && !primaryHome(state) && state.character.age >= 18 && (voluntary || !state.housing.withParents)) startRental(ctx, tier, { auto: true });
       generateListings(ctx);
