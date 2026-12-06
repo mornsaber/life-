@@ -23,6 +23,10 @@ import { SERVICES as VOL_SERVICES } from '../modules/emergency/EmergencyEngine.j
 import { womensService } from '../modules/military/WomensServices.js';
 import { emergent, techKnown, namedWars } from '../modules/industry/IndustryEngine.js';
 import { COMMONWEALTH_FORCES } from './Insignia.js';
+import { skinToneOf } from '../modules/people/SkinTone.js';
+
+/** Face and hands in the wearer's tone (the five emoji tones). */
+const SKIN = ['', '#f3d4b5', '#e8c39e', '#c99a6e', '#9c6b45', '#6b4428'];
 
 const born = (state) => state.character.birthYear ?? yearNow(state) - state.character.age;
 const GOLD = '#d4a017';
@@ -442,6 +446,7 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   // the rank; it comes out for parades, funerals and ceremonies (dress uniform).
   const bareheaded = civil === 'police' && !dress && ['US', 'CA'].includes(cc) && y >= 1995;
   const female = state.character.gender === 'female';
+  const skin = SKIN[skinToneOf(state)] ?? SKIN[2];
   let c = work ? { coat: work.coat, legs: work.legs } : dress ? dressCloth(cc, branch, y, civil) : cloth(cc, branch, y, civil);
   // The Border Patrol's green.
   if (pid === 'borderPatrol' && !dress) c = { coat: '#46603f', legs: '#46603f' };
@@ -498,14 +503,29 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
     ${legs}<rect x="44" y="152" width="14" height="6" rx="2" fill="#1d1d1d"/><rect x="62" y="152" width="14" height="6" rx="2" fill="#1d1d1d"/>
     <path d="M40 46 Q60 38 80 46 L82 106 L38 106 Z" fill="${c.coat}"/>${work?.long ? `<path d="M38 104 L82 104 L${skirt ? 84 : 86} 140 L${skirt ? 36 : 34} 140 Z" fill="${c.coat}"/>` : ''}${camo}
     <rect x="28" y="48" width="12" height="44" rx="5" fill="${c.coat}"/><rect x="80" y="48" width="12" height="44" rx="5" fill="${c.coat}"/>
-    <circle cx="34" cy="96" r="5" fill="#e8c39e"/><circle cx="86" cy="96" r="5" fill="#e8c39e"/>
+    <circle cx="34" cy="96" r="5" fill="${skin}"/><circle cx="86" cy="96" r="5" fill="${skin}"/>
     ${work && !work.buttons ? '' : [60, 70, 80, 90].map((yy) => `<circle cx="60" cy="${yy}" r="1.4" fill="${work?.buttons ?? GOLD}"/>`).join('')}${dress && !work ? dressExtras(state, officer, c, civil) : ''}
-    <rect x="54" y="36" width="12" height="8" fill="#e8c39e"/>${work ? (dress && work.gala ? work.gala.over : work.over) : ''}<circle cx="60" cy="30" r="11" fill="#e8c39e"/>${female ? hairUnderCap(y) : ''}
+    <rect x="54" y="36" width="12" height="8" fill="${skin}"/>${work ? (dress && work.gala ? work.gala.over : work.over) : ''}<circle cx="60" cy="30" r="11" fill="${skin}"/>${female ? hairUnderCap(y) : ''}<circle cx="56" cy="31" r="1.1" fill="#2a1d14"/><circle cx="64" cy="31" r="1.1" fill="#2a1d14"/><path d="M57 35.5 Q60 37.3 63 35.5" stroke="#7a3f2c" stroke-width=".9" fill="none" stroke-linecap="round"/>
     <g transform="translate(0 -9)">${work ? (dress && work.gala ? work.gala.hat : work.hat) : (bareheaded ? '' : seniorCap(headdress(cc, branch, y, officer, civil, female), senior, redTabs))}</g>${redTabs ? '<rect x="52" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/><rect x="63" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/>' : ''}
     ${ribbons}${work ? '' : quals}
     ${corps ? `<rect x="78" y="46" width="12" height="3" rx="1.5" fill="${corps.colour}"/><rect x="30" y="46" width="12" height="3" rx="1.5" fill="${corps.colour}"/>${y >= 1902 ? `<g transform="translate(60 17) scale(.7)">${corps.badge(officer ? GOLD : SILVER)}</g>` : ''}` : ''}
     ${dutyBelt}${stripes}${straps}${badge ? rankOn(badge) : ''}${sbSvg}${patches}${!last && !vol && !patch ? unitFlashes(state).slice(0, 1).map((f) => fitInto(f.svg, 28.8, 48.5, 10.4, 7)).join('') : ''}
   </svg>`;
+}
+
+/**
+ * The uniform as a portrait for the profile picture: head, cap and shoulders with the rank and
+ * badges on them, cropped from the full figure. Only the uniform you wear now (in the services, or
+ * a job with one): not one you used to wear. '' when you're not in uniform.
+ */
+export function uniformPortrait(state) {
+  if (state.character.age < 16 || state.legal?.incarceration || !state.character.alive) return '';
+  const svc = state.military?.service;
+  if (!svc && !jobHasUniform(state)) return '';
+  let svg = '';
+  try { svg = uniformSvg(state); } catch { svg = ''; }
+  if (!svg) return '';
+  return svg.replace(/class="uniform-svg" viewBox="0 0 120 160" width="\d+" height="\d+"/, 'class="uniform-svg avatar-uniform" viewBox="31 3 58 58" width="100%" height="100%"').replace('aria-label="Uniform"', 'aria-label="In uniform"');
 }
 
 /** Your other uniforms, as small figures: the reserve's (when the day job has its own), and each volunteer service's. */

@@ -32,7 +32,7 @@
 import { Random, clamp } from '../../core/Random.js';
 import { yearNow, priceIndex } from './Eras.js';
 import { stateIdOf, regionsInState, regionsIn, changeRegion, REGIONS } from '../life/Regions.js';
-import { skinToneOf } from '../people/SkinTone.js';
+import { africanDescent } from '../people/Ancestry.js';
 import { arrive } from './Migration.js';
 import { hire, leaveJob } from '../career/CareerEngine.js';
 import { getProfession } from '../career/JobTrees.js';
@@ -219,7 +219,7 @@ function signOn(ctx, dest) {
 
 /** The year each state ended convict leasing (Alabama last, in 1928); chain gangs went on after. */
 const LEASE_ENDS = { MS: 1890, TN: 1896, SC: 1897, LA: 1901, VA: 1904, GA: 1908, AR: 1913, TX: 1912, FL: 1923, AL: 1928, NC: 1933, KY: 1886, OK: 1909 };
-const southernBlack = (state) => cc(state) === 'US' && JIM_CROW.includes(stateIdOf(state)) && skinToneOf(state) >= 4;
+const southernBlack = (state) => cc(state) === 'US' && JIM_CROW.includes(stateIdOf(state)) && africanDescent(state);
 const NORTH = [['IL', 'Chicago'], ['MI', 'Detroit'], ['NY', 'New York, Harlem'], ['PA', 'Philadelphia or Pittsburgh'], ['OH', 'Cleveland'], ['CA', 'Los Angeles or Oakland']];
 
 function convictLease(ctx) {
@@ -285,7 +285,7 @@ function worldYear(ctx) {
   if (busy(state) || isEnslaved(state)) return;
 
   // An heir in a slave society: the will.
-  if (slaveSociety(state) && skinToneOf(state) < 4 && a >= 21 && a <= 50 && !sn.heir && free(state)) {
+  if (slaveSociety(state) && !africanDescent(state) && a >= 21 && a <= 50 && !sn.heir && free(state)) {
     const odds = { upper: 0.25, middle: 0.06, low: 0 }[wealth(state)] ?? 0;
     if (rng.chance(odds)) {
       sn.heir = 1;

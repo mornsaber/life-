@@ -12,7 +12,7 @@
 import { Random, clamp } from '../../core/Random.js';
 import { activeAthlete, rating, AMATEUR_UNTIL } from './Sport.js';
 import { yearNow } from '../world/Eras.js';
-import { skinToneOf } from '../people/SkinTone.js';
+import { africanDescent } from '../people/Ancestry.js';
 import { getProfession } from './JobTrees.js';
 import { createEmployer } from './Employers.js';
 import { hire } from './CareerEngine.js';
@@ -38,7 +38,7 @@ const wageFor = (state, tier) => {
 /** The reserve clause (US, until free agency in 1976) and retain-and-transfer (England, until 1963): the club owns you. */
 const reserved = (state) => { const y = yearNow(state); const cc = state.character.countryId ?? 'US'; return (cc === 'US' && y < 1976) || (cc === 'GB' && y < 1963); };
 /** America's colour line in professional sport, until 1946–47: the Negro leagues instead. */
-const colourLine = (state) => (state.character.countryId ?? 'US') === 'US' && yearNow(state) < 1947 && skinToneOf(state) >= 4;
+const colourLine = (state) => (state.character.countryId ?? 'US') === 'US' && yearNow(state) < 1947 && africanDescent(state);
 export const clubOf = (state) => state.sport?.club ?? null;
 
 export function clubTick(main) {

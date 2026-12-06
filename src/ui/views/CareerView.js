@@ -61,7 +61,8 @@ import { BODIES } from '../../modules/org/Bodies.js';
 import { canTerminate, SUPERVISION_PER_YEAR } from '../../modules/org/Supervision.js';
 import { internalMoves, formerEmployers, rehireCheck, workforceGap } from '../../modules/org/Reentry.js';
 import { WORKPLACE_ACTIONS } from '../../modules/career/WorkplaceActions.js';
-import { crossings, civilianLaws, civilianSide } from '../../modules/career/CivilianStaff.js';
+import { crossings, civilianLaws, civilianSide, closedByLaw } from '../../modules/career/CivilianStaff.js';
+import { STATUTES } from '../../modules/politics/StatuteBook.js';
 import { APPLICATIONS_PER_YEAR, hireChance } from '../../modules/career/InterviewSystem.js';
 import { DUTIES, canDelegate } from '../../modules/career/ManagementEngine.js';
 import { WORKFORCE_MODES } from '../../modules/career/ContractingSystem.js';
@@ -610,6 +611,9 @@ function progression(state, job, profession, size) {
   // What bigger (or smaller) agencies have that this one doesn't.
   const elsewhere = profession.levels.filter((l) => !here.includes(l));
   if (elsewhere.length) html += `<p class="fine">Not at this ${size === 'micro' ? 'small agency' : 'employer'}: ${elsewhere.map((l) => esc(l.title)).join(', ')}.</p>`;
+  // Rungs the law of the day hasn't opened (career/CivilianStaff.js): skipped until it does.
+  const waiting = here.filter((l) => closedByLaw(state, l));
+  if (waiting.length) html += `<p class="fine">⚖️ Not open yet, by law: ${waiting.map((l) => `${esc(l.title)} (with ${esc(STATUTES[l.statute]?.name.toLowerCase() ?? l.statute)})`).join(', ')}.</p>`;
   const org = orgOf(state, job.employer);
   if (!org || org.business) return html;
   const t = orgType(org.typeId);

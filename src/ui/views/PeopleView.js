@@ -3,6 +3,7 @@
  * Legacy card (will, life insurance, 529 plans, estate estimate, lineage).
  */
 import { adoptionOpen } from '../../modules/people/Fertility.js';
+import { registerLabel, personAncestry } from '../../modules/world/Standing.js';
 import { professionalTitle, addressOf } from '../../modules/world/Titles.js';
 import { styledName } from '../../modules/world/Honours.js';
 import { lettersOf } from '../../modules/people/Letters.js';
@@ -144,7 +145,9 @@ function personPanel(state, p) {
     button('😤 Argue', 'people.argue', { arg: p.id, variant: 'small ghost' }),
   ].join('');
   const memories = p.memories?.length ? disclosure(`mem.${p.id}`, `📸 Memories with ${esc(p.firstName)}`, `<ul class="history">${[...p.memories].reverse().map((m) => `<li>${m.tone === 'bad' ? (m.forgiven ? '🕊️ ' : '🗯️ ') : ''}<small>age ${m.age}</small> <span class="${m.tone === 'bad' && !m.forgiven ? 'neg' : ''}">${esc(m.text)}</span></li>`).join('')}</ul>`, { count: p.memories.length, open: true }) : '';
-  return card(`${esc(fullName(p))}`, `<p class="muted">${esc(RELATION_LABEL[p.relation] ?? p.relation)} · age ${age}${age >= 3 ? ` · ${closeness(p.relationship)}` : ''}</p>
+  // Where the law sorted people by descent, what it called them (world/Standing.js).
+  const reg = registerLabel(state, personAncestry(state, p));
+  return card(`${esc(fullName(p))}`, `<p class="muted">${esc(RELATION_LABEL[p.relation] ?? p.relation)} · age ${age}${age >= 3 ? ` · ${closeness(p.relationship)}` : ''}${reg ? ` · 🪪 ${esc(reg)}` : ''}</p>
     ${meter(p.relationship, { label: 'Relationship', suffix: '' })}
     ${sec('🫶 Time together', time)}${sec('🤲 Help', help)}${sec('🌍 Far away', abroadButtons(state, p))}${sec('🧒 Raising them', raising)}${sec('💬 You two', us)}${memories}
     <div class="row-end">${button('Close', 'ui.set', { arg: 'person=', variant: 'small ghost' })}</div>`, { icon: personIcon(state, p), accent: 'cyan' });

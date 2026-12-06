@@ -1037,6 +1037,8 @@ img.flag { object-fit: cover; }
 /* The dressed-up avatar (ui/Avatar.js): a hat or helmet on top, a badge at the corner. */
 .avatar { position: relative; }
 .avatar-figure { line-height: 1; }
+.avatar-in-uniform { padding: 0; overflow: visible; }
+.avatar-in-uniform .avatar-uniform { display: block; width: 100%; height: 100%; border-radius: 10px; overflow: hidden; background: linear-gradient(180deg, #cfe3f2 0%, #a9c4d8 100%); }
 .avatar-hat, .avatar-badge { position: absolute; font-size: 18px; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
 .avatar-hat { top: -9px; left: -7px; transform: rotate(-12deg); }
 .avatar-badge { bottom: -7px; right: -7px; }

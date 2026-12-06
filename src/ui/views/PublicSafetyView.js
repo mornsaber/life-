@@ -176,7 +176,7 @@ function crewAddress(state, c, m) {
 export function crewCard(state) {
   const c = crewNow(state);
   if (!c) return '';
-  const rows = c.members.map((m) => `<li>${crewBadge(state, c, m)} ${c.tempers[m.temper]?.icon ?? '👤'} <b>${esc(m.firstName)} ${esc(m.lastName)}</b>${crewAddress(state, c, m)} <small>${esc(c.tempers[m.temper]?.label ?? '')} · ${Math.max(0, (state.character.birthYear + state.character.age) - m.joined)} years in${m.id === c.partner?.id ? ' · <b>your partner</b>' : ''} · trust ${Math.round(m.trust)}</small></li>`).join('');
+  const rows = c.members.map((m) => `<li>${m.civilian ? '' : crewBadge(state, c, m)} ${c.tempers[m.temper]?.icon ?? '👤'} <b>${esc(m.firstName)} ${esc(m.lastName)}</b>${m.civilian ? ` <small>🗂️ ${esc(m.civilian)} (civilian)</small>` : crewAddress(state, c, m)} <small>${esc(c.tempers[m.temper]?.label ?? '')} · ${Math.max(0, (state.character.birthYear + state.character.age) - m.joined)} years in${m.id === c.partner?.id ? ' · <b>your partner</b>' : ''} · trust ${Math.round(m.trust)}</small></li>`).join('');
   const wall = c.wall.length ? `<p class="fine">🕯️ On the wall at ${esc(c.house)}: ${c.wall.map((x) => `${esc(x.name)} (${x.year}, ${esc(x.how)})`).join('; ')}.</p>` : '';
   return card(`${c.unit.replace(/^./, (x) => x.toUpperCase())}`, `<ul class="history">${rows}</ul>${wall}`, { icon: '👥' });
 }

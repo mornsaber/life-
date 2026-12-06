@@ -2,12 +2,14 @@
  * The player's avatar, dressed for the life: the job's own emoji (a police officer, a firefighter,
  * a doctor, a pilot), a crown for royalty, a helmet or medals in uniform, chains in prison, a top
  * hat or a bonnet for a well-off life before the 1920s, a diamond for a great fortune — all in
- * the player's skin tone.
+ * the player's skin tone. In uniform, the drawn uniform itself (ui/Uniform.js uniformPortrait),
+ * cropped to the head and shoulders: the cap, the rank on the shoulders or sleeves, the badges.
  */
 import { toned, skinToneOf } from '../modules/people/SkinTone.js';
 import { yearNow } from '../modules/world/Eras.js';
 import { netWorth } from '../core/State.js';
 import { isPope } from '../modules/world/HolySee.js';
+import { uniformPortrait } from './Uniform.js';
 
 const ZWJ = '‍';
 const SIGN = { female: `${ZWJ}♀️`, male: `${ZWJ}♂️` };
@@ -15,6 +17,8 @@ const SIGN = { female: `${ZWJ}♀️`, male: `${ZWJ}♂️` };
 const OBJECT = (o) => ({ object: o });
 const FIGURE = (f) => ({ figure: f });
 const JOBS = [
+  // Civilian staff of the services: an office worker, not an officer.
+  [/policeStaff|crimeScene|fireCivilian|defenseCivilian/i, OBJECT('💼')],
   [/police|sheriff|trooper|constab|gendarm|marshal|border|transitPolice|airportPolice|corrections|jail|prison|warden/i, FIGURE('👮')],
   [/fire/i, OBJECT('🚒')],
   [/detective|intel|privateInvestigator|espionage|spy|fbi|cia/i, FIGURE('🕵️')],
@@ -79,7 +83,10 @@ function badgesFor(state) {
 
 /** The avatar's HTML. */
 export function avatarHtml(state) {
-  const figure = toned(figureFor(state), skinToneOf(state));
   const { top, bottom } = badgesFor(state);
+  // In uniform: the portrait from the drawn uniform (cap, rank and badges), not an emoji.
+  const portrait = uniformPortrait(state);
+  if (portrait) return `<div class="avatar avatar-in-uniform" title="${state.career?.job?.title ?? ''}">${portrait}${state.royal?.reigning ? '<span class="avatar-hat" aria-hidden="true">👑</span>' : ''}${bottom ? `<span class="avatar-badge" aria-hidden="true">${bottom}</span>` : ''}</div>`;
+  const figure = toned(figureFor(state), skinToneOf(state));
   return `<div class="avatar" title="${state.career?.job?.title ?? ''}"><span class="avatar-figure">${figure}</span>${top ? `<span class="avatar-hat" aria-hidden="true">${top}</span>` : ''}${bottom ? `<span class="avatar-badge" aria-hidden="true">${bottom}</span>` : ''}</div>`;
 }

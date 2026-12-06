@@ -28,7 +28,7 @@ import { yearNow } from '../world/Eras.js';
 import { OFFICES } from './Offices.js';
 import { stateIdOf } from '../life/Regions.js';
 import { regionStateAt } from '../world/HistoricalData.js';
-import { skinToneOf } from '../people/SkinTone.js';
+import { africanDescent } from '../people/Ancestry.js';
 import { priceLevel } from '../world/Countries.js';
 import { wageScale } from '../economy/EraEconomy.js';
 import { statuteIn, statuteOverride, SECRET_BALLOT_FROM, MEMBERS_PAID_FROM, MERIT_FROM } from './StatuteBook.js';
@@ -373,7 +373,7 @@ export function voteBar(state) {
     if (y < 1867 && !householder) return 'Only £10 householders vote (until 1867)';
     if (y < 1918 && !householder) return 'Only householders and lodgers of standing vote (until 1918)';
   }
-  if (c === 'US' && y < 1965 && JIM_CROW_STATES.includes(stateIdOf(state)) && skinToneOf(state) >= 4) {
+  if (c === 'US' && y < 1965 && JIM_CROW_STATES.includes(stateIdOf(state)) && africanDescent(state)) {
     return y < 1870 ? 'Black men cannot vote here' : 'The poll tax and the literacy test keep Black voters off the rolls (until the Voting Rights Act, 1965)';
   }
   return null;

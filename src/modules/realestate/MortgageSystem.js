@@ -18,7 +18,7 @@ import { PROPERTY_TYPES, isResidential, isLand, marketRent } from './PropertyMar
 import { MORTGAGES } from '../world/CountryLaw.js';
 import { knob } from '../../core/Difficulty.js';
 import { loanInEra, yearNow } from '../world/Eras.js';
-import { skinToneOf } from '../people/SkinTone.js';
+import { africanDescent } from '../people/Ancestry.js';
 
 export const LOAN_TYPES = {
   // Before the 1930s: half down, a few years to pay, and a lump sum at the end (modelled as ten years).
@@ -160,7 +160,7 @@ export function existingDebtService(state) {
  * Returns { ok, reason, rate, down, principal, payment, mip, fee, dti }.
  */
 /** From the FHA maps of 1934 until the Fair Housing Act (1968), or a fair-housing law passed sooner in this world. */
-export const redlined = (state) => (state.character.countryId ?? 'US') === 'US' && yearNow(state) >= 1934 && !statuteIn(state, 'fairHousing', 'US') && skinToneOf(state) >= 4;
+export const redlined = (state) => (state.character.countryId ?? 'US') === 'US' && yearNow(state) >= 1934 && !statuteIn(state, 'fairHousing', 'US') && africanDescent(state);
 export function quote(state, price, typeId, { downPct = null, inflateIncome = false, noi = 0 } = {}) {
   const t = LOAN_TYPES[typeId];
   const score = state.housing.credit.score;

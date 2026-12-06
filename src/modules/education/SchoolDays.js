@@ -18,7 +18,7 @@
 import { Random } from '../../core/Random.js';
 import { yearNow, PRESENT } from '../world/Eras.js';
 import { REGIONS } from '../life/Regions.js';
-import { skinToneOf } from '../people/SkinTone.js';
+import { africanDescent } from '../people/Ancestry.js';
 import { statuteIn, statuteOverride, CANE_UNTIL } from '../politics/StatuteBook.js';
 
 const cc = (state) => state.character.countryId ?? 'US';
@@ -105,7 +105,7 @@ function schoolYear(ctx, rng) {
   // Duck and cover.
   if (c === 'US' && y >= 1951 && y <= 1963 && once(state, 'duck')) ctx.log('A siren in the corridor: the drill. Under your desk, hands over your neck, while the teacher watches the windows.', '☢️', 'info');
   // Segregated schools in the South.
-  if (c === 'US' && SOUTH.includes(region?.state) && skinToneOf(state) >= 4 && y < 1970 && once(state, 'jimcrow')) {
+  if (c === 'US' && SOUTH.includes(region?.state) && africanDescent(state) && y < 1970 && once(state, 'jimcrow')) {
     ctx.log(y < 1954 ? 'Your school is the "colored" school: hand-me-down books from the white school, with their names still inside.' : 'The Supreme Court ruled segregated schools unlawful in 1954, but yours is still the Black school: the county is in no hurry.', '📚', 'warn');
   }
   if (c === 'US' && y >= 1971 && y <= 1980 && age >= 8 && rng.chance(0.15) && once(state, 'busing')) ctx.log('The court-ordered busing has reached your district: an hour each way across town to a new school, and the protests at the gate.', '🚌', 'info');

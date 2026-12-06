@@ -67,6 +67,7 @@ const LINE_WORD = { fire: 'Firefighter', ems: 'Paramedic', sheriff: 'Deputy', st
  * How people at work address you, or null for a job without a rank: "Sergeant Diaz, shield 412",
  * "Captain Okafor". Abroad, the rank as the force says it (from the job title) without a number.
  */
+const SAID = [[/^Woman Police Constable/, 'WPC'], [/^Police Constable/, 'PC'], [/^Detective Constable/, 'DC'], [/^Detective Sergeant/, 'DS'], [/^Detective Inspector/, 'DI'], [/^Police Sergeant/, 'Sergeant'], [/^Student Officer|^Probationer/, 'PC']];
 export function addressOf(state, job = state.career?.job) {
   if (!job) return null;
   const p = getProfession(job.professionId);
@@ -79,7 +80,9 @@ export function addressOf(state, job = state.career?.job) {
   let rank = word ? SPOKEN[word] ?? null : null;
   // The line rank as the day called it: Patrolman and Policewoman before "Officer".
   const period = /^(Patrolman|Patrolwoman|Policewoman|Policeman|Fireman|Constable|Deputy|Trooper)\b/.exec(job.title ?? '')?.[1];
-  if (!rank) rank = period ?? (us ? LINE_WORD[key] ?? 'Officer' : String(job.title ?? '').split(/[ (]/)[0]);
+  // Abroad, as the rank is said: "PC Wilson", "DS Khan" (not the title's first word, "Police").
+  const said = SAID.find(([re]) => re.test(job.title ?? ''))?.[1];
+  if (!rank) rank = period ?? said ?? (us ? LINE_WORD[key] ?? 'Officer' : String(job.title ?? '').replace(/^Police /, '').split(/[ (]/)[0]);
   if (job.acting?.levelId) rank = `Acting ${rank}`;
   const tier = badgeTier(id);
   const n = us && tier !== 'command' ? seniorityNumber(job, tier) : null;

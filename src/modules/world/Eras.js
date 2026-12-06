@@ -311,7 +311,8 @@ export const rulerCapital = (cc, y) => CAPITAL_THEN[cc]?.find(([until]) => y < u
 export const RULER_CAPITAL = { AR: 'Buenos Aires', MA: 'Rabat', FI: 'Helsinki', NO: 'Oslo', SE: 'Stockholm', EG: 'Cairo', DK: 'Copenhagen', RO: 'Bucharest', HT: 'Port-au-Prince', BR: 'Brasília', ID: 'Jakarta', AT: 'Vienna', ZA: 'Pretoria', NZ: 'Wellington', ET: 'Addis Ababa', HU: 'Budapest', CO: 'Bogotá', ES: 'Madrid', CN: 'Beijing', GB: 'London', FR: 'Paris', PT: 'Lisbon', NL: 'The Hague', BE: 'Brussels', US: 'Washington', IT: 'Rome', JP: 'Tokyo', RU: 'Moscow', TR: 'Ankara', AU: 'Canberra', PK: 'Islamabad', MY: 'Kuala Lumpur', DE: 'Berlin' };
 export const RULER_NAME = { AR: 'Argentina', MA: 'Morocco', FI: 'Finland', NO: 'Norway', EG: 'Egypt', DK: 'Denmark', RO: 'Romania', HT: 'Haiti', BR: 'the Empire of Brazil', ID: 'Indonesia', AT: 'Austria-Hungary', ZA: 'South Africa', NZ: 'New Zealand', ET: 'Ethiopia', HU: 'Hungary', CO: 'Colombia', ES: 'Spain', SE: 'Sweden', CN: 'the Qing Empire', TR: 'the Ottoman Empire', RU: 'Russia', GB: 'Britain', FR: 'France', PT: 'Portugal', NL: 'the Netherlands', BE: 'Belgium', US: 'the United States', IT: 'Italy', JP: 'Japan', AU: 'Australia', PK: 'Pakistan', MY: 'Malaysia', DE: 'Germany' };
 const S = (ruler, name, until, o = {}) => ({ ruler, name, until, ...o });
-const OTTOMAN = (name) => S('TR', name, 1918, { leader: 'the Ottoman governor', noMovement: true });
+/** Ottoman rule, to 1918 unless another power took the province sooner (Algiers 1830, Cyprus 1878, Tripoli 1912). */
+const OTTOMAN = (name, until = 1918) => S('TR', name, until, { leader: 'the Ottoman governor', noMovement: true });
 
 /**
  * Who ruled each territory, stage by stage. until: the year it ended in our history (or an
@@ -335,7 +336,7 @@ export const COLONIES = {
   KE: [S('GB', 'Kenya Colony', 1963, { war: true, from: 1895 })], NG: [S('GB', 'Colonial Nigeria', 1960, { from: 1900 })], GH: [S('GB', 'the Gold Coast', 1957, { from: 1874 })],
   GM: [S('GB', 'the Gambia Colony', 1965)], SD: [S('GB', 'the Anglo-Egyptian Sudan', 1956, { leader: 'the Governor-General', from: 1899, rulers: ['GB', 'EG'], nominal: true })],
   MW: [S('GB', 'Nyasaland', 1964, { from: 1891 })], SO: [S('IT', 'Italian Somaliland', 1960, { from: 1889 })], JM: [S('GB', 'the Colony of Jamaica', 1962)],
-  BS: [S('GB', 'the Bahamas', 1973)], CY: [OTTOMAN('Ottoman Cyprus'), S('GB', 'British Cyprus', 1960, { war: true, from: 1878 })], MT: [S('GB', 'the Crown Colony of Malta', 1964)],
+  BS: [S('GB', 'the Bahamas', 1973)], CY: [OTTOMAN('Ottoman Cyprus', 1878), S('GB', 'British Cyprus', 1960, { war: true, from: 1878 })], MT: [S('GB', 'the Crown Colony of Malta', 1964)],
   IE: [S('GB', 'Ireland, ruled from Westminster', 1922, { war: true, leader: 'the Lord Lieutenant' })],
   IL: [OTTOMAN('Ottoman Palestine'), S('GB', 'Mandatory Palestine', 1948, { war: true, leader: 'the High Commissioner' })],
   PS: [OTTOMAN('Ottoman Palestine'), S('GB', 'Mandatory Palestine', 1948, { leader: 'the High Commissioner' })],
@@ -353,13 +354,13 @@ export const COLONIES = {
   TO: [S('GB', 'Tonga, a British protected state', 1970, { leader: 'the British Agent', noMovement: true, from: 1900 })],
   PG: [S('AU', 'the Territory of Papua and New Guinea', 1975, { leader: 'the Administrator', from: 1906 })],
   MH: [S('DE', 'German New Guinea (the Marshall Islands)', 1914, { noMovement: true, from: 1885 }), S('JP', 'the South Seas Mandate', 1945, { noMovement: true , endsWith: 'ww2' }), S('US', 'the Trust Territory of the Pacific Islands', 1986, { leader: 'the High Commissioner' })],
-  DZ: [OTTOMAN('the Regency of Algiers'), S('FR', 'French Algeria', 1962, { war: true, leader: 'the Governor-General', from: 1830 })], MA: [S('FR', 'the French protectorate of Morocco', 1956, { leader: 'the Resident-General', from: 1912 })],
+  DZ: [OTTOMAN('the Regency of Algiers', 1830), S('FR', 'French Algeria', 1962, { war: true, leader: 'the Governor-General', from: 1830 })], MA: [S('FR', 'the French protectorate of Morocco', 1956, { leader: 'the Resident-General', from: 1912 })],
   SN: [S('FR', 'French West Africa (Senegal)', 1960)], CI: [S('FR', 'French West Africa (Ivory Coast)', 1960, { from: 1893 })], ML: [S('FR', 'French Sudan', 1960, { from: 1892 })],
   NE: [S('FR', 'French West Africa (Niger)', 1960, { from: 1900 })], TD: [S('FR', 'French Equatorial Africa (Chad)', 1960, { from: 1900 })], CF: [S('FR', 'Ubangi-Shari', 1960, { from: 1903 })],
   DJ: [S('FR', 'French Somaliland', 1977, { from: 1884 })], VN: [S('FR', 'French Indochina', 1954, { war: true, from: 1883 })], KH: [S('FR', 'French Indochina (Cambodia)', 1953, { from: 1863 })],
   MZ: [S('PT', 'Portuguese Mozambique', 1975, { war: true })], GW: [S('PT', 'Portuguese Guinea', 1974, { war: true })],
   ID: [S('NL', 'the Dutch East Indies', 1949, { war: true })], CD: [S('BE', 'the Congo Free State, King Leopold\'s private colony', 1908, { from: 1885, leader: 'King Leopold\'s agents', noMovement: true }), S('BE', 'the Belgian Congo', 1960)],
-  PH: [S('ES', 'the Spanish East Indies', 1898, { war: true, leader: 'the Governor-General' }), S('US', 'the Philippine Islands, an American territory', 1946)], LY: [OTTOMAN('Ottoman Tripolitania'), S('IT', 'Italian Libya', 1951, { from: 1911 })],
+  PH: [S('ES', 'the Spanish East Indies', 1898, { war: true, leader: 'the Governor-General' }), S('US', 'the Philippine Islands, an American territory', 1946)], LY: [OTTOMAN('Ottoman Tripolitania', 1912), S('IT', 'Italian Libya', 1951, { from: 1911 })],
   KR: [S('JP', 'Korea under Japanese rule', 1945, { leader: 'the Governor-General', from: 1910 , endsWith: 'ww2' })], KP: [S('JP', 'Korea under Japanese rule', 1945, { leader: 'the Governor-General', from: 1910 , endsWith: 'ww2' })],
   TW: [S('CN', 'Taiwan prefecture of the Qing Empire', 1895, { noMovement: true, leader: 'the Qing governor' }), S('JP', 'Taiwan under Japanese rule', 1945, { leader: 'the Governor-General' , endsWith: 'ww2' })],
   FI: [S('SE', 'the eastern half of the Swedish realm', 1809, { noMovement: true }), S('RU', 'the Grand Duchy of Finland, under the Tsar', 1917, { leader: 'the Governor-General' })], PL: [S('RU', 'Russian Poland', 1918)],

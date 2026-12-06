@@ -33,7 +33,7 @@ import { Random, clamp } from '../../core/Random.js';
 import { randomName } from '../../core/State.js';
 import { yearNow, priceIndex } from './Eras.js';
 import { stateIdOf, regionsInState, REGIONS } from '../life/Regions.js';
-import { skinToneOf } from '../people/SkinTone.js';
+import { africanDescent } from '../people/Ancestry.js';
 import { arrive } from './Migration.js';
 import { hire } from '../career/CareerEngine.js';
 import { getProfession } from '../career/JobTrees.js';
@@ -79,7 +79,7 @@ export function bornEnslaved(state) {
   if (state.flags?.bornFree) return false;
   const y = state.character.birthYear;
   const c = cc(state);
-  if (!slaveSociety(state, y) || skinToneOf(state) < 4) return false;
+  if (!slaveSociety(state, y) || !africanDescent(state)) return false;
   if (FREE_WOMB[c] != null && y >= FREE_WOMB[c]) return false;
   if (BRITISH.includes(c) && y >= 1828) return false; // under six at abolition in 1834: freed at once
   const rng = new Random((((state.world?.seed ?? 7) * 104729) ^ (y * 31 + 0x51a7)) >>> 0);
@@ -368,7 +368,7 @@ export const BondageModule = {
     if (isEnslaved(state)) return enslavedYear(ctx);
     // Free Black Americans before the war (in the North, or free people of colour in the South).
     const y = yearNow(state);
-    if (cc(state) === 'US' && y < 1866 && skinToneOf(state) >= 4 && !slaveSociety(state)) {
+    if (cc(state) === 'US' && y < 1866 && africanDescent(state) && !slaveSociety(state)) {
       state.bondage ??= { status: 'free', where: 'US', since: state.character.birthYear, born: 'free' };
       freeBlackYear(ctx);
     }

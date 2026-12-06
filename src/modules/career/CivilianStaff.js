@@ -39,6 +39,7 @@ import { eraWorkBlock, eraHidden, getEraState, yearNow } from '../world/Eras.js'
 import { statuteIn, STATUTES } from '../politics/StatuteBook.js';
 import { LEVEL_SKIPS } from './Ladder.js';
 import { budgetOf } from '../publicsafety/ServiceBudget.js';
+import { isServiceHead } from '../publicsafety/ChiefsOffice.js';
 import { Random } from '../../core/Random.js';
 
 /** The sworn careers and the civilian posts in the same agency. */
@@ -154,6 +155,22 @@ function politics(ctx, job, rng) {
   if (!service) return;
   const money = budgetOf(state, service);
   const civilian = isCivilian(id);
+  // Campaigning on the law itself: a chief, or a long-serving union member, takes it to the legislature.
+  const voice = isServiceHead(state) ? 'chief' : job.unionMember && (job.yearsAtEmployer ?? 0) >= 8 ? 'union' : null;
+  const y = yearNow(state);
+  if (voice && (seen.lobbied == null || y - seen.lobbied >= 6) && rng.chance(0.1)) {
+    const law = (service === 'police' ? ['policeCivilians', 'communitySupportOfficers'] : ['fireSafetyCivilians']).find((l) => STATUTES[l].history(state.character.countryId ?? 'US', 2000) || statuteIn(state, l));
+    if (law) {
+      seen.lobbied = y;
+      const on = statuteIn(state, law);
+      const who = voice === 'chief' ? 'As chief, you are asked to give evidence to the committee' : (civilian ? 'Your union' : 'The officers\' federation') + ' wants you to speak for it';
+      return void ctx.prompt({ type: 'civilianStaff.lobby', icon: '🏛️', title: on ? `Repeal ${STATUTES[law].name}?` : `For ${STATUTES[law].name}?`, text: `${who}: a bill is coming on ${STATUTES[law].name.toLowerCase()}. ${STATUTES[law].effect}`, options: [
+        { id: 'for', label: on ? '✋ Defend it' : '📣 Campaign for it', hint: civilian ? 'More posts like yours' : 'Officers back on the street, or "policing on the cheap"' },
+        { id: 'against', label: on ? '📣 Campaign for repeal' : '✋ Oppose it', hint: civilian ? 'Against your own side' : 'Warrant cards, not substitutes' },
+        { id: 'quiet', label: '🤐 Keep out of politics', hint: 'The bill takes its course' },
+      ], data: { law, on } });
+    }
+  }
   // Civilianisation drive: a sworn officer long on a desk, the post handed to a civilian.
   if (!civilian && service === 'police' && statuteIn(state, 'policeCivilians') && money < 0.98 && !seen.review
     && (job.yearsAtEmployer ?? 0) >= 10 && state.character.age >= 38 && rng.chance(0.08)) {
@@ -283,6 +300,21 @@ export const CivilianStaffModule = {
       const years = data.protectYears ?? 3;
       state.career.job.protectedPay = { salary: before, until: state.character.age + years };
       return ctx.log(`Your old pay is protected for ${years} years, then you go onto the civilian scale.`, '🛡️', 'info');
+    },
+    lobby(ctx, data, optionId) {
+      const { state } = ctx;
+      const { law, on } = data;
+      if (optionId === 'quiet') return ctx.log('You kept out of it. The bill took its course without you.', '🤐', 'info');
+      const want = (optionId === 'for') === true ? true : false;
+      // A voice from the service moves a bill, sometimes; it only matters where the law would change.
+      if (want === on) return ctx.log(`You spoke ${want ? 'for' : 'against'} the law as it stands. It stayed on the books.`, '🏛️', 'info');
+      const won = rngOf(state, 0x10b).chance(0.3);
+      if (!won) return ctx.log(`You gave evidence and wrote to every member. The bill ${want ? 'died in committee' : 'was defeated'}.`, '🏛️', 'warn');
+      const cc = state.character.countryId ?? 'US';
+      const laws = (state.laws ??= {});
+      if (cc === 'US') (laws.federal ??= {})[law] = want; else ((laws.nations ??= {})[cc] ??= {})[law] = want;
+      ctx.stat('happiness', 4);
+      return ctx.log(`The bill passed: ${STATUTES[law].name.toLowerCase()} ${want ? 'is law' : 'is repealed'}. Your evidence was quoted in the debate.`, '🏛️', 'milestone');
     },
     redundancy(ctx, data, optionId) {
       const { state } = ctx;

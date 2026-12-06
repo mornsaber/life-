@@ -13,7 +13,10 @@
  * Who serves follows the law (womenInUniform); how dangerous the year is follows the town's crime
  * and fires (SafetyModel) or the war.
  *
- * state.crew = { key, unit, since, members: [{ id, firstName, lastName, gender, temper, trust, joined, alive, left }], partner, wall: [{ name, year, how }], said }
+ * Where the law has civilianised the service, the control room, the custody suite and the PCSOs
+ * are on the shift too (members with `civilian`: their role).
+ *
+ * state.crew = { key, unit, since, members: [{ id, firstName, lastName, gender, temper, trust, joined, alive, left, civilian? }], partner, wall: [{ name, year, how }], said }
  */
 import { Random, clamp } from '../../core/Random.js';
 import { randomName } from '../../core/State.js';
@@ -66,6 +69,21 @@ function danger(state, service) {
   return service === 'police' ? (s.crime ?? 1) : service === 'fire' ? (s.fire ?? 1) : (s.calls ?? 1) * 0.5;
 }
 
+/** The civilian staff who work a shift beside the sworn, by the law of the day. */
+function civiliansFor(state, service) {
+  const c = cc(state);
+  const y = yearNow(state);
+  const out = [];
+  if (service === 'police' && statuteIn(state, 'policeCivilians', c)) {
+    out.push(y >= 1970 ? 'control room operator' : 'station clerk');
+    if (c === 'GB' && y >= 2002) out.push('detention officer');
+    if (statuteIn(state, 'communitySupportOfficers', c)) out.push(c === 'GB' ? 'PCSO' : 'community service officer');
+  }
+  if (service === 'fire' && statuteIn(state, 'fireSafetyCivilians', c)) out.push('fire safety inspector');
+  return out;
+}
+const sworn = (m) => !m.civilian;
+
 const he = (m) => (m.gender === 'female' ? 'she' : 'he');
 const his = (m) => (m.gender === 'female' ? 'her' : 'his');
 
@@ -82,7 +100,10 @@ export const CrewModule = {
     if (state.crew?.key !== w.key) {
       const size = rng.int(6, 9);
       const members = Array.from({ length: size }, () => recruit(state, rng));
-      state.crew = { key: w.key, service: w.service, since: y, members, partner: members.find((m) => m.temper !== 'bent')?.id ?? members[0].id, wall: state.crew?.service === w.service && state.crew?.key?.split(':')[1] === w.key.split(':')[1] ? state.crew.wall : [] };
+      // The civilians on the shift, where the law has them (career/CivilianStaff.js): their own random stream.
+      const crng = new Random((((state.world?.seed ?? 1) * 7027) ^ (y * 13 + 0xc1)) >>> 0);
+      for (const role of civiliansFor(state, w.service)) members.push({ ...recruit(state, crng, { temper: crng.pick(['steady', 'joker', 'oldHand']) }), civilian: role });
+      state.crew = { key: w.key, service: w.service, since: y, members, partner: members.find((m) => m.temper !== 'bent' && sworn(m))?.id ?? members[0].id, wall: state.crew?.service === w.service && state.crew?.key?.split(':')[1] === w.key.split(':')[1] ? state.crew.wall : [] };
       const p = members.find((m) => m.id === state.crew.partner);
       return void ctx.log(`You joined ${UNIT[w.service]}: ${members.length} of them. You're paired with ${p.firstName} ${p.lastName}, ${TEMPERS[p.temper].label === 'rookie' ? 'as green as you' : `${TEMPERS[p.temper].label === 'old hand' ? 'an old hand' : `a ${TEMPERS[p.temper].label}`}`}.`, '👥', 'info');
     }
@@ -93,15 +114,17 @@ export const CrewModule = {
     // Trust with your partner: time, and how you both do.
     if (partner) partner.trust = clamp(partner.trust + 3 + ((job?.performance ?? 60) - 60) / 20, 0, 100);
     for (const m of live) if (m !== partner) m.trust = clamp(m.trust + rng.int(-2, 3), 0, 100);
+    // A rookie is a rookie for a year or three.
+    for (const m of live) if (m.temper === 'rookie' && y - m.joined >= 3) m.temper = 'steady';
     if (state.prompts.some((p) => p.type.startsWith('crew.'))) return;
     if (!rng.chance(0.45)) return;
     const d = danger(state, w.service);
     // A line-of-duty death.
     if (rng.chance(0.04 * d)) {
-      const m = rng.pick(live);
+      const m = rng.pick(live.filter(sworn));
       m.alive = false; m.left = y;
       c.wall = [...(c.wall ?? []).slice(-11), { name: `${m.firstName} ${m.lastName}`, year: y, how: w.service === 'military' ? 'killed in action' : w.service === 'fire' ? 'lost at a fire' : w.service === 'police' ? 'killed on duty' : 'killed on a call' }];
-      if (m.id === c.partner) c.partner = live.find((x) => x !== m && x.temper !== 'bent')?.id ?? null;
+      if (m.id === c.partner) c.partner = live.find((x) => x !== m && x.temper !== 'bent' && sworn(x))?.id ?? null;
       ctx.stat('happiness', m === partner ? -15 : -6);
       ctx.emit('health:trauma', { amount: m === partner ? 15 : 7, source: 'losing a colleague' });
       return void ctx.prompt({ type: 'crew.funeral', icon: '🕯️', title: `${m.firstName} ${m.lastName}`, text: `${m.firstName} ${m.lastName}${m === partner ? ', your partner,' : ''} was ${c.wall.at(-1).how}. ${HOUSE[w.service].replace(/^./, (x) => x.toUpperCase())} has put ${his(m)} name on the wall.`, options: [
@@ -110,7 +133,7 @@ export const CrewModule = {
         { id: 'drink', label: '🥃 Drink it away with the others' },
       ], data: { name: m.firstName, partner: m === partner } });
     }
-    const bent = live.find((m) => m.temper === 'bent' && !c.said?.[m.id]);
+    const bent = live.find((m) => m.temper === 'bent' && sworn(m) && !c.said?.[m.id]);
     if (bent && w.service !== 'military' && rng.chance(0.35)) {
       (c.said ??= {})[bent.id] = y;
       const oversight = statuteIn(state, 'policeOversight', cc(state));
@@ -136,7 +159,7 @@ export const CrewModule = {
       return void ctx.log(you ? `You pulled ${partner.firstName} out when it went wrong. ${he(partner)[0].toUpperCase() + he(partner).slice(1)} will not forget it.` : `${partner.firstName} got you out when it went wrong. You owe ${he(partner) === 'she' ? 'her' : 'him'} your life.`, '🫂', 'milestone');
     }
     // Promoted past you.
-    const senior = live.find((m) => m.temper !== 'rookie' && y - m.joined > (y - (c.since ?? y)) && !m.promoted);
+    const senior = live.find((m) => m.temper !== 'rookie' && sworn(m) && y - m.joined > (y - (c.since ?? y)) && !m.promoted);
     if (senior && job && rng.chance(0.15)) {
       senior.promoted = y; senior.left = y;
       return void ctx.log(`${senior.firstName} ${senior.lastName} made ${w.service === 'fire' ? 'officer' : 'sergeant'} and moved on.${job.grade && job.grade < 3 ? ' You are still where you were.' : ''}`, '⬆️', 'info');

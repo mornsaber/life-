@@ -37,7 +37,7 @@ import { AUTOMATED_BY, leavingAge, setEraYear } from './Eras.js';
 import { PRESENT, PERIOD_THRONES, PERIOD_THRONE_YEARS, EVENT_THRONES, REPUBLIC_GAPS, republicGap, periodThrone, yearNow, eraLayer, COLONIES, colonyStage, colonyHere, stageEnd, rulerAdj, rulerName, RULER_CAPITAL, rulerCapital, landName, addEraWorkRule } from './Eras.js';
 import { stateIdOf, REGIONS } from '../life/Regions.js';
 import { bornEnslaved } from './Bondage.js';
-import { skinToneOf } from '../people/SkinTone.js';
+import { africanDescent } from '../people/Ancestry.js';
 import { regimeHere } from './Regimes.js';
 import { periodCountryName, setEraState, colonialWorkOpen } from './Eras.js';
 import { PROFESSIONS } from '../career/JobTrees.js';
@@ -126,9 +126,9 @@ const SEGREGATED_WORK = ['police', 'sheriff', 'statePolice', 'fire', 'stateFire'
 const inUS = (state) => (state.character.countryId ?? 'US') === 'US';
 /** Segregation applies to you: a Black American in the South before the Civil Rights Act. */
 export const jimCrowHere = (state) => Boolean(state.era) && yearNow(state) < PRESENT && inUS(state) && !hap(state, 'civilRights')
-  && JIM_CROW.includes(stateIdOf(state)) && skinToneOf(state) >= 4;
+  && JIM_CROW.includes(stateIdOf(state)) && africanDescent(state);
 /** A Black American anywhere before the Civil Rights Act: the movement is yours to join. */
-const beforeCivilRights = (state) => Boolean(state.era) && yearNow(state) < PRESENT && inUS(state) && !hap(state, 'civilRights') && skinToneOf(state) >= 4 && yearNow(state) >= 1950;
+const beforeCivilRights = (state) => Boolean(state.era) && yearNow(state) < PRESENT && inUS(state) && !hap(state, 'civilRights') && africanDescent(state) && yearNow(state) >= 1950;
 setSegregationHook((state, uni) => segregatedFrom(state, uni));
 setAvailabilityFilter((state, p) => !eraHidden(state, p));
 addEraWorkRule((state, profession) => (jimCrowHere(state) && SEGREGATED_WORK.includes(profession?.id) ? 'Closed to Black applicants under Jim Crow' : null));
@@ -417,7 +417,7 @@ export const EVENTS = {
     at: 1964, window: [1961, 1967], boost: (s) => (s.era.civilRights?.pressure ?? 0) * 0.04,
     start(ctx) {
       const s = ctx.state;
-      const was = inUS(s) && JIM_CROW.includes(stateIdOf(s)) && skinToneOf(s) >= 4;
+      const was = inUS(s) && JIM_CROW.includes(stateIdOf(s)) && africanDescent(s);
       news(ctx, 'Civil Rights Act signed: segregation is outlawed', '⚖️', 'national', 10);
       if (was) { ctx.log('The Civil Rights Act is law, and the Voting Rights Act is coming. The "Whites Only" signs are coming down. Nobody pretends that changes everything.', '⚖️', 'milestone'); ctx.stat('happiness', 6); }
       if (s.era.civilRights?.marched) ctx.log('You were there, on the bridges and in the jails. This is partly yours.', '✊🏿', 'good');
@@ -1218,7 +1218,7 @@ export const HistoryModule = {
       seedPast(state);
       // Before the Civil War, a free Black American family lives in the North (free people of colour were few in the South).
       // Unless history has them born enslaved (Bondage.js), or they chose to be born free.
-      if (state.era.start < 1865 && inUS(state) && JIM_CROW.includes(stateIdOf(state)) && skinToneOf(state) >= 4 && !bornEnslaved(state)) {
+      if (state.era.start < 1865 && inUS(state) && JIM_CROW.includes(stateIdOf(state)) && africanDescent(state) && !bornEnslaved(state)) {
         state.character.regionId = ['philadelphia', 'nyc', 'boston'][state.era.start % 3];
         state.era.freeNorth = true;
       }

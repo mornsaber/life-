@@ -44,7 +44,6 @@
  */
 import { Random } from '../../core/Random.js';
 import { yearNow, colonialHere, colonyStage, PRESENT, RULER_NAME, addEraWorkRule } from './Eras.js';
-import { skinToneOf, personTone, toneRegion } from '../people/SkinTone.js';
 import { TRADITIONS } from '../community/Religions.js';
 import { stateIdOf } from '../life/Regions.js';
 import { COUNTRIES } from './Countries.js';
@@ -54,119 +53,15 @@ import { PROFESSIONS } from '../career/JobTrees.js';
 import { PROMO_FACTORS, addLevelGate } from '../career/CareerEngine.js';
 import { PAY_RATES } from '../career/EraPay.js';
 
-/* ------------------------------------------------------------------ ancestry */
-
-export const GROUPS = ['white', 'black', 'native', 'indigenous', 'mixed', 'indian', 'chinese', 'japanese'];
-/** Tone weights (1–5) by group; native and indigenous take the place's own. */
-const GROUP_TONE = {
-  white: [55, 33, 9, 2, 1], black: [0, 2, 13, 40, 45], mixed: [2, 14, 44, 32, 8], indian: [1, 8, 44, 40, 7],
-  chinese: [30, 55, 14, 1, 0], japanese: [30, 55, 14, 1, 0],
-};
-const AFRICA = [0, 1, 6, 35, 58];
-const AMERIND = [2, 15, 50, 28, 5];
-const NATIVE_TONE = {
-  ZA: AFRICA, NA: AFRICA, ZW: AFRICA, ZM: AFRICA, KE: AFRICA, UG: AFRICA, TZ: AFRICA, AO: AFRICA, MZ: AFRICA, CD: AFRICA,
-  DZ: [6, 30, 44, 17, 3], TN: [6, 30, 44, 17, 3], MA: [6, 30, 44, 17, 3], IN: [1, 8, 44, 40, 7], PK: [1, 8, 44, 40, 7], BD: [1, 8, 44, 40, 7], LK: [1, 8, 44, 40, 7],
-  MM: [4, 32, 50, 13, 1], ID: [4, 32, 50, 13, 1], MY: [4, 32, 50, 13, 1], SG: [4, 32, 50, 13, 1], FJ: [1, 6, 30, 45, 18],
-};
-const INDIGENOUS_TONE = { AU: [0, 1, 10, 40, 49], NZ: [2, 15, 45, 30, 8], US: AMERIND, CA: AMERIND };
-const LATAM = { MX: [15, 40, 40, 5], PE: [12, 28, 56, 4], GT: [5, 40, 55, 0], BO: [10, 30, 60, 0], EC: [10, 35, 52, 3], CO: [20, 50, 10, 20], VE: [20, 55, 5, 20], AR: [70, 20, 8, 2], CL: [30, 60, 10, 0], UY: [85, 10, 0, 5], PY: [5, 85, 10, 0], CU: [55, 20, 0, 25], DO: [15, 65, 0, 20], HN: [10, 70, 20, 0], SV: [10, 75, 15, 0], NI: [15, 65, 15, 5], CR: [70, 25, 5, 0], PA: [15, 55, 10, 20] };
-/** Who lived where, in shares (rough, over the period the game covers). */
-const POP = {
-  ZA: { white: 20, mixed: 9, indian: 3, native: 68 }, NA: { white: 7, mixed: 5, native: 88 }, ZW: { white: 5, mixed: 0.5, indian: 0.3, native: 94 },
-  ZM: { white: 2.5, indian: 0.5, native: 97 }, KE: { white: 0.7, indian: 2.5, native: 96.8 }, UG: { white: 0.1, indian: 1.2, native: 98.7 }, TZ: { white: 0.2, indian: 1, native: 98.8 },
-  DZ: { white: 11, native: 89 }, TN: { white: 6, native: 94 }, MA: { white: 5, native: 95 }, AO: { white: 3, mixed: 1, native: 96 }, MZ: { white: 2, mixed: 0.5, indian: 0.3, native: 97.2 },
-  CD: { white: 0.5, native: 99.5 }, IN: { white: 0.05, mixed: 0.08, native: 99.87 }, PK: { white: 0.03, mixed: 0.05, native: 99.92 }, BD: { white: 0.02, mixed: 0.03, native: 99.95 },
-  LK: { white: 0.05, mixed: 0.5, native: 99.45 }, MM: { white: 0.1, indian: 7, chinese: 1, native: 91.9 }, ID: { white: 0.3, mixed: 0.2, chinese: 2, native: 97.5 },
-  MY: { white: 1, chinese: 38, indian: 10, native: 51 }, SG: { white: 2, chinese: 75, indian: 9, native: 14 }, FJ: { white: 2, indian: 40, native: 58 },
-  JM: { white: 2, mixed: 15, black: 79, indian: 2, chinese: 1 }, TT: { white: 2, mixed: 16, black: 44, indian: 36, chinese: 1 }, GY: { white: 2, mixed: 12, black: 35, indian: 45, indigenous: 6 },
-  BB: { white: 5, mixed: 5, black: 90 }, BS: { white: 12, mixed: 5, black: 83 }, HT: { mixed: 5, black: 95 }, BR: { white: 45, mixed: 40, black: 14, native: 1 },
-  US: { white: 86, black: 11, indigenous: 0.4, chinese: 0.2, japanese: 0.2 }, CA: { white: 96, indigenous: 2.5, chinese: 0.5, japanese: 0.2, black: 0.5 },
-  AU: { white: 97, indigenous: 2.5, chinese: 0.5 }, NZ: { white: 90, indigenous: 9.5, chinese: 0.3 },
-};
-for (const [cc, [w, m, n, b]] of Object.entries(LATAM)) POP[cc] = { white: w, mixed: m, native: n, black: b };
-const WEST_COAST = ['CA', 'OR', 'WA'];
-const toneOf = (group, cc) => (group === 'native' ? NATIVE_TONE[cc] ?? (LATAM[cc] || cc === 'BR' ? AMERIND : null) : group === 'indigenous' ? INDIGENOUS_TONE[cc] ?? AMERIND : GROUP_TONE[group]) ?? [10, 30, 40, 15, 5];
-
-const hash = (s) => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; };
-const birthCountry = (state) => state.migration?.birthCountry ?? state.character.countryId ?? 'US';
-/** Where no table says otherwise: the region's own people, and a few Europeans in the colonised world. */
-const REGION_POP = {
-  africa: { white: 0.5, native: 99.5 }, horn: { white: 0.2, native: 99.8 }, mena: { white: 1, native: 99 }, south_asia: { white: 0.05, native: 99.95 },
-  se_asia: { white: 0.2, chinese: 2, native: 97.8 }, east_asia: { white: 0.1, native: 99.9 }, central_asia: { white: 5, native: 95 }, pacific: { white: 2, native: 98 },
-  caribbean: { white: 3, mixed: 15, black: 82 }, latam: { white: 20, mixed: 45, native: 30, black: 5 },
-};
-/** Shares of each group born here (a West Coast birth is likelier to be Asian American). */
-function sharesFor(cc, state) {
-  const p = POP[cc] ?? REGION_POP[toneRegion(cc)];
-  if (!p) return null;
-  if (cc === 'US' && state && WEST_COAST.includes(stateIdOf(state))) return { ...p, chinese: 1.2, japanese: 1.2 };
-  return p;
-}
-/** The group a person of this tone, born here, is likeliest to belong to (steady for the same key). */
-export function deriveGroup(cc, tone, key, state = null) {
-  const p = sharesFor(cc, state);
-  if (!p) return tone >= 4 ? 'black' : 'white';
-  // America's colour line: Jim Crow, redlining and the rest already read a dark tone as Black.
-  if (cc === 'US' && tone >= 4) return 'black';
-  const groups = Object.keys(p);
-  const w = groups.map((g) => p[g] * (toneOf(g, cc)[tone - 1] ?? 0));
-  if (!w.some((x) => x > 0)) return groups.sort((a, b) => p[b] - p[a])[0];
-  const rng = new Random(hash(`${cc}:${key}:anc`));
-  return rng.weighted(groups, (g) => w[groups.indexOf(g)]) ?? groups[0];
-}
-/** A tone for someone of this group born here. */
-export function toneForGroup(group, cc, key) {
-  const w = toneOf(group, cc);
-  return new Random(hash(`${cc}:${key}:tone`)).weighted([1, 2, 3, 4, 5], (t) => w[t - 1]) ?? 3;
-}
-const keyOf = (state) => `${state.character.firstName}${state.character.lastName}${state.character.birthYear}`;
-/** Your ancestry. */
-export function ancestryOf(state) {
-  const a = state.character.ancestry;
-  if (GROUPS.includes(a)) return a;
-  return deriveGroup(birthCountry(state), skinToneOf(state), keyOf(state), state);
-}
-const BLOOD = ['mother', 'father', 'parent', 'sibling', 'grandparent', 'grandchild', 'aunt', 'uncle', 'cousin', 'niece', 'nephew'];
-/** Someone else's ancestry: blood kin share yours; anyone else is drawn from where you live, by their tone. */
-export function personAncestry(state, p) {
-  if (!p) return ancestryOf(state);
-  if (GROUPS.includes(p.ancestry)) return p.ancestry;
-  if (BLOOD.includes(p.relation)) return ancestryOf(state);
-  const tone = personTone(state, p);
-  if ((p.relation === 'child' || p.relation === 'stepchild') && tone === skinToneOf(state)) return ancestryOf(state);
-  return deriveGroup(p.countryId ?? state.character.countryId ?? 'US', tone, p.id ?? p.firstName, null);
-}
-/** Raised Jewish (the faith you were born into, practised or not). */
-export const jewish = (state) => TRADITIONS[state.community?.upbringing ?? state.community?.faith?.traditionId]?.group === 'Jewish';
-const personJewish = (p) => Boolean(p?.jewish) || TRADITIONS[p?.traditionId ?? p?.faith]?.group === 'Jewish';
+/* ------------------------------------------------------------------ ancestry (people/Ancestry.js) */
+export { GROUPS, deriveGroup, toneForGroup, ancestryOf, personAncestry, jewish, groupHere, africanDescent, childGroup } from '../people/Ancestry.js';
+import { GROUPS, toneForGroup, ancestryOf, personAncestry, jewish, groupHere, POP, NATIVE_TONE, AFRICA, LATAM, WEST_COAST, birthCountry, keyOf, personJewish } from '../people/Ancestry.js';
 
 /* ------------------------------------------------------------------ the place */
 
 const cc = (state) => state.character.countryId ?? 'US';
 const historic = (state) => Boolean(state.era) && yearNow(state) < PRESENT;
 const ruledBy = (state) => colonialHere(state)?.ruler ?? null;
-/**
- * The group you count as here: your own where the place knows it; a European is "white" in a
- * colony, an Indian in Kenya is "Asian", an African in South Africa is "Native".
- */
-export function groupHere(state) {
-  const a = ancestryOf(state);
-  const here = cc(state);
-  const from = birthCountry(state);
-  const p = POP[here] ?? REGION_POP[toneRegion(here)];
-  if (!p || (from === here && p[a] != null)) return a;
-  // Someone from elsewhere: what they count as here depends on where they came from.
-  const region = toneRegion(from);
-  const african = ['africa', 'horn', 'caribbean'].includes(region) || a === 'black';
-  let g = a;
-  if (a === 'native') g = region === 'south_asia' ? 'indian' : region === 'east_asia' ? (from === 'JP' ? 'japanese' : 'chinese') : african ? 'black' : region === 'latam' ? 'mixed' : region === 'mena' ? 'white' : 'native';
-  if (p[g] != null) return g;
-  if (g === 'black') return p.native != null && NATIVE_TONE[here] === AFRICA ? 'native' : p.black != null ? 'black' : p.mixed != null ? 'mixed' : 'native';
-  if (g === 'japanese' && p.chinese != null) return 'chinese';
-  return g;
-}
-
 const SA_LABEL = (y) => ({ white: 'White', mixed: 'Coloured', indian: 'Indian', chinese: 'Coloured (Chinese)', japanese: y >= 1961 ? 'an "honorary white" (Japanese)' : 'Coloured (Japanese)', native: y >= 1978 ? 'Black' : y >= 1951 ? 'Bantu' : 'Native', black: 'Native', indigenous: 'Native' });
 const SETTLER = { KE: [1902, 1963], ZW: [1923, 1980], ZM: [1924, 1964], NA: [1920, 1990] };
 const FRENCH_INDIGENAT = (c) => (c === 'DZ' ? [1881, 1944] : [1887, 1946]);
@@ -289,6 +184,27 @@ export function standingOf(state) {
   return null;
 }
 
+const PLAIN = { white: 'White', black: 'Black', native: 'Native', indigenous: 'Indigenous', mixed: 'Mixed', indian: 'Indian', chinese: 'Chinese', japanese: 'Japanese', levantine: 'Lebanese' };
+/**
+ * What the place and year called someone of this group: the register's word where there was one
+ * (Coloured, Bantu, Inlander, Anglo-Indian, sujet), or null where the law didn't sort people so.
+ */
+export function registerLabel(state, g) {
+  const me = standingOf(state);
+  const c = cc(state);
+  const y = yearNow(state);
+  const jc = c === 'US' && historic(state) && y < 1965;
+  if (!me && !jc) return null;
+  if (me && ['apartheid', 'segregation'].includes(me.system)) return SA_LABEL(y)[g] ?? 'Coloured';
+  const ruler = colonialHere(state)?.ruler;
+  if (ruler === 'NL') return g === 'white' || g === 'mixed' ? 'European' : g === 'chinese' || g === 'indian' ? 'Foreign Oriental' : 'Native (Inlander)';
+  if (ruler === 'GB' && ['IN', 'PK', 'BD', 'LK', 'MM'].includes(c)) return g === 'white' ? 'European' : g === 'mixed' ? (c === 'LK' ? 'Burgher' : 'Anglo-Indian') : g === 'indian' || g === 'native' ? 'Indian' : PLAIN[g];
+  if (ruler === 'FR') return g === 'white' ? 'French citizen' : 'French subject (indigène)';
+  if (ruler === 'ES' && LATAM[c]) return g === 'white' ? 'Español' : g === 'native' ? 'Indio' : g === 'black' ? 'Negro or mulato' : 'Mestizo';
+  if (jc) return g === 'black' ? 'Colored' : g === 'white' ? 'White' : PLAIN[g];
+  return PLAIN[g] ?? null;
+}
+
 function saVote(y, g) {
   if (g === 'native') return 'Only White South Africans vote (until 1994)';
   if (g === 'mixed' && y < 1956) return null; // the Cape's Coloured voters, until the Separate Representation of Voters Act
@@ -297,6 +213,8 @@ function saVote(y, g) {
 }
 
 function colonialStanding(state, { y, c, g, ruler, rName, st }) {
+  // The Lebanese and Syrian traders: neither rulers nor ruled, foreigners in both their eyes.
+  if (g === 'levantine') return { system: 'levantine', label: ruler === 'FR' ? 'Syro-Libanais (a foreigner)' : 'Lebanese (a "Syrian" trader)', text: 'A trader between the European firms and the African market: foreign to both, needed by both, trusted by neither.', rows: [] };
   // France: citizens and subjects.
   if (ruler === 'FR') {
     const [from, until] = FRENCH_INDIGENAT(c);
@@ -510,8 +428,9 @@ function adulthood(ctx, rng) {
   }
   // South Africa: the pass and the bulldozers.
   if (s.system === 'apartheid' || s.system === 'segregation') {
-    if (g === 'native' && y >= 1923 && y < 1986 && (st.lastPass == null || y - st.lastPass >= 5) && rng.chance(0.15) && !pending(state)) {
+    if (g === 'native' && y >= 1923 && y < 1986 && (st.lastPass == null || y - st.lastPass >= 8) && (st.passes ?? 0) < 3 && rng.chance(0.12) && !pending(state)) {
       st.lastPass = y;
+      st.passes = (st.passes ?? 0) + 1;
       return void ctx.prompt({ type: 'standing.pass', icon: '🪪', title: '"Dompas!"', text: 'Two policemen at the station entrance, checking passes. Yours is in your pocket; whether it is "in order" is up to them.', options: [
         { id: 'show', label: '🪪 Hand it over and wait', hint: 'Usually it is enough' },
         { id: 'run', label: '🏃 Slip away into the crowd', hint: 'A night in the cells if they catch you', tone: 'danger' },
@@ -596,6 +515,7 @@ function exodusPrompt(ctx, to, title, text) {
   ], data: { to } });
 }
 
+const hash = (s) => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; };
 const CAMPS = ['Manzanar', 'Tule Lake', 'Heart Mountain', 'Poston', 'Gila River', 'Topaz', 'Minidoka', 'Granada (Amache)', 'Rohwer', 'Jerome'];
 function intern(ctx) {
   const { state } = ctx;
@@ -647,7 +567,8 @@ export const StandingModule = {
       if (g) {
         ch.ancestry = g;
         if (!ch.skinTone) ch.skinTone = toneForGroup(g, birthCountry(state), keyOf(state));
-      } else ch.ancestry = ancestryOf(state);
+      }
+      // Otherwise it follows from birthplace and tone (people/Ancestry.js), worked out when asked.
     }
   },
   setup() {
