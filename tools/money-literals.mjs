@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
 const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : p.endsWith('.js') ? [p] : []; });
-const PRICED = /today|wageScale|priceLevel|eraScale|eraSum|scale|salary|value|price|cost|rent|wage|pay|income|gross|cash|amount|balance|fee|\bsum\(|\blocal\(|\bn\(|\bera\(|\bscaled\(|\bpriced\(|\bP\(/i;
+const PRICED = /today|wageScale|priceLevel|eraScale|eraSum|scale|salary|value|price|cost|rent|wage|pay|income|gross|cash|amount|balance|fee|\bsum\(|\blocal\(|\bn\(|\bera\(|\bscaled\(|\bpriced\(|\bP\(|fixed sum/i;
 const flags = [];
 for (const file of walk(root)) {
   const src = readFileSync(file, 'utf8');

@@ -188,6 +188,13 @@ export const MEN_ONLY_UNTIL = {
 
 /** More rules, registered by world/History.js (segregation needs your US state, which this leaf can't import). */
 const EXTRA_WORK = [];
+/** The year a trade vanished here: handlooms lasted in India long after Lancashire (untilByCountry). */
+export const untilHere = (state, p) => p?.untilByCountry?.[state?.character?.countryId ?? 'US'] ?? p?.untilYear;
+/** A people's own institution, open only to them (the Pullman porters, the Negro Leagues). */
+let groupOf = null;
+/** world/Standing.js tells the gate whose group is whose (people/Ancestry.js groupHere). */
+export const setGroupOf = (fn) => { groupOf = fn; };
+const forOthers = (state, p) => Boolean(p?.forGroups && state?.character && groupOf && !p.forGroups.includes(groupOf(state)));
 export const addEraWorkRule = (fn) => { EXTRA_WORK.push(fn); };
 
 /** Why this work isn't open to you in this year, or null. */
@@ -196,14 +203,15 @@ export function eraWorkBlock(state, profession) {
   if (profession?.id === 'colonialTroops') return 'Soldiers enlist on the Military tab, in the colony\'s own force';
   const fb = futureWorkBlock(state, profession);
   if (fb) return fb;
-  if (profession?.untilYear && y >= profession.untilYear) return 'This work has all but disappeared';
+  if (untilHere(state, profession) && y >= untilHere(state, profession)) return 'This work has all but disappeared';
   if (y >= PRESENT) return null;
   const id = profession?.id;
   const from = PROFESSION_FROM[id] ?? profession?.fromYear ?? PROFESSION_FROM[profession?.template];
   if (from && y < from) return `Doesn't exist yet (from about ${from})`;
-  if (profession?.untilYear && y >= profession.untilYear) return 'This work has all but disappeared';
+  if (untilHere(state, profession) && y >= untilHere(state, profession)) return 'This work has all but disappeared';
   const menUntil = MEN_ONLY_UNTIL[id] ?? MEN_ONLY_UNTIL[profession?.template];
   if (menUntil && y < menUntil && state.character.gender === 'female') return menUntil > PRESENT ? 'Closed to women' : `Closed to women (until about ${menUntil})`;
+  if (forOthers(state, profession)) return 'Open only to its own community';
   // Job reservation under apartheid, and the other bars of descent: world/Standing.js.
   for (const rule of EXTRA_WORK) { const r = rule(state, profession); if (r) return r; }
   return null;
@@ -874,7 +882,8 @@ export function eraHidden(state, p) {
   const y = yearNow(state);
   const from = PROFESSION_FROM[p.id] ?? p.fromYear ?? PROFESSION_FROM[p.template];
   if (from && y < from) return true;
-  if (p.untilYear && y >= p.untilYear) return true;
+  if (untilHere(state, p) && y >= untilHere(state, p)) return true;
+  if (forOthers(state, p)) return true;
   if (p.futureNeeds && !futureOn(state, p.futureNeeds)) return true;
   if (p.colonial && !colonialWorkOpen(state)) return true;
   // A colony's troops are soldiers: they enlist on the Military tab (world/ColonialForces.js).

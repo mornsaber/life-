@@ -64,6 +64,15 @@ export function wageScale(state) {
   return eraScale(state, 'wage') * countryWageFactor(state) * knob(state, 'income');
 }
 
+/**
+ * A sum written in today's dollars, priced for the era and the country but not the difficulty:
+ * ctx.today() (core/Engine.js). A bill shouldn't get cheaper on Brutal because pay is lower there.
+ */
+export function todayScale(state) {
+  if (!state?.character) return 1;
+  return eraScale(state, 'wage') * countryWageFactor(state);
+}
+
 /** "$25,000" today as the sum it was then and there, rounded the way a person would say it (prompt hints). */
 export function eraSum(n, state = getEraState()) {
   const v = n * (state ? wageScale(state) : 1);

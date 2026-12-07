@@ -21,6 +21,9 @@ import { yearNow, colonialHere } from './Eras.js';
 import { groupHere } from '../people/Ancestry.js';
 import { arrive } from './Migration.js';
 import { wageScale } from '../economy/EraEconomy.js';
+import { PROFESSIONS } from '../career/JobTrees.js';
+import { createEmployer } from '../career/Employers.js';
+import { hire } from '../career/CareerEngine.js';
 
 const cc = (state) => state.character.countryId ?? 'US';
 const rngOf = (state, salt = 0) => new Random((((state.world?.seed ?? 3) * 5113) ^ (state.character.age * 619 + 0x7e5 + salt)) >>> 0);
@@ -72,6 +75,21 @@ export const ResistanceModule = {
       }
       if (r.pension?.id === id && amount) ctx.earn(sum(state, amount), 'Freedom fighter\'s pension');
     }
+    // Freedom won: the new state hands out its posts, and those who were in the struggle are first in line.
+    const won = Object.keys(r.joined).find((id) => CAMPAIGNS[id]?.free && y >= CAMPAIGNS[id].free && y <= CAMPAIGNS[id].free + 3);
+    if (won && !r.after && (!r.exile || r.exile.back) && state.character.age >= 21 && state.character.age <= 60) {
+      r.after = { year: y };
+      const c = CAMPAIGNS[won];
+      return void ctx.prompt({
+        type: 'resistance.after', icon: '🏛️', title: 'The New Government', text: `${c.title} is over and the country is free. The new government needs people it can trust, and it remembers who was there.`,
+        options: [
+          { id: 'ministry', label: '🏛️ A post in a ministry', hint: 'The new civil service, where the colonial officers sat' },
+          { id: 'diplomacy', label: '🌐 The new foreign service', hint: 'A flag at the UN, embassies to open' },
+          { id: 'no', label: '🏠 Go back to ordinary life', hint: 'You did it for the country, not a job' },
+        ],
+        data: { id: won },
+      });
+    }
     if (r.exile && y >= (CAMPAIGNS[r.exile.id]?.free ?? 9999) && !r.exile.back) {
       r.exile.back = y;
       try { arrive(ctx, r.exile.home, { visa: 'resident', reason: 'the end of exile' }); } catch { /* */ }
@@ -89,6 +107,17 @@ export const ResistanceModule = {
     }
   },
   resolvers: {
+    after(ctx, data, optionId) {
+      const { state } = ctx;
+      if (optionId === 'no') return ctx.log('You went back to ordinary life. On Independence Day they still ask you to march at the front.', '🏠', 'info');
+      const p = PROFESSIONS[optionId === 'diplomacy' ? 'foreignService' : 'ministry'];
+      if (!p) return undefined;
+      // A veteran of the struggle comes in well up the ladder: there was no one else.
+      const lvl = p.levels[Math.min(p.levels.length - 2, Math.floor(p.levels.length * (state.education?.degrees?.length ? 0.45 : 0.3)))];
+      if (state.career.job) ctx.emit('career:resign', { reason: 'Called to the new government' });
+      try { hire(ctx, { professionId: p.id, levelId: lvl.id, employer: createEmployer(rngOf(state, 7), state, p, state.character.regionId) }); } catch { /* */ }
+      return ctx.log(optionId === 'diplomacy' ? `You joined the new foreign service as ${lvl.title}. You had never been abroad except in exile or in prison.` : `You took a post as ${lvl.title} in the new ministry, at a desk a colonial officer cleared out last month.`, '🏛️', 'milestone');
+    },
     campaign(ctx, data, optionId) {
       const { state } = ctx;
       const c = CAMPAIGNS[data.id];

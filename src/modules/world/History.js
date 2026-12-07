@@ -29,7 +29,7 @@ import { LEGISLATURES } from '../politics/NationalOffices.js';
 import { OFFICES } from '../politics/Offices.js';
 import { commitOffense } from '../legal/JusticeSystem.js';
 import { setAvailabilityFilter, getProfession, professionsFor } from '../career/JobTrees.js';
-import { eraHidden, colonialHere, eraWorkBlock } from './Eras.js';
+import { eraHidden, colonialHere, eraWorkBlock , untilHere } from './Eras.js';
 import { setSegregationHook } from '../education/EducationEngine.js';
 import { abolish } from './Houses.js';
 import { CROWNS } from './Crown.js';
@@ -773,7 +773,8 @@ function tradeEnds(ctx) {
   const job = state.career?.job;
   if (!job || state.prompts.some((q) => q.type === 'history.tradeEnds')) return;
   const p = getProfession(job.professionId);
-  if (!p?.untilYear || yearNow(state) < p.untilYear) return;
+  const until = untilHere(state, p);
+  if (!until || yearNow(state) < until) return;
   // A merger happens on its date; a dying trade goes a little at a time.
   const merger = successorRows(p)[0]?.[1] === 'rank';
   if (!merger && !sideRng(state, 0x7d).chance(0.35)) return;

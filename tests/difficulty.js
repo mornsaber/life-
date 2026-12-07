@@ -99,8 +99,9 @@ const tests = {
         for (let i = 0; i < 45 && state.character.alive; i++) {
           state.prompts = [];
           engine.ageUp();
-          if (state.character.age === 22 && !state.career.job && !state.legal.incarceration) {
-            state.education.degrees.push({ type: 'highschool', programId: 'highschool', year: 18 }, { type: 'bachelor', programId: 'bachelor', major: 'accounting', year: 22 });
+          // Back to accounting after any layoff: the test compares pay, not luck in a recession.
+          if (state.character.age >= 22 && !state.career.job && !state.legal.incarceration) {
+            if (state.character.age === 22) state.education.degrees.push({ type: 'highschool', programId: 'highschool', year: 18 }, { type: 'bachelor', programId: 'bachelor', major: 'accounting', year: 22 });
             hire(engine.context(), { professionId: 'accounting', levelId: 'staff', employer: createEmployer(new Random(seed), state, getProfession('accounting'), state.character.regionId) });
           }
           for (let j = 0; j < 8 && state.prompts.length; j++) { const p = state.prompts[0]; engine.resolvePrompt(p.id, (p.options.find((o) => !o.disabled && o.tone !== 'danger') ?? p.options[0]).id); }

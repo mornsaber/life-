@@ -43,7 +43,7 @@
  * state.character.ancestry = group id; state.standing = { seen: {}, naturalised, interned, ... }
  */
 import { Random } from '../../core/Random.js';
-import { yearNow, colonialHere, colonyStage, PRESENT, RULER_NAME, addEraWorkRule } from './Eras.js';
+import { yearNow, colonialHere, colonyStage, PRESENT, RULER_NAME, addEraWorkRule, setGroupOf } from './Eras.js';
 import { TRADITIONS } from '../community/Religions.js';
 import { stateIdOf } from '../life/Regions.js';
 import { COUNTRIES } from './Countries.js';
@@ -671,6 +671,7 @@ export const StandingModule = {
     // Once, however many engines are made: the hooks are the game's own lists.
     if (wired) return;
     wired = true;
+    setGroupOf(groupHere);
     addEraWorkRule(standingWorkBlock);
     PROMO_FACTORS.push(standingPromo);
     addLevelGate(standingTopGate);

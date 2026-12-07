@@ -426,9 +426,10 @@ export function hire(ctx, { professionId, levelId, employer, step = 1, merit = 0
   // Abroad, many private jobs are informal: cash pay, no contract, no benefits (Mexico, the Philippines, India).
   const informalShare = informality(countryOf(state));
   const undocumented = residencyOf(state)?.status === 'undocumented';
-  if ((informalShare || undocumented) && profession.sector === 'private' && !profession.dutyStation) {
+  if ((informalShare || undocumented || profession.informal) && profession.sector === 'private' && !profession.dutyStation) {
     const bySize = { micro: 1.5, small: 1.4, medium: 0.9, large: 0.4, enterprise: 0.15, mega: 0.1 }[employer.size] ?? 1;
-    if (undocumented || ctx.rng.chance(Math.min(0.95, informalShare * bySize))) {
+    // Some work is off the books everywhere: the market, the rickshaw, the herd (content/packs/careers-crafts.js).
+    if (undocumented || profession.informal || ctx.rng.chance(Math.min(0.95, informalShare * bySize))) {
       job.informal = true;
       job.employer = { ...employer, benefits: { ...employer.benefits, health: false, pension: null, match: 0, dcPlan: null, tuition: 0 } };
     }

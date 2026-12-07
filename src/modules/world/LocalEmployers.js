@@ -133,7 +133,19 @@ export function localFirmName(cc, city, year, rng, { health = false } = {}) {
   return names?.length ? rng.pick(names) : null;
 }
 
+/** Live-in service where it outlived the great house (careers-period.js untilByCountry). */
+const DOMESTIC = {
+  ZA: (c, y) => (y >= 1948 && y < 1994 ? [`a family in the White suburbs of ${c} (a room in the back yard)`, 'a "madam" in a northern suburb'] : [`a household in ${c}`]),
+  BR: (c) => [`a family in ${c} (the quarto de empregada off the kitchen)`],
+  IN: (c) => [`a household in ${c}`, 'a bungalow in the cantonment'],
+  PH: (c) => [`a family in ${c}`],
+  HK: (c) => [`a family in ${c} (a foreign domestic helper contract)`],
+  SG: (c) => [`a family in ${c} (a work permit tied to them)`],
+  SA: (c) => [`a family in ${c} (your sponsor under the kafala)`], AE: (c) => [`a villa in ${c} (your sponsor under the kafala)`], KW: (c) => [`a family in ${c} (your kafeel)`], QA: (c) => [`a family in ${c} (your kafeel)`],
+  LB: (c) => [`a family in ${c} (your kafeel)`], MX: (c) => [`a family in ${c}`], PE: (c) => [`a family in ${c}`], EG: (c) => [`a household in ${c}`],
+};
 export function localEmployer(professionId, cc, city, year, rng, profession = null) {
+  if (professionId === 'domesticService' && DOMESTIC[cc] && year >= 1945) return rng.pick(DOMESTIC[cc](city || 'the city', year));
   if (!cc || ANGLO.includes(cc)) return null;
   const generic = profession && !['government', 'federal', 'state', 'municipal'].includes(profession.sector) && !profession.campus && !profession.intl && (profession.employers?.length ?? 0) >= 3
     ? (c, y) => (HEALTH.test(professionId) ? hospital(cc, c, y, rng) : firm(cc, c, y, rng)) : null;

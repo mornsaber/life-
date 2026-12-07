@@ -11,6 +11,9 @@ import { Random } from '../src/core/Random.js';
 import { MODULES } from '../src/modules/registry.js';
 import { hunted } from '../src/modules/world/Shoah.js';
 import { standingOf } from '../src/modules/world/Standing.js';
+import { PROFESSIONS, JOB_FIELDS } from '../src/modules/career/JobTrees.js';
+import { eraHidden, eraWorkBlock } from '../src/modules/world/Eras.js';
+import { SCHEMES } from '../src/modules/world/ContractLabour.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 /** A life of `age` in `year`, born there. */
@@ -94,6 +97,49 @@ export const tests = {
     ctx.prompt({ type: 'shoah.righteous', title: 'x', text: 'x', options: [{ id: 'hide', label: 'x' }], data: { deadly: false } });
     engine.resolvePrompt(state.prompts[0].id, 'hide');
     assert.ok(state.shoah.helped);
+  },
+  'the work most people did: crafts, markets, herds, the rickshaw, by place and era'() {
+    for (const id of ['tailoring', 'shoemaking', 'baking', 'handloom', 'marketTrading', 'carrying', 'pastoralism', 'midwifery', 'traditionalHealing', 'letters', 'fineArt', 'photography', 'sexWork', 'pullmanPorter', 'negroLeagues', 'missionTeaching']) {
+      assert.ok(PROFESSIONS[id], id);
+      assert.equal(Object.values(JOB_FIELDS).filter((f) => f.ids.includes(id)).length, 1, `${id} on the job board once`);
+    }
+    assert.equal(eraHidden(life('IN', 1950).state, PROFESSIONS.handloom), false, 'the handloom in India');
+    assert.equal(eraHidden(life('GB', 1950).state, PROFESSIONS.handloom), true, 'gone from Lancashire');
+    assert.equal(eraHidden(life('ZA', 1980).state, PROFESSIONS.domesticService), false, 'the maid under apartheid');
+    assert.equal(eraHidden(life('GB', 1980).state, PROFESSIONS.domesticService), true);
+    assert.equal(eraHidden(life('JP', 1950).state, PROFESSIONS.carrying), true, 'the jinrikisha gone from Japan');
+  },
+  'their own institutions: the Pullman porters were Black men'() {
+    const black = life('US', 1930).state;
+    black.character.ancestry = 'black';
+    assert.equal(eraWorkBlock(black, PROFESSIONS.pullmanPorter), null);
+    const white = life('US', 1930).state;
+    white.character.ancestry = 'white';
+    assert.match(eraWorkBlock(white, PROFESSIONS.pullmanPorter) ?? '', /own community/);
+  },
+  'contract labour: a bracero signs, works the season, and goes home'() {
+    const { engine, state, ctx } = life('MX', 1950, { age: 24 });
+    state.career.job = null;
+    ctx.prompt({ type: 'contract.recruit', title: 'x', text: 'x', options: [{ id: 'sign', label: 'x' }], data: { id: 'bracero', to: 'US', fee: 0 } });
+    engine.resolvePrompt(state.prompts[0].id, 'sign');
+    assert.equal(state.character.countryId ?? 'US', 'US');
+    assert.equal(state.career.job?.professionId, 'agriculture');
+    state.prompts = [];
+    engine.ageUp();
+    const end = state.prompts.find((p) => p.type === 'contract.term');
+    assert.ok(end, 'the season is over');
+    engine.resolvePrompt(end.id, 'home');
+    assert.equal(state.character.countryId, 'MX');
+    assert.ok(SCHEMES.gastarbeiter.from.TR === 1961);
+  },
+  'after the struggle: a post in the new government'() {
+    const { engine, state } = life('IN', 1947, { age: 35 });
+    state.resistance = { joined: { quitIndia: 1942 } };
+    for (let i = 0; i < 3 && !state.prompts.some((p) => p.type === 'resistance.after'); i++) { state.prompts = []; engine.ageUp(); }
+    const q = state.prompts.find((p) => p.type === 'resistance.after');
+    assert.ok(q, 'asked at independence');
+    engine.resolvePrompt(q.id, 'ministry');
+    assert.equal(state.career.job?.professionId, 'ministry');
   },
 };
 

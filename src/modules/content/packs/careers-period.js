@@ -45,6 +45,9 @@ const careers = {
   },
   domesticService: {
     ...OLD, id: 'domesticService', name: 'Domestic Service', icon: '🧹', payMultiplier: 0.55, untilYear: 1960, union: null,
+    // Live-in service went on long after 1960 where wages were low and the law let it: the madam and
+    // the maid under apartheid, the empregada in Brazil, the Gulf's housemaids under the kafala.
+    untilByCountry: { ZA: 9999, BR: 9999, IN: 9999, PK: 9999, BD: 9999, LK: 9999, NP: 9999, PH: 9999, ID: 9999, MX: 9999, GT: 9999, PE: 9999, CO: 9999, CL: 9999, AR: 9999, EG: 9999, MA: 9999, NG: 9999, KE: 9999, ZW: 9999, SA: 9999, AE: 9999, KW: 9999, QA: 9999, BH: 9999, OM: 9999, LB: 9999, JO: 9999, HK: 9999, SG: 9999, MY: 9999 },
     sizes: { small: 4, medium: 2 },
     employers: ['a great house in the country', 'a townhouse in the best square', 'a doctor\'s household', 'a merchant\'s family'],
     ladder: [

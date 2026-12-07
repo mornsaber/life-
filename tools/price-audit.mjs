@@ -53,7 +53,8 @@ function shares(cc, year, seed) {
     for (const [amount, reason] of spent) {
       if (!(amount > 0)) continue;
       const src = String(reason ?? '').replace(/ — .*$/, '').replace(/\d[\d,.]*/g, '#').trim();
-      if (!src || CHOSEN.test(src)) continue;
+      // Shares of someone's income, not prices: a spouse's own spending, wages sent home.
+      if (!src || CHOSEN.test(src) || /personal spending$|^Sent home|^Deferred pay/.test(src)) continue;
       (out[src] ??= []).push(amount / wage);
     }
   }
