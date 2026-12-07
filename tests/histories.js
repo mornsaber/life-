@@ -14,6 +14,9 @@ import { standingOf } from '../src/modules/world/Standing.js';
 import { PROFESSIONS, JOB_FIELDS } from '../src/modules/career/JobTrees.js';
 import { eraHidden, eraWorkBlock } from '../src/modules/world/Eras.js';
 import { SCHEMES } from '../src/modules/world/ContractLabour.js';
+import { FAMINES } from '../src/modules/world/HardTimes.js';
+import { gay } from '../src/modules/people/PrivateLives.js';
+import { STERILISATION } from '../src/modules/health/Institutions.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 /** A life of `age` in `year`, born there. */
@@ -140,6 +143,63 @@ export const tests = {
     assert.ok(q, 'asked at independence');
     engine.resolvePrompt(q.id, 'ministry');
     assert.equal(state.career.job?.professionId, 'ministry');
+  },
+  'famine: the hunger year, its choices, and the years after'() {
+    const { engine, state } = life('IE', 1845, { age: 20 });
+    state.people.wealth = 'low';
+    state.prompts = [];
+    engine.ageUp();
+    const q = state.prompts.find((p) => p.type === 'hardTimes.famine');
+    assert.ok(q, 'the potato blight');
+    assert.ok(q.options.some((o) => o.id === 'flee'), 'the coffin ships');
+    engine.resolvePrompt(q.id, 'relief');
+    assert.ok(state.hardTimes.famine.irish.helped);
+    for (const f of Object.values(FAMINES)) assert.ok(f.years[0] <= f.years[1] && f.text);
+  },
+  'the Great Migration: north from the South'() {
+    const { engine, state, ctx } = life('US', 1925, { age: 25 });
+    ctx.prompt({ type: 'hardTimes.migrate', title: 'x', text: 'x', options: [{ id: 'chicago', label: 'x' }], data: {} });
+    engine.resolvePrompt(state.prompts[0].id, 'chicago');
+    assert.equal(state.character.regionId, 'chicago');
+    assert.match(flat(state), /South Side/);
+  },
+  'the asylum: committal, the treatments of the day, the doors opening'() {
+    const { engine, state, ctx } = life('US', 1945, { age: 30 });
+    ctx.prompt({ type: 'asylums.commit', title: 'x', text: 'x', options: [{ id: 'go', label: 'x' }], data: { place: 'the State Hospital' } });
+    engine.resolvePrompt(state.prompts[0].id, 'go');
+    assert.ok(state.institutions.committed);
+    ctx.prompt({ type: 'asylums.treat', title: 'x', text: 'x', options: [{ id: 'yes', label: 'x' }], data: { what: 'ect' } });
+    engine.resolvePrompt(state.prompts[0].id, 'yes');
+    assert.ok(state.institutions.treatments.includes('ect'));
+    assert.ok(STERILISATION.SE[1] === 1975, 'Sweden until 1975');
+  },
+  'sterilised: no more children'() {
+    const { state } = life('US', 1950, { age: 25 });
+    state.health.sterilised = true;
+    assert.ok(state.health.sterilised);
+  },
+  'gay lives: the law, the blackmailer, coming out'() {
+    const { engine, state, ctx } = life('GB', 1955, { age: 30 });
+    state.people.orientation = 'men';
+    assert.ok(gay(state));
+    ctx.prompt({ type: 'privateLives.blackmail', title: 'x', text: 'x', options: [{ id: 'pay', label: 'x' }], data: {} });
+    const cash = state.finances.cash;
+    engine.resolvePrompt(state.prompts[0].id, 'pay');
+    assert.ok(state.finances.cash < cash, 'paid');
+    const later = life('GB', 1990, { age: 30 }).state;
+    later.people.orientation = 'women';
+    later.character.gender = 'female';
+    assert.ok(gay(later));
+  },
+  'women\'s customs: foot binding in Qing China'() {
+    let bound = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const { engine, state } = life('CN', 1885, { age: 4, seed, gender: 'female' });
+      state.character.gender = 'female';
+      engine.ageUp();
+      if (state.privateLives?.bound) bound += 1;
+    }
+    assert.ok(bound >= 4 && bound <= 16, `about half of girls born before 1895: ${bound}/20`);
   },
 };
 

@@ -760,7 +760,7 @@ export const PeopleEngine = {
       bumpYearly(state, 'people.baby');
       const carrier = state.character.gender === 'female' ? state.character.age : partner.gender === 'female' ? ageOf(state, partner) : null;
       if (carrier == null) return ctx.toast('You two would need to adopt.', 'warn');
-      const chance = (carrier < 18 ? 0 : carrier < 35 ? 0.55 : carrier < 40 ? 0.35 : carrier < 45 ? 0.1 : 0) + (state.people.fertility?.boost ?? 0);
+      const chance = state.health?.sterilised ? 0 : (carrier < 18 ? 0 : carrier < 35 ? 0.55 : carrier < 40 ? 0.35 : carrier < 45 ? 0.1 : 0) + (state.people.fertility?.boost ?? 0);
       if (rng.chance(chance)) {
         state.people.expecting = { since: state.character.age };
         conceived(state);

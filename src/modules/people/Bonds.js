@@ -261,7 +261,8 @@ export function consequences(ctx, p, protection, { casual = false } = {}) {
   const { state, rng } = ctx;
   const carrierAge = state.character.gender === 'female' ? state.character.age : p.gender === 'female' ? ageOf(state, p) : null;
   const differentSex = state.character.gender !== p.gender;
-  const fertile = carrierAge != null && carrierAge >= 18 && carrierAge < 45 && differentSex;
+  // Sterilised under a eugenics law (health/Institutions.js): no more children.
+  const fertile = carrierAge != null && carrierAge >= 18 && carrierAge < 45 && differentSex && !state.health?.sterilised;
   // Condoms fail about 2% of the time used perfectly (~13% a year as typically used); a single night unprotected ~5%.
   const pregnancy = !fertile ? 0 : protection === 'protected' ? 0.01 : 0.05 * (carrierAge < 35 ? 1 : 0.5);
   if (!state.people.expecting && rng.chance(pregnancy)) {
