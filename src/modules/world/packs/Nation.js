@@ -208,7 +208,8 @@ export function nation(s) {
     OVERSTAY_BAN: 5,
     BIRTH_REGISTRATION: { name: `Registration of a birth abroad (${dem} embassy)`, fee: 10, deadline: false },
     PARENT_VISAS: { name: 'Dependant residence permit (parent)', needs: 'resident', odds: 0.6, wait: 1, fee: 100 },
-    DIASPORA: { share: s.diaspora ?? 0.03, from: s.diasporaFrom ?? [['IN', 1], ['PH', 1]] },
+    // By default the old Indian trading communities of Africa and Asia; a country's own spec names any other.
+    DIASPORA: { share: s.diaspora ?? 0.02, from: s.diasporaFrom ?? [['IN', 1]] },
 
     /* Government and politics */
     LEGISLATURES: {
