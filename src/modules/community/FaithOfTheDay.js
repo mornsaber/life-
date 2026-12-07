@@ -94,7 +94,11 @@ export function faithBar(state, what) {
 }
 
 /** Persecution of Jews under Nazi rule: [country, from, until]. */
-const NAZI_RULE = { DE: [1933, 1945], AT: [1938, 1945], CZ: [1939, 1945], PL: [1939, 1945], NL: [1940, 1945], BE: [1940, 1944], LU: [1940, 1944], FR: [1940, 1944], NO: [1940, 1945], DK: [1943, 1945], GR: [1941, 1944], RS: [1941, 1944], HU: [1944, 1945], IT: [1943, 1945] };
+const NAZI_RULE = { DE: [1933, 1945], AT: [1938, 1945], CZ: [1939, 1945], PL: [1939, 1945], NL: [1940, 1945], BE: [1940, 1944], LU: [1940, 1944], FR: [1940, 1944], NO: [1940, 1945], DK: [1943, 1945], GR: [1941, 1944], RS: [1941, 1944], HU: [1944, 1945], IT: [1943, 1945],
+  // Under German occupation or allied regimes: the Baltic and the Soviet west from June 1941, the
+  // Ustaše state, the Slovak state, Antonescu's Romania.
+  LT: [1941, 1944], LV: [1941, 1944], EE: [1941, 1944], BY: [1941, 1944], UA: [1941, 1944], HR: [1941, 1945], SK: [1939, 1945], RO: [1940, 1944], MK: [1941, 1944] };
+export { NAZI_RULE };
 export function persecutedAsJew(state) {
   const tid = state.community?.faith?.traditionId ?? state.community?.upbringing;
   if (TRADITIONS[tid]?.group !== 'Jewish') return false;
@@ -315,11 +319,12 @@ function persecution(ctx, rng, y) {
     ctx.stat('happiness', -8);
     ctx.stat('stress', 10);
   }
-  if (age >= 16 && !state.prompts.some((p) => p.type === 'faithDay.flee')) {
-    const late = y >= 1941;
+  // Before the war closed the borders: a visa, if a country would give one. After it, the
+  // deportations and what people did about them are world/Shoah.js.
+  if (age >= 16 && y < 1941 && !state.prompts.some((p) => p.type === 'faithDay.flee' || p.type?.startsWith('shoah.'))) {
     ctx.prompt({
-      type: 'faithDay.flee', icon: '🧳', title: late ? 'The Deportations Have Begun' : 'Leave While You Can?',
-      text: late ? 'The borders are all but closed. Neighbours have been taken east and not heard from again.' : 'Families you know are leaving: if a country will give you a visa, you could go.',
+      type: 'faithDay.flee', icon: '🧳', title: 'Leave While You Can?',
+      text: 'Families you know are leaving: if a country will give you a visa, you could go.',
       data: {},
       options: [
         { id: 'GB', label: `${COUNTRIES.GB?.flag ?? ''} Apply to Britain`.trim() },
@@ -327,10 +332,5 @@ function persecution(ctx, rng, y) {
         { id: 'stay', label: '🕯️ Stay', tone: 'danger' },
       ],
     });
-  }
-  // From 1941, deportation: most did not survive.
-  if (y >= 1941 && rng.chance(age < 16 ? 0.3 : 0.45)) {
-    ctx.log('You were deported to a camp in the east.', '🕯️', 'bad');
-    ctx.die('Murdered in the Holocaust');
   }
 }

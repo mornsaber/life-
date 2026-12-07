@@ -181,6 +181,9 @@ const PEOPLES = {
   UA: { crimeanTatar: 0.6, german: 0.8 },
   KZ: { german: 3, korean: 0.6 },
   GE: { meskhetian: 1.5 },
+  // The Roma (and the Sinti of the German lands): Europe's largest minority.
+  RO: { roma: 2.5 }, HU: { roma: 3 }, SK: { roma: 4 }, CZ: { roma: 1.5 }, BG: { roma: 4.5 }, RS: { roma: 2 }, MK: { roma: 2.7 },
+  ES: { roma: 1.5 }, GR: { roma: 1 }, HR: { roma: 0.4 }, FR: { roma: 0.4 }, IT: { roma: 0.2 }, DE: { roma: 0.1 }, AT: { roma: 0.1 }, PL: { roma: 0.1 },
 };
 const PEOPLE_FAITH = { armenian: 'orthodoxChristian', greek: 'orthodoxChristian', assyrian: 'orthodoxChristian', chechen: 'sunni', crimeanTatar: 'sunni', meskhetian: 'sunni', german: 'lutheran' };
 /**
@@ -207,4 +210,4 @@ export function nationalityOf(state) {
   }
   return null;
 }
-export const PEOPLE_NAMES = { armenian: 'Armenian', greek: 'Greek (Rum)', assyrian: 'Assyrian', german: 'Soviet German', chechen: 'Chechen', korean: 'Koryo-saram (Soviet Korean)', kalmyk: 'Kalmyk', crimeanTatar: 'Crimean Tatar', meskhetian: 'Meskhetian Turk' };
+export const PEOPLE_NAMES = { armenian: 'Armenian', greek: 'Greek (Rum)', assyrian: 'Assyrian', german: 'Soviet German', chechen: 'Chechen', korean: 'Koryo-saram (Soviet Korean)', kalmyk: 'Kalmyk', crimeanTatar: 'Crimean Tatar', meskhetian: 'Meskhetian Turk', roma: 'Roma' };

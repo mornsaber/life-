@@ -243,7 +243,8 @@ export function arrive(ctx, to, { visa = null, reason = '', keepJob = false } = 
         : { status: 'asylum', visa, arrived: age, qualifyingSince: null, from, decisionAt: age + law.decision, workFrom: age + law.workAfter, odds: asylumRoute(state, to)?.odds ?? law.odds };
     } else {
       // Free movement: the right to live and work, without a visa to run out.
-      const rule = visa === 'freeMovement' ? { permanent: true } : IMMIGRATION[to].visas[visa] ?? {};
+      // Settled by history rather than a visa: deported there, resettled as a refugee, returned home.
+      const rule = ['freeMovement', 'resident', 'refugee'].includes(visa) ? { permanent: true } : IMMIGRATION[to].visas[visa] ?? {};
       if (visa === 'workingHoliday') m.whvUsed = [...(m.whvUsed ?? []), to];
       m.residences[to] = { status: rule.permanent ? 'permanent' : 'visa', visa, ...(visa === 'freeMovement' ? { scheme: freeMovementTo(citizenshipsOf(state), to) ?? subjectRight(state, to) } : {}), arrived: age, qualifyingSince: NON_QUALIFYING_VISAS.includes(visa) ? null : age, ...(rule.years ? { expires: age + rule.years } : {}), ...(rule.permanent ? { permanentSince: age } : {}) };
     }

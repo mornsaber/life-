@@ -54,6 +54,19 @@ export function peopleStanding(state) {
       ...(y < 1909 ? [{ icon: '💰', text: 'The bedel: a tax in place of military service.', bad: true }] : []),
     ], ceiling: [6, 0.6] };
   }
+  // The Roma: registered, sterilised, schooled apart, and refused at the door, under every regime.
+  if (n === 'roma') {
+    const nazi = state.shoah?.camp || (y >= 1936 && y < 1945 && ['DE', 'AT', 'CZ', 'HR', 'RO', 'HU', 'SK'].includes(c));
+    return {
+      system: 'roma', label: nazi ? 'Roma ("Zigeuner" on the police register)' : 'Roma',
+      text: nazi ? 'The racial-hygiene office has measured your family\'s skulls and taken your names. The camps are for people like you.' : y < 1990 && ['CZ', 'SK', 'HU', 'RO', 'BG', 'RS', 'MK'].includes(c) ? 'The state calls it "integrating citizens of Gypsy origin": the settlements, the special schools, the forms.' : 'Europe\'s largest minority: a door that closes when you give your name.',
+      rows: [
+        ...(y >= 1945 && y < 1990 && ['CZ', 'SK', 'HU', 'RO', 'BG'].includes(c) ? [{ icon: '🏫', text: 'Roma children sent to "special schools" for the mentally handicapped.', bad: true }] : []),
+        ...(y >= 1971 && y < 1991 && ['CZ', 'SK'].includes(c) ? [{ icon: '🏥', text: 'Roma women sterilised, paid to consent or never asked.', bad: true }] : []),
+      ],
+      pay: y < 1990 ? 0.8 : 0.9, ceiling: y < 1990 ? [6, 0.6] : [7, 0.8],
+    };
+  }
   const st = ensure(state).settler;
   if (st && !st.freed) return { system: 'specialSettlement', label: `${PEOPLE_NAMES[n]}, a "special settler"`, text: 'On the special settlement register: report to the commandant every month; leave the district and it\'s twenty years\' hard labour.', rows: [{ icon: '🪪', text: 'No travel, no party card, no return home.', bad: true }], ceiling: [4, 0.4], pay: 0.7 };
   if (SOVIET.includes(c) && y >= 1932 && y < 1991 && ['german', 'chechen', 'crimeanTatar', 'korean', 'kalmyk', 'meskhetian'].includes(n)) {

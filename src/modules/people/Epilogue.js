@@ -11,6 +11,7 @@
  *
  * state.epilogue = { from, to, lines: [{ year, icon, text }] }
  */
+import { shoahMemory } from '../world/Shoah.js';
 import { Random } from '../../core/Random.js';
 import { yearNow } from '../world/Eras.js';
 import { EVENTS } from '../world/History.js';
@@ -44,6 +45,8 @@ function familyHistory(state, from, rng, kids) {
   if (r && Object.keys(r.joined ?? {}).length) out.push({ year: at(2, 20), icon: '✊', text: `A street in your home town was named for the ${Object.keys(r.joined).length > 1 ? 'veterans' : 'veteran'} of the struggle; ${heir} was asked to unveil the plaque with your name on it.` });
   if (p.settler) out.push({ year: at(3, 20), icon: '🕯️', text: `${heir} lit a candle on the anniversary of the deportation, in a town that has a memorial for it now.` });
   if (state.colonialSociety?.seen?.nagpur && state.community?.faith?.traditionId === 'buddhist') out.push({ year: at(2, 20), icon: '☸️', text: `Every 14 October your family goes to the Deekshabhoomi in Nagpur, where you converted.` });
+  const shoah = shoahMemory(state);
+  if (shoah) out.unshift({ year: at(5, 30), icon: '🕯️', text: shoah });
   return out.slice(0, 3);
 }
 

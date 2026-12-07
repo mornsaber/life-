@@ -1,0 +1,106 @@
+/**
+ * The histories added in the gaps round: the Holocaust and the Porajmos (world/Shoah.js), the work
+ * people actually did, and the lives the game had left out.
+ *
+ *   node tests/histories.js
+ */
+import assert from 'node:assert/strict';
+import { Engine } from '../src/core/Engine.js';
+import { Store } from '../src/core/State.js';
+import { Random } from '../src/core/Random.js';
+import { MODULES } from '../src/modules/registry.js';
+import { hunted } from '../src/modules/world/Shoah.js';
+import { standingOf } from '../src/modules/world/Standing.js';
+
+const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
+/** A life of `age` in `year`, born there. */
+export function life(cc, year, { age = 30, seed = 21, ...extra } = {}, opts = {}) {
+  const engine = new Engine({ store: new Store(memory()), rng: new Random(seed), modules: MODULES });
+  const state = engine.newLife({ countryId: cc, startYear: year - age, gender: 'male', ...opts });
+  Object.assign(state.character, { age, birthYear: year - age }, extra);
+  state.prompts = [];
+  return { engine, state, ctx: engine.context() };
+}
+const flat = (state) => state.log.flatMap((g) => g.entries ?? []).map((e) => e.text).join('\n');
+const jewish = (state) => { state.community.upbringing = 'orthodoxJewish'; if (state.community.faith) state.community.faith.traditionId = 'orthodoxJewish'; };
+/** Age up, answering prompts of `type` with `pick`; the rest with their first option. */
+function live(engine, state, years, answers = {}) {
+  for (let i = 0; i < years && state.character.alive; i++) {
+    for (let k = 0; k < 8 && state.prompts.length; k++) {
+      const q = state.prompts[0];
+      const want = answers[q.type];
+      const o = q.options.find((x) => x.id === want) ?? q.options.find((x) => !x.disabled) ?? q.options[0];
+      try { engine.resolvePrompt(q.id, o.id); } catch { /* */ }
+      if (state.prompts[0] === q) state.prompts.shift();
+    }
+    engine.ageUp();
+  }
+}
+
+export const tests = {
+  'the Shoah: who is hunted, and where'() {
+    const { state } = life('NL', 1942);
+    jewish(state);
+    assert.equal(hunted(state), 'jew');
+    const gb = life('GB', 1942).state;
+    jewish(gb);
+    assert.equal(hunted(gb), null, 'not in Britain');
+    const ro = life('RO', 1942).state;
+    ro.character.nationality = 'roma';
+    assert.equal(hunted(ro), 'roma');
+    assert.equal(standingOf(ro)?.system, 'roma');
+  },
+  'the order to report comes in the deportation year, with that country\'s ways out'() {
+    const { engine, state } = life('DK', 1942, { age: 29 });
+    jewish(state);
+    engine.ageUp();
+    const q = state.prompts.find((p) => p.type === 'shoah.order');
+    assert.ok(q, 'the roundup of October 1943');
+    assert.ok(q.options.some((o) => o.id === 'flee'), 'the boats to Sweden');
+  },
+  'hiding: most lives that hide in Denmark or France come through; reporting in Poland does not'() {
+    let hid = 0; let reported = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const a = life('FR', 1941, { age: 25, seed });
+      jewish(a.state);
+      live(a.engine, a.state, 8, { 'shoah.order': 'hide', 'shoah.after': 'home' });
+      if (a.state.character.alive) hid += 1;
+      const b = life('PL', 1941, { age: 25, seed });
+      jewish(b.state);
+      live(b.engine, b.state, 8, { 'shoah.order': 'report' });
+      if (b.state.character.alive) reported += 1;
+    }
+    assert.ok(hid >= 6, `hidden in France: ${hid}/12 lived`);
+    assert.ok(reported <= 2, `reported in Poland: ${reported}/12 lived`);
+  },
+  'Kindertransport: a child sent to Britain'() {
+    const { engine, state } = life('AT', 1937, { age: 9 });
+    jewish(state);
+    live(engine, state, 3, { 'shoah.kinder': 'go' });
+    assert.equal(state.character.countryId, 'GB');
+    assert.ok(state.shoah.kinder);
+  },
+  'survivors: the DP camp, a new country, restitution'() {
+    const { engine, state } = life('DE', 1945, { age: 30 });
+    jewish(state);
+    state.shoah = { seen: { order: 1941 }, liberated: { year: 1945, camp: 'Bergen-Belsen' }, camp: { name: 'Auschwitz', year: 1943 }, number: 'A-1234' };
+    live(engine, state, 12, { 'shoah.after': 'US' });
+    assert.notEqual(state.character.countryId, 'DE');
+    assert.ok(state.shoah.pension, 'Wiedergutmachung');
+    assert.match(flat(state), /displaced-persons/);
+  },
+  'the neighbours: hiding someone, and Yad Vashem after'() {
+    const { engine, state, ctx } = life('NL', 1942);
+    ctx.prompt({ type: 'shoah.righteous', title: 'x', text: 'x', options: [{ id: 'hide', label: 'x' }], data: { deadly: false } });
+    engine.resolvePrompt(state.prompts[0].id, 'hide');
+    assert.ok(state.shoah.helped);
+  },
+};
+
+if (process.argv[1]?.endsWith('histories.js')) {
+  let failed = 0;
+  for (const [name, fn] of Object.entries(tests)) {
+    try { fn(); console.log(`  ✔ ${name}`); } catch (e) { failed += 1; console.log(`  ✘ ${name}\n    ${e.stack.split('\n').slice(0, 6).join('\n    ')}`); }
+  }
+  if (failed) process.exit(1);
+}
