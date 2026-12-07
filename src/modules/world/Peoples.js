@@ -21,7 +21,8 @@
  */
 import { Random } from '../../core/Random.js';
 import { yearNow } from './Eras.js';
-import { nationalityOf, PEOPLE_NAMES, groupHere, africanDescent } from '../people/Ancestry.js';
+import { nationalityOf, PEOPLE_NAMES, groupHere, africanDescent, jewish } from '../people/Ancestry.js';
+import { ADMISSION_HOOKS } from '../education/EducationEngine.js';
 import { arrive } from './Migration.js';
 import { COUNTRIES } from './Countries.js';
 import { wageScale } from '../economy/EraEconomy.js';
@@ -44,10 +45,30 @@ const DEPORTATIONS = {
 };
 
 /** Your people's standing, for the place-in-society card (world/Standing.js asks). */
+/** Quotas on Jewish students between the wars: Hungary's numerus clausus (1920), Poland's "ghetto benches", Romania's riots, the Ivy League's quiet quotas. */
+export const JEWISH_QUOTA = { HU: [1920, 1945], PL: [1923, 1939], RO: [1922, 1944], LV: [1934, 1940], US: [1922, 1960] };
+const quotaNow = (state) => { const q = JEWISH_QUOTA[cc(state)]; const y = yearNow(state); return Boolean(q && y >= q[0] && y < q[1] && jewish(state)); };
+ADMISSION_HOOKS.push({ boost: (state, programId) => (quotaNow(state) && ['bachelor', 'master', 'jd', 'md', 'phd'].includes(programId) ? (cc(state) === 'US' ? -0.15 : -0.3) : 0) });
+
 export function peopleStanding(state) {
   const n = nationalityOf(state);
   const y = yearNow(state);
   const c = cc(state);
+  // Between the wars: a Jew in the new nation-states of eastern Europe.
+  if (jewish(state) && ['PL', 'HU', 'RO', 'LT', 'LV'].includes(c) && y >= 1919 && y < 1939) {
+    return { system: 'interwar', label: 'Jewish (a national minority)', text: 'A citizen under the Minorities Treaty, and a stranger to the nationalists.', rows: [
+      ...(quotaNow(state) ? [{ icon: '🎓', text: c === 'PL' && y >= 1937 ? 'The "ghetto benches": Jewish students must sit apart in lecture halls; many stand in protest.' : 'A numerus clausus limits Jewish students at the universities.', bad: true }] : []),
+      ...(c === 'PL' && y >= 1936 ? [{ icon: '🛒', text: 'The boycott: "Don\'t buy from Jews", pickets outside Jewish shops; pogroms at Przytyk (1936).', bad: true }] : []),
+    ], pay: 0.9, ceiling: [7, 0.7] };
+  }
+  // Malaysia's New Economic Policy (1971): the bumiputera, and the Chinese and Indians.
+  if (c === 'MY' && y >= 1971) {
+    const g = groupHere(state);
+    if (g === 'chinese' || g === 'indian') return { system: 'bumiputera', label: g === 'chinese' ? 'Malaysian Chinese' : 'Malaysian Indian', text: 'A citizen, but not a bumiputera: the New Economic Policy reserves university places, civil-service posts, licences and share allocations for Malays.', rows: [
+      { icon: '🎓', text: 'University quotas favour bumiputera students; many Chinese families send their children abroad.', bad: true },
+      { icon: '🏛️', text: 'The civil service and the army are overwhelmingly Malay.', bad: true },
+    ], ceiling: [7, 0.6] };
+  }
   if (!n) return null;
   if (c === 'TR' && ['armenian', 'greek', 'assyrian'].includes(n) && y < 1923) {
     return { system: 'millet', label: `${PEOPLE_NAMES[n]} (a ${n === 'greek' ? 'Rum' : n === 'armenian' ? 'Ermeni' : 'Süryani'} millet)`, text: y < 1856 ? 'A dhimmi of the Sultan: protected, taxed (the jizya), and second.' : 'Equal on paper since the Reform Edict of 1856; in the villages, not.', rows: [

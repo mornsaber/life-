@@ -17,6 +17,10 @@ import { SCHEMES } from '../src/modules/world/ContractLabour.js';
 import { FAMINES } from '../src/modules/world/HardTimes.js';
 import { gay } from '../src/modules/people/PrivateLives.js';
 import { STERILISATION } from '../src/modules/health/Institutions.js';
+import { CAMPAIGNS } from '../src/modules/world/Resistance.js';
+import { COUNTRY_EPISODES } from '../src/modules/world/CountryEpisodes.js';
+import { nenkoFactor, meisterGate, grandesEcolesFactor } from '../src/modules/career/PromotionSystems.js';
+import { JEWISH_QUOTA } from '../src/modules/world/Peoples.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 /** A life of `age` in `year`, born there. */
@@ -145,15 +149,18 @@ export const tests = {
     assert.equal(state.career.job?.professionId, 'ministry');
   },
   'famine: the hunger year, its choices, and the years after'() {
-    const { engine, state } = life('IE', 1845, { age: 20 });
+    const { engine, state } = life('ET', 1983, { age: 20 });
     state.people.wealth = 'low';
     state.prompts = [];
     engine.ageUp();
     const q = state.prompts.find((p) => p.type === 'hardTimes.famine');
-    assert.ok(q, 'the potato blight');
-    assert.ok(q.options.some((o) => o.id === 'flee'), 'the coffin ships');
+    assert.ok(q, 'the Ethiopian famine');
+    assert.ok(q.options.some((o) => o.id === 'flee'), 'the camps in Sudan');
     engine.resolvePrompt(q.id, 'relief');
-    assert.ok(state.hardTimes.famine.irish.helped);
+    assert.ok(state.hardTimes.famine.ethiopia.helped);
+    const ua = life('UA', 1932, { age: 20 });
+    ua.engine.ageUp();
+    assert.ok(!ua.state.prompts.find((p) => p.type === 'hardTimes.famine')?.options.some((o) => o.id === 'flee'), 'the Holodomor: no way out');
     for (const f of Object.values(FAMINES)) assert.ok(f.years[0] <= f.years[1] && f.text);
   },
   'the Great Migration: north from the South'() {
@@ -200,6 +207,41 @@ export const tests = {
       if (state.privateLives?.bound) bound += 1;
     }
     assert.ok(bound >= 4 && bound <= 16, `about half of girls born before 1895: ${bound}/20`);
+  },
+  'more resistance: Ireland, Korea, the Philippines, Poland, occupied Europe'() {
+    for (const id of ['easterRising', 'irishWar', 'march1st', 'katipunan', 'november1830', 'january1863', 'homeArmy', 'verzet', 'milorg', 'partisans', 'elas']) assert.ok(CAMPAIGNS[id], id);
+    const { engine, state, ctx } = life('PL', 1831, { age: 25 });
+    state.character.ancestry = 'white';
+    ctx.prompt({ type: 'resistance.campaign', title: 'x', text: 'x', options: [{ id: 'exile', label: 'x' }], data: { id: 'november1830' } });
+    engine.resolvePrompt(state.prompts[0].id, 'exile');
+    assert.equal(state.character.countryId, 'FR', 'the Great Emigration to Paris');
+  },
+  'places: Korea under Japan, Malaysia\'s bumiputera, the interwar quotas'() {
+    const kr = life('KR', 1942).state;
+    assert.equal(standingOf(kr)?.system, 'japaneseColony');
+    assert.match(JSON.stringify(standingOf(kr).rows), /Sōshi-kaimei/);
+    const pl = life('PL', 1937).state;
+    pl.community.upbringing = 'orthodoxJewish';
+    if (pl.community.faith) pl.community.faith.traditionId = 'orthodoxJewish';
+    assert.equal(standingOf(pl)?.system, 'interwar');
+    assert.ok(JEWISH_QUOTA.HU[0] === 1920);
+  },
+  'country moments: nine countries, no duplicates'() {
+    const ids = COUNTRY_EPISODES.map((e) => e.id);
+    assert.equal(new Set(ids).size, ids.length);
+    for (const c of ['in', 'jp', 'ru', 'mx', 'eg', 'ir', 'tr', 'pl', 'it']) assert.ok(ids.filter((i) => i.startsWith(`${c}.`)).length >= 4, c);
+  },
+  'promotion by country: nenkō, the Meisterbrief, the grandes écoles'() {
+    const jp = life('JP', 1975, { age: 30 }).state;
+    const job = { yearsAtEmployer: 2, sector: 'private', employer: { size: 'enterprise' } };
+    assert.ok(nenkoFactor(jp, job, { grade: 6 }) < 0.5, 'a mid-career hire waits for the cohort');
+    assert.ok(nenkoFactor(jp, { ...job, yearsAtEmployer: 14 }, { grade: 6 }) >= 1);
+    const de = life('DE', 1970, { age: 35 }).state;
+    de.career.job = { professionId: 'baking' };
+    assert.match(meisterGate(de, { title: 'Master Baker / Master Butcher' })[0] ?? '', /Meisterbrief/);
+    assert.equal(meisterGate(life('DE', 2010).state, { title: 'Master Baker' }).length, 0, 'eased in 2004');
+    const fr = life('FR', 1990, { age: 40 }).state;
+    assert.ok(grandesEcolesFactor(fr, { sector: 'state', employer: {} }, { grade: 9 }) < 1);
   },
 };
 

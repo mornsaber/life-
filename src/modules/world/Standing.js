@@ -314,6 +314,18 @@ function colonialStanding(state, { y, c, g, ruler, rName, st }) {
     const raised = india ? (y >= 1920 ? 0.7 : 0.4) : y >= 1950 ? 0.6 : 0.3;
     return { system: 'british', label, text: `A British subject, ${g === 'mixed' && india ? 'reserved a place on the railways, in the telegraphs and customs, and in neither world' : 'but in practice behind the colour bar: the club, the hotel, the first-class carriage, the senior posts are for Europeans'}.`, rows: [], pay: india ? 0.75 : 0.6, ceiling: [6, raised], top: true };
   }
+  // Japan's colonies: Korea (1910–45) and Taiwan (1895–45). The family register, the Shintō shrine,
+  // the name change, the labour draft and the "comfort stations".
+  if (ruler === 'JP' && ['KR', 'KP', 'TW'].includes(c) && g !== 'japanese') {
+    const korea = c !== 'TW';
+    const rows = [
+      { icon: '📜', text: `Your family is on the ${korea ? 'Korean' : 'Taiwanese'} register (koseki), not the "inner land" one: a subject, not a citizen.`, bad: true },
+      ...(y >= 1937 ? [{ icon: '⛩️', text: 'Shrine worship is compulsory; the schools teach in Japanese only, and pupils are punished for speaking their own language.', bad: true }] : []),
+      ...(y >= 1940 && korea ? [{ icon: '🪪', text: 'Sōshi-kaimei: you have been "encouraged" to take a Japanese family name. Refusers lose ration books and school places.', bad: true }] : []),
+      ...(y >= 1939 ? [{ icon: '⛏️', text: 'The labour draft: men to the mines and docks of Japan and Sakhalin; young women to the "comfort stations".', bad: true }] : []),
+    ];
+    return { system: 'japaneseColony', label: korea ? 'Chōsenjin (a Korean subject)' : 'Hontōjin (an islander)', text: `A subject of the Empire of Japan, ruled by the Governor-General${korea ? ' in Keijō' : ' in Taihoku'}.`, rows, pay: 0.6, ceiling: [5, 0.3], top: true, vote: 'Colonial subjects have no vote in the Diet' };
+  }
   // Other rulers: subject, not citizen.
   return { system: 'colonial', label: `Subject of ${rName}`, text: `Ruled from ${rName}: the top posts go to men sent out from there.`, rows: [], ceiling: [5, 0.4], top: true };
 }

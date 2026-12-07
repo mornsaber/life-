@@ -1,10 +1,10 @@
 /**
  * Hard times the game had passed over.
  *
- *   Famine      Ireland 1845–49, Madras 1876–78, Russia 1921–22, the Holodomor 1932–33 (and
- *               Kazakhstan's 1930–33), Bengal 1943, the Dutch Hunger Winter 1944–45, Leningrad
- *               1941–44, China's Great Leap 1959–61, Biafra 1968–70, Cambodia 1975–79, Ethiopia
- *               1983–85, Somalia 1992, North Korea 1994–98: a hunger year and what people did.
+ *   Famine      Madras 1876–78, Russia 1921–22, the Holodomor 1932–33 (and Kazakhstan's 1930–33),
+ *               the Dutch Hunger Winter 1944–45, Biafra 1968–70, Cambodia 1975–79, Ethiopia 1983–85,
+ *               Somalia 1992, North Korea 1994–98: a hunger year and what people did. (Ireland,
+ *               Bengal, Leningrad and the Great Leap are LivingHistory's and WorldEpisodes'.)
  *   Terror      lynching in the American South (1880s–1930s), the Klan's second rise (1915–25),
  *               the Red Summer (1919), Tulsa (1921); and the Great Migration north (1916–70).
  *   Removal     the Trail of Tears (1830s), the Māori land wars and confiscations (1860s), the
@@ -30,15 +30,11 @@ const SOUTH = ['AL', 'AR', 'FL', 'GA', 'LA', 'MS', 'NC', 'SC', 'TN', 'TX', 'VA',
 
 /** id: { where, years, name, text, death (per hungry year), flee: [country, label] | null, relief } */
 export const FAMINES = {
-  irish: { where: ['IE'], years: [1845, 1849], name: 'the Great Hunger', text: 'The potatoes rotted black in the ground, the second year running. The landlord\'s grain still goes to the ports.', death: 0.12, flee: ['US', 'The coffin ships to America'], relief: 'The relief works: breaking stones on the roads for a few pence', poorOnly: true },
   madras: { where: ['IN'], years: [1876, 1878], name: 'the Great Famine', text: 'No monsoon, two years running. Grain is still shipped out; the relief camps pay a ration below the prison diet.', death: 0.1, relief: 'The relief camps (the "Temple wage")', poorOnly: true },
   volga: { where: ['RU', 'UA'], years: [1921, 1922], name: 'the Volga famine', text: 'After the civil war and the requisitions, no harvest. The American Relief Administration\'s kitchens are feeding millions.', death: 0.08, relief: 'The ARA soup kitchen' },
   holodomor: { where: ['UA'], years: [1932, 1933], name: 'the Holodomor', text: 'The brigades took the grain, then the seed, then whatever was in the pots. The village is on the blacklist; you may not leave it.', death: 0.15, relief: null, trapped: true },
   kazakh: { where: ['KZ'], years: [1930, 1933], name: 'the Kazakh famine (Asharshylyk)', text: 'The herds were collectivised and died; the nomads were forced to settle where there was nothing to eat.', death: 0.3, flee: ['CN', 'Over the border to Xinjiang with what animals are left'], relief: null },
-  bengal: { where: ['IN', 'BD'], years: [1943, 1943], name: 'the Bengal famine', text: 'Rice has quadrupled in price. The war comes first: boats confiscated, grain for the army. Families walk to Calcutta and die on the pavements.', death: 0.1, relief: 'The gruel kitchens in Calcutta', poorOnly: true },
   hungerWinter: { where: ['NL'], years: [1944, 1945], name: 'the Hunger Winter', text: 'The Germans have cut off food to the western Netherlands. Five hundred calories a day: tulip bulbs, sugar beets, the long walk to the farms with a pram to trade.', death: 0.03, relief: 'The church soup kitchen' },
-  leningrad: { where: ['RU'], years: [1941, 1943], name: 'the Siege of Leningrad', text: '125 grams of bread a day, half of it sawdust. People fall in the street and lie there.', death: 0.25, flee: null, relief: 'The ice road across Lake Ladoga', city: /leningrad|petersburg|stpetersburg/i },
-  greatLeap: { where: ['CN'], years: [1959, 1961], name: 'the Great Famine', text: 'The commune\'s quota was reported at ten times the harvest and the state took it. The communal canteen has closed. People eat bark and the "Guanyin earth".', death: 0.07, relief: null, trapped: true },
   biafra: { where: ['NG'], years: [1968, 1970], name: 'the Biafran famine', text: 'The blockade: no food in, the children with swollen bellies. Night flights land on a road at Uli with stockfish and milk powder.', death: 0.12, relief: 'The church airlift at Uli', igbo: true },
   cambodia: { where: ['KH'], years: [1975, 1979], name: 'the Khmer Rouge years', text: 'Everyone sent to the countryside. Rice for the Angkar, a spoon of gruel for you. Money abolished; the educated taken away at night.', death: 0.2, relief: null, trapped: true },
   ethiopia: { where: ['ET'], years: [1983, 1985], name: 'the Ethiopian famine', text: 'Drought, war and the government\'s resettlement campaign. The camps at Korem; the cameras arrived and the world sent Band Aid.', death: 0.08, flee: ['SD', 'Walk to the camps in Sudan'], relief: 'The feeding centre at Korem', poorOnly: true },
@@ -162,12 +158,6 @@ function tokugawa(ctx, rng) {
   s.samurai ??= rng.chance(state.people?.wealth === 'upper' ? 0.5 : 0.05);
   if (state.character.age === 15 && once(state, 'genpuku')) {
     ctx.log(s.samurai ? 'Your genpuku: your forelock shaved, your adult name, and the two swords of a samurai. A stipend in rice from the domain, and a lord to serve.' : 'Fifteen: a commoner\'s coming of age. A samurai may cut down a commoner who insults him, and the law will ask few questions.', s.samurai ? '⚔️' : '🌾', 'info');
-    return true;
-  }
-  if (y === 1871 && once(state, 'haihan')) { ctx.log(s.samurai ? 'The domains are abolished; the lords go to Tokyo. Your stipend is now the government\'s, for now.' : 'The domains are abolished. Commoners may take surnames, ride horses, and marry whom they like.', '🏯', 'info'); return true; }
-  if (y === 1876 && s.samurai && once(state, 'chitsuroku')) {
-    ctx.log('The stipends are commuted to government bonds, and the swords are banned in the street (the Haitōrei). A samurai is a former samurai (shizoku) now, and has to find work.', '⚔️', 'bad');
-    ctx.stat('happiness', -8);
     return true;
   }
   return false;
