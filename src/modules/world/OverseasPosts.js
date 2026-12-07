@@ -102,7 +102,7 @@ export const OverseasPostsModule = {
     if (o) {
       const away = calledAway(state);
       if (away) return endPost(ctx, away);
-      ctx.earn(state.royal ? 0 : 140000, `${o.title} (salary)`, { wage: true });
+      ctx.earn(ctx.today(state.royal ? 0 : 140000), `${o.title} (salary)`, { wage: true });
       o.standing = Math.round(clamp(o.standing + rng.int(-4, 3), 0, 100));
       const p = POSTS[o.id];
       if (p.storms && rng.chance(0.18) && !state.prompts.some((x) => x.type === 'overseasPosts.storm')) {

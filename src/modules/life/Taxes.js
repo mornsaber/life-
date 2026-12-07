@@ -220,7 +220,7 @@ export const Taxes = {
       const { state, rng } = ctx;
       const t = taxState(state);
       const cpa = optionId === 'cpa';
-      if (cpa) ctx.spend(data.big ? 12000 : 3000, 'CPA fees', { allowDebt: true });
+      if (cpa) ctx.spend(ctx.today(data.big ? 12000 : 3000), 'CPA fees', { allowDebt: true });
       else ctx.stat('stress', 10);
       let owed = 0;
       let result;

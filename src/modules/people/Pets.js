@@ -53,7 +53,7 @@ function yearTick(ctx) {
   // A landlord who won't allow pets.
   if (state.housing?.rental && state.pets.some((p) => ['dog', 'horse'].includes(p.species)) && rng.chance(0.04)) {
     ctx.log('Your landlord reminded you of the no-pets clause; a "pet rent" was added to the lease.', '📝', 'warn');
-    ctx.spend(600, 'Pet rent', { allowDebt: true });
+    ctx.spend(ctx.today(600), 'Pet rent', { allowDebt: true });
   }
   // Children love them.
   if ((state.people?.list ?? []).some((x) => x.alive !== false && x.relation === 'child' && (state.character.age - (x.birthAge ?? state.character.age)) < 18)) ctx.stat('happiness', 1);

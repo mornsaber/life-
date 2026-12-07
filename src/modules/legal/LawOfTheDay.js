@@ -346,7 +346,7 @@ export const LawOfTheDayModule = {
         arrive(ctx, 'AU', { visa: 'freeMovement', reason: 'You stayed on in Australia: a ticket of leave, then a free life.' });
         ctx.stat('happiness', 4);
       } else {
-        ctx.spend(800, 'Passage home', { allowDebt: true });
+        ctx.spend(ctx.today(800), 'Passage home', { allowDebt: true });
         ctx.log('You worked your passage home. Almost nobody you knew was waiting.', '⛵', 'info');
         ctx.stat('stress', 4);
       }

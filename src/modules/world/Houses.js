@@ -351,10 +351,10 @@ function houseYear(ctx) {
     addHonor(state, { id: 'house.order', source: 'foreign', order: def.order, from: `${houseTitle(h.name)}`, name: `${state.character.gender === 'female' ? (h.rank === 'cadet' ? 'Dame' : 'Dame Grand Cross') : (h.rank === 'cadet' ? 'Knight' : 'Knight Grand Cross')} of the ${def.order} (dynastic)`, icon: '⚜️', prestige: 6, precedence: 12, citation: 'Conferred by the head of the house on coming of age.' });
   }
   // A family trust, where there's still money.
-  if (age >= 18 && state.people?.wealth === 'upper') ctx.earn(h.rank === 'cadet' ? 15000 : 40000, `${houseTitle(h.name).replace(/^the /, '')} family trust`);
+  if (age >= 18 && state.people?.wealth === 'upper') ctx.earn(ctx.today(h.rank === 'cadet' ? 15000 : 40000), `${houseTitle(h.name).replace(/^the /, '')} family trust`);
   // Austria: the 1919 law still applies to using the title at home.
   if (def?.banned && state.character.countryId === h.cc && age >= 18 && rng.chance(0.03)) {
-    ctx.spend(rng.int(100, 1500), 'Fine under the Nobility Abolition Act', { allowDebt: true });
+    ctx.spend(ctx.today(rng.int(100, 1500)), 'Fine under the Nobility Abolition Act', { allowDebt: true });
     ctx.log('Someone reported you for using your title on an invitation. Under the 1919 law, a fine.', '⚖️', 'warn');
   }
 }

@@ -124,7 +124,7 @@ export function runDeployment(ctx, svc, { mobilized = false } = {}) {
   ctx.stat('stress', 10);
   ctx.stat('happiness', -5);
   const atWar = Boolean(war && theaterName.startsWith(war.operation));
-  ctx.earn(225 * months + 2400, svc.nation && !atWar ? 'Overseas deployment allowance' : 'Hostile fire & family separation pay');
+  ctx.earn(ctx.today(225 * months + 2400), svc.nation && !atWar ? 'Overseas deployment allowance' : 'Hostile fire & family separation pay');
   if (!svc.nation) combatZoneExclusion(ctx, svc, theaterName);
 
   const exposure = exposureOf(svc);

@@ -537,7 +537,7 @@ export const Judiciary = {
         return;
       }
       if (data.method === 'elected') {
-        ctx.spend(250000 * (c.rank >= 3 ? 1 : 0.4), 'Judicial campaign', { allowDebt: true });
+        ctx.spend(ctx.today(250000 * (c.rank >= 3 ? 1 : 0.4)), 'Judicial campaign', { allowDebt: true });
         if (!rng.chance(clamp(0.45 + ((state.judiciary.seat?.approval ?? 55) - 50) / 100 + (state.politics?.recognition ?? 0) / 300, 0.15, 0.8))) {
           return ctx.log(`You lost the election for ${c.name}.`, '📉', 'bad');
         }

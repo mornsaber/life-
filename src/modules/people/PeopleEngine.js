@@ -604,7 +604,7 @@ export const PeopleEngine = {
       bumpYearly(state, `people.time.${id}`);
       // Friends who moved away: a visit costs a trip; otherwise it's a video call.
       if (person.away) {
-        const visited = ctx.spend(400, `Visit to ${person.firstName}`, { credit: true });
+        const visited = ctx.spend(ctx.today(400), `Visit to ${person.firstName}`, { credit: true });
         person.relationship = clampRel(person.relationship + (visited ? rng.int(6, 12) : rng.int(2, 5)));
         ctx.log(visited ? `You flew out to see ${person.firstName}.` : `You caught up with ${person.firstName} over a long video call.`, visited ? '✈️' : '📱');
         return;
@@ -818,7 +818,7 @@ export const PeopleEngine = {
       if (!WILL_PLANS[plan]) return;
       if (state.character.age < 18) return ctx.toast('You must be 18 to make a will.', 'warn');
       const first = !state.people.will;
-      if (!ctx.spend(first ? 1500 : 300, 'Estate attorney', { credit: true })) return ctx.toast(`The estate attorney charges $${first ? '1,500' : '300'} — card declined.`, 'warn');
+      if (!ctx.spend(ctx.today(first ? 1500 : 300), 'Estate attorney', { credit: true })) return ctx.toast(`The estate attorney charges $${first ? '1,500' : '300'} — card declined.`, 'warn');
       state.people.will = { plan, age: state.character.age };
       ctx.log(`You ${first ? 'made' : 'updated'} your will: ${WILL_PLANS[plan].label.toLowerCase()}.`, '📜');
     },

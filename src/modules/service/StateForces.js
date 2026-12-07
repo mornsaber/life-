@@ -246,7 +246,7 @@ function activate(ctx, kind, { name, severity, sdf = false, guard = true }) {
   }
   if (sdf && state.service.sdf && !isOnActiveDuty(state)) {
     state.service.sdf.activations += 1;
-    ctx.earn(Math.round(150 * 10 * severity), 'State active duty pay (State Guard)', { wage: true });
+    ctx.earn(ctx.today(Math.round(150 * 10 * severity)), 'State active duty pay (State Guard)', { wage: true });
     ctx.stat('happiness', 3);
     ctx.log(`The governor called up the ${state.service.sdf.name} for ${name}: you ran a shelter and a supply point for ${severity * 5} days.`, '🛡️', 'good');
   }

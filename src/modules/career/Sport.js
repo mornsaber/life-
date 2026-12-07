@@ -244,7 +244,7 @@ export const SportModule = {
       const { state, rng } = ctx;
       const city = data.cities[{ a: 0, b: 1, c: 2 }[optionId]];
       if (optionId !== 'b') return ctx.log(`You voted for ${city}.`, '🗳️', 'info');
-      ctx.earn(rng.int(20, 120) * 1000, 'Bid committee "consultancy"');
+      ctx.earn(ctx.today(rng.int(20, 120) * 1000), 'Bid committee "consultancy"');
       ctx.log(`You voted for ${city}. A "consultancy" fee arrived for a relative, and first-class tickets for the whole family.`, '🎁', 'warn');
       if (rng.chance(0.3)) {
         const s = state.sport;

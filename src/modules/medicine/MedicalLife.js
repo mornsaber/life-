@@ -486,7 +486,7 @@ export const MedLifeModule = {
       if (!s) return;
       const n = { two: 2, one: 1 }[optionId] ?? 0;
       if (!n) return ctx.log('You skipped away rotations.', '🏠');
-      ctx.spend(3000 * n, 'Away rotations', { allowDebt: true });
+      ctx.spend(ctx.today(3000 * n), 'Away rotations', { allowDebt: true });
       s.aways = n;
       ctx.stat('stress', 3 * n);
       ctx.log(`You did ${n} away rotation${n > 1 ? 's' : ''} and came home with strong letters.`, '✈️', 'good');
@@ -591,7 +591,7 @@ export const MedLifeModule = {
     pillMill(ctx, _data, optionId) {
       const { state, rng } = ctx;
       if (optionId !== 'accept') return ctx.log('You refused, and reported the clinic to the DEA.', '🚫', 'good');
-      ctx.earn(rng.int(150, 250) * 1000, 'Pain clinic "consulting"');
+      ctx.earn(ctx.today(rng.int(150, 250) * 1000), 'Pain clinic "consulting"');
       ctx.emit('legal:offense', { offenseId: 'prescriptionFraud', context: 'a pill mill', caught: rng.chance(0.45), evidence: 0.8 });
     },
     patientEvent(ctx, data, optionId) {

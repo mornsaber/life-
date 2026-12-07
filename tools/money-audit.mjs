@@ -16,6 +16,7 @@ import { createEmployer } from '../src/modules/career/Employers.js';
 import { hire } from '../src/modules/career/CareerEngine.js';
 import { eraWorkBlock, eraHidden } from '../src/modules/world/Eras.js';
 
+const FIRST = process.argv.includes('--first');
 const N = Number(process.argv.slice(2).find((a) => !a.startsWith('--')) ?? 8);
 const STRICT = process.argv.includes('--strict');
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
@@ -61,12 +62,16 @@ for (const [label, cc, born, ancestry, jobs, region] of SCENARIOS) {
     const s = e.newLife({ countryId: cc, startYear: born, gender: i % 2 ? 'male' : 'female' });
     if (ancestry) s.character.ancestry = ancestry;
     if (region) s.character.regionId = region;
+    const pickRng = new Random(77 + i * 13);
     const r = { cash: {}, debtYears: 0, years: 0, job: null, gross: [], living: [], idle: 0, spend: {}, happy: [], peak: 0 };
     while (s.character.alive && s.character.age < 60) {
       // Take whatever the year offers (the first, safest option), and keep a job.
       for (let k = 0; k < 12 && s.prompts.length; k++) {
         const q = s.prompts[0];
-        const o = q.options.find((x) => !x.disabled && x.tone !== 'danger') ?? q.options[0];
+        // A player who chooses as people do: any open option, a risky one now and then (--first: always the first safe one).
+        const open = q.options.filter((x) => !x.disabled);
+        const safe = open.filter((x) => x.tone !== 'danger');
+        const o = FIRST ? (safe[0] ?? q.options[0]) : (pickRng.chance(0.15) && open.length ? pickRng.pick(open) : safe.length ? pickRng.pick(safe) : q.options[0]);
         try { e.resolvePrompt(q.id, o.id); } catch { /* */ }
         if (s.prompts[0] === q) s.prompts.shift();
       }

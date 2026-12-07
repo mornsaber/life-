@@ -122,7 +122,7 @@ function yearTick(ctx) {
   // Endorsement deals pay while they run.
   f.deals = f.deals.filter((d) => d.until >= age);
   for (const d of f.deals) ctx.earn(d.amount, `Endorsement — ${d.brand}`, { wage: true });
-  if (f.security) ctx.spend(Math.round(30000 + f.score * 600), 'Private security', { allowDebt: true });
+  if (f.security) ctx.spend(ctx.today(Math.round(30000 + f.score * 600)), 'Private security', { allowDebt: true });
   // Buzz fades (fast if you lie low).
   // (Yearly counters reset before the year runs: the choice is carried on the record.)
   const low = Boolean(f.lyingLow);
@@ -254,7 +254,7 @@ export const FameModule = {
         addBuzz(state, 6);
       } else if (optionId === 'sue') {
         ctx.spend(Math.round(25000 * wageScale(ctx.state)), 'Privacy lawsuit', { allowDebt: false });
-        if (rng.chance(pressLawOdds(state, 'privacy'))) { ctx.earn(rng.int(40000, 150000), 'Privacy damages', {}); ctx.log('You won: the agency paid damages and the photographers backed off.', '⚖️', 'good'); } else ctx.log('The judge ruled a public street is a public street.', '⚖️', 'warn');
+        if (rng.chance(pressLawOdds(state, 'privacy'))) { ctx.earn(ctx.today(rng.int(40000, 150000)), 'Privacy damages', {}); ctx.log('You won: the agency paid damages and the photographers backed off.', '⚖️', 'good'); } else ctx.log('The judge ruled a public street is a public street.', '⚖️', 'warn');
       } else {
         ctx.stat('stress', 3);
         ctx.log('You smiled, said nothing and finished your lunch.', '🕶️', 'info');

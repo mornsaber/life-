@@ -55,6 +55,7 @@ import { PAY_RATES } from '../career/EraPay.js';
 import { statuteIn } from '../politics/StatuteBook.js';
 import { toneRegion } from '../people/SkinTone.js';
 import { peopleStanding, americasStanding } from './Peoples.js';
+import { knob } from '../../core/Difficulty.js';
 
 /* ------------------------------------------------------------------ ancestry (people/Ancestry.js) */
 export { GROUPS, deriveGroup, toneForGroup, ancestryOf, personAncestry, jewish, groupHere, africanDescent, childGroup } from '../people/Ancestry.js';
@@ -618,30 +619,53 @@ export function chooseAncestry(state, choice) {
   return pick ?? null;
 }
 
+/**
+ * The family you are born into, as the law of the day left it: under a land act, a pass law or a
+ * colour bar few families were rich and most were poor; a settler's family in a colony seldom was.
+ * Only the drawn odds move; a background picked in the sandbox stays as picked.
+ */
+function birthWealth(state) {
+  const p = state.people;
+  if (!p?.generated || (state.character.age ?? 0) > 0 || typeof knob(state, 'wealth') === 'object') return;
+  const rng = new Random([...`${keyOf(state)}:wealth`].reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0, 7));
+  let st = null;
+  try { st = standingOf(state); } catch { return; }
+  const barred = st && ((st.pay ?? 1) < 1 || st.ceiling);
+  if (barred) {
+    if (p.wealth === 'upper' && rng.chance(0.85)) p.wealth = rng.chance(0.6) ? 'middle' : 'low';
+    else if (p.wealth === 'middle' && rng.chance(0.55)) p.wealth = 'low';
+  } else if (colonialHere(state) && groupHere(state) === 'white' && p.wealth === 'low' && rng.chance(0.6)) p.wealth = 'middle';
+}
+
+function initAncestry(state) {
+  const ch = state.character;
+  if ((ch.age ?? 0) > 0 || GROUPS.includes(ch.ancestry)) return;
+  // A background chosen on the form (or drawn by where you're born).
+  const chosen = ch.ancestryChoice;
+  delete ch.ancestryChoice;
+  if (chosen === 'jewish') {
+    const c = state.community;
+    if (c && TRADITIONS[c.upbringing]?.group !== 'Jewish') {
+      c.upbringing = 'orthodoxJewish';
+      if (c.faith) c.faith.traditionId = 'orthodoxJewish';
+    }
+    ch.ancestry = 'white';
+  } else {
+    const g = chooseAncestry(state, chosen);
+    if (g) {
+      ch.ancestry = g;
+      if (!ch.skinTone) ch.skinTone = toneForGroup(g, birthCountry(state), keyOf(state));
+    }
+    // Otherwise it follows from birthplace and tone (people/Ancestry.js), worked out when asked.
+  }
+}
+
 export const StandingModule = {
   id: 'standing',
   order: 14.5,
   init(state) {
-    const ch = state.character;
-    if ((ch.age ?? 0) > 0 || GROUPS.includes(ch.ancestry)) return;
-    // A background chosen on the form (or drawn by where you're born).
-    const chosen = ch.ancestryChoice;
-    delete ch.ancestryChoice;
-    if (chosen === 'jewish') {
-      const c = state.community;
-      if (c && TRADITIONS[c.upbringing]?.group !== 'Jewish') {
-        c.upbringing = 'orthodoxJewish';
-        if (c.faith) c.faith.traditionId = 'orthodoxJewish';
-      }
-      ch.ancestry = 'white';
-    } else {
-      const g = chooseAncestry(state, chosen);
-      if (g) {
-        ch.ancestry = g;
-        if (!ch.skinTone) ch.skinTone = toneForGroup(g, birthCountry(state), keyOf(state));
-      }
-      // Otherwise it follows from birthplace and tone (people/Ancestry.js), worked out when asked.
-    }
+    initAncestry(state);
+    birthWealth(state);
   },
   setup() {
     // Once, however many engines are made: the hooks are the game's own lists.

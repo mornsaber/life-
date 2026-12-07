@@ -34,7 +34,7 @@ export default {
       { id: 'curb', label: '🪑 Curb finds and a mattress on the floor', stat: { happiness: 2 }, log: 'Free couch. Mysterious stain. Character.' },
     ] },
     { id: 'roadTrip', title: 'Road Trip', when: { age: [18, 35] }, text: 'Three friends, one car, two weeks, no plan.', options: [
-      { id: 'go', label: '🛣️ Go ($900)', run: (ctx) => { if (!ctx.spend(900, 'Road trip', { credit: true })) return 'You couldn\'t swing it.'; ctx.stat('happiness', 9); ctx.stat('stress', -8); return ctx.rng.chance(0.2) ? 'The car broke down in the middle of nowhere. Still the best trip of your life.' : ctx.rng.pick(['A canyon at sunrise. Worth every gas station meal.', 'A lake nobody had told you about. Worth every gas station meal.', 'Three cities in four days. Worth every gas station meal.']); } },
+      { id: 'go', label: '🛣️ Go ($900)', run: (ctx) => { if (!ctx.spend(ctx.today(900), 'Road trip', { credit: true })) return 'You couldn\'t swing it.'; ctx.stat('happiness', 9); ctx.stat('stress', -8); return ctx.rng.chance(0.2) ? 'The car broke down in the middle of nowhere. Still the best trip of your life.' : ctx.rng.pick(['A canyon at sunrise. Worth every gas station meal.', 'A lake nobody had told you about. Worth every gas station meal.', 'Three cities in four days. Worth every gas station meal.']); } },
       { id: 'no', label: '💼 Can\'t get the time off', log: 'They sent photos. You liked every one.' },
     ] },
     { id: 'datingApp', title: 'Dating Apps', when: { age: [20, 45], partner: false }, text: 'Your friends set up a dating profile for you.', options: [
@@ -116,8 +116,8 @@ export default {
     { id: 'cryptoTip', title: 'Hot Tip', when: { age: [18, 70] }, text: 'A coworker swears a new coin is going to 100x and is putting in his savings.', options: [
       { id: 'buy', label: '🚀 Put in $3,000', tone: 'danger', afford: 3000, reason: 'Crypto speculation', cantAfford: { log: 'You didn\'t have money to gamble with.' }, run: (ctx) => {
         const r = ctx.rng.next();
-        if (r < 0.08) { ctx.earn(30000, 'Crypto gains'); return 'It mooned. You sold at $30,000 and never touched crypto again.'; }
-        if (r < 0.3) { ctx.earn(4500, 'Crypto gains'); return 'Up 50%. You took the win.'; }
+        if (r < 0.08) { ctx.earn(ctx.today(30000), 'Crypto gains'); return 'It mooned. You sold at $30,000 and never touched crypto again.'; }
+        if (r < 0.3) { ctx.earn(ctx.today(4500), 'Crypto gains'); return 'Up 50%. You took the win.'; }
         return 'It went to zero in four months. Your coworker stopped talking about it.';
       } },
       { id: 'pass', label: '🙄 Pass', log: 'You\'ll never know. That\'s fine.' },

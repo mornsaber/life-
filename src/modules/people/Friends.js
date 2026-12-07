@@ -253,7 +253,7 @@ export const Friends = {
         return ctx.log(`You stood up at ${f.firstName}'s wedding and gave a toast people still talk about.`, '🥂', 'good');
       }
       if (optionId === 'gift') {
-        if (!ctx.spend(500, `Movers for ${f.firstName}`, { credit: true })) return ctx.log('Your card was declined.', '💳', 'warn');
+        if (!ctx.spend(ctx.today(500), `Movers for ${f.firstName}`, { credit: true })) return ctx.log('Your card was declined.', '💳', 'warn');
         bump(6);
         return ctx.log(`You paid for ${f.firstName}'s movers.`, '🚚', 'good');
       }
@@ -272,7 +272,7 @@ export const Friends = {
     reunion(ctx, data, optionId) {
       const { state, rng } = ctx;
       if (optionId === 'skip') return ctx.log(`You skipped your ${data.years}-year reunion.`, '🛋️', 'muted');
-      if (!ctx.spend(400, 'Reunion', { credit: true })) return ctx.log('You couldn\'t afford the trip to your reunion.', '💸', 'warn');
+      if (!ctx.spend(ctx.today(400), 'Reunion', { credit: true })) return ctx.log('You couldn\'t afford the trip to your reunion.', '💸', 'warn');
       // How it feels depends on how life turned out compared with your classmates.
       const doingWell = netWorth(state) > 50000 * (data.years / 10) || Boolean(state.career.job && state.career.job.grade >= 6) || Boolean(state.business?.current);
       ctx.stat('happiness', doingWell ? rng.int(4, 8) : rng.int(-3, 3));

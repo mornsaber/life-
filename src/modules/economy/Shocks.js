@@ -134,7 +134,7 @@ export const ShocksResolvers = {
     if (optionId === 'strict') { p.strict = state.character.age + 1; ctx.stat('happiness', -6); return ctx.log('You stayed in. Groceries on the doorstep, family on a screen, the same walk every day.', '🏠', 'info'); }
     if (optionId === 'bend') { p.bend = state.character.age + 1; ctx.stat('happiness', 3); return ctx.log('A few friends in the garden, coats on. Nobody told.', '🍷', 'warn'); }
     p.bend = state.character.age + 1;
-    ctx.spend(Math.round(200 * (state.character.countryId && state.character.countryId !== 'US' ? 0.8 : 1)), 'Fine for breaching lockdown', { allowDebt: true });
+    ctx.spend(ctx.today(Math.round(200 * (state.character.countryId && state.character.countryId !== 'US' ? 0.8 : 1))), 'Fine for breaching lockdown', { allowDebt: true });
     ctx.log('You marched against the lockdown and got a fixed-penalty fine for it.', '📢', 'warn');
   },
   vaccine(ctx, data, optionId) {

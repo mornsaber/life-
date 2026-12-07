@@ -303,7 +303,7 @@ function regimeYear(ctx) {
   // Sanctions bite: empty shelves, a collapsing currency.
   const s = sanctionsOn(cc);
   if (s && rng.chance(0.15 * s.level)) ctx.log(rng.pick([`Sanctions: imported medicine was nowhere to be found this year.`, `Sanctions: the currency fell again, and prices with it.`, `Sanctions: foreign firms left; their offices stand empty.`, `Sanctions: spare parts for anything foreign-made are impossible to get.`]), '🚫', 'warn');
-  if (s) ctx.spend(Math.round(500 * s.level), 'Sanctions: shortages and black-market prices', { allowDebt: true });
+  if (s) ctx.spend(ctx.today(Math.round(500 * s.level)), 'Sanctions: shortages and black-market prices', { allowDebt: true });
   // Sanctions reach careers.
   if (s) sanctionedCareer(ctx, cc, s);
   // Senior figures of a sanctioned regime are sanctioned personally.
@@ -395,7 +395,7 @@ export const RegimesModule = {
       if (yearlyCount(state, 'regime.trade')) return ctx.toast('Once a year', 'warn');
       bumpYearly(state, 'regime.trade');
       if (rng.chance(0.08)) {
-        ctx.spend(300, 'Bribes to a market inspector', { allowDebt: true });
+        ctx.spend(ctx.today(300), 'Bribes to a market inspector', { allowDebt: true });
         return ctx.log('An inspector seized your goods. A bribe kept you out of the labour camp.', '🧺', 'bad');
       }
       const take = rng.int(400, 2500);

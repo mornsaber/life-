@@ -65,7 +65,7 @@ export function academyYear(ctx, svc) {
   a.score += (state.stats.smarts - 50) / 10 + (state.stats.fitness - 50) / 10 + rng.int(-4, 6);
   ctx.stat('fitness', rng.int(2, 5));
   ctx.stat('stress', 6);
-  ctx.earn(4000, 'Officer cadet pay');
+  ctx.earn(ctx.today(4000), 'Officer cadet pay');
   if (a.yearsLeft > 0) {
     ctx.log(`A year at ${a.name}. ${rng.pick(EVENTS)}`, '🎓', 'military');
     return true;

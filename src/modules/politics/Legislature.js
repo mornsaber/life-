@@ -976,7 +976,7 @@ export const Legislature = {
       if (admin) ctx.stat('stress', -Math.min(3, admin));
       if (seat.post && o) ctx.earn(Math.round(OFFICES[o.id].salary * POSTS[seat.post].pay), `${POSTS[seat.post].title} stipend`, { wage: true });
       // Peers are unpaid: a daily attendance allowance for the days they sit.
-      if (seat.peer && !state.legal.incarceration && state.character.age < 90) ctx.earn(rng.int(18000, 34000), 'Lords attendance allowance');
+      if (seat.peer && !state.legal.incarceration && state.character.age < 90) ctx.earn(ctx.today(rng.int(18000, 34000)), 'Lords attendance allowance');
     }
     // The session: the year's bills (yours, lobbied ones, the majority's) go to the floor.
     for (const level of LEVELS) {

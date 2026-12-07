@@ -80,7 +80,7 @@ export const NamesModule = {
       if (optionId === 'cancel') return;
       const c = ctx.state.character;
       const [kind, a, b] = String(optionId).split('|');
-      if (!ctx.spend(200, 'Deed poll and new documents')) return ctx.toast('You can\'t afford the paperwork.', 'warn');
+      if (!ctx.spend(ctx.today(200), 'Deed poll and new documents')) return ctx.toast('You can\'t afford the paperwork.', 'warn');
       bumpYearly(ctx.state, 'names.change');
       if (kind === 'first') rename(ctx, a, c.lastName, 'Your deed poll came through.');
       else if (kind === 'last') rename(ctx, c.firstName, a, 'Your deed poll came through.');

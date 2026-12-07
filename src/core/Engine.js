@@ -436,6 +436,10 @@ export class Engine {
         state.finances.ledger.expenses.push({ reason, amount: value });
         return true;
       },
+      /** A sum written in today's dollars, priced as wages are for the era and the country (economy/EraEconomy.js). */
+      today(n) {
+        return Math.round(n * (engine.moneyScale ? engine.moneyScale(state) : 1));
+      },
       die(cause) {
         if (!state.character.alive) return;
         state.character.alive = false;

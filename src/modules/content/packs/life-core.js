@@ -66,7 +66,7 @@ export default {
       { id: 'skip', label: '📚 Keep studying', log: 'You watched it on social media.' },
     ] },
     { id: 'springBreak', title: 'Spring Break', when: { age: [18, 26], test: onCampus }, text: 'Your friends are going to Cancún.', options: [
-      { id: 'go', label: '🏖️ Go ($1,200)', run: (ctx) => { if (!ctx.spend(1200, 'Spring break', { credit: true })) return 'Your card was declined at the airport. You watched it all on Instagram.'; ctx.stat('happiness', 8); ctx.stat('stress', -10); return 'Legendary.'; } },
+      { id: 'go', label: '🏖️ Go ($1,200)', run: (ctx) => { if (!ctx.spend(ctx.today(1200), 'Spring break', { credit: true })) return 'Your card was declined at the airport. You watched it all on Instagram.'; ctx.stat('happiness', 8); ctx.stat('stress', -10); return 'Legendary.'; } },
       { id: 'work', label: '💼 Work extra shifts', earn: 800, source: 'Spring break shifts', log: 'You banked $800.' },
     ] },
 
@@ -75,7 +75,7 @@ export default {
       { id: 'buy', label: '🎟️ Buy $20 of tickets', run: (ctx) => {
         if (!ctx.spend(20, 'Lottery tickets', { credit: true })) return 'Card declined. Not even for a lottery ticket.';
         const roll = ctx.rng.next();
-        if (roll < 0.0004) { ctx.earn(2_500_000, 'Lottery prize (lump sum)'); ctx.stat('happiness', 25); ctx.toast('You won the lottery!', 'good'); return 'You matched five numbers plus the multiplier. $2.5 million, lump sum, before taxes!'; }
+        if (roll < 0.0004) { ctx.earn(ctx.today(2_500_000), 'Lottery prize (lump sum)'); ctx.stat('happiness', 25); ctx.toast('You won the lottery!', 'good'); return 'You matched five numbers plus the multiplier. $2.5 million, lump sum, before taxes!'; }
         if (roll < 0.006) { const won = Math.round(10000 * wageScale(ctx.state)); ctx.earn(won, 'Lottery prize'); ctx.stat('happiness', 8); return `Four numbers! $${won.toLocaleString()}.`; }
         if (roll < 0.06) { const won = Math.max(1, Math.round(100 * wageScale(ctx.state))); ctx.earn(won, 'Lottery prize'); return `You won $${won.toLocaleString()}. You'll take it.`; }
         return 'Not even close.';
@@ -120,7 +120,7 @@ export default {
     ] },
     { id: 'dogBite', title: 'Dog Bite', icon: '🐕', kind: 'warn', when: { age: [4, 120] }, run: { stat: { health: -5 }, spend: 400, reason: 'Urgent care', log: 'A neighbour\'s dog bit your calf. Six stitches.' } },
     { id: 'friendLoan', title: 'A Friend Needs Money', when: { age: [22, 120] }, text: 'Your college friend needs $5,000 to cover rent after a layoff.', options: [
-      { id: 'lend', label: '🤝 Lend it', run: (ctx) => { if (!ctx.spend(5000, 'Loan to a friend', { credit: true })) return 'You didn\'t have $5,000 to lend, even on credit.'; if (ctx.rng.chance(0.55)) { ctx.state.finances.cash += 5000; return 'They paid you back within a year, with a bottle of something good.'; } ctx.stat('happiness', -4); return 'They never paid it back. The friendship cooled.'; } },
+      { id: 'lend', label: '🤝 Lend it', run: (ctx) => { if (!ctx.spend(ctx.today(5000), 'Loan to a friend', { credit: true })) return 'You didn\'t have $5,000 to lend, even on credit.'; if (ctx.rng.chance(0.55)) { ctx.state.finances.cash += 5000; return 'They paid you back within a year, with a bottle of something good.'; } ctx.stat('happiness', -4); return 'They never paid it back. The friendship cooled.'; } },
       { id: 'no', label: '🙅 Say no kindly', stat: { happiness: -2 }, log: 'They understood. Mostly.' },
     ] },
   ],

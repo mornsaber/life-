@@ -544,12 +544,12 @@ export const WartimeModule = {
     powBook(ctx, data, optionId) {
       const { rng } = ctx;
       if (optionId === 'write') {
-        ctx.earn(rng.int(40, 250) * 1000, 'Book advance: a prisoner-of-war memoir');
+        ctx.earn(ctx.today(rng.int(40, 250) * 1000), 'Book advance: a prisoner-of-war memoir');
         ctx.emit('health:trauma', { amount: 8, source: 'captivity' });
         return ctx.log('Your memoir of captivity was published. Strangers write to thank you; some nights it costs you.', '📖', 'milestone');
       }
       if (optionId === 'speak') {
-        ctx.earn(rng.int(20, 90) * 1000, 'Speaking fees');
+        ctx.earn(ctx.today(rng.int(20, 90) * 1000), 'Speaking fees');
         return ctx.log('You spoke at military academies, companies and schools about surviving captivity.', '🎤', 'good');
       }
       return ctx.log('You kept your story to yourself.', '🤐');

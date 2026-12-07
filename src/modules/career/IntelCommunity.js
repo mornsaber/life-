@@ -304,7 +304,7 @@ export const IntelCommunityModule = {
       if (o.compliance && rng.chance(0.4)) { perf -= 10; ctx.log('A compliance audit flagged your collection. You were pulled off the target.', '⚖️', 'bad'); }
       if (o.offense) ctx.emit('legal:offense', { offenseId: o.offense, context: 'leaking classified documents to a journalist', caught: rng.chance(0.5), discovery: 0.5, evidence: 0.8 });
       if (o.espionage) {
-        ctx.earn(rng.int(10, 40) * 10000, 'Cash from a foreign intelligence service', { ssCovered: false });
+        ctx.earn(ctx.today(rng.int(10, 40) * 10000), 'Cash from a foreign intelligence service', { ssCovered: false });
         ctx.emit('legal:offense', { offenseId: 'espionage', context: 'selling secrets to a foreign intelligence service', caught: false, discovery: 0.2, evidence: 0.85 });
         ctx.stat('stress', 15);
         ctx.log('You took the money. Every knock on the door will sound different now.', '💰', 'bad');

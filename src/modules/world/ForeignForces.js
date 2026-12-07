@@ -288,7 +288,7 @@ export const ForeignForcesModule = {
       const check = legionCheck(state);
       if (!check.ok) return ctx.toast(check.reason, 'warn');
       bumpYearly(state, 'foreignForces.legion');
-      if (here(state) !== 'FR' && !ctx.spend(600, 'Travel to the Legion recruiting post', { credit: true })) return ctx.toast('You can\'t afford the trip to France.', 'warn');
+      if (here(state) !== 'FR' && !ctx.spend(ctx.today(600), 'Travel to the Legion recruiting post', { credit: true })) return ctx.toast('You can\'t afford the trip to France.', 'warn');
       if (state.career.job) leaveJob(ctx, 'Left to join the Foreign Legion');
       if (!rng.chance(check.odds)) {
         ctx.stat('fitness', 1);
@@ -302,7 +302,7 @@ export const ForeignForcesModule = {
       const check = spainCheck(state);
       if (!check.ok) return ctx.toast(check.reason, 'warn');
       bumpYearly(state, 'foreignForces.spain');
-      if (here(state) !== 'ES' && !ctx.spend(900, 'Travel to Spain', { credit: true })) return ctx.toast('You can\'t afford the trip to Spain.', 'warn');
+      if (here(state) !== 'ES' && !ctx.spend(ctx.today(900), 'Travel to Spain', { credit: true })) return ctx.toast('You can\'t afford the trip to Spain.', 'warn');
       if (!rng.chance(check.odds)) return ctx.log('You sat the Spanish armed forces\' tests for foreign volunteers and didn\'t make the list this year.', '🇪🇸', 'bad');
       if (state.career.job) leaveJob(ctx, 'Left to join the Spanish armed forces');
       if (here(state) !== 'ES') arrive(ctx, 'ES', { visa: 'military', reason: 'You moved to Spain to join the armed forces as a foreign volunteer.' });

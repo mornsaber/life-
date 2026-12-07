@@ -686,7 +686,7 @@ export const MigrationModule = {
       if (!list.includes(cc) || list.length < 2) return ctx.toast('You can\'t become stateless.', 'warn');
       if (cc === countryIdOf(state)) return ctx.toast('Not while you live there.', 'warn');
       ensureMigration(state);
-      ctx.spend(cc === 'US' ? 2350 : 300, 'Renunciation of citizenship', { credit: true });
+      ctx.spend(ctx.today(cc === 'US' ? 2350 : 300), 'Renunciation of citizenship', { credit: true });
       state.character.citizenships = list.filter((c) => c !== cc);
       ctx.log(`You renounced your ${COUNTRIES[cc].demonym} citizenship.`, '🛂', 'warn');
     },

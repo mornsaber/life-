@@ -674,7 +674,7 @@ export const HealthEngine = {
       state.health.lastCheckup = state.character.age;
       // Preventive care is free on any ACA-compliant plan.
       const plan = coverage(state);
-      if (plan.id === 'none') ctx.spend(350, 'Checkup', { allowDebt: true });
+      if (plan.id === 'none') ctx.spend(ctx.today(350), 'Checkup', { allowDebt: true });
       ctx.stat('health', 2);
       const before = activeConditions(state).filter((c) => !c.diagnosed).length;
       ctx.emit('health:checkup', {});

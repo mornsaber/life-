@@ -19,6 +19,7 @@ const AUDITS = [
   ['Systems in step with the industry model', 'sync-audit.mjs', quick ? ['--quick', '--strict'] : ['--strict']],
   ['Pay priced for its era and country', 'pay-audit.mjs', quick ? ['--quick', '--strict'] : ['--strict']],
   ['Prices for their era and country', 'price-audit.mjs', quick ? ['--quick', '--strict'] : ['--strict']],
+  ['Money in today\'s dollars, unpriced', 'money-literals.mjs', ['--strict']],
   ['American words abroad', 'foreign-terms.mjs', quick ? ['GB:1960', 'DE:1990', 'IN:1990', '--strict'] : ['--strict']],
   ...(quick ? [] : [['Anachronisms across many lives', 'weirdness.mjs', []], ['Insignia codex at phone width', 'codex-shots.mjs', ['--strict']], ['Military insignia sheets', 'military-sheets.mjs', ['--strict']]]),
 ];

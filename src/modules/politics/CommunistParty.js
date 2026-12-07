@@ -307,7 +307,7 @@ export const CommunistPartyModule = {
       if (!c || c.status !== 'member') return ctx.toast('Full members only', 'warn');
       if (yearlyCount(state, 'cpc.network')) return ctx.toast('Once a year', 'warn');
       bumpYearly(state, 'cpc.network');
-      if (!ctx.spend(3000 + c.rank * 2000, 'Banquets and gifts', { credit: true })) return ctx.toast('You can\'t afford the banquets', 'warn');
+      if (!ctx.spend(ctx.today(3000 + c.rank * 2000), 'Banquets and gifts', { credit: true })) return ctx.toast('You can\'t afford the banquets', 'warn');
       c.network = Math.min(100, c.network + rng.int(6, 14));
       if (!c.patron || c.patron.fallen) {
         const n = randomName(rng, rng.pick(['male', 'female']));
@@ -358,7 +358,7 @@ export const CommunistPartyModule = {
       if (!c || !o) return;
       c.record = Math.round(clamp(c.record + (o.record ?? 0) + (o.gamble ? (rng.chance(0.5) ? o.gamble : -o.gamble) : 0), 0, 100));
       c.network = Math.round(clamp(c.network + (o.network ?? 0), 0, 100));
-      if (o.graft) { c.graft += 1; ctx.earn(rng.int(50000, 400000), 'Undisclosed income'); }
+      if (o.graft) { c.graft += 1; ctx.earn(ctx.today(rng.int(50000, 400000)), 'Undisclosed income'); }
       const level = CPC_RANKS[c.rank]?.level;
       if (o.fund && level) {
         const b = budgetAt(state, level);

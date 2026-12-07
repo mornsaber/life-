@@ -48,7 +48,7 @@ export const TitleActions = {
     const t = titleOf(p);
     if (t.form === 'common') return ctx.toast('You only own a share of this one.', 'warn');
     if (t.form === 'joint') { p.title = { ...t, form: 'sole', with: null }; return ctx.log(`Your ${p.typeName.toLowerCase()} is back in your name alone.`, '📜', 'info'); }
-    if (!ctx.spend(400, 'Conveyancing: joint title', { credit: true })) return ctx.toast('The conveyancer charges $400.', 'warn');
+    if (!ctx.spend(ctx.today(400), 'Conveyancing: joint title', { credit: true })) return ctx.toast('The conveyancer charges $400.', 'warn');
     p.title = { ...t, form: 'joint', with: spouse.id, leaveTo: null };
     ctx.log(`You put your ${p.typeName.toLowerCase()} in joint names with ${spouse.firstName}: whoever lives longer keeps it.`, '📜', 'good');
   },

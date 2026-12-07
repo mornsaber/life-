@@ -155,7 +155,7 @@ function resolve(ctx, data, optionId, mutualAid) {
     case 'scene': perf(6); ctx.emit('health:trauma', { amount: 4, source: data.name }); ctx.log(`Your reporting from ${data.name} led the national news.`, '🎥', 'good'); break;
     case 'careful': perf(3); ctx.log(`You took your time and got ${data.name} right while others ran rumours.`, '📝'); break;
     case 'volunteer': ctx.stat('happiness', 6); ctx.stat('stress', 3); if (rng.chance(0.08)) ctx.emit('health:injury', { conditionId: 'backInjury', severity: rng.int(10, 25) }); ctx.log(`You filled sandbags and served meals at the shelter after ${data.name}.`, '🤝', 'good'); break;
-    case 'donate': ctx.spend(500, `Donation — ${data.name} relief`, { allowDebt: true }); ctx.stat('happiness', 2); ctx.log(`You donated to the relief fund for ${data.name}.`, '💵'); break;
+    case 'donate': ctx.spend(ctx.today(500), `Donation — ${data.name} relief`, { allowDebt: true }); ctx.stat('happiness', 2); ctx.log(`You donated to the relief fund for ${data.name}.`, '💵'); break;
     default: ctx.log(`You stayed safe with your family during ${data.name}.`, '🏠');
   }
   record(state, { name: data.name, kind: data.kind, role: data.role ?? 'civilian', outcome, mutualAid });

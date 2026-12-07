@@ -430,7 +430,7 @@ export const PoliticsEngine = {
     bribe(ctx, _data, optionId) {
       const { state, rng } = ctx;
       if (optionId === 'take') {
-        ctx.earn(rng.int(150000, 500000), 'Undisclosed income');
+        ctx.earn(ctx.today(rng.int(150000, 500000)), 'Undisclosed income');
         ctx.emit('legal:offense', { offenseId: 'publicCorruption', context: 'selling official acts', discovery: clamp(0.3 - corruptionHere(state) * 0.25, 0.05, 0.3), evidence: 0.8 });
         ctx.log('You took the money.', '😈', 'warn');
       } else if (optionId === 'report') {
@@ -446,7 +446,7 @@ export const PoliticsEngine = {
       if (optionId === 'merit') o.approval = Math.min(100, o.approval + 3);
       else if (optionId === 'donor') o.approval = Math.max(0, o.approval - 4);
       else {
-        ctx.earn(rng.int(200000, 600000), 'Undisclosed income');
+        ctx.earn(ctx.today(rng.int(200000, 600000)), 'Undisclosed income');
         ctx.emit('legal:offense', { offenseId: 'publicCorruption', context: 'selling an appointment', discovery: 0.25, evidence: 0.8 });
       }
       ctx.log({ merit: 'You appointed a respected professional.', donor: 'You rewarded a loyal donor. Editorial boards noticed.', sell: 'You sold the appointment.' }[optionId], '⭐');

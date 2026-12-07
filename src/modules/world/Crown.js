@@ -677,7 +677,7 @@ function royalYear(ctx) {
     const lv = ROYAL_LEVELS[r.level] ?? ROYAL_LEVELS.child;
     const grant = r.reigning ? 20000000 : r.working ? (r.line === 1 ? ROYAL_LEVELS.heir.allowance : lv.allowance) : 0;
     if (grant) ctx.earn(grant, def.grant);
-    ctx.earn(r.reigning ? 0 : 60000, 'Family trust income');
+    ctx.earn(ctx.today(r.reigning ? 0 : 60000), 'Family trust income');
   }
   // Popularity drifts back toward the middle: the public's affection has to be earned every year.
   r.popularity = Math.round(clamp((r.popularity ?? 60) + (55 - (r.popularity ?? 60)) * 0.2 + rng.int(-4, 3), 0, 100));

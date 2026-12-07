@@ -175,7 +175,7 @@ export const ColonialSoldiersModule = {
         if (rng.chance(0.2)) { ctx.stat('health', -40); return ctx.log('You carried loads for the army through the bush. Dysentery and fever went through the column; you nearly didn\'t come back.', '📦', 'bad'); }
         return ctx.log('You carried sixty pounds a day for the army for a year, then walked home, thinner and older.', '📦', 'warn');
       }
-      if (optionId === 'labour') { ctx.stat('stress', 6); ctx.earn(Math.round(800), 'Labour corps pay'); return ctx.log('You dug trenches and unloaded ships behind the lines in France for a year: cold such as you had never known.', '⛏️', 'info'); }
+      if (optionId === 'labour') { ctx.stat('stress', 6); ctx.earn(ctx.today(Math.round(800)), 'Labour corps pay'); return ctx.log('You dug trenches and unloaded ships behind the lines in France for a year: cold such as you had never known.', '⛏️', 'info'); }
       if (rng.chance(0.4)) { ctx.stat('stress', 8); return ctx.log('You stayed out of the recruiters\' way. They took your cousin instead, and the chief fined your father.', '🌳', 'warn'); }
       return ctx.log('You stayed home. Some of those who went never came back.', '🏠', 'info');
     },

@@ -393,7 +393,7 @@ export const Vehicles = {
       const { state } = ctx;
       if (state.vehicles.record.points <= 0) return ctx.toast('Your record is clean.', 'info');
       if (state.yearly['vehicles.school']) return ctx.toast('Once a year.', 'warn');
-      if (!ctx.spend(150, 'Defensive driving course', { credit: true })) return ctx.toast('$150 needed.', 'warn');
+      if (!ctx.spend(ctx.today(150), 'Defensive driving course', { credit: true })) return ctx.toast('$150 needed.', 'warn');
       state.yearly['vehicles.school'] = 1;
       state.vehicles.record.points = Math.max(0, state.vehicles.record.points - 2);
       ctx.log('You sat through eight hours of defensive driving videos. Two points came off your record.', '🚦');

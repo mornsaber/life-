@@ -80,7 +80,7 @@ function apCourses(ctx, kind = 'ap') {
   if (!check.ok) return ctx.toast(check.reason, 'warn');
   bumpYearly(state, 'higherEd.ap');
   const passed = rng.chance(clamp(0.45 + (state.stats.smarts - 60) / 60, 0.2, 0.95));
-  ctx.spend(kind === 'ap' ? 300 : 150, kind === 'ap' ? 'AP exam fees' : 'Dual-enrollment fees', { allowDebt: true });
+  ctx.spend(ctx.today(kind === 'ap' ? 300 : 150), kind === 'ap' ? 'AP exam fees' : 'Dual-enrollment fees', { allowDebt: true });
   ctx.stat('stress', 4);
   if (!passed) return ctx.log(kind === 'ap' ? 'You took three AP exams and scored 2s. No college credit this year.' : 'Your dual-enrollment class was harder than expected; the credit didn\'t transfer.', '📝', 'warn');
   state.education.apCredit = Math.min(MAX_AP_CREDIT, (state.education.apCredit ?? 0) + AP_CREDIT_PER_YEAR);
@@ -174,7 +174,7 @@ export function greTake(ctx) {
   if (state.character.age < 19 || !(hasDegree(state, ['bachelor']) || enrolled(state)?.programId === 'bachelor')) return ctx.toast('College students and graduates', 'warn');
   if (yearlyCount(state, 'higherEd.gre')) return ctx.toast('Once a year', 'warn');
   bumpYearly(state, 'higherEd.gre');
-  ctx.spend(220, 'GRE registration', { allowDebt: true });
+  ctx.spend(ctx.today(220), 'GRE registration', { allowDebt: true });
   const score = Math.round(clamp(305 + (state.stats.smarts - 70) * 0.8 + rng.int(-6, 6), 260, 340));
   he(state).gre = Math.max(score, he(state).gre ?? 0);
   ctx.log(`You scored ${score} on the GRE (verbal + quantitative).`, '📝', score >= 320 ? 'good' : 'info');

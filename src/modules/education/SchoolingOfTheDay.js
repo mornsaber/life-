@@ -248,7 +248,7 @@ export const SchoolingModule = {
       const s = state.schooling ?? {};
       if (s.literate !== false) return ctx.toast('You can read.', 'info');
       if (state.character.age < 14) return ctx.toast('Classes are for older pupils.', 'warn');
-      if (!ctx.spend(150, 'Evening classes', { credit: true })) return ctx.toast('The classes cost $150.', 'warn');
+      if (!ctx.spend(ctx.today(150), 'Evening classes', { credit: true })) return ctx.toast('The classes cost $150.', 'warn');
       s.literate = true;
       ctx.stat('smarts', 3);
       ctx.stat('happiness', 4);

@@ -286,7 +286,7 @@ function allianceYear(ctx) {
   if (!s || s.order === 'venerable') return;
   const age = state.character.age;
   const a = ALLIANCE[s.order];
-  ctx.spend(400, `Annual dues, ${a.name}`, { allowDebt: true });
+  ctx.spend(ctx.today(400), `Annual dues, ${a.name}`, { allowDebt: true });
   if (s.grade === 'honour' && age - s.since >= 4 && rng.chance(0.3)) {
     s.grade = 'justice';
     sync(state);

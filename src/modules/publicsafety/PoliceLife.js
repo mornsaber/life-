@@ -482,7 +482,7 @@ export const PoliceLifeModule = {
       if (!isCop(job) || !nextExam(job, state)) return;
       if (yearlyCount(state, 'cs.exam')) return ctx.toast('Exams are given once a year', 'warn');
       bumpYearly(state, 'cs.exam');
-      if (prep === 'prep') ctx.spend(800, 'Promotional exam prep course', { credit: true });
+      if (prep === 'prep') ctx.spend(ctx.today(800), 'Promotional exam prep course', { credit: true });
       sitExam(ctx, { prep: prep === 'prep' });
     },
     peer(ctx) {

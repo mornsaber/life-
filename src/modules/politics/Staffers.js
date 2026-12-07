@@ -249,7 +249,7 @@ export const StaffersModule = {
         return ctx.log('You joined the nonpartisan committee staff: no boss to lose an election, no campaign trail.', '🗂️', 'info');
       }
       ctx.emit('career:resign', { reason: 'Left the Hill for a lobbying firm' });
-      ctx.earn(rng.int(20000, 60000), 'Signing bonus, lobbying firm');
+      ctx.earn(ctx.today(rng.int(20000, 60000)), 'Signing bonus, lobbying firm');
       return ctx.log('You went through the revolving door: a lobbying firm hired you for your contacts.', '💼', 'milestone');
     },
   },

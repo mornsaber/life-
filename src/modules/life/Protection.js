@@ -342,7 +342,7 @@ export const ProtectionModule = {
       }
       if (optionId === 'negotiate') {
         const paid = Math.round(data.ransom * rng.float(0.15, 0.45));
-        ctx.spend(paid + 40000, 'Ransom and the negotiator\'s fee', { allowDebt: true });
+        ctx.spend(paid + ctx.today(40000), 'Ransom and the negotiator\'s fee', { allowDebt: true });
         ctx.stat('stress', 10);
         return ctx.log(`Weeks of calls, proofs of life and silences. They settled for ${paid.toLocaleString()}. You came home thinner, and changed.`, '🤝', 'warn');
       }

@@ -166,7 +166,7 @@ export const RoyalLifeModule = {
       const h = houseOf(state);
       if (!headOfHouse(state) && !h) return ctx.toast('The head of the house calls the family together.', 'warn');
       if (yearlyCount(state, 'royalLife.gathering')) return ctx.toast('Once a year', 'warn');
-      if (!ctx.spend(state.royal ? 0 : 40000, 'Family gathering at the old seat', { credit: true })) return ctx.toast('You can\'t afford it this year.', 'warn');
+      if (!ctx.spend(ctx.today(state.royal ? 0 : 40000), 'Family gathering at the old seat', { credit: true })) return ctx.toast('You can\'t afford it this year.', 'warn');
       bumpYearly(state, 'royalLife.gathering');
       for (const p of living(state).filter((x) => ['sibling', 'child', 'grandchild', 'niece', 'nephew', 'mother', 'father'].includes(x.relation))) p.relationship = clamp((p.relationship ?? 60) + 6, 0, 100);
       if (h && !state.royal) (state.world.monarchists ??= {})[h.cc] = Math.min(80, monarchistSupport(state, h.cc) + 0.5);

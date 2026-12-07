@@ -147,7 +147,7 @@ export const RoutineModule = {
         return ctx.log(`You moved to a desk role at ${job.employer?.name ?? 'work'}. Different work, the same people.`, '🪑', 'info');
       }
       ctx.emit('career:resign', { reason: optionId === 'retire' ? 'Medical retirement' : 'Left to retrain after illness' });
-      if (optionId === 'retrain') { ctx.earn(6000, 'Retraining grant'); return ctx.log('You left to retrain for work your health allows.', '🎓', 'info'); }
+      if (optionId === 'retrain') { ctx.earn(ctx.today(6000), 'Retraining grant'); return ctx.log('You left to retrain for work your health allows.', '🎓', 'info'); }
       ctx.log('You took medical retirement. Apply for disability benefits on the Health tab.', '🏠', 'info');
     },
   },

@@ -301,7 +301,7 @@ export const UniversityLife = {
         // First-time citations go to diversion: an alcohol class, a fee, and no record.
         if ((state.campus.citations ?? 0) === 0) {
           state.campus.citations = 1;
-          ctx.spend(150, 'Alcohol diversion program', { allowDebt: true });
+          ctx.spend(ctx.today(150), 'Alcohol diversion program', { allowDebt: true });
           ctx.log('Campus police broke up the party and cited you for underage drinking. As a first offense it went to diversion: an alcohol class and a fee, no record. Next time it goes to court.', '🍺', 'warn');
           return;
         }

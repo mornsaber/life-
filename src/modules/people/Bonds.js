@@ -302,7 +302,7 @@ export function goOut(ctx) {
   if (state.legal?.incarceration) return ctx.toast('Not from in here', 'warn');
   if (yearlyCount(state, 'bonds.goOut')) return ctx.toast('Once a year', 'warn');
   bumpYearly(state, 'bonds.goOut');
-  ctx.spend(rng.int(60, 200), 'A night out', { allowDebt: true });
+  ctx.spend(ctx.today(rng.int(60, 200)), 'A night out', { allowDebt: true });
   ctx.stat('happiness', 3);
   const partner = partnerOf(state);
   const pref = state.people.orientation ?? (state.character.gender === 'male' ? 'women' : 'men');
@@ -534,7 +534,7 @@ export const BondsModule = {
     },
     sti(ctx, _data, optionId) {
       if (optionId === 'treat') {
-        ctx.spend(180, 'Clinic visit and antibiotics', { allowDebt: true });
+        ctx.spend(ctx.today(180), 'Clinic visit and antibiotics', { allowDebt: true });
         return ctx.log('A quick test, a course of antibiotics, and an awkward text to a recent partner. All clear.', '🩺', 'good');
       }
       ctx.stat('health', -8);
@@ -546,7 +546,7 @@ export const BondsModule = {
       const p = byId(state, data.personId);
       if (optionId === 'end' && !statuteIn(state, 'abortion')) {
         // Before the law changed: in secret, from someone unqualified.
-        ctx.spend(300, 'An illegal abortion', { allowDebt: true });
+        ctx.spend(ctx.today(300), 'An illegal abortion', { allowDebt: true });
         if (ctx.rng.chance(0.25)) { ctx.stat('health', -25); ctx.stat('happiness', -10); return ctx.log('You ended the pregnancy in secret, in a back room. An infection followed; you nearly died.', '🚪', 'bad'); }
         ctx.stat('stress', 8);
         return ctx.log('You ended the pregnancy in secret. You told no one, for years.', '🚪', 'warn');
@@ -620,7 +620,7 @@ export const BondsModule = {
         case 'trouble.go': ctx.stat('stress', 4); return say(`You drove over at 2 a.m. for ${p.firstName}. They'll never forget it.`, 14, 'good');
         case 'trouble.phone': return say(`You stayed on the phone with ${p.firstName} until the sun came up.`, 8, 'good');
         case 'trouble.skip': return say(`You let ${p.firstName}'s call go to voicemail. In the morning, they didn't call back.`, -12, 'bad');
-        case 'wedding.go': ctx.spend(400, 'Wedding party costs', { allowDebt: true }); return say(`Your speech at ${p.firstName}'s wedding had the whole room in tears and laughter.`, 12, 'good');
+        case 'wedding.go': ctx.spend(ctx.today(400), 'Wedding party costs', { allowDebt: true }); return say(`Your speech at ${p.firstName}'s wedding had the whole room in tears and laughter.`, 12, 'good');
         case 'wedding.guest': return say(`You were there when ${p.firstName} said "I do."`, 3);
         case 'falling.own': return say(rng.chance(0.65) ? `You apologized to ${p.firstName}. It hurt, but you're okay.` : `${p.firstName} heard you out, but something has changed.`, rng.chance(0.65) ? 2 : -6);
         case 'falling.deny': return say(`You denied it. ${p.firstName} knew.`, -14, 'bad');

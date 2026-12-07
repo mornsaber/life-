@@ -322,7 +322,7 @@ export const BrokerageEngine = {
         state.investing.speculative.push({ id: rng.id('spec_'), name: 'a hyped penny stock', kind: 'pump', value: spend, basis: spend, boughtAge: state.character.age });
         ctx.log('You bought into the "10x" penny stock.', '📣', 'warn');
       } else if (optionId === 'promote') {
-        ctx.earn(rng.int(10000, 40000), 'Undisclosed income');
+        ctx.earn(ctx.today(rng.int(10000, 40000)), 'Undisclosed income');
         ctx.emit('legal:offense', { offenseId: 'securitiesFraud', context: 'pump-and-dump promotion', discovery: 0.3, evidence: 0.8 });
         ctx.log('You hyped the stock to strangers and got paid as they bought.', '📣', 'warn');
       } else if (optionId === 'report') {
