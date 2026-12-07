@@ -83,7 +83,7 @@ export const IndustryModule = {
         const law = LAWS[ev.law];
         const what = law?.kind === 'choice' ? `${law.name}: now ${policyLabel(ev.law, ev.value)}` : `${law?.name ?? ev.law} ${ev.value ? 'enacted' : 'repealed'}`;
         news(`The government acts on ${ev.why}: ${what}`, law?.icon ?? '📜', 'national', 6);
-      } else if (ev.kind === 'advice' && ev.cc === cc) {
+      } else if (ev.kind === 'advice' && ev.cc === cc && ev.law && ev.why) {
         const law = LAWS[ev.law];
         ctx.log(`Your ministers urge you to change ${law?.name ?? ev.law} (${law?.kind === 'choice' ? policyLabel(ev.law, ev.value) : ev.value ? 'enact it' : 'repeal it'}), because of ${ev.why}. It is your decision (Politics → Chamber).`, '🗂️', 'info');
       }

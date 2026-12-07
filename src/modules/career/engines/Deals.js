@@ -77,7 +77,8 @@ export const DealsModule = {
     for (const d of rec.pipeline) {
       const r = d.stage >= 4 ? 'closed' : advance(ctx, rec, d);
       if (r === 'closed') {
-        const fee = Math.round(d.size * 1e6 * KINDS[d.kind].fee);
+        // Deals are sized in today's dollars; the fees are the market's of the day and the country.
+        const fee = ctx.today(d.size * 1e6 * KINDS[d.kind].fee);
         fees += fee;
         rec.closed = [{ name: d.name, kind: d.kind, size: d.size, fee, age: state.character.age }, ...rec.closed].slice(0, 12);
         ctx.log(`Closed: ${d.name} — a $${d.size.toLocaleString()} million ${KINDS[d.kind].name.toLowerCase()}. $${(fee / 1e6).toFixed(1)}M in fees.`, KINDS[d.kind].icon, 'good');
