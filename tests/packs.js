@@ -41,8 +41,11 @@ const BAD_TEXT = /undefined|NaN|\[object |\bnull\b|Infinity/;
 /** Words that belong to each pack's base country, not to the pack's. */
 const MX_WORDS = /CDMX|Guardia Nacional|SEDENA|\bcartilla\b|Infonavit|\bIMSS\b|ISSSTE|\bSAT\b|\bpesos?\b|Morena|\bPAN\b|MX\$|Fiscalía|Cruz Roja|Servicio Militar Nacional|Policía|Bomberos|Secretaría|Licencia/;
 const PH_WORDS = /(?<!(from|war in|breaks out in|holds in|power in|government of|to|Manila,) (the )?)Philippin|(?<!speak )Filipin|\bPNP\b|\bBFP\b|[Bb]arangay|\bSSS\b|PhilHealth|Pag-IBIG|Bilibid|BJMP|(?<!Station |tour in |duty station: )Manila(?!, Philippines)|Malacañang|₱|\bpesos?\b|UPCAT|Lupon|Cebu|Davao|\bPMA\b|Tagalog|\bLTO\b|Lakas|4Ps|PSLINK/;
-const GB_WORDS = /\bBritish\b|(?<!from the |in )United Kingdom|\bNHS\b|HMRC|Crown Prosecution|House of Commons|Police Constable|Chief Constable|Sandhurst|Royal Navy|Royal Air Force|\bRAF\b|Metropolitan Police|Police Scotland|Royal Mail|Jobcentre|MI5|MI6|\bSir\b|\bDame\b|\bMBE\b|\bOBE\b|\bLord\b|Baroness|£|Westminster|Council Tax|\bGP\b|Universal Credit/;
+const GB_WORDS = /\bBritish\b|(?<!from the |in )United Kingdom|\bNHS\b|HMRC|Crown Prosecution|House of Commons|Police Constable|Chief Constable|Sandhurst|Royal Navy|Royal Air Force|\bRAF\b|Metropolitan Police|Police Scotland|Royal Mail|Jobcentre|MI5|MI6|\bSir\b|\bDame\b|\bMBE\b|\bOBE\b|(?<!")\bLord\b(?!")|Baroness|£|Westminster|Council Tax|\bGP\b|Universal Credit/;
+// Jamaica's PNP is the People's National Party, not the Philippine National Police.
+const JM_WORDS = new RegExp(PH_WORDS.source.replace('|\\bPNP\\b', ''));
 const LEAKS = {
+  JM: JM_WORDS,
   SG: GB_WORDS,
   IL: GB_WORDS,
   PS: MX_WORDS,
@@ -50,13 +53,14 @@ const LEAKS = {
   KE: PH_WORDS,
   ID: PH_WORDS,
   ZA: /Australia(?!n Defence and Strategic)|Centrelink|\bATO\b|Medicare|Commonwealth|Age Pension|State Revenue|NSW|Queensland|Sydney|Melbourne|Canberra|Kapooka|Duntroon|\bRAAF\b|\bHMAS\b|Triple Zero|\bA\$|[Ss]uperannuation/,
-  CN: /(?<!from (South )?)Korea(?!n)|(?<!from South )Korean|₩|Seoul|Busan|Gyeong|Sobang|National Assembly|Hangul|\bROK\b|Chuseok|Suneung|Hakwon|hagwon/,
+  // A neighbour's war or reunification is news, not a leak: North and South Korea are named as such.
+  CN: /(?<!from (South )?)(?<!North |South )Korea(?!n)|(?<!from South )Korean|₩|Seoul|Busan|Gyeong|Sobang|National Assembly|Hangul|\bROK\b|Chuseok|Suneung|Hakwon|hagwon/,
   NZ: /Australia(?!n Defence and Strategic)|Centrelink|\bATO\b|Medicare|Commonwealth|Age Pension|State Revenue|\bPremier\b|NSW|Queensland|Sydney|Melbourne|Canberra|Kapooka|Duntroon|\bRAAF\b|\bHMAS\b|Triple Zero|\bA\$/,
   ES: /\bParis\b(?!, France)|Gendarmerie|Saint-Cyr|Légion|Marine nationale|Armée de|Police nationale|Police municipale|Mairie|SAMU|Sapeurs|Parquet|DGFiP|Assurance Maladie|CNAV|Agirc|URSSAF|baccalauréat|lycée|Lycée|Commissariat|Brigade|Légion d'honneur|\bpréfet/,
   NL: /Bundes(?!liga)|Polizei|Feuerwehr|Finanzamt|Abitur|Staatsanwalt|Landtag|Bundestag|Schöffe|\bJVA\b|Kanzler|Rettungsdienst|Leitstelle|Erbschaftsteuer|SCHUFA|Pflichtverteidiger/,
   SE: /Bundes(?!liga)|Polizei|Feuerwehr|Finanzamt|Abitur|Staatsanwalt|Landtag|Bundestag|Schöffe|\bJVA\b|Kanzler|Rettungsdienst|Leitstelle|Erbschaftsteuer|SCHUFA|Pflichtverteidiger/,
   BR: /CDMX|Guardia Nacional|SEDENA|\bcartilla\b|Infonavit|\bIMSS\b|ISSSTE|\bSAT\b|\bpesos?\b|Morena|\bPAN\b|MX\$|Fiscalía|Cruz Roja Mexicana|Servicio Militar Nacional/,
-  IE: /\bBritish\b|(?<!from the |in )United Kingdom|\bNHS\b|HMRC|Crown Prosecution|House of Commons|Police Constable|Chief Constable|Sandhurst|Royal Navy|Royal Air Force|\bRAF\b|Metropolitan Police|Police Scotland|A-levels|Royal Mail|Jobcentre|MI5|MI6|\bSir\b|\bDame\b|\bMBE\b|\bOBE\b|\bLord\b|Baroness|£|Westminster/,
+  IE: /\bBritish\b|(?<!from the |in )United Kingdom|\bNHS\b|HMRC|Crown Prosecution|House of Commons|Police Constable|Chief Constable|Sandhurst|Royal Navy|Royal Air Force|\bRAF\b|Metropolitan Police|Police Scotland|A-levels|Royal Mail|Jobcentre|MI5|MI6|\bSir\b|\bDame\b|\bMBE\b|\bOBE\b|(?<!")\bLord\b(?!")|Baroness|£|Westminster/,
 };
 
 /** US-only posts that no country abroad should show. */
