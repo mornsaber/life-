@@ -46,9 +46,10 @@ const tests = {
     assert.equal(state.character.countryId ?? 'US', 'US', 'home stays home');
     endPosting(ctx);
     assert.equal(whereNow(state).countryId, 'US');
+    // Greenland is playable in its own right (within the Danish realm): the base's town is its Nuuk.
     const g = postAbroad(ctx, { place: 'Pituffik Space Base, Greenland' });
-    assert.equal(g.countryId, 'DK');
-    assert.equal(g.regionId, 'nuuk');
+    assert.equal(g.countryId, 'GL');
+    assert.equal(g.regionId, 'gl_nuuk');
   },
   'new countries: lives start and run, with a religion mix and their own institutions'() {
     for (const n of NATIONS) {

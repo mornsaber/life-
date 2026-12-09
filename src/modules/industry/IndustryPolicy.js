@@ -226,6 +226,8 @@ function decide(sim, cc, y, rng, gov) {
   if (!current(sim, cc, 'incomeTax') && rich > 0.03 && roll(tariff === 'free' ? 0.08 : crisis ? 0.02 : mass && labor ? 0.03 : 0.004)) set('incomeTax', true, tariff === 'free' ? 'the revenue lost with the tariff' : crisis ? 'a state short of money' : 'the cost of government');
   if (!current(sim, cc, 'sicknessInsurance') && organised > 0.12 && rich > 0.07 && voice !== 'autocracy' && roll(labor ? 0.05 : 0.025)) set('sicknessInsurance', true, labor ? 'the unions\' friendly societies made national' : 'the need to take the wind out of the socialists\' sails');
   if (!current(sim, cc, 'statePension') && rich > 0.09 && organised > 0.1 && unionYears > 10 && roll(mass ? (labor ? 0.06 : 0.015) : 0.005)) set('statePension', true, 'old age without the workhouse');
+  // After the war, rich countries copied each other's pensions whoever was organised (Japan 1959, Korea 1988, Taiwan 2008).
+  else if (!current(sim, cc, 'statePension') && y >= 1950 && rich > 0.3 && voice !== 'autocracy' && roll(0.05)) set('statePension', true, 'what every rich country has');
   if (!current(sim, cc, 'nationalInsurance') && mass && current(sim, cc, 'statePension') && unionYears > 20 && rich > 0.14 && roll((labor ? 0.06 : 0.008) * (crisis ? 3 : 1))) set('nationalInsurance', true, crisis ? 'the slump and the dole queues' : 'cradle to grave');
   else if (current(sim, cc, 'nationalInsurance') && gov === 'business' && crisis && c.growth < -0.03 && roll(0.01)) set('nationalInsurance', false, 'a state that cannot pay');
 

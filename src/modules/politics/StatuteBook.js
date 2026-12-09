@@ -263,6 +263,10 @@ Object.assign(STATUTES, {
 export const REACTIVE = new Set(['goldStandard', 'lenderOfLastResort', 'depositInsurance', 'tradeUnionsLegal', 'workmensCompensation', 'fortyEightHourWeek', 'holidaysWithPay', 'dockDecasualisation', 'incomeTax', 'sicknessInsurance', 'statePension', 'nationalInsurance', 'professionalPolice', 'buildingCode', 'municipalFireBrigade', 'publicAmbulance', 'emergencyNumber', 'policeOversight', 'womenInUniform', 'publicSectorStrike', 'conscription', 'combatStressRecognised', 'warPensions', 'veteransBenefits', ...Object.keys(STATUTES).filter((id) => id.startsWith('ownership_'))]);
 const reactiveWorld = (state) => Boolean(state?.industry) && (state.industry.mode ?? 'emergent') === 'emergent';
 
+/** The fiscal laws the country packs write as today's rules (tax bands, contributions, the pension). */
+const PRESENT_FISCAL = new Set(['incomeTax', 'statePension', 'nationalInsurance']);
+const presentStart = (state) => Boolean(state?.character) && (state.era?.start ?? state.character.birthYear ?? PRESENT) >= PRESENT;
+const changedInLife = (state, id, cc) => (state.laws?.enacted ?? []).some((r) => r.lawId === id && (r.where ?? 'US') === cc && (r.age ?? 0) > 0);
 /** The book of national laws for a country in this life (enacted bills). */
 const bookOf = (state, cc) => (cc === 'US' ? state.laws?.federal : state.laws?.nations?.[cc]);
 /** Whether a bill in this world has set the statute (and to what): undefined when history still rules. */
@@ -273,8 +277,14 @@ export function statuteOverride(state, id, cc = state.character?.countryId ?? 'U
 /** The statute in force in country cc this year: the bill passed in this world, or history's law. */
 export function statuteIn(state, id, cc = state.character?.countryId ?? 'US', y = yearNow(state)) {
   const o = statuteOverride(state, id, cc);
+  // A life started today pays today's taxes and draws today's pension (the country packs' rules): the
+  // world model's backstory, written into the book at birth, doesn't take them away.
+  // What governments do during the life, and what you do, still counts.
+  if (o === false && PRESENT_FISCAL.has(id) && presentStart(state) && !changedInLife(state, id, cc) && STATUTES[id]?.history(cc, y)) return true;
   if (o !== undefined && o !== null) return Boolean(o);
-  if (REACTIVE.has(id) && reactiveWorld(state)) return false;
+  // In a world that runs itself a reactive law exists only once a government here passed it (but a
+  // life started today begins from today's tax and pension law everywhere).
+  if (REACTIVE.has(id) && reactiveWorld(state) && !(PRESENT_FISCAL.has(id) && presentStart(state))) return false;
   return Boolean(STATUTES[id]?.history(cc, y));
 }
 

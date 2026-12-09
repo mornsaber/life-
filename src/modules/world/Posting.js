@@ -53,7 +53,7 @@ export function countryIdOfName(name) {
 /** Where in that country you live: a city named in the place, the base's town, or the capital. */
 /** Bases and missions, and the town you'd live in. */
 const CITY_HINTS = [
-  [/Ramstein|Landstuhl/, 'kaiserslautern'], [/Grafenwöhr|Vilseck/, 'grafenwoehr'], [/Pituffik|Greenland/, 'nuuk'], [/UNIFIL/, 'naqoura'], [/Golan|UNDOF/, 'damascus'],
+  [/Ramstein|Landstuhl/, 'kaiserslautern'], [/Grafenwöhr|Vilseck/, 'grafenwoehr'], [/Pituffik|Greenland/, 'gl_nuuk'], [/Pituffik|Greenland/, 'nuuk'], [/UNIFIL/, 'naqoura'], [/Golan|UNDOF/, 'damascus'],
   // NATO's battlegroups on the eastern flank (the country check picks the right one).
   [/Forward Presence|battlegroup|Rukla/, 'rukla'], [/Forward Presence|battlegroup|Ādaži|Adazi/, 'adazi'], [/Forward Presence|battlegroup|Tapa\b/, 'tapa'],
   [/Forward Presence|battlegroup|Żagań|Zagan/, 'zagan'], [/Forward Presence|battlegroup|Kogălniceanu|Kogalniceanu/, 'kogalniceanu'], [/KFOR|Bondsteel/, 'ferizaj'], [/EUFOR|Butmir/, 'butmir'],

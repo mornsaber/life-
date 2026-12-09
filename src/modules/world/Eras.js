@@ -1474,10 +1474,12 @@ export function periodCountryName(state, cc, name) {
  */
 export function eraTaxShare(state) {
   // Income tax is a law (StatuteBook): a bill can bring it in early or abolish it.
-  const law = statuteOverride(state, 'incomeTax');
+  const raw = statuteOverride(state, 'incomeTax');
+  // statuteIn knows when the world's backstory is overruled by today's law (a life started today).
+  const law = raw === false && statuteIn(state, 'incomeTax') ? true : raw;
   if (law === false) return 0;
   // Where the economy runs itself, income tax exists only once a government here passed it.
-  if (law == null && REACTIVE.has('incomeTax') && (state.industry?.mode ?? 'emergent') === 'emergent' && state.industry) return 0;
+  if (law == null && REACTIVE.has('incomeTax') && (state.industry?.mode ?? 'emergent') === 'emergent' && state.industry && !statuteIn(state, 'incomeTax')) return 0;
   const share = historyTaxShare(state);
   return law === true && share === 0 ? (yearNow(state) < 1914 ? 0.25 : 0.6) : share;
 }

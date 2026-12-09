@@ -6,6 +6,7 @@
  *
  *   node tests/countries.js
  */
+import { newStateOf } from '../src/modules/world/NewStates.js';
 import assert from 'node:assert/strict';
 import { eraHidden } from '../src/modules/world/Eras.js';
 import { Engine } from '../src/core/Engine.js';
@@ -253,7 +254,8 @@ const tests = {
     // Careers of another era (the trades of the past, colonial and future work) are not on it today.
     const usState = born('US').state;
     const us = professionsFor(usState);
-    const today = PROFESSION_LIST.filter((p) => !eraHidden(usState, p));
+    // (Work found only in other countries, the rickshaw and the sheep station, isn't on it either.)
+    const today = PROFESSION_LIST.filter((p) => !eraHidden(usState, p) && (!p.countries || p.countries.includes('US')));
     assert.deepEqual(us.map((p) => p.id), today.filter((p) => !['clergy', 'catholicClergy', 'anglicanClergy'].includes(p.id) || us.includes(p)).map((p) => p.id));
     assert.ok(today.length - us.length <= 2);
     assert.equal(PROFESSIONS.ca_fbi.levels.find((l) => l.id === 'agent').title, 'Constable');
@@ -336,8 +338,13 @@ const tests = {
         engine.ageUp();
         state = engine.state;
       }
-      assert.equal(state.character.countryId, id);
-      assert.equal(REGIONS[state.character.regionId].country, id, 'never left the country');
+      // A region that voted itself independent in this world (Catalonia, Scotland) takes you with it.
+      const here = state.character.countryId;
+      const seceded = here !== id && newStateOf(here)?.of === id;
+      if (!seceded) {
+        assert.equal(here, id);
+        assert.equal(REGIONS[state.character.regionId].country, id, 'never left the country');
+      }
       for (const view of Object.values(VIEWS)) assert.equal(typeof view(state), 'string');
       const restored = new Store(engine.store.storage).load();
       assert.deepEqual(restored, state);
