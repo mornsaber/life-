@@ -27,6 +27,7 @@ import { KR, IT, MX, PH, IN } from './CountriesMore.js';
 import { AU, FR } from './CountriesAUFR.js';
 import { eraCountryName, eraCountryFlag, periodCurrency, moneyRulerOf, eraYear } from './Eras.js';
 import { packCountries } from './packs/index.js';
+import { MORE_NAMES } from './data/moreNames.js';
 import { RURAL_TOWNS, ruralCities } from './RuralTowns.js';
 import { HISTORIC_TOWNS, HISTORIC_PROVINCES } from './HistoricCities.js';
 import { EDUCATION, educationTerms } from './Education.js';
@@ -351,6 +352,12 @@ export const US = {
 /** Playable countries, in picker order. */
 // Countries from packs (world/packs/) join after the built-in ones.
 export const COUNTRIES = { US, CA, GB, AU, DE, FR, IT, JP, KR, MX, PH, IN, ...packCountries() };
+// Wider name pools where a dozen names made every family the same (data/moreNames.js).
+for (const [id, extra] of Object.entries(MORE_NAMES)) {
+  const n = COUNTRIES[id]?.names;
+  if (!n) continue;
+  for (const k of ['male', 'female', 'last']) n[k] = [...new Set([...(n[k] ?? []), ...(extra[k] ?? [])])];
+}
 // A country's name reads as it did in the year being played (the Russian Empire, Siam, British India);
 // `baseName` is always today's.
 for (const [id, c] of Object.entries(COUNTRIES)) {

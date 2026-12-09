@@ -48,6 +48,11 @@ const KOREAN = { male: ['Young-ho', 'Jong-hwan', 'Byung-chul', 'Chang-soo', 'San
 const CHINESE = { male: ['Fugui', 'Desheng', 'Baoshan', 'Zhiyuan', 'Shuren', 'Baoguo', 'Yongfu', 'Changsheng', 'Jinbao', 'Youcai', 'Jianguo', 'Shoushan'], female: ['Guiying', 'Xiuying', 'Yulan', 'Shufen', 'Guilan', 'Fengying', 'Xiuzhen', 'Guizhi', 'Shuzhen', 'Yuzhen', 'Cuihua', 'Suzhen'] };
 const HEBREW = { male: ['Moshe', 'Avraham', 'Yitzhak', 'Yaakov', 'David', 'Shmuel', 'Yosef', 'Mordechai', 'Chaim', 'Shlomo', 'Zvi', 'Meir'], female: ['Sarah', 'Rivka', 'Rachel', 'Leah', 'Miriam', 'Chana', 'Esther', 'Malka', 'Devorah', 'Golda', 'Tzipora', 'Bluma'] };
 
+const INDIAN = { male: ['Ram', 'Shyam', 'Mohan', 'Gopal', 'Hari', 'Krishna', 'Lakshman', 'Narayan', 'Bhagwan', 'Ganga Ram', 'Shiv', 'Abdul', 'Ghulam', 'Gurdial', 'Kartar'], female: ['Sita', 'Lakshmi', 'Parvati', 'Kamala', 'Savitri', 'Ganga', 'Radha', 'Saraswati', 'Kaushalya', 'Durga', 'Shanti', 'Fatima', 'Begum', 'Gurdev', 'Kesar'] };
+const EGYPTIAN = { male: ['Muhammad', 'Ahmad', 'Mahmud', 'Ibrahim', 'Hasan', 'Husayn', 'Abd al-Rahman', 'Mustafa', 'Sayyid', 'Abd al-Aziz', 'Girgis', 'Hanna', 'Mikhail'], female: ['Fatima', 'Zaynab', 'Aisha', 'Khadija', 'Nafisa', 'Sakina', 'Amina', 'Bahiyya', 'Zakiyya', 'Nabawiyya', 'Hanim', 'Mariam', 'Firdaus'] };
+const PERSIAN = { male: ['Mohammad', 'Ali', 'Hossein', 'Hasan', 'Abbas', 'Gholam-Reza', 'Mohammad-Taqi', 'Esmail', 'Mahmud', 'Ebrahim', 'Karim', 'Rahim', 'Abolqasem'], female: ['Fatemeh', 'Zahra', 'Khadijeh', 'Masumeh', 'Robabeh', 'Kobra', 'Soghra', 'Tuba', 'Batul', 'Zeynab', 'Ozra', 'Sakineh', 'Khanom'] };
+const OTTOMAN = { male: ['Mehmed', 'Ahmed', 'Mustafa', 'Ali', 'Hasan', 'Hüseyin', 'İbrahim', 'Osman', 'Halil', 'Süleyman', 'Ömer', 'Abdullah', 'Rıza'], female: ['Fatma', 'Ayşe', 'Emine', 'Hatice', 'Zeynep', 'Hanife', 'Şerife', 'Ümmühan', 'Naciye', 'Saliha', 'Rukiye', 'Hayriye', 'Münevver'] };
+
 /** Each country's older first names. */
 export const OLD_FIRST_NAMES = {
   GB: ENGLISH, AU: ENGLISH, NZ: ENGLISH, CA: ENGLISH, JM: ENGLISH, BS: ENGLISH, IE: IRISH,
@@ -56,6 +61,7 @@ export const OLD_FIRST_NAMES = {
   PT: PORTUGUESE, BR: PORTUGUESE, NL: DUTCH, SE: SWEDISH, NO: NORWEGIAN, DK: DANISH, FI: FINNISH,
   PL: POLISH, RU: RUSSIAN, UA: UKRAINIAN, GR: GREEK, CY: GREEK, RO: ROMANIAN, LT: LITHUANIAN, LV: LATVIAN, EE: ESTONIAN,
   JP: JAPANESE, KR: KOREAN, KP: KOREAN, CN: CHINESE, TW: CHINESE, IL: HEBREW,
+  IN: INDIAN, PK: INDIAN, BD: INDIAN, EG: EGYPTIAN, IR: PERSIAN, TR: OTTOMAN,
 };
 
 /** The commonest US surnames of the 1880–1940 censuses. */
