@@ -358,6 +358,49 @@ export function workOutfit(state, job) {
       if (is(job, 'shearer', 'gunShearer')) return { kind: 'work', coat: '#d9c2a3', legs: '#3a3a3a', hat: '', over: singlet(), buttons: null, rank: null, note: 'The shearer\'s navy singlet.' };
       return { kind: 'work', coat: is(job, 'overseer', 'manager', 'grazier') ? '#7a6a4a' : '#c9c0aa', legs: '#d8ccaa', hat: slouch('#6b5a3a'), over: '', buttons: '#6b4a2b', rank: null, note: is(job, 'grazier') ? 'The grazier\'s tweed and hat.' : 'Moleskins and a wide-brimmed hat.' };
     }
+    case 'tailoring': {
+      if (mgmt) return null;
+      const tape = '<path d="M50 46 Q52 70 48 92 M70 46 Q68 70 72 92" stroke="#e8c21a" stroke-width="1.4" fill="none"/>';
+      return female ? { kind: 'work', coat: '#4a4a6a', legs: '#4a4a6a', skirt: true, hat: '', over: tape, buttons: null, rank: null, note: 'A plain dress and the tape measure round the neck.' }
+        : { kind: 'work', coat: '#f2efe6', legs: '#3a3a3a', hat: '', over: vest('#3a3a3a') + tape, buttons: null, rank: null, note: 'Shirtsleeves, waistcoat and the tape measure.' };
+    }
+    case 'shoemaking': {
+      if (mgmt) return null;
+      return { kind: 'work', coat: '#e8e2d2', legs: '#3a3530', hat: y < 1950 ? flatCap() : '', over: apron('#6b4a2b'), buttons: null, rank: null, note: 'The cobbler\'s leather apron.' };
+    }
+    case 'baking': {
+      if (mgmt) return null;
+      return { kind: 'work', coat: WHITE, legs: '#3a3a3a', hat: `<path d="M48 32 Q48 22 60 21 Q72 22 72 32 Z" fill="${WHITE}"/>`, over: apron(WHITE, false), buttons: null, rank: null, note: 'Whites, apron and cap, and flour on everything.' };
+    }
+    case 'handloom': case 'traditionalHealing': {
+      const south = ['IN', 'PK', 'BD', 'NP', 'LK'].includes(cc);
+      return { kind: 'work', coat: '#e8e0cc', legs: '#e8e0cc', long: true, skirt: female, hat: south && !female ? turban('#f2efe6') : '', over: '', buttons: null, rank: null, note: pid === 'handloom' ? 'Homespun cloth, as you weave it.' : 'Your own clothes; the healer is known by the bag of medicines.' };
+    }
+    case 'marketTrading': {
+      return { kind: 'work', coat: female ? '#c0503a' : '#6a7a5a', legs: '#3a3530', skirt: female, hat: female && ['NG', 'GH', 'SN', 'CI', 'TG', 'BJ'].includes(cc) ? '<path d="M44 26 Q60 8 76 26 Q60 20 44 26 Z" fill="#e8a020"/>' : '', over: apron('#d8cfb8', false, 104), buttons: null, rank: null, note: 'A trader\'s apron with the money pocket.' };
+    }
+    case 'carrying': {
+      if (mgmt) return null;
+      return { kind: 'work', coat: '#d8d0bc', legs: '#d8d0bc', hat: ['JP', 'CN', 'VN'].includes(cc) ? strawHat() : '<path d="M46 28 Q60 22 74 28" stroke="#f2efe6" stroke-width="4" fill="none"/>', over: '', buttons: null, rank: null, note: ['IN', 'PK', 'BD'].includes(cc) ? 'A vest, a lungi, and a cloth twisted round the head.' : 'Light cotton, and a hat against the sun.' };
+    }
+    case 'pastoralism': {
+      const shuka = ['KE', 'TZ'].includes(cc);
+      return { kind: 'work', coat: shuka ? '#b3202a' : '#8a7a5a', legs: shuka ? '#b3202a' : '#5a4a3a', long: true, hat: '', over: shuka ? '<path d="M44 50 L76 90 M76 50 L44 90" stroke="#1d3f7a" stroke-width="1.6"/>' : '', buttons: null, rank: null, note: shuka ? 'The red shuka, and a herding stick.' : 'A herder\'s cloak and stick.' };
+    }
+    case 'midwifery': {
+      if (is(job, 'wetNurse', 'attendant')) return null;
+      return { kind: 'uniform', coat: '#5a7ab0', legs: '#5a7ab0', skirt: true, hat: y < 1980 ? `<path d="M48 30 Q60 18 72 30 Z" fill="${WHITE}"/>` : '', over: apron(WHITE), buttons: null, rank: null, note: y < 1980 ? 'The district midwife\'s blue dress, apron and cap, and the black bag.' : 'Midwife\'s scrubs.' };
+    }
+    case 'fineArt': {
+      return { kind: 'work', coat: '#7a8aa0', legs: '#3a3a3a', long: true, hat: y < 1960 ? '<ellipse cx="60" cy="24" rx="13" ry="5" fill="#2a2a2a"/>' : '', over: '<circle cx="52" cy="70" r="1.8" fill="#b3202a"/><circle cx="68" cy="80" r="1.6" fill="#2f5aa8"/><circle cx="58" cy="90" r="1.4" fill="#e8c21a"/>', buttons: null, rank: null, note: `A painter's smock${y < 1960 ? ' and beret' : ''}, paint on everything.` };
+    }
+    case 'pullmanPorter': {
+      return { kind: 'uniform', coat: WHITE, legs: NAVY, hat: peaked(NAVY, NAVY, GOLD), over: '', buttons: GOLD, rank: null, note: 'The Pullman porter\'s white jacket on duty, and the cap with "PULLMAN PORTER" in brass.' };
+    }
+    case 'negroLeagues': {
+      if (is(job, 'manager', 'owner')) return null;
+      return { kind: 'uniform', coat: '#e8e2d2', legs: '#e8e2d2', hat: peaked('#1d3f7a', '#1d3f7a', null), over: '<text x="60" y="66" font-size="8" font-weight="800" text-anchor="middle" fill="#1d3f7a" font-family="serif">M</text>', buttons: null, rank: null, note: 'Flannel uniform and cap: the barnstorming bus came with it.' };
+    }
     case 'blacksmith': {
       if (is(job, 'ironmaster', 'forgeMaster')) return { kind: 'work', coat: '#1d1d1d', legs: '#4a4a52', long: y < 1910, hat: y < 1910 ? topHat() : y < 1955 ? bowler() : '', over: shirtTie('#1d1d1d'), buttons: null, rank: null, note: 'The ironmaster in frock coat and top hat.' };
       return { kind: 'work', coat: '#d8ccaa', legs: '#3a3530', hat: is(job, 'striker', 'apprentice') && y < 1960 ? flatCap() : '', over: leatherApron() + smudges(), buttons: null, rank: null, note: 'Shirtsleeves and the leather apron.' };

@@ -147,6 +147,8 @@ const DOMESTIC = {
 export function localEmployer(professionId, cc, city, year, rng, profession = null) {
   if (professionId === 'domesticService' && DOMESTIC[cc] && year >= 1945) return rng.pick(DOMESTIC[cc](city || 'the city', year));
   if (!cc || ANGLO.includes(cc)) return null;
+  // Some work has no firm to name (the herd, the market, the street): keep the pack's own words.
+  if (profession?.keepNames) return null;
   const generic = profession && !['government', 'federal', 'state', 'municipal'].includes(profession.sector) && !profession.campus && !profession.intl && (profession.employers?.length ?? 0) >= 3
     ? (c, y) => (HEALTH.test(professionId) ? hospital(cc, c, y, rng) : firm(cc, c, y, rng)) : null;
   const f = T[cc]?.[professionId] ?? (professionId === 'agriculture' ? (c, y) => (['RU', 'UA', 'BY'].includes(cc) && y >= 1930 && y < 1992 ? ['the collective farm (kolkhoz)', 'the state farm (sovkhoz)'] : cc === 'CN' && y >= 1958 && y < 1983 ? ['the people\'s commune'] : ['a family farm in the village', 'a landowner\'s estate', 'the big farm outside town']) : generic);

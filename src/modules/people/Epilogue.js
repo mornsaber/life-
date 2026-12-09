@@ -45,6 +45,16 @@ function familyHistory(state, from, rng, kids) {
   if (r && Object.keys(r.joined ?? {}).length) out.push({ year: at(2, 20), icon: '✊', text: `A street in your home town was named for the ${Object.keys(r.joined).length > 1 ? 'veterans' : 'veteran'} of the struggle; ${heir} was asked to unveil the plaque with your name on it.` });
   if (p.settler) out.push({ year: at(3, 20), icon: '🕯️', text: `${heir} lit a candle on the anniversary of the deportation, in a town that has a memorial for it now.` });
   if (state.colonialSociety?.seen?.nagpur && state.community?.faith?.traditionId === 'buddhist') out.push({ year: at(2, 20), icon: '☸️', text: `Every 14 October your family goes to the Deekshabhoomi in Nagpur, where you converted.` });
+  const ht = state.hardTimes ?? {};
+  const famine = Object.keys(ht.famine ?? {})[0];
+  if (famine) out.push({ year: at(5, 30), icon: '🌾', text: `${heir} still can't bear to see food thrown away. "Your ${state.character.gender === 'female' ? 'grandmother' : 'grandfather'} lived through the hunger," they tell their own children.` });
+  if (ht.migrated && ht.migrated !== 'stayed') out.push({ year: at(5, 30), icon: '🚂', text: `At the family reunion down South, the cousins from ${{ chicago: 'Chicago', detroit: 'Detroit', nyc: 'New York', losangeles: 'Los Angeles' }[ht.migrated] ?? 'up North'} tell the story of the train you took.` });
+  const con = state.contract;
+  if (con?.stayed && con.id === 'gastarbeiter') out.push({ year: at(5, 30), icon: '🧳', text: `${heir} keeps the cardboard suitcase you came with in the cellar. It was in an exhibition about the guest workers once.` });
+  else if (con && !con.stayed && con.sent) out.push({ year: at(5, 30), icon: '🏠', text: `The house you built with the money sent home is still the biggest on the street. ${heir} lives in it.` });
+  if (state.institutions?.committed) out.push({ year: at(10, 40), icon: '📁', text: `${heir} requested your file from the old asylum's archive and read what they wrote about you. Then wrote your story down properly.` });
+  if (state.privateLives?.out && state.character.age >= 40) out.push({ year: at(3, 20), icon: '🏳️‍🌈', text: `${heir} marched at Pride with your photograph on a placard: "out since ${state.privateLives.out.year}".` });
+  if (state.aftermaths?.seen?.redCross) out.push({ year: at(5, 30), icon: '✉️', text: `${heir} found your parents' names on the transport list in the Arolsen archive, and put up a stone for them.` });
   const shoah = shoahMemory(state);
   if (shoah) out.unshift({ year: at(5, 30), icon: '🕯️', text: shoah });
   return out.slice(0, 3);

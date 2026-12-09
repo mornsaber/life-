@@ -79,8 +79,25 @@ const SOVIET = ['RU', 'UA', 'BY', 'MD', 'GE', 'AM', 'AZ', 'KZ', 'KG', 'TJ', 'TM'
  * { system, label, text, rows: [{ icon, text, bad }], work, pay, ceiling: [grade, factor], top, vote }
  */
 export function standingOf(state) {
-  if (!historic(state)) return null;
-  return withCaste(state, withConfession(state, baseStanding(state) ?? peopleStanding(state) ?? americasStanding(state)));
+  const base = historic(state) ? withCaste(state, withConfession(state, baseStanding(state) ?? peopleStanding(state) ?? americasStanding(state))) : null;
+  return withCircumstance(state, base);
+}
+
+/** Where you are now, whatever your papers say: the ghetto, the hiding place, the camp, the asylum, a labour contract. */
+function withCircumstance(state, s) {
+  const sh = state.shoah;
+  const con = state.contract;
+  const asy = state.institutions?.committed;
+  const rows = [
+    sh?.camp && !sh.liberated ? { icon: '⛓️', text: `A prisoner in ${sh.camp.name}${sh.number ? `, number ${sh.number}` : ''}.`, bad: true } : null,
+    sh?.hidden && !sh.hidden.survived && !sh.hidden.caught ? { icon: '🏚️', text: `In hiding since ${sh.hidden.since}: officially you do not exist.`, bad: true } : null,
+    sh?.ghetto && !sh.camp && !sh.hidden && !sh.fled ? { icon: '🧱', text: `Confined to ${sh.ghetto.name}.`, bad: true } : null,
+    con && !con.over && !con.stayed ? { icon: '🧳', text: `On a labour contract (${con.id === 'kafala' ? 'your sponsor holds your passport' : 'your stay ends with it'}), until you are ${con.ends}.`, bad: con.id === 'kafala' } : null,
+    asy && !asy.released ? { icon: '🏚️', text: `Committed to ${asy.place} since ${asy.since}.`, bad: true } : null,
+  ].filter(Boolean);
+  if (!rows.length) return s;
+  if (!s) return { system: 'circumstance', label: 'Your situation', text: 'Not a status the law gives a name to, but it decides your days.', rows };
+  return { ...s, rows: [...(s.rows ?? []), ...rows] };
 }
 
 /** Caste, where it was the law's and the village's business (India and Nepal). */

@@ -21,6 +21,10 @@ import { CAMPAIGNS } from '../src/modules/world/Resistance.js';
 import { COUNTRY_EPISODES } from '../src/modules/world/CountryEpisodes.js';
 import { nenkoFactor, meisterGate, grandesEcolesFactor } from '../src/modules/career/PromotionSystems.js';
 import { JEWISH_QUOTA } from '../src/modules/world/Peoples.js';
+import { kinYear } from '../src/modules/people/KinInHistory.js';
+import { ACHIEVEMENTS } from '../src/modules/life/Achievements.js';
+import { writeEpilogue } from '../src/modules/people/Epilogue.js';
+import { localEmployer } from '../src/modules/world/LocalEmployers.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 /** A life of `age` in `year`, born there. */
@@ -242,6 +246,50 @@ export const tests = {
     assert.equal(meisterGate(life('DE', 2010).state, { title: 'Master Baker' }).length, 0, 'eased in 2004');
     const fr = life('FR', 1990, { age: 40 }).state;
     assert.ok(grandesEcolesFactor(fr, { sector: 'state', employer: {} }, { grade: 9 }) < 1);
+  },
+  'afterwards: the Red Cross search, the amnesty, the return grant'() {
+    const a = life('GB', 1946, { age: 16 });
+    a.state.shoah = { seen: {}, kinder: 1939 };
+    a.state.prompts = [];
+    a.engine.ageUp();
+    const q = a.state.prompts.find((p) => p.type === 'aftermaths.search');
+    assert.ok(q, 'the tracing service');
+    a.engine.resolvePrompt(q.id, 'search');
+    assert.match(flat(a.state), /Red Cross|telegram/);
+    const b = life('US', 1986, { age: 45 });
+    b.state.contract = { id: 'bracero', home: 'MX', to: 'US', stayed: 1964, over: true };
+    b.state.migration ??= {}; b.state.migration.residences ??= {}; b.state.migration.residences.US = { status: 'undocumented', visa: 'irregular' };
+    b.state.prompts = [];
+    b.engine.ageUp();
+    const amnesty = b.state.prompts.find((p) => p.type === 'aftermaths.amnesty');
+    assert.ok(amnesty, 'IRCA, 1986');
+    b.engine.resolvePrompt(amnesty.id, 'apply');
+    assert.equal(b.state.migration.residences.US.status, 'permanent');
+  },
+  'the circumstance on the card: in hiding, on a contract'() {
+    const { state } = life('NL', 1943);
+    state.shoah = { seen: {}, hidden: { cc: 'NL', since: 1942, odds: 0.8 } };
+    assert.match(JSON.stringify(standingOf(state)?.rows), /hiding/);
+    const gulf = life('AE', 2015).state;
+    gulf.contract = { id: 'kafala', home: 'IN', to: 'AE', since: 2014, ends: 40 };
+    assert.match(JSON.stringify(standingOf(gulf)?.rows), /passport/);
+  },
+  'history reaches the epilogue, the achievements and the employers'() {
+    const { state } = life('US', 1960, { age: 60 });
+    state.hardTimes = { seen: {}, famine: {}, migrated: 'chicago' };
+    state.character.alive = false;
+    assert.match(JSON.stringify(writeEpilogue(state)), /Chicago/);
+    assert.ok(ACHIEVEMENTS.goingNorth.test(state));
+    assert.equal(localEmployer('pastoralism', 'KE', 'Nairobi', 1960, new Random(1), PROFESSIONS.pastoralism), null, 'the herd keeps its name');
+  },
+  'relatives live it too: a brother goes north'() {
+    const { state, ctx } = life('US', 1930, { age: 30 });
+    state.character.ancestry = 'black';
+    state.character.regionId = 'atlanta';
+    for (let i = 0; i < 4; i++) state.people.list.push({ id: `sib${i}`, firstName: `Sib${i}`, relation: 'sibling', gender: 'male', alive: true, ageOffset: -5, relationship: 60 });
+    let moved = 0;
+    for (let k = 0; k < 40 && !moved; k++) { state.character.age += 1; state.character.birthYear -= 1; kinYear(ctx); moved = state.people.list.filter((p) => p.north || p.abroad).length; }
+    assert.ok(moved > 0, 'someone left');
   },
 };
 

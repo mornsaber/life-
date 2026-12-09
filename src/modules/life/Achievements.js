@@ -57,6 +57,14 @@ export const ACHIEVEMENTS = {
   executive: { name: 'Top Floor', icon: '🏙️', tier: 'silver', desc: 'Reach grade 9 or higher in a career.', test: (s) => peakGrade(s) >= 9 },
   agencyHead: { name: 'Head of the Agency', icon: '🏛️', tier: 'gold', desc: 'Run a whole government agency or service.', test: (s) => headedOrg(s, true) },
   lifer: { name: 'Lifer', icon: '⌛', tier: 'silver', desc: '25 years with one employer.', test: (s) => (s.career?.job?.yearsAtEmployer ?? 0) >= 25 || jobsOf(s).some((j) => (j.endAge ?? 0) - (j.startAge ?? 0) >= 25) },
+  // Living through history
+  survivor: { name: 'Survivor', icon: '🕯️', tier: 'gold', desc: 'Live through the Shoah: in hiding, in the camps, or on a children\'s train.', test: (s) => Boolean(s.shoah?.liberated || s.shoah?.hidden?.survived || s.shoah?.partisan?.survived || s.shoah?.kinder || s.shoah?.fled) },
+  righteous: { name: 'Righteous Among the Nations', icon: '🌳', tier: 'gold', desc: 'Hide someone the regime was hunting, at your own risk.', test: (s) => Boolean(s.shoah?.helped) },
+  freedomFighter: { name: 'In the Struggle', icon: '✊', tier: 'silver', desc: 'Join a campaign against colonial rule, occupation or apartheid.', test: (s) => Object.keys(s.resistance?.joined ?? {}).length > 0 },
+  goingNorth: { name: 'Going North', icon: '🚂', tier: 'bronze', desc: 'Leave the Jim Crow South in the Great Migration.', test: (s) => Boolean(s.hardTimes?.migrated) && s.hardTimes.migrated !== 'stayed' },
+  hungerYears: { name: 'The Hungry Years', icon: '🌾', tier: 'silver', desc: 'Live through a famine.', test: (s) => Object.values(s.hardTimes?.famine ?? {}).some((f) => f.years >= 2) && s.character.alive },
+  contractYears: { name: 'Sent Home Every Month', icon: '🧳', tier: 'bronze', desc: 'Work abroad on a labour contract.', test: (s) => Boolean(s.contract) },
+  comingOut: { name: 'Out', icon: '🏳️‍🌈', tier: 'bronze', desc: 'Tell the world who you are.', test: (s) => s.privateLives?.out?.to === 'yes' },
   // Money
   homeowner: { name: 'Homeowner', icon: '🏡', tier: 'bronze', desc: 'Own a home.', test: (s) => (s.housing?.properties ?? []).length > 0 },
   landlord: { name: 'Landlord', icon: '🏘️', tier: 'silver', desc: 'Own five properties.', test: (s) => (s.housing?.properties ?? []).length >= 5 },

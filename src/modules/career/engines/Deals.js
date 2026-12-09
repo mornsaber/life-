@@ -93,7 +93,12 @@ export const DealsModule = {
     rec.fees += fees;
     // Bonus season: your share of the pool depends on seniority and the year.
     const share = { analyst: 0.002, associate: 0.004, vp: 0.006, director: 0.008, md: 0.012, groupHead: 0.015, pm: 0.006, cio: 0.01 }[job.levelId] ?? 0.004;
-    const bonus = Math.round(Math.min(job.salary * 3, job.salary * 0.2 + fees * share) / 1000) * 1000;
+    // As a multiple of your own pay: the pool is the fees, your cut is set against what the desk pays
+    // someone at your rung (today's base, priced for the era and the country), so a lower local salary
+    // means a proportionately lower bonus, not a bigger share.
+    const benchmark = ctx.today(job.pay?.base ?? job.salary) || job.salary;
+    const multiple = Math.min(3, 0.2 + (fees * share) / benchmark);
+    const bonus = Math.round((job.salary * multiple) / 100) * 100;
     ctx.earn(bonus, 'Year-end bonus', { wage: true });
     ctx.log(`Bonus season: $${bonus.toLocaleString()}${fees ? ` on $${(fees / 1e6).toFixed(1)}M of fees` : ' in a dry year'}.`, '💰', fees ? 'good' : undefined);
     job.performance = Math.round(clamp(job.performance + (fees ? 4 : -4), 0, 100));

@@ -59,7 +59,7 @@ const careers = {
     ],
   },
   handloom: {
-    ...OLD, id: 'handloom', name: 'Handloom Weaving & Pottery', icon: '🏺', payMultiplier: 0.45, untilYear: 1870,
+    ...OLD, id: 'handloom', keepNames: true, name: 'Handloom Weaving & Pottery', icon: '🏺', payMultiplier: 0.45, untilYear: 1870,
     untilByCountry: { IN: 9999, PK: 9999, BD: 9999, ID: 9999, MA: 9999, PE: 9999, GT: 9999, MX: 9999, NG: 9999, GH: 9999, ML: 9999, IR: 9999, TR: 9999, CN: 9999, JP: 9999, LK: 9999, NP: 9999, BO: 9999, EC: 9999, AF: 9999, SY: 9999, EG: 9999 },
     employers: ['the family loom', 'a weavers\' co-operative', 'the potters\' quarter', 'a master craftsman\'s workshop'],
     ladder: [
@@ -72,7 +72,7 @@ const careers = {
     ],
   },
   marketTrading: {
-    ...OLD, id: 'marketTrading', name: 'Market Trading & Hawking', icon: '🧺', payMultiplier: 0.5, minAge: 10, informal: true,
+    ...OLD, id: 'marketTrading', keepNames: true, name: 'Market Trading & Hawking', icon: '🧺', payMultiplier: 0.5, minAge: 10, informal: true,
     employers: ['the town market', 'the street', 'the night market', 'the railway station platform', 'the bazaar'],
     ladder: [
       ['hawker', 'Street Hawker', 1, { years: 2 }],
@@ -84,7 +84,7 @@ const careers = {
     ],
   },
   carrying: {
-    ...OLD, id: 'carrying', name: 'Porterage & the Rickshaw', icon: '🛺', payMultiplier: 0.35, minAge: 14, countries: ASIA_CARRY, fromYear: 1870, informal: true,
+    ...OLD, id: 'carrying', keepNames: true, name: 'Porterage & the Rickshaw', icon: '🛺', payMultiplier: 0.35, minAge: 14, countries: ASIA_CARRY, fromYear: 1870, informal: true,
     untilByCountry: { JP: 1935, CN: 1956, SG: 1960, MY: 1965 },
     employers: ['a rickshaw garage (rented by the day)', 'the railway station porters', 'the wholesale market', 'the docks'],
     ladder: [
@@ -98,7 +98,7 @@ const careers = {
     ],
   },
   pastoralism: {
-    ...OLD, id: 'pastoralism', name: 'Herding & the Nomad\'s Life', icon: '🐐', payMultiplier: 0.4, minAge: 8, countries: HERDING, cyclical: 1.5, informal: true,
+    ...OLD, id: 'pastoralism', keepNames: true, name: 'Herding & the Nomad\'s Life', icon: '🐐', payMultiplier: 0.4, minAge: 8, countries: HERDING, cyclical: 1.5, informal: true,
     employers: ['the family herd', 'a clan\'s herds', 'a ranch', 'the collective farm\'s herd'],
     ladder: [
       ['herdboy', 'Herd Boy / Herd Girl', 1, { years: 3 }],
@@ -110,7 +110,7 @@ const careers = {
     ],
   },
   midwifery: {
-    ...OLD, id: 'midwifery', name: 'Midwifery & Wet Nursing', icon: '🤱', payMultiplier: 0.6, minAge: 16,
+    ...OLD, id: 'midwifery', keepNames: true, name: 'Midwifery & Wet Nursing', icon: '🤱', payMultiplier: 0.6, minAge: 16,
     employers: ['the village and the women who send for you', 'the lying-in hospital', 'the district nursing association', 'a great household\'s nursery'],
     ladder: [
       ['wetNurse', 'Wet Nurse / Nursery Maid', 1, { years: 2 }],
@@ -123,7 +123,7 @@ const careers = {
     ],
   },
   traditionalHealing: {
-    ...OLD, id: 'traditionalHealing', name: 'Healers & Herbalists', icon: '🌿', payMultiplier: 0.45, minAge: 14, informal: true,
+    ...OLD, id: 'traditionalHealing', keepNames: true, name: 'Healers & Herbalists', icon: '🌿', payMultiplier: 0.45, minAge: 14, informal: true,
     employers: ['your own practice', 'a healer you serve', 'the herbalists\' market'],
     ladder: [
       ['apprentice', 'Apprentice to a Healer', 1, { years: 4 }],
@@ -134,7 +134,7 @@ const careers = {
     ],
   },
   letters: {
-    ...OLD, id: 'letters', name: 'Writing & Letters', icon: '🖋️', payMultiplier: 0.5, minAge: 16, cyclical: 1.3,
+    ...OLD, id: 'letters', keepNames: true, name: 'Writing & Letters', icon: '🖋️', payMultiplier: 0.5, minAge: 16, cyclical: 1.3,
     employers: ['Grub Street', 'a literary magazine', 'a publishing house', 'the newspapers that take your stories'],
     ladder: [
       ['hack', 'Hack Writer (Penny-a-Liner)', 1, { years: 2 }],
@@ -146,7 +146,7 @@ const careers = {
     ],
   },
   fineArt: {
-    ...OLD, id: 'fineArt', name: 'Painting & Sculpture', icon: '🎨', payMultiplier: 0.45, minAge: 15, cyclical: 1.4,
+    ...OLD, id: 'fineArt', keepNames: true, name: 'Painting & Sculpture', icon: '🎨', payMultiplier: 0.45, minAge: 15, cyclical: 1.4,
     employers: ['a studio in the artists\' quarter', 'a master\'s atelier', 'the Academy schools', 'a dealer who takes your work'],
     ladder: [
       ['assistant', 'Studio Assistant', 1, { years: 2 }],
@@ -171,7 +171,7 @@ const careers = {
     ],
   },
   sexWork: {
-    ...OLD, id: 'sexWork', name: 'Sex Work', icon: '🏮', payMultiplier: 0.7, minAge: 18, informal: true, hazard: 0.4,
+    ...OLD, id: 'sexWork', keepNames: true, name: 'Sex Work', icon: '🏮', payMultiplier: 0.7, minAge: 18, informal: true, hazard: 0.4,
     employers: ['the street', 'a licensed house (where the law licensed them)', 'a bar in the port', 'an escort agency'],
     ladder: [
       ['street', 'Street Worker', 1, { years: 2 }],

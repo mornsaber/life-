@@ -29,7 +29,7 @@ const pending = (state) => state.prompts.some((p) => p.type?.startsWith('shoah.'
  * ghetto first (and its name). hide: odds of surviving in hiding. flee: [country, label, odds].
  * shot: the Holocaust by bullets (the occupied Soviet lands): the Einsatzgruppen, no trains.
  */
-const PLACES = {
+export const PLACES = {
   DE: { deport: 1941, via: 'the assembly point at the synagogue', to: ['Łódź', 'Riga', 'Minsk', 'Theresienstadt', 'Auschwitz'], hide: 0.3, uboot: true },
   AT: { deport: 1941, via: 'the Aspangbahnhof', to: ['Łódź', 'Minsk', 'Theresienstadt', 'Auschwitz'], hide: 0.3 },
   CZ: { deport: 1941, via: 'the trade-fair hall in Prague', to: ['Theresienstadt'], hide: 0.3 },
