@@ -47,7 +47,8 @@ const scan = (text, where, seen) => {
   if (seen.has(text)) return;
   seen.add(text);
   if (BAD_TEXT.test(text)) flag(`broken text: "${text.slice(0, 140)}"`, where);
-  const us = text.match(US_TERMS);
+  // Puerto Rico is American: its statehood is up to Congress.
+  const us = /^PR /.test(String(where)) ? null : text.match(US_TERMS);
   if (us) flag(`US-only term "${us[0]}": "…${text.replace(/\d+/g, "#").slice(Math.max(0, us.index - 80), us.index + 60)}"`, where);
 };
 
