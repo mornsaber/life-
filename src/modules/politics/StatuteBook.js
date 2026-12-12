@@ -263,8 +263,8 @@ Object.assign(STATUTES, {
 export const REACTIVE = new Set(['goldStandard', 'lenderOfLastResort', 'depositInsurance', 'tradeUnionsLegal', 'workmensCompensation', 'fortyEightHourWeek', 'holidaysWithPay', 'dockDecasualisation', 'incomeTax', 'sicknessInsurance', 'statePension', 'nationalInsurance', 'professionalPolice', 'buildingCode', 'municipalFireBrigade', 'publicAmbulance', 'emergencyNumber', 'policeOversight', 'womenInUniform', 'publicSectorStrike', 'conscription', 'combatStressRecognised', 'warPensions', 'veteransBenefits', ...Object.keys(STATUTES).filter((id) => id.startsWith('ownership_'))]);
 const reactiveWorld = (state) => Boolean(state?.industry) && (state.industry.mode ?? 'emergent') === 'emergent';
 
-/** The fiscal laws the country packs write as today's rules (tax bands, contributions, the pension). */
-const PRESENT_FISCAL = new Set(['incomeTax', 'statePension', 'nationalInsurance']);
+/** Laws the country packs write as today's rules: tax bands, contributions, the pension, and women in the forces (open almost everywhere now). */
+const PRESENT_FISCAL = new Set(['incomeTax', 'statePension', 'nationalInsurance', 'womenInUniform']);
 const presentStart = (state) => Boolean(state?.character) && (state.era?.start ?? state.character.birthYear ?? PRESENT) >= PRESENT;
 const changedInLife = (state, id, cc) => (state.laws?.enacted ?? []).some((r) => r.lawId === id && (r.where ?? 'US') === cc && (r.age ?? 0) > 0);
 /** The book of national laws for a country in this life (enacted bills). */

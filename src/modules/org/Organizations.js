@@ -489,7 +489,8 @@ export const supervises = (l) => l.abilities?.includes('supervise') || l.track =
 /** Named holders of a position, generated up to `count`. */
 export function seatHolders(state, org, deptId, professionId, levelId, count = 1, generate = true) {
   const dept = org.departments[deptId];
-  if (!dept) return [];
+  // A post with no occupation (an outside appointee's chair) has no seat list to fill.
+  if (!dept || !professionId || !levelId) return [];
   if (!generate) return (dept.seats[professionId]?.[levelId] ?? []).map((id) => org.people[id]).filter(Boolean).slice(0, count);
   dept.seats[professionId] ??= {};
   const list = (dept.seats[professionId][levelId] ??= []).filter((id) => org.people[id]);

@@ -115,9 +115,41 @@ function removeSeat(dept, professionId, levelId, personId) {
   if (list) dept.seats[professionId][levelId] = list.filter((id) => id !== personId);
 }
 
+/**
+ * A named post never holds more people than its seats, counting you: a holder regenerated on top
+ * of a filled vacancy, or you appointed over the head of someone already there, and the extra
+ * people move on (the longest-serving go first, as a reshuffle would have it).
+ */
+export function holdNamedSeats(state, org, job, size) {
+  for (const [deptId, dept] of Object.entries(org.departments ?? {})) {
+    for (const [pid, levels] of Object.entries(dept.seats ?? {})) {
+      let profession = null;
+      try { profession = getProfession(pid); } catch { continue; }
+      for (const [levelId, ids] of Object.entries(levels)) {
+        const level = levelById(profession, levelId);
+        if (!level || org.business) continue;
+        const seats = seatsAt(org, deptId, profession, level, size);
+        if (seats > NAMED_SEATS) continue;
+        const live = [...new Set(ids)].filter((id) => org.people[id]);
+        const mine = job && job.employer?.orgId === org.id && job.employer.deptId === deptId && job.professionId === pid && job.levelId === levelId ? 1 : 0;
+        const keep = Math.max(0, seats - mine);
+        if (live.length <= keep && live.length === ids.length) continue;
+        const extra = live.slice().sort((a, b) => (org.people[b].years ?? 0) - (org.people[a].years ?? 0)).slice(0, Math.max(0, live.length - keep));
+        for (const id of extra) {
+          if (dept.head === id) dept.head = null;
+          if (org.head === id) org.head = null;
+          delete org.people[id];
+        }
+        levels[levelId] = live.filter((id) => !extra.includes(id));
+      }
+    }
+  }
+}
+
 /** Put `person` in a seat (moving them out of their old one). */
 export function seat(org, deptId, professionId, levelId, person, title) {
   const dept = org.departments[deptId];
+  if (!dept || !professionId || !levelId) return;
   if (person.levelId) removeSeat(dept, person.professionId ?? professionId, person.levelId, person.id);
   Object.assign(person, { professionId, levelId, deptId, title: title ?? person.title });
   dept.seats[professionId] ??= {};
@@ -309,6 +341,7 @@ export function vacancyTick(ctx, job) {
 
   churnTick(ctx, job);
   postTick(ctx, job);
+  holdNamedSeats(state, org, job, size);
 
   // A new boss: the relationship starts over.
   const chain = chainOfCommand(state, job);
