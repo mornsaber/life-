@@ -118,12 +118,22 @@ export function battlefieldPromotion(ctx, svc, valor) {
   return true;
 }
 
+const CW_TEMP = ['GB', 'CA', 'AU', 'NZ', 'IN', 'ZA'];
 function actingYear(ctx, svc) {
   const { state, rng } = ctx;
   const age = state.character.age;
   if (svc.acting) {
+    // An acting rank that goes with a command post lasts as long as the post (Formations.js).
+    if (svc.acting.kind === 'appointment') return;
     // Held well for two years: confirmed in the rank.
     if (age - svc.acting.since >= 1 && svc.eval >= 65 && rng.chance(0.65)) {
+      // The Commonwealth in the world wars: acting rank became temporary rank, held for the duration.
+      if (CW_TEMP.includes(svc.nation) && /^ww[12]$/.test(svc.warId ?? '') && svc.acting.kind !== 'temporary') {
+        svc.acting.kind = 'temporary';
+        svc.acting.since = age;
+        ctx.log(`You were granted the temporary rank of ${rankTitles(svc)[svc.grade]}, for the duration of the war. Peace may take it back.`, '⬆️', 'good');
+        return;
+      }
       delete svc.acting;
       svc.warPromotions = (svc.warPromotions ?? 0) + 1;
       ctx.log(`You were confirmed in the rank of ${rankOf(svc).title}.`, '⬆️', 'good');

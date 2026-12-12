@@ -246,7 +246,7 @@ export function rankTitles(svc) {
 /** Ranks held in this service, for the CV: [{ title, age }], noted each year and at discharge. */
 export function noteRank(state, svc) {
   if (!svc) return;
-  const title = rankOf(svc).title.replace(/^Acting /, '');
+  const title = rankOf(svc).title.replace(/^(Acting|Temporary|Local) /, '').replace(/ \(Brevet [^)]*\)$/, '');
   const ranks = (svc.ranks ??= []);
   if (ranks.at(-1)?.title === title) return;
   ranks.push({ title, age: state.character.age, code: rankOf(svc).code, branch: svc.branch, ...(svc.nation ? { nation: svc.nation } : {}) });
@@ -262,7 +262,11 @@ export function rankOf(svc) {
   // A Gurkha private is a Rifleman.
   const corpsTitle = svc.female ? womensTitle(svc.nation ?? 'US', svc.branch, svc.track, svc.grade) : null;
   const title = corpsTitle ?? (svc.gurkha && svc.track === 'enlisted' && svc.grade === 0 ? 'Rifleman' : periodRank(svc.nation, svc.branch, svc.track, svc.grade, titles[svc.grade] ?? titles.at(-1) ?? (svc.track === 'enlisted' ? 'Private' : 'Officer')));
-  return { code: `${prefix}-${svc.grade + 1}`, title: `${svc.acting ? 'Acting ' : ''}${title}`, grade: svc.grade, max: titles.length - 1 };
+  // Rank by appointment (Formations.js): local rank for a post abroad, temporary rank for the war, a brevet for gallantry.
+  const titleAt = (g) => periodRank(svc.nation, svc.branch, svc.track, g, titles[g] ?? titles.at(-1));
+  if (svc.localRank?.grade > svc.grade && !corpsTitle) return { code: `${prefix}-${svc.localRank.grade + 1}`, title: `Local ${titleAt(svc.localRank.grade)}`, grade: svc.grade, max: titles.length - 1 };
+  const brevet = svc.brevetGrade > svc.grade && !corpsTitle ? ` (Brevet ${titleAt(svc.brevetGrade)})` : '';
+  return { code: `${prefix}-${svc.grade + 1}`, title: `${svc.acting ? (svc.acting.kind === 'temporary' ? 'Temporary ' : 'Acting ') : ''}${title}${brevet}`, grade: svc.grade, max: titles.length - 1 };
 }
 
 export function specialtyName(svc) {

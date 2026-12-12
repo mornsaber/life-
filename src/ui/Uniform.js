@@ -9,6 +9,7 @@
  *   insigniaHistoryCard  every rank held, with its badge as it was worn then, and the year.
  *   qualBadges         wings, the parachutist's badge, tabs: each from the year it was first awarded.
  */
+import { armColour, armOf } from '../modules/military/Formations.js';
 import { esc, card } from './Components.js';
 import { militaryInsignia, jobInsignia, serviceBadge, volunteerInsignia } from './Insignia.js';
 import { rankOf, branchOf } from '../modules/military/MilitaryEngine.js';
@@ -629,7 +630,7 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
     <rect x="54" y="36" width="12" height="8" fill="${skin}"/>${work ? (dress && work.gala ? work.gala.over : work.over) : ''}<circle cx="60" cy="30" r="11" fill="${skin}"/>${female ? hairUnderCap(y) : ''}<circle cx="56" cy="31" r="1.1" fill="#2a1d14"/><circle cx="64" cy="31" r="1.1" fill="#2a1d14"/><path d="M57 35.5 Q60 37.3 63 35.5" stroke="#7a3f2c" stroke-width=".9" fill="none" stroke-linecap="round"/>
     <g transform="translate(0 -9)">${work ? (dress && work.gala ? work.gala.hat : work.hat) : (bareheaded ? '' : field ? fieldCap(cc, branch, y) : `${seniorCap(headdress(cc, branch, y, officer, civil, female), senior, redTabs)}${last ? `<g transform="translate(0 9)">${capBadge(cc, branch, y, officer, corps)}</g>` : ''}`)}</g>${redTabs && !field ? '<rect x="52" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/><rect x="63" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/>' : ''}
     ${ribbons}${work ? '' : quals}
-    ${corps && !field && PIPED.includes(cc) && y >= 1902 ? `<path d="M41 47 L53 44" stroke="${corps.colour}" stroke-width="1.2"/><path d="M79 47 L67 44" stroke="${corps.colour}" stroke-width="1.2"/>` : ''}
+    ${corps && !field && PIPED.includes(cc) && y >= 1902 ? (() => { const pc = armColour(cc, armOf(last), y)?.hex ?? corps.colour; return `<path d="M41 47 L53 44" stroke="${pc}" stroke-width="1.2"/><path d="M79 47 L67 44" stroke="${pc}" stroke-width="1.2"/>`; })() : ''}
     ${dutyBelt}${stripes}${straps}${badge ? rankOn(badge) : ''}${sbSvg}${patches}${!last && !vol && !patch ? unitFlashes(state).slice(0, 1).map((f) => fitInto(f.svg, 28.8, 48.5, 10.4, 7)).join('') : ''}
   </svg>`;
 }

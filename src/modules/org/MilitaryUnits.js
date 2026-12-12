@@ -25,6 +25,11 @@ import { clamp } from '../../core/Random.js';
 import { yearlyCount, bumpYearly, randomName } from '../../core/State.js';
 import { sideRng, initOrgs } from './Organizations.js';
 import { localBillet, localUnitName, localUnitWord, summaryPunishment } from '../world/MilitaryLocal.js';
+import { armOf, armBillet, armShape, unitIdentity, politicalOfficerTitle, companyEstablishment, manningFor, raisedName } from '../military/Formations.js';
+import { FORCES } from '../world/NationalForces.js';
+import { yearNow, eraYear, periodRank } from '../world/Eras.js';
+import { roleClosedToWomen } from '../military/WomenRoles.js';
+import { lineageById, lineageOf, nameIn, armColour, ARM_NAMES, postingCycle } from '../military/Formations.js';
 
 export const PLAYER = 'PLAYER';
 /** Leadership actions per year. */
@@ -81,7 +86,7 @@ const NCO_LEADERS = new Set(['teamLeader', 'squadLeader', 'platoonSergeant', 'fi
 export const isNcoLeader = (billet) => NCO_LEADERS.has(billet);
 
 export const familyOf = (svc) => FAMILY[svc?.branch] ?? 'ground';
-export const billetTitle = (svc, billet) => specialtyTitle(svc?.specialty, familyOf(svc), billet) ?? localBillet(svc?.nation, svc?.branch, billet) ?? BILLETS[familyOf(svc)][billet] ?? billet;
+export const billetTitle = (svc, billet) => specialtyTitle(svc?.specialty, familyOf(svc), billet) ?? armBillet(svc?.nation ?? 'US', svc?.branch, svc?.arm ?? armOf(svc), billet) ?? localBillet(svc?.nation, svc?.branch, billet) ?? BILLETS[familyOf(svc)][billet] ?? billet;
 export const canImposeNjp = (billet) => COMMANDERS.has(billet);
 export const leads = (billet) => LEADS.has(billet);
 
@@ -102,11 +107,44 @@ const UNIT_NAMES = {
   corps: (rng) => `${rng.pick(['Region', 'District', 'Field'])} ${rng.int(1, 10)} Office`,
 };
 
+/** A company's name as its army wrote it: Company A (US before 1941), Able Company (1941–55), Alpha Company; A Company in the Commonwealth. */
+const LETTER = { alpha: 0, bravo: 1, charlie: 2 };
+function companyName(nation, family, name, word, y) {
+  const i = LETTER[name.toLowerCase()];
+  if (family !== 'ground' && family !== 'marines') return `${name} ${word}`;
+  if (i == null) return `${name === 'Headquarters' && (!nation || nation === 'US' || CWN.includes(nation)) ? 'Headquarters' : name} ${word}`;
+  if (!nation || nation === 'US') return y < 1941 ? `${word} ${'ABC'[i]}` : y < 1956 ? `${['Able', 'Baker', 'Charlie'][i]} ${word}` : `${name} ${word}`;
+  if (CWN.includes(nation)) return `${'ABC'[i]} ${word}`;
+  if (nation === 'DE') return `${i + 1}. ${word}`;
+  if (nation === 'FR') return `${i ? `${i + 1}e` : '1re'} ${word.toLowerCase()}`;
+  if (nation === 'RU') return `${['1st', '2nd', '3rd'][i]} ${word}`;
+  return `${name} ${word}`;
+}
+const CWN = ['GB', 'CA', 'AU', 'NZ', 'IN', 'PK', 'ZA', 'IE'];
+
+/**
+ * How many of a unit's people were women, in its country and year: none before the women's corps
+ * were folded into the services (nurses aside), none in combat arms closed to them, and the Red
+ * Army's women of 1941–45.
+ */
+const WOMEN_INTEGRATED = { US: 1978, GB: 1992, CA: 1989, AU: 1985, NZ: 1977, DE: 2001, FR: 1972, IL: 1948, RU: 1992, IN: 1992, NL: 1980, NO: 1985, SE: 1989, DK: 1988 };
+function womenShare(org, y) {
+  const cc = org.nation ?? 'US';
+  if (org.specialty === 'medical') return y >= 1901 ? 0.45 : 0;
+  if (cc === 'RU' && y >= 1941 && y < 1946) return 0.08;
+  if (y < (WOMEN_INTEGRATED[cc] ?? 1990)) return 0;
+  if (roleClosedToWomen(cc, org.branch, org.specialty ?? (org.arm === 'infantry' || org.arm === 'armour' || org.arm === 'cavalry' ? 'infantry' : 'logistics'), y)) return 0;
+  return org.arm === 'infantry' || org.arm === 'armour' ? 0.06 : 0.18;
+}
+
 function soldier(rng, org, { grade, track = 'enlisted', billet, company = null, ranks }) {
-  const gender = rng.pick(['male', 'female', 'male']);
+  const y = eraYear();
+  const gender = rng.chance(womenShare(org, y)) ? 'female' : 'male';
   const n = randomName(rng, gender);
-  const p = { id: rng.id('sm_'), name: `${n.firstName} ${n.lastName}`, gender, age: track === 'officer' ? 22 + grade * 3 + rng.int(0, 3) : 18 + grade * 2 + rng.int(0, 4), grade, track, billet, rank: ranks?.[track]?.[grade] ?? '', deptId: company, years: rng.int(0, 3), performance: rng.int(45, 85), rel: rng.int(40, 65), discipline: 0, professionId: null, levelId: billet, title: '' };
-  p.title = `${p.rank} — ${specialtyTitle(org.specialty, org.family, billet) ?? localBillet(org.nation, org.branch, billet) ?? BILLETS[org.family][billet] ?? billet}`;
+  // Ranks of the year: a Red Army section leader in 1938, not a modern sergeant.
+  const raw = ranks?.[track]?.[grade] ?? '';
+  const p = { id: rng.id('sm_'), name: `${n.firstName} ${n.lastName}`, gender, age: track === 'officer' ? 22 + grade * 3 + rng.int(0, 3) : 18 + grade * 2 + rng.int(0, 4), grade, track, billet, rank: raw ? periodRank(org.nation, org.branch, track, grade, raw) : '', deptId: company, years: rng.int(0, 3), performance: rng.int(45, 85), rel: rng.int(40, 65), discipline: 0, professionId: null, levelId: billet, title: '' };
+  p.title = `${p.rank} — ${specialtyTitle(org.specialty, org.family, billet) ?? armBillet(org.nation ?? 'US', org.branch, org.arm, billet) ?? localBillet(org.nation, org.branch, billet) ?? BILLETS[org.family][billet] ?? billet}`;
   org.people[p.id] = p;
   return p;
 }
@@ -123,12 +161,21 @@ export function ensureUnit(state, svc, ranks) {
   let org = state.orgs.byId[key];
   const rng = sideRng(state);
   if (!org) {
-    org = { id: key, typeId: `unit:${svc.branch}`, military: true, family, branch: svc.branch, nation: svc.nation ?? null, specialty: corps ? svc.specialty : null, name: corps ? corps.name(family, rng, svc.nation) : svc.sof?.unitName ?? localUnitName(svc.nation, svc.branch, rng) ?? UNIT_NAMES[family](rng), sof: Boolean(svc.sof), scope: 'nation', sector: 'federal', regionId: state.character.regionId, size: 'large', head: null, departments: {}, people: {}, founded: state.character.age, csm: null, readiness: 60 };
+    // Era-correct identity (Formations.js): a real unit of the year where one fits, its lineage and the chain above it.
+    const id = corps || svc.sof || family === 'corps' ? null : unitIdentity(state, svc, rng, FORCES[svc.nation]?.branches?.[svc.branch]?.name);
+    const y = yearNow(state);
+    const name = corps ? corps.name(family, rng, svc.nation) : svc.sof?.unitName ?? (id ? (id.raised ? raisedName(id.name, svc.nation ?? 'US', y, rng) : id.name) : null) ?? (y >= 2000 ? localUnitName(svc.nation, svc.branch, rng) : null) ?? UNIT_NAMES[family](rng);
+    org = { id: key, typeId: `unit:${svc.branch}`, military: true, family, branch: svc.branch, nation: svc.nation ?? null, specialty: corps ? svc.specialty : null, arm: id?.arm ?? armOf(svc), name, sof: Boolean(svc.sof), scope: 'nation', sector: 'federal', regionId: state.character.regionId, size: 'large', head: null, departments: {}, people: {}, founded: state.character.age, csm: null, readiness: 60,
+      lineageId: id?.lineageId ?? null, raised: id?.raised ?? null, chain: id?.chain ?? [], chainWar: id?.chainWar ?? null, category: id?.category ?? null, honoursHere: [] };
+    if (id?.lineageId && (svc.nation ? ['GB', 'CA', 'AU', 'NZ', 'IN', 'PK', 'FR'].includes(svc.nation) : false)) svc.regiment ??= id.lineageId;
     org.head = soldier(rng, org, { grade: 4, track: 'officer', billet: 'battalionCommander', ranks }).id;
     org.csm = soldier(rng, org, { grade: 8, billet: 'csm', ranks }).id;
     for (const name of corps?.companies ?? COMPANIES[family]) {
       const id = name.toLowerCase().replace(/\s+/g, '');
-      const dept = { id, name: `${name} ${corps?.word ?? localUnitWord(svc.nation, svc.branch, 'company') ?? BILLETS[family].units.company}`, head: null, firstSergeant: null, headcount: rng.int(90, 160), seats: {}, readiness: rng.int(50, 70) };
+      const shape = corps ? null : armShape(svc.nation ?? 'US', org.arm, yearNow(state));
+      const authorised = companyEstablishment(svc.nation ?? 'US', org.arm, yearNow(state));
+      const word = corps?.word ?? shape?.company ?? localUnitWord(svc.nation, svc.branch, 'company') ?? BILLETS[family].units.company;
+      const dept = { id, name: corps ? `${name} ${word}` : companyName(svc.nation, family, name, word, yearNow(state)), head: null, firstSergeant: null, authorised, headcount: Math.round(authorised * manningFor(svc.nation ?? 'US', yearNow(state), Boolean(org.chainWar), org.category, rng)), seats: {}, readiness: rng.int(50, 70) };
       org.departments[id] = dept;
       dept.head = soldier(rng, org, { grade: 2, track: 'officer', billet: 'companyCommander', company: id, ranks }).id;
       dept.firstSergeant = soldier(rng, org, { grade: 7, billet: 'firstSergeant', company: id, ranks }).id;
@@ -184,6 +231,10 @@ export function syncUnit(state, svc, ranks) {
   };
   swapHead('head', org, 'battalionCommander', 4, 'officer');
   swapHead('csm', org, 'csm', 8, 'enlisted');
+  // The political officer at headquarters, in the armies of one-party states (Formations.js).
+  const pol = org.nation ? politicalOfficerTitle(org.nation, yearNow(state)) : null;
+  if (pol && !org.people[org.commissar]) { const p = soldier(rng, org, { grade: 3, track: 'officer', billet: 'commissar', ranks }); p.title = `${p.rank} — ${pol}`; org.commissar = p.id; org.commissarTitle = pol; }
+  if (!pol && org.commissar) { delete org.people[org.commissar]; org.commissar = null; }
   for (const d of Object.values(org.departments)) {
     const myCo = d.id === u.company;
     const billet = myCo ? u.billet : null;
@@ -239,6 +290,7 @@ export function unitView(state, svc) {
   if (!['companyCommander', 'battalionCommander', 'csm', 'higher', 'staff', 'seniorStaffNco'].includes(b)) add(billetTitle(unitSvc, 'companyCommander'), dept?.head);
   if (b !== 'csm') add(billetTitle(unitSvc, 'csm'), org.csm);
   if (b !== 'battalionCommander') add(billetTitle(unitSvc, 'battalionCommander'), org.head);
+  if (org.commissar) add(org.commissarTitle ?? 'Political Officer', org.commissar);
   let team = [];
   if (b === 'member') team = (pl?.squads[0].members ?? []).filter((id) => id !== PLAYER);
   else if (b === 'teamLeader') team = (pl?.squads[0].members ?? []).filter((id) => id !== PLAYER).slice(0, 3);
@@ -246,7 +298,12 @@ export function unitView(state, svc) {
   else if (b === 'platoonSergeant' || b === 'platoonLeader') team = [...(pl?.squads.map((s) => s.leader) ?? []), ...(pl?.squads.flatMap((s) => s.members.slice(0, 1)) ?? [])];
   else if (b === 'companyCommander' || b === 'firstSergeant' || b === 'xo') team = [pl?.leader, pl?.sergeant, ...(pl?.squads.map((s) => s.leader) ?? [])];
   else if (b === 'battalionCommander' || b === 'csm') team = Object.values(org.departments).flatMap((d) => [d.head, d.firstSergeant]);
-  return { org, dept, billet: b, chain, team: team.map((id) => person(org, id)).filter(Boolean), readiness: dept?.readiness ?? 60, command: COMMAND_POSTS[b] ? { ...COMMAND_POSTS[b], until: u.commandUntil } : null };
+  const y = yearNow(state);
+  const line = lineageById(org.lineageId);
+  const lineage = line ? { ...lineageOf(line, y), current: nameIn(line, y) } : null;
+  const arm = org.specialty ? null : org.arm ?? null;
+  const formation = { chain: org.chain ?? [], arm: arm ? ARM_NAMES[arm] : null, colour: arm ? armColour(org.nation ?? 'US', arm, y) : null, raised: org.raised ?? null, category: org.category ?? null, strength: dept ? { present: dept.headcount, authorised: dept.authorised ?? null, war: Boolean(org.chainWar) } : null, honoursHere: org.honoursHere ?? [], cycle: postingCycle(org.nation ?? 'US', org.branch, y) };
+  return { org, dept, billet: b, chain, lineage, formation, team: team.map((id) => person(org, id)).filter(Boolean), readiness: dept?.readiness ?? 60, command: COMMAND_POSTS[b] ? { ...COMMAND_POSTS[b], until: u.commandUntil } : null };
 }
 
 /**

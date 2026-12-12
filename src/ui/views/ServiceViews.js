@@ -434,6 +434,22 @@ function seniorCard(state, svc) {
     <p class="fine">From colonel up, a career is a run of two- and three-year posts: command if a board picks you, staff if not. Each year in command brings a decision. Readiness follows your choices and the defense budget; an excellent command earns the next star, a failed one gets you relieved.${rec?.relieved ? ' <span class="neg">You have been relieved of command once.</span>' : ''}</p>`, { icon: '⭐', accent: 'yellow' });
 }
 
+/** Where your unit sits: arm, strength, the formations above it, its lineage and battle honours. */
+function orderOfBattle(v) {
+  const f = v.formation;
+  if (!f) return '';
+  const swatch = f.colour ? `<span title="${esc(f.colour.name)}" style="display:inline-block;width:.8em;height:.8em;border-radius:2px;border:1px solid #0004;background:${f.colour.hex};vertical-align:-1px"></span> ` : '';
+  const chips = [
+    f.arm ? chip(`${swatch}${esc(f.arm)}${f.colour ? ` <small class="muted">${esc(f.colour.name)}</small>` : ''}`) : '',
+    f.strength?.authorised ? chip(`👥 ${f.strength.present} of ${f.strength.authorised} · ${f.category === 'C' ? 'cadre unit (category C)' : f.category ? `readiness category ${f.category}` : f.strength.war ? 'war establishment' : 'peace establishment'}`, f.strength.present < f.strength.authorised * 0.6 ? 'warn' : '') : '',
+    f.raised ? chip('⏳ Raised for the war', 'warn') : '',
+  ].filter(Boolean).join(' ');
+  const chainList = [`<li><b>${esc(v.org.name)}</b></li>`, ...f.chain.map((l) => `<li><small class="muted">${esc(l.word)}</small> ${esc(l.name)}</li>`)].join('');
+  const L = v.lineage;
+  const lineage = L ? `<p class="fine">Lineage: first raised ${L.founded}.${L.formerNames.length ? ` Formerly ${L.formerNames.map((n) => `${esc(n.name)} (from ${n.from})`).join('; ')}.` : ''}${L.amalgamated.length ? ` Amalgamated from ${L.amalgamated.map((a) => `${esc(a.name)} (to ${a.until})`).join(', ')}.` : ''}</p>${L.honours.length || f.honoursHere.length ? `<p class="fine">🎌 Battle honours: ${[...L.honours.map(esc), ...f.honoursHere.filter((h) => !L.honours.includes(h)).map((h) => `<b>${esc(h)}</b> ★`)].join(' · ')}</p>` : ''}` : f.honoursHere.length ? `<p class="fine">🎌 Campaigns with the unit: ${f.honoursHere.map((h) => `<b>${esc(h)}</b>`).join(' · ')}</p>` : '';
+  return `${chips ? `<p>${chips}</p>` : ''}${disclosure('military.oob', '🗺️ Order of battle and lineage', `<ul class="history">${chainList}</ul>${lineage}<p class="fine">Postings: ${esc(f.cycle.text)}.</p>`)}`;
+}
+
 function unitCard(state, svc) {
   if (svc.track === 'officer' && svc.grade >= 5 && (svc.post || svc.flagRecord)) return seniorCard(state, svc);
   const v = unitView(state, svc);
@@ -448,6 +464,7 @@ function unitCard(state, svc) {
     <p>${chip(`🎖️ ${esc(billetTitle(svc, v.billet))}`, v.command ? 'honor' : '')} ${chip(esc(v.dept.name))}${v.command ? ` ${chip(`Command tour ends at age ${v.command.until}`, 'warn')}` : ''}</p>
     ${meter(v.readiness, { label: '🛡️ Unit readiness' })}
     <h4 class="sub">Chain of command</h4><ul class="history">${chain || '<li class="muted">You answer to higher headquarters.</li>'}</ul>
+    ${orderOfBattle(v)}
     ${v.team.length ? `<h4 class="sub">${iLead ? 'Your soldiers' : 'Your team'}</h4><ul class="history">${team}</ul>` : ''}
     ${disclosure('military.chart', '🗂️ Unit organisation chart', orgTree(unitChart(state, svc), { badge: (n) => (n.track ? militaryInsignia(gradeCode(svc, n.track, n.grade), svc.nation ?? null, { branch: svc.branch }) : '') }))}
     <p class="fine">${iLead ? `${left > 0 ? `${left} leadership action${left > 1 ? 's' : ''} left this year.` : 'No leadership actions left this year.'} Readiness of the people you lead counts toward your evaluation. ` : ''}Command posts are filled by selection boards, one at a time; commanding well is what gets you promoted. NCOs run training, discipline and junior promotions.</p>`, { icon: '🪖' });
