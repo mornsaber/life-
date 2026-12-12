@@ -21,7 +21,9 @@
 import { clamp } from '../../core/Random.js';
 import { yearlyCount, bumpYearly } from '../../core/State.js';
 import { chainOfCommand, orgOf, sideRng, newPerson, personOf } from './Organizations.js';
-import { seat } from './Vacancies.js';
+import { seat, seatsAt, NAMED_SEATS } from './Vacancies.js';
+import { levelById } from '../career/Ladder.js';
+import { getProfession } from '../career/JobTrees.js';
 import { rememberDeparture } from './Churn.js';
 
 /** Supervisory actions per year (you have a day job too). */
@@ -57,6 +59,15 @@ export function hireOntoTeam(state, job, fields = {}) {
   const org = orgOf(state, job.employer);
   const report = reportsOf(state, job, true)[0];
   if (!org || !report) return null;
+  // A named post (an under-secretary-general, a deputy) has only so many chairs: no hire onto a full one.
+  const profession = (() => { try { return getProfession(report.professionId); } catch { return null; } })();
+  const level = profession && levelById(profession, report.levelId);
+  const dept = org.departments?.[job.employer.deptId];
+  if (level && dept && !org.business) {
+    const seats = seatsAt(org, dept.id, profession, level, org.size);
+    const held = (dept.seats?.[report.professionId]?.[report.levelId] ?? []).filter((id) => org.people[id]).length;
+    if (seats <= NAMED_SEATS && held >= seats) return null;
+  }
   const p = newPerson(sideRng(state), org, { years: 0, selection: 'hired', rel: 60, ...fields });
   seat(org, job.employer.deptId, report.professionId, report.levelId, p, report.title);
   return p;

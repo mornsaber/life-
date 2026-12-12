@@ -354,3 +354,30 @@ export function vacancyTick(ctx, job) {
     job.supervisorId = sup.id;
   }
 }
+
+/**
+ * Late in the year, after every system that fills posts has run: no named post anywhere (an
+ * under-secretary-general, a director-general) holds more people than it has seats. The career
+ * tick only trims your own employer; other organisations fill seats too.
+ */
+export const NamedSeatsModule = {
+  id: 'namedSeats',
+  order: 998,
+  setup(engine) {
+    // Taking or leaving a post mid-year: the employer's named posts are trimmed at once.
+    const trim = ({ ctx, job }) => {
+      const org = job?.employer?.orgId && ctx.state.orgs?.byId?.[job.employer.orgId];
+      if (org && !org.business && !org.military && org.size && org.departments) holdNamedSeats(ctx.state, org, ctx.state.career?.job ?? null, org.size);
+    };
+    engine.bus.on('career:hired', trim);
+    engine.bus.on('career:separated', trim);
+    engine.bus.on('career:promoted', trim);
+  },
+  onAgeUp(ctx) {
+    const { state } = ctx;
+    for (const org of Object.values(state.orgs?.byId ?? {})) {
+      if (org.business || org.military || !org.size || !org.departments) continue;
+      holdNamedSeats(state, org, state.career?.job ?? null, org.size);
+    }
+  },
+};
