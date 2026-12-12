@@ -244,16 +244,40 @@ export function insigniaHistoryCard(state) {
 /* The uniform                                                           */
 /* ------------------------------------------------------------------ */
 
-/** Parade (and mess) dress: the service's blues, its scarlet before khaki, the navy's whites in summer. */
-function dressCloth(cc, branch, y, civil) {
+/**
+ * Parade (and mess) dress by country and year: the colours actually worn, and a trouser stripe only
+ * where there was one. The US Army's olive drab and "pinks" (to 1954), Army Green (to 2015) and the
+ * blue ASU (2008–20), then "pinks and greens" again; Britain's scarlet, then No. 1 blues; Germany's
+ * Prussian blue, field grey, then Bundeswehr grey; Soviet khaki (sea-green for officers' parade dress);
+ * France's horizon blue after 1915 and khaki after 1945; the olive of India, China and Japan's JSDF.
+ */
+function dressCloth(cc, branch, y, civil, officer = false) {
   if (civil === 'police' || civil === 'fire' || civil === 'ems') return { coat: '#141b30', legs: '#141b30', stripe: civil === 'fire' ? '#c0242f' : null };
   if (['navy', 'coastguard'].includes(branch)) return { coat: '#141b30', legs: '#141b30' };
-  if (branch === 'airforce') return cc === 'US' ? { coat: '#22356b', legs: '#22356b' } : { coat: '#4b5f83', legs: '#4b5f83' };
-  if (['GB', 'CA', 'AU', 'NZ', 'IN'].includes(cc)) return y < 1914 ? { coat: '#b3202a', legs: '#1d1d2b', stripe: '#b3202a' } : { coat: '#1d2540', legs: '#1d2540', stripe: '#b3202a' };
-  if (cc === 'US') return y >= 2020 ? { coat: '#4f5a3f', legs: '#8c7a62' } : { coat: '#1f2a44', legs: '#2f4a7a', stripe: GOLD };
-  if (cc === 'FR') return { coat: '#1d2540', legs: '#b3202a' };
-  if (cc === 'RU') return { coat: '#3f4a3a', legs: '#3f4a3a', stripe: '#b3202a' };
-  return { coat: '#1d2540', legs: '#1d2540', stripe: '#b3202a' };
+  if (branch === 'airforce') {
+    if (y < 1920) return { coat: '#8a7a4a', legs: '#8a7a4a' };
+    if (cc === 'US') return y < 1947 ? { coat: '#5e5e36', legs: '#9a8c74' } : { coat: '#22356b', legs: '#22356b' };
+    if (cc === 'DE' && y < 1946) return { coat: '#5c6a7a', legs: '#5c6a7a' };
+    if (cc === 'RU') return { coat: '#2f3f5b', legs: '#2f3f5b', stripe: officer && y >= 1943 ? '#3a7ab8' : null };
+    return { coat: '#4b5f83', legs: '#4b5f83' };
+  }
+  if (branch === 'marines' && cc === 'US') return { coat: '#141b30', legs: '#3b5a8c', stripe: '#b3202a' };
+  const COMMONWEALTH = ['GB', 'CA', 'AU', 'NZ'];
+  if (COMMONWEALTH.includes(cc)) return y < 1914 ? { coat: '#b3202a', legs: '#1d1d2b', stripe: '#b3202a' } : y < 1946 ? { coat: '#8a7a4a', legs: '#8a7a4a' } : { coat: '#1d2540', legs: '#1d2540', stripe: '#b3202a' };
+  if (cc === 'IN' || cc === 'PK' || cc === 'BD') return y < 1914 ? { coat: '#b3202a', legs: '#1d1d2b' } : y < 1947 ? { coat: '#8a7a4a', legs: '#8a7a4a' } : { coat: '#5a5a3a', legs: '#5a5a3a' };
+  if (cc === 'US') {
+    if (y < 1902) return { coat: '#22335e', legs: '#5b7fb0', stripe: officer ? GOLD : null };
+    if (y < 1954) return { coat: '#5e5e36', legs: officer ? '#9a8c74' : '#5e5e36' };
+    if (y < 2008) return { coat: '#4a5233', legs: '#4a5233' };
+    if (y < 2020) return { coat: '#1f2a44', legs: '#2f4a7a', stripe: GOLD };
+    return { coat: '#4f5a3f', legs: '#8c7a62' };
+  }
+  if (cc === 'DE' || cc === 'AT') return y < 1910 ? { coat: '#2a3a5e', legs: '#1d1d22', stripe: '#b3202a' } : y < 1946 ? { coat: '#6b6f5e', legs: '#6b6f5e', stripe: officer ? '#b3202a' : null } : { coat: '#5f6355', legs: '#3a3c36' };
+  if (cc === 'FR') return y < 1915 ? { coat: '#2a3a66', legs: '#b3202a' } : y < 1945 ? { coat: '#7b8aa3', legs: '#7b8aa3' } : { coat: '#8a7a4a', legs: '#8a7a4a' };
+  if (cc === 'RU' || cc === 'UA' || cc === 'BY') return y < 1917 ? { coat: '#2f3f2f', legs: '#2f3f2f', stripe: '#b3202a' } : y < 1992 ? { coat: officer && y >= 1958 ? '#3e5a5b' : '#5b6340', legs: officer && y >= 1958 ? '#3e5a5b' : '#5b6340', stripe: officer ? '#b3202a' : null } : { coat: '#3f4a3a', legs: '#3f4a3a', stripe: officer ? '#b3202a' : null };
+  if (cc === 'JP') return y < 1946 ? { coat: '#7a6a3a', legs: '#7a6a3a' } : { coat: '#3f4f3a', legs: '#3f4f3a' };
+  if (cc === 'CN' || cc === 'KP' || cc === 'VN') return { coat: '#4f5a3a', legs: '#4f5a3a', stripe: cc === 'KP' ? '#b3202a' : null };
+  return y < 1914 ? { coat: '#1d2540', legs: '#1d2540', stripe: '#b3202a' } : { coat: '#4f5a3a', legs: '#4f5a3a' };
 }
 /** What parade dress adds: medals in place of ribbons, white gloves, a sword for officers, the trouser stripe. */
 function dressExtras(state, officer, c, civil) {
@@ -263,9 +287,17 @@ function dressExtras(state, officer, c, civil) {
     return `<rect x="${x}" y="56" width="3" height="4" fill="${col}"/><circle cx="${x + 1.5}" cy="62.5" r="1.5" fill="${/gold|Cross|Star/i.test(h.name ?? '') ? GOLD : SILVER}"/>`;
   }).join('');
   const gloves = `<circle cx="34" cy="96" r="5.2" fill="#fafafa"/><circle cx="86" cy="96" r="5.2" fill="#fafafa"/>`;
-  const sword = officer && !civil ? `<path d="M30 92 L22 140" stroke="${SILVER}" stroke-width="2"/><path d="M27 92 h7" stroke="${GOLD}" stroke-width="2.4"/>` : '';
+  const cc = state.military?.service?.nation ?? state.character.countryId ?? 'US';
+  const y = yearNow(state);
+  const branch = state.military?.service?.branch;
+  // Officers' swords at parades: Britain and the Commonwealth, France, the navies and the US Marines;
+  // the US Army gave them up after the 1930s, the Soviet and German armies after 1945 (a dirk at most).
+  const swords = ['GB', 'CA', 'AU', 'NZ', 'IN', 'FR', 'PK', 'BD'].includes(cc) || ['navy', 'marines', 'coastguard'].includes(branch) || y < 1940;
+  const sword = officer && !civil && swords ? `<path d="M30 92 L22 140" stroke="${SILVER}" stroke-width="2"/><path d="M27 92 h7" stroke="${GOLD}" stroke-width="2.4"/>` : '';
   const stripe = c.stripe ? `<rect x="56" y="104" width="2" height="48" fill="${c.stripe}"/><rect x="62" y="104" width="2" height="48" fill="${c.stripe}"/>` : '';
-  const belt = officer ? `<path d="M40 60 L80 96" stroke="#6b3e1e" stroke-width="2.4"/><rect x="40" y="94" width="40" height="3" fill="#6b3e1e"/>` : `<rect x="40" y="94" width="40" height="3" fill="#f4f4f4"/>`;
+  // The Sam Browne's cross-strap: officers before the Second World War, and the Commonwealth's on parade since.
+  const samBrowne = officer && (y < 1945 || ['GB', 'CA', 'AU', 'NZ', 'IN', 'PK', 'BD'].includes(cc)) && branch !== 'navy';
+  const belt = samBrowne ? `<path d="M40 60 L80 96" stroke="#6b3e1e" stroke-width="2.4"/><rect x="40" y="94" width="40" height="3" fill="#6b3e1e"/>` : officer ? '' : `<rect x="40" y="94" width="40" height="3" fill="#f4f4f4"/>`;
   return `${belt}${medals}${gloves}${sword}${stripe}`;
 }
 /** The cloth of the service in the year. */
@@ -338,9 +370,94 @@ function headdress(cc, branch, y, officer, civil, female = false) {
   if (y < 1870) return `<rect x="47" y="8" width="26" height="26" rx="2" fill="#1d1d22"/><rect x="47" y="30" width="26" height="4" fill="${GOLD}"/><circle cx="60" cy="18" r="3" fill="${GOLD}"/>`;
   if (y < 1902 && cc === 'DE') return `<path d="M44 34 Q44 16 60 14 Q76 16 76 34 Z" fill="#1d1d1d"/><path d="M60 14 L60 4" stroke="${GOLD}" stroke-width="3"/><circle cx="60" cy="24" r="4" fill="${GOLD}"/>`;
   if (y < 1902 && ['FR', 'US'].includes(cc)) return `<path d="M46 34 L48 14 Q60 10 72 14 L74 34 Z" fill="${cc === 'FR' ? '#b3202a' : '#22335e'}"/><rect x="45" y="31" width="30" height="4" fill="#1d1d1d"/>`;
+  // Berets for the ranks: the British and Commonwealth armies, the Bundeswehr, the French and Benelux;
+  // elsewhere every rank wears the peaked cap (the JSDF, the Soviet and Chinese armies, Korea).
+  if (y >= 1980 && !officer && !['GB', 'CA', 'AU', 'NZ', 'IN', 'PK', 'DE', 'FR', 'BE', 'NL', 'IT', 'US'].includes(cc)) return cap('#4f5a3a', '#3a3a2a');
   if (y >= 1980 && !officer) return cc === 'US' && y < 2001 ? `<path d="M48 35 L49 21 H71 L72 35 Z" fill="${y >= 1985 ? '#5a6648' : '#4f5a3a'}"/><path d="M48 35 Q60 40 72 35 Z" fill="#3f4a2f"/>` : `<path d="M46 34 Q44 20 60 18 Q79 18 79 27 Q76 32 70 34 Z" fill="${cc === 'GB' ? '#2f2f5f' : '#1d1d1d'}"/><rect x="47" y="32" width="24" height="2.4" rx="1" fill="#3a2a1a"/>`;
   return cap(y < 1945 ? '#6b6b3a' : '#4f5a3a', officer ? GOLD : '#3a3a2a');
 }
+
+/**
+ * The cap badge, by country, service and era (drawn small at the front of the cap): the US Army's
+ * eagle for officers and the disc for enlisted, the Navy's crest, the Marines' eagle, globe and
+ * anchor; the British and Commonwealth crown over the regiment's badge; the German cockade (with the
+ * eagle 1935–45, the oak wreath after 1956); the Red Army's star (the double eagle from 1994); the
+ * PLA's "八一" star; the Imperial Japanese star and the JSDF's cherry blossom; elsewhere the
+ * national cockade.
+ */
+const COCKADE = { IT: ['#009246', '#fff', '#ce2b37'], ES: ['#c60b1e', '#ffc400', '#c60b1e'], NL: ['#ff7f00', '#ff7f00', '#ff7f00'], PL: ['#fff', '#dc143c', '#fff'], IN: ['#ff9933', '#fff', '#138808'], PK: ['#fff', '#01411c', '#01411c'], BR: ['#009c3b', '#ffdf00', '#002776'], MX: ['#006847', '#fff', '#ce1126'], TR: ['#e30a17', '#fff', '#e30a17'], IL: ['#0038b8', '#fff', '#0038b8'], KR: ['#cd2e3a', '#fff', '#0047a0'], IE: ['#169b62', '#fff', '#ff883e'], GR: ['#0d5eaf', '#fff', '#0d5eaf'] };
+export function capBadge(cc, branch, y, officer, corps = null) {
+  const at = (inner) => `<g transform="translate(60 17)">${inner}</g>`;
+  const star = (r, fill, rim = null) => `<path d="M0 ${-r} L${r * 0.29} ${-r * 0.31} L${r * 0.95} ${-r * 0.31} L${r * 0.47} ${r * 0.12} L${r * 0.59} ${r * 0.81} L0 ${r * 0.38} L${-r * 0.59} ${r * 0.81} L${-r * 0.47} ${r * 0.12} L${-r * 0.95} ${-r * 0.31} L${-r * 0.29} ${-r * 0.31} Z" fill="${fill}"${rim ? ` stroke="${rim}" stroke-width=".5"` : ''}/>`;
+  const disc = (fill, inner = '') => `<circle r="3.4" fill="${fill}"/>${inner}`;
+  const eagle = (fill) => `<path d="M0 -3 L1.2 -1 L4.5 -2.4 L2.4 0.6 L1 0.4 L0 3 L-1 0.4 L-2.4 0.6 L-4.5 -2.4 L-1.2 -1 Z" fill="${fill}"/>`;
+  const crown = (fill) => `<path d="M-3.4 -1 L-3.4 -4.2 L-1.7 -2.6 L0 -4.6 L1.7 -2.6 L3.4 -4.2 L3.4 -1 Z" fill="${fill}"/>`;
+  const anchor = (fill) => `<path d="M0 -3.6 V3 M-2.6 0.8 Q0 4.2 2.6 0.8 M-1.6 -2.4 H1.6" stroke="${fill}" stroke-width=".9" fill="none"/><circle cy="-4" r=".8" fill="none" stroke="${fill}" stroke-width=".6"/>`;
+  const cockade = (rings) => rings.map((c, i) => `<circle r="${3.4 - i * 1.1}" fill="${c}"/>`).join('');
+  const naval = ['navy', 'coastguard'].includes(branch);
+  const COMMONWEALTH = ['GB', 'CA', 'AU', 'NZ', 'ZA'];
+  if (COMMONWEALTH.includes(cc)) {
+    if (naval) return at(`${crown(GOLD)}${anchor(GOLD)}`);
+    if (branch === 'airforce') return at(`${crown(GOLD)}${eagle(officer ? GOLD : '#c9ced6')}`);
+    // The regiment's own badge under the crown (the corps's mark where we know it).
+    return at(`${crown(officer ? GOLD : SILVER)}<g transform="translate(0 1.6) scale(.55)">${corps ? corps.badge(officer ? GOLD : SILVER) : `<circle r="4" fill="none" stroke="${officer ? GOLD : SILVER}" stroke-width="1.4"/>`}</g>`);
+  }
+  if (cc === 'US') {
+    if (branch === 'marines') return at(`<circle r="2.4" fill="none" stroke="${officer ? GOLD : '#1d1d1d'}" stroke-width=".8"/>${anchor(officer ? GOLD : '#1d1d1d')}<path d="M-2.4 -3.4 L0 -2.2 L2.4 -3.4" stroke="${officer ? GOLD : '#1d1d1d'}" stroke-width=".7" fill="none"/>`);
+    if (naval) return officer ? at(`${anchor(GOLD)}${eagle(SILVER)}`) : '';
+    if (branch === 'airforce') return at(officer ? `${eagle(SILVER)}<circle r="4" fill="none" stroke="${SILVER}" stroke-width=".5"/>` : disc(SILVER, eagle('#9aa3ad')));
+    return at(officer ? eagle(GOLD) : disc(GOLD, eagle('#a87d10')));
+  }
+  if (cc === 'DE' || cc === 'AT') {
+    if (y < 1919) return at(cockade(['#000', '#fff', '#b3202a']));
+    if (y >= 1935 && y < 1946) return at(`${eagle(officer ? '#d9d9d9' : SILVER)}<g transform="translate(0 3.2) scale(.45)">${cockade(['#000', '#fff', '#b3202a'])}</g>`);
+    if (y >= 1956) return at(`${cockade(['#000', '#dd0000', '#ffce00'])}<path d="M-4 2 Q0 5 4 2" stroke="${officer ? GOLD : SILVER}" stroke-width=".8" fill="none"/>`);
+    return at(cockade(['#000', '#dd0000', '#ffce00']));
+  }
+  if (['RU', 'UA', 'BY', 'KZ'].includes(cc)) {
+    if (y < 1918) return at(`<ellipse rx="2.6" ry="3.4" fill="#e8a20c"/><ellipse rx="1.6" ry="2.4" fill="#111"/><ellipse rx=".7" ry="1.2" fill="#e8a20c"/>`);
+    if (y < 1994 || cc !== 'RU') return at(star(3.6, '#c8102e', officer ? GOLD : null));
+    return at(`${star(3.4, '#c8102e', GOLD)}<path d="M-4.4 3 Q0 6 4.4 3" stroke="${GOLD}" stroke-width=".7" fill="none"/>`);
+  }
+  if (['CN', 'KP', 'VN'].includes(cc)) return at(`${star(3.8, '#c8102e', GOLD)}<text y="1.2" font-size="2.6" text-anchor="middle" fill="${GOLD}" font-weight="700">${cc === 'CN' ? '八一' : ''}</text>`);
+  if (cc === 'JP') return y < 1946 ? at(naval ? anchor(GOLD) : star(3.2, GOLD)) : at(`<circle r="1.2" fill="${GOLD}"/>${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-2.2" rx="1.2" ry="1.7" fill="${officer ? GOLD : SILVER}" transform="rotate(${a})"/>`).join('')}`);
+  if (cc === 'FR' || cc === 'BE') return at(naval ? anchor(GOLD) : `<circle cy="1.4" r="2.2" fill="${GOLD}"/><path d="M-1.4 0 Q-2 -3 0 -4.6 Q2 -3 1.4 0 Z" fill="${GOLD}"/>`);
+  if (naval) return at(anchor(GOLD));
+  if (COCKADE[cc]) return at(cockade(COCKADE[cc]));
+  return at(star(3.2, officer ? GOLD : SILVER));
+}
+
+/**
+ * Combat dress headgear: the patrol cap, the beret or the field cap, the same for every rank. The US
+ * Army's BDU cap (1981), its black beret (2001–11), then the patrol cap again; British and
+ * Commonwealth berets in the regiment's colour; the Bundeswehr's and the French berets; the Soviet
+ * pilotka; elsewhere a field cap.
+ */
+function fieldCap(cc, branch, y) {
+  const patrol = (fill, dark) => `<path d="M48 35 L49 21 H71 L72 35 Z" fill="${fill}"/><path d="M48 35 Q60 40 72 35 Z" fill="${dark}"/>`;
+  const beret = (fill) => `<path d="M46 34 Q44 20 60 18 Q79 18 79 27 Q76 32 70 34 Z" fill="${fill}"/><rect x="47" y="32" width="24" height="2.4" rx="1" fill="#3a2a1a"/>`;
+  const pilotka = (fill) => `<path d="M46 34 L50 24 L70 24 L74 34 Z" fill="${fill}"/><path d="M50 24 L60 27 L70 24" stroke="rgba(0,0,0,.3)" stroke-width=".6" fill="none"/>`;
+  if (cc === 'US') {
+    if (branch === 'marines') return `<path d="M47 35 L48 22 L60 20 L72 22 L73 35 Z" fill="#5a6648"/><path d="M47 35 Q60 40 73 35 Z" fill="#3f4a2f"/>`;
+    if (branch === 'airforce') return patrol(y >= 2018 ? '#8a8466' : '#6a6f66', '#4a4f46');
+    return y >= 2001 && y < 2011 ? beret('#1d1d1d') : patrol(y >= 2011 ? '#8a8466' : '#5a6648', '#3f4a2f');
+  }
+  if (['GB', 'CA', 'AU', 'NZ', 'IN', 'PK'].includes(cc)) return beret(branch === 'airforce' ? '#4b5f83' : cc === 'GB' ? '#2f2f5f' : cc === 'AU' ? '#3a4a2a' : '#2f3a2a');
+  if (['DE', 'FR', 'BE', 'NL', 'IT', 'ES'].includes(cc)) return beret(cc === 'FR' ? '#1d2540' : '#1d1d1d');
+  if (['RU', 'UA', 'BY', 'CN', 'KP', 'VN'].includes(cc)) return pilotka('#5b6340');
+  return patrol('#5a6648', '#3f4a2f');
+}
+/** On combat dress, rank goes subdued: black or dark brown in place of gold and silver. */
+const subdued = (svg) => String(svg).replace(/#(d4a017|c9ced6|e0c060|c0c0c0|ffd700|d9d9d9|e8c21a|f2f2f2|fff|ffffff)\b/gi, '#2a2a1f');
+/** Where rank goes on combat dress: the centre-chest tab (the US from 2005, the Commonwealth from 2010), the collar (the US from 1968), else the shoulders or sleeves. */
+function fieldRankAt(cc, branch, y) {
+  if (cc === 'US' && ((branch !== 'airforce' && y >= 2005) || (branch === 'airforce' && y >= 2018))) return 'chest';
+  if (['GB', 'CA', 'AU', 'NZ'].includes(cc) && y >= 2010) return 'chest';
+  if (cc === 'US' && y >= 1968 && branch !== 'airforce') return 'collar';
+  return null;
+}
+/** Armies that pipe the shoulder strap in the arm-of-service colour (Waffenfarbe): Germany, Austria, Russia and the Soviet bloc. */
+const PIPED = ['DE', 'AT', 'RU', 'UA', 'BY', 'PL', 'CZ', 'HU', 'BG', 'RO'];
 
 /** The corps you serve in: its colour (piping on the shoulder strap) and its cap badge. */
 export const CORPS = {
@@ -447,7 +564,7 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   const bareheaded = civil === 'police' && !dress && ['US', 'CA'].includes(cc) && y >= 1995;
   const female = state.character.gender === 'female';
   const skin = SKIN[skinToneOf(state)] ?? SKIN[2];
-  let c = work ? { coat: work.coat, legs: work.legs } : dress ? dressCloth(cc, branch, y, civil) : cloth(cc, branch, y, civil);
+  let c = work ? { coat: work.coat, legs: work.legs } : dress ? dressCloth(cc, branch, y, civil, officer) : cloth(cc, branch, y, civil);
   // The Border Patrol's green.
   if (pid === 'borderPatrol' && !dress) c = { coat: '#46603f', legs: '#46603f' };
   // American corrections officers: grey shirt and navy trousers from the 1970s (police blue before).
@@ -457,19 +574,23 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   const ranger = !last && /^(parkService|gameWarden|forester)$/.test(pid ?? '') && Boolean(work);
   // Navies and air forces wear their own badge; the army its corps' colour and badge.
   const corps = last && branch === 'army' ? CORPS[last.specialty] ?? null : null;
-  const skirt = work ? Boolean(work.skirt) : female && skirtWorn(cc, civil ?? branch, y, dress);
+  const skirt = work ? Boolean(work.skirt) : female && skirtWorn(cc, civil ?? branch, y, dress) && !c.camo;
+  // Combat dress: no shoulder straps, piping, gold buttons or cap badge braid; rank subdued where worn so.
+  const field = Boolean(c.camo) && !dress && !work && !civil && Boolean(last);
+  const fieldAt = field ? fieldRankAt(cc, branch, y) : null;
   // The badge of rank: on the sleeve for those below officer, on the shoulder for officers.
   let badge = '';
   try {
     badge = last ? (svc ? militaryInsignia(rankOf(svc).code, svc.nation ?? null, { branch: svc.branch, title: rankOf(svc).title }) : militaryInsignia(last.rankCode, last.nation ?? null, { branch: last.branch, title: last.rankTitle })) : jobInsignia(job.acting?.levelId ? { ...job, levelId: job.acting.levelId } : job, getProfession(job.professionId), state.character.countryId ?? 'US');
   } catch { badge = ''; }
   if (vol) { try { badge = volunteerInsignia(vol.serviceId, vol.rankIndex, cc); } catch { badge = ''; } }
+  if (field && badge && (cc === 'US' ? y >= 1968 : y >= 1990)) badge = subdued(badge);
   // The WRNS wore their rank in light blue (the curl a diamond) until the 1990s, not the navy's gold.
   const wrns = last?.female && /Women's Royal (Australian )?(Naval|Canadian Naval|New Zealand Naval)? ?Service|Women's Royal Naval Service/.test(womensService(last.nation ?? 'US', last.branch, y)?.name ?? '');
   if (wrns && badge) badge = badge.replace(/#d4a017/gi, '#7fb2e0');
   // Officers wear rank on shoulder straps (drawn on both shoulders); the ranks below on both upper sleeves.
-  const straps = officer ? `<path d="M41 47 L53 44 L54 49 L42 52 Z" fill="${c.coat}" stroke="rgba(0,0,0,.35)" stroke-width=".5"/><path d="M79 47 L67 44 L66 49 L78 52 Z" fill="${c.coat}" stroke="rgba(0,0,0,.35)" stroke-width=".5"/>` : '';
-  const rankOn = (b) => (work?.rank === 'cuff' ? `${fitInto(b, 28.4, 82, 11.2, 7)}${fitInto(b, 80.4, 82, 11.2, 7)}` : work?.rank === 'cap' ? fitInto(b, 50, 20, 20, 5) : work && !work.rank ? '' : officer ? `${fitInto(b, 42.5, 43.6, 11, 7.2)}${fitInto(b, 66.5, 43.6, 11, 7.2)}` : `${fitInto(b, 28.6, 56, 10.8, 13)}${fitInto(b, 80.6, 56, 10.8, 13)}`);
+  const straps = officer && !field ? `<path d="M41 47 L53 44 L54 49 L42 52 Z" fill="${c.coat}" stroke="rgba(0,0,0,.35)" stroke-width=".5"/><path d="M79 47 L67 44 L66 49 L78 52 Z" fill="${c.coat}" stroke="rgba(0,0,0,.35)" stroke-width=".5"/>` : '';
+  const rankOn = (b) => (fieldAt === 'chest' ? fitInto(b, 54.5, 52, 11, 11) : fieldAt === 'collar' ? `${fitInto(b, 50, 42, 7, 5)}${fitInto(b, 63, 42, 7, 5)}` : work?.rank === 'cuff' ? `${fitInto(b, 28.4, 82, 11.2, 7)}${fitInto(b, 80.4, 82, 11.2, 7)}` : work?.rank === 'cap' ? fitInto(b, 50, 20, 20, 5) : work && !work.rank ? '' : officer ? `${fitInto(b, 42.5, 43.6, 11, 7.2)}${fitInto(b, 66.5, 43.6, 11, 7.2)}` : `${fitInto(b, 28.6, 56, 10.8, 13)}${fitInto(b, 80.6, 56, 10.8, 13)}`);
   // The service badge (not rank) on the breast, or the cap plate on the cap.
   let sb = null;
   try { sb = !last && job ? serviceBadge(job, getProfession(job.professionId), state.character.countryId ?? 'US') : null; } catch { sb = null; }
@@ -491,12 +612,12 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   const patch = patchOn ? departmentPatch(job.employer?.name, patchKind) : '';
   const patches = patch ? `${fitInto(patch, 29, 46.5, 10, 9.5)}${fitInto(patch, 81, 46.5, 10, 9.5)}` : '';
   // Ribbons on the left breast, three to a row.
-  const ribbons = work && !work.ribbons ? '' : (state.honors ?? []).filter((h) => h.ribbon).slice(0, 9).map((h, i) => {
+  const ribbons = (work && !work.ribbons) || field ? '' : (state.honors ?? []).filter((h) => h.ribbon).slice(0, 9).map((h, i) => {
     const stripes = Array.isArray(h.ribbon) ? h.ribbon.map((s) => (Array.isArray(s) ? s[0] : s)) : ['#8b0a1d'];
     const x = 63 + (i % 3) * 7; const yy = 58 - Math.floor(i / 3) * 4;
     return stripes.map((col, k) => `<rect x="${x + (k * 6) / stripes.length}" y="${yy}" width="${6 / stripes.length}" height="3" fill="${col}"/>`).join('');
   }).join('');
-  const quals = qualBadges(state).length ? `<path d="M62 50 Q70 46 78 50 Q70 49 62 50 Z" fill="${SILVER}"/>` : '';
+  const quals = qualBadges(state).length && !field ? `<path d="M62 50 Q70 46 78 50 Q70 49 62 50 Z" fill="${SILVER}"/>` : '';
   const camo = c.camo ? [[48, 52, 6], [66, 70, 5], [54, 86, 7], [72, 92, 5], [50, 120, 6], [68, 130, 5]].map(([x, yy, r]) => `<circle cx="${x}" cy="${yy}" r="${r}" fill="#3f4a2f" opacity=".7"/>`).join('') : '';
   const legs = skirt ? `<path d="M44 104 L76 104 L80 134 L40 134 Z" fill="${c.coat}"/><rect x="47" y="134" width="8" height="18" fill="#d9c2a3"/><rect x="65" y="134" width="8" height="18" fill="#d9c2a3"/>` : `<rect x="45" y="104" width="13" height="48" fill="${c.legs}"/><rect x="62" y="104" width="13" height="48" fill="${c.legs}"/>`;
   return `<svg class="uniform-svg" viewBox="0 0 120 160" width="${small ? 75 : 150}" height="${small ? 100 : 200}" role="img" aria-label="Uniform">
@@ -504,11 +625,11 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
     <path d="M40 46 Q60 38 80 46 L82 106 L38 106 Z" fill="${c.coat}"/>${work?.long ? `<path d="M38 104 L82 104 L${skirt ? 84 : 86} 140 L${skirt ? 36 : 34} 140 Z" fill="${c.coat}"/>` : ''}${camo}
     <rect x="28" y="48" width="12" height="44" rx="5" fill="${c.coat}"/><rect x="80" y="48" width="12" height="44" rx="5" fill="${c.coat}"/>
     <circle cx="34" cy="96" r="5" fill="${skin}"/><circle cx="86" cy="96" r="5" fill="${skin}"/>
-    ${work && !work.buttons ? '' : [60, 70, 80, 90].map((yy) => `<circle cx="60" cy="${yy}" r="1.4" fill="${work?.buttons ?? GOLD}"/>`).join('')}${dress && !work ? dressExtras(state, officer, c, civil) : ''}
+    ${(work && !work.buttons) || field ? '' : [60, 70, 80, 90].map((yy) => `<circle cx="60" cy="${yy}" r="1.4" fill="${work?.buttons ?? GOLD}"/>`).join('')}${dress && !work ? dressExtras(state, officer, c, civil) : ''}
     <rect x="54" y="36" width="12" height="8" fill="${skin}"/>${work ? (dress && work.gala ? work.gala.over : work.over) : ''}<circle cx="60" cy="30" r="11" fill="${skin}"/>${female ? hairUnderCap(y) : ''}<circle cx="56" cy="31" r="1.1" fill="#2a1d14"/><circle cx="64" cy="31" r="1.1" fill="#2a1d14"/><path d="M57 35.5 Q60 37.3 63 35.5" stroke="#7a3f2c" stroke-width=".9" fill="none" stroke-linecap="round"/>
-    <g transform="translate(0 -9)">${work ? (dress && work.gala ? work.gala.hat : work.hat) : (bareheaded ? '' : seniorCap(headdress(cc, branch, y, officer, civil, female), senior, redTabs))}</g>${redTabs ? '<rect x="52" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/><rect x="63" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/>' : ''}
+    <g transform="translate(0 -9)">${work ? (dress && work.gala ? work.gala.hat : work.hat) : (bareheaded ? '' : field ? fieldCap(cc, branch, y) : `${seniorCap(headdress(cc, branch, y, officer, civil, female), senior, redTabs)}${last ? `<g transform="translate(0 9)">${capBadge(cc, branch, y, officer, corps)}</g>` : ''}`)}</g>${redTabs && !field ? '<rect x="52" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/><rect x="63" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/>' : ''}
     ${ribbons}${work ? '' : quals}
-    ${corps ? `<rect x="78" y="46" width="12" height="3" rx="1.5" fill="${corps.colour}"/><rect x="30" y="46" width="12" height="3" rx="1.5" fill="${corps.colour}"/>${y >= 1902 ? `<g transform="translate(60 17) scale(.7)">${corps.badge(officer ? GOLD : SILVER)}</g>` : ''}` : ''}
+    ${corps && !field && PIPED.includes(cc) && y >= 1902 ? `<path d="M41 47 L53 44" stroke="${corps.colour}" stroke-width="1.2"/><path d="M79 47 L67 44" stroke="${corps.colour}" stroke-width="1.2"/>` : ''}
     ${dutyBelt}${stripes}${straps}${badge ? rankOn(badge) : ''}${sbSvg}${patches}${!last && !vol && !patch ? unitFlashes(state).slice(0, 1).map((f) => fitInto(f.svg, 28.8, 48.5, 10.4, 7)).join('') : ''}
   </svg>`;
 }
