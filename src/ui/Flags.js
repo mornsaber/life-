@@ -155,13 +155,16 @@ const DRAW = {
   yugoslavia: () => wrap(`${bands(['#003893', '#fff', '#DE0000'])}${star(30, 22.5, 7, '#DE0000').replace('/>', ' stroke="#FFD700" stroke-width="0.8"/>')}`, 'The flag of Yugoslavia'),
 };
 
+const emojiOf = (code) => (/^[a-z]{2}$/.test(code) ? String.fromCodePoint(...[...code.toUpperCase()].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65)) : '');
+/** If the picture can't load (offline before it was cached), the flag's emoji takes its place. */
+const fallback = (code) => (emojiOf(code) ? ` onerror="this.replaceWith(document.createTextNode('${emojiOf(code)}'))"` : '');
 /** A flag spec ({ id, n? } drawn here, or { img: 'DE' } from flag-icons) as an image (HTML). */
 export function flagFrom(f, { cls = '' } = {}) {
   if (!f) return '';
   if (f.id && DRAW[f.id]) return `<span class="flag ${cls}">${DRAW[f.id](f)}</span>`;
   const code = String(f.img ?? f.id ?? 'US').toLowerCase();
   if (!/^[a-z]{2}(-[a-z]+)?$/.test(code)) return '';
-  return `<img class="flag ${cls}" src="icons/flags/${code}.svg" alt="" width="20" height="15" loading="lazy">`;
+  return `<img class="flag ${cls}" src="icons/flags/${code}.svg" alt="" width="20" height="15" loading="lazy"${fallback(code)}>`;
 }
 /** A country's flag in the year being played, as an image (HTML). */
 export function flagHtml(state, cc, { cls = '' } = {}) {

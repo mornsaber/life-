@@ -1227,3 +1227,11 @@ main.phone .subtab { border-radius: 999px; }
 .tomb-portrait .avatar-uniform { display: block; width: 100%; height: 100%; background: linear-gradient(180deg, #e6e1d6, #c9c2b3); }
 .crew-face { display: inline-block; width: 24px; height: 24px; vertical-align: middle; border-radius: 6px; overflow: hidden; margin-right: 4px; }
 .crew-face .avatar-uniform { display: block; width: 100%; height: 100%; background: linear-gradient(180deg, #cfe3f2 0%, #a9c4d8 100%); }
+
+/* Text that opens its page: the name (→ Honours), each role on the profile, the country. */
+.linklike { all: unset; cursor: pointer; border-radius: 4px; }
+.linklike:hover, .linklike:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.linklike:focus-visible { outline: 2px solid var(--accent, #7aa2ff); outline-offset: 2px; }
+.appbar-who { cursor: default; }
+.appbar-face { flex: none; }
+.appbar-text .linklike { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

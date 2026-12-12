@@ -122,7 +122,7 @@ import { eraCountryName } from '../modules/world/Eras.js';
 
 /** Eight sections across the top; related screens sit in a compact sub-tab row. */
 export const SECTIONS = [
-  { id: 'life', label: 'Life', icon: '📜', tabs: [{ id: 'life', label: 'Story', icon: '📜' }, { id: 'world', label: 'The World', icon: '🌍' }, { id: 'goals', label: 'Goals', icon: '🎯' }, { id: 'people', label: 'People', icon: '👪' }, { id: 'community', label: 'Community', icon: '🙏' }, { id: 'activities', label: 'Activities', icon: '🏃' }, { id: 'honors', label: 'Honors', icon: '🏅' }, { id: 'achievements', label: 'Achievements', icon: '🏆' }, { id: 'society', label: 'Society', icon: '🥂' }] },
+  { id: 'life', label: 'Life', icon: '📜', tabs: [{ id: 'life', label: 'Story', icon: '📜' }, { id: 'world', label: 'The World', icon: '🌍' }, { id: 'goals', label: 'Goals', icon: '🎯' }, { id: 'people', label: 'People', icon: '👪' }, { id: 'community', label: 'Community', icon: '🙏' }, { id: 'activities', label: 'Activities', icon: '🏃' }, { id: 'honors', label: 'Honours', icon: '🏅' }, { id: 'achievements', label: 'Achievements', icon: '🏆' }, { id: 'society', label: 'Society', icon: '🥂' }] },
   { id: 'work', label: 'Work', icon: '💼', tabs: [{ id: 'career', label: 'Career', icon: '💼' }, { id: 'business', label: 'Business', icon: '🏪' }, { id: 'gov', label: 'Public Service', icon: '🏛️' }, { id: 'licenses', label: 'Licenses & Certs', icon: '🪪' }, { id: 'resume', label: 'Résumé', icon: '📄' }] },
   { id: 'court', label: 'Court', icon: '👑', when: (st) => hasCourt(st), tabs: [{ id: 'court', label: 'Court', icon: '👑' }, { id: 'succession', label: 'Succession', icon: '🌳' }, { id: 'household', label: 'Household', icon: '🎗️' }, { id: 'estates', label: 'Estates', icon: '🏰' }] },
   { id: 'politics', label: 'Politics', icon: '🗳️', tabs: [{ id: 'politics', label: 'Office', icon: '🗳️' }, { id: 'chamber', label: 'Chamber', icon: '🏛️' }, { id: 'party', label: 'Party', icon: '🎗️' }, { id: 'campaign', label: 'Campaign', icon: '📣' }] },
@@ -549,7 +549,7 @@ export class Renderer {
     const year = c.birthYear != null && c.birthYear < PRESENT_YEAR ? ` · ${c.birthYear + c.age}` : '';
     const role = periodText(periodTitle(this.statusLine(state).replace(/<\/li><li>/g, ' · ').replace(/<\/?li>/g, '').split(' · ')[0]));
     return `<header class="appbar">
-      <button class="appbar-who" data-action="ui.home" aria-label="Back to your story">${avatarHtml(state)}<span class="appbar-text"><b>${esc(styledName(state))}</b><small>Age ${c.age}${year} · ${role}</small></span></button>
+      <span class="appbar-who"><button class="linklike appbar-face" data-action="ui.home" aria-label="Back to your story">${avatarHtml(state)}</button><span class="appbar-text"><button class="linklike" data-action="ui.tab" data-arg="honors" title="Your titles and honours"><b>${esc(styledName(state))}</b></button><small>Age ${c.age}${year} · ${role}</small></span></span>
       <span class="appbar-cash ${state.finances.cash < 0 ? 'neg' : 'pos'}">${this.hereFlag(state)}${compactMoney(state.finances.cash)}</span>
       <button class="btn ghost small appbar-menu" data-action="ui.panel" data-arg="menu" aria-haspopup="dialog" aria-label="Menu">☰</button>
     </header>`;
@@ -741,37 +741,40 @@ export class Renderer {
     </header>`;
   }
 
-  statusLine(state) {
+  statusLine(state, { links = false } = {}) {
     const parts = [];
-    if (state.legal.incarceration) parts.push(`🔒 Inmate, ${state.legal.incarceration.facility}`);
-    if (state.education.enrolled) parts.push(`🎓 ${PROGRAMS[state.education.enrolled.programId].name} student`);
+    const tabs = [];
+    const add = (tab, text) => { parts.push(text); tabs.push(tab); };
+    if (state.legal.incarceration) add('legal', `🔒 Inmate, ${state.legal.incarceration.facility}`);
+    if (state.education.enrolled) add('school', `🎓 ${PROGRAMS[state.education.enrolled.programId].name} student`);
     const job = state.career.job;
-    if (job) parts.push(`${getProfession(job.professionId).icon} ${job.title} [${gradePrefix(job)}${job.grade}]`);
+    if (job) add('career', `${getProfession(job.professionId).icon} ${job.title} [${gradePrefix(job)}${job.grade}]`);
     const biz = state.business?.current;
-    if (biz) parts.push(`🏪 ${biz.role === 'operator' ? 'Running' : 'Owner of'} ${biz.name}`);
+    if (biz) add('business', `🏪 ${biz.role === 'operator' ? 'Running' : 'Owner of'} ${biz.name}`);
     const svc = state.military.service;
-    if (svc) parts.push(`${branchOf(svc).icon} ${rankOf(svc).code} ${rankOf(svc).title}${svc.component === 'reserve' ? ' (Res.)' : ''}`);
+    if (svc) add('military', `${branchOf(svc).icon} ${rankOf(svc).code} ${rankOf(svc).title}${svc.component === 'reserve' ? ' (Res.)' : ''}`);
     for (const s of SERVICE_LIST) {
       const m = state.emergency[s.id];
-      if (m) parts.push(`${s.icon} ${rankOfMember(s.id, m).title}`);
+      if (m) add('emergency', `${s.icon} ${rankOfMember(s.id, m).title}`);
     }
     if (state.politics.office) {
       const o = state.politics.office;
       const SHORT = { governor: 'Governor', cityCouncil: 'City Council', stateRep: 'State Rep', stateSenator: 'State Senator', usRep: 'U.S. Rep', usSenator: 'U.S. Senator', mayor: 'Mayor', judge: 'Judge' };
-      parts.push(`🗳️ ${SHORT[o.id] ?? o.title ?? OFFICES[o.id]?.name ?? o.id}`);
+      add('politics', `🗳️ ${SHORT[o.id] ?? o.title ?? OFFICES[o.id]?.name ?? o.id}`);
     }
     const seat = state.judiciary?.seat;
-    if (seat && state.politics.office?.id !== 'judge') parts.push(`🧑‍⚖️ ${courtTitle(state, seat.court)}`);
-    if (state.career.emeritus && !job) parts.push(`🎓 ${state.career.emeritus.title}`);
+    if (seat && state.politics.office?.id !== 'judge') add('court', `🧑‍⚖️ ${courtTitle(state, seat.court)}`);
+    if (state.career.emeritus && !job) add('career', `🎓 ${state.career.emeritus.title}`);
     // The Crown is a role, not unemployment.
     const r = state.royal;
-    if (!parts.length && r && !r.abdicated && state.character.age >= 18) parts.push(r.reigning ? `👑 ${CROWNS[r.crownId]?.titles.monarch[state.character.gender === 'female' ? 1 : 0] ?? 'Sovereign'}` : r.working && !r.steppedBack ? '👑 Working royal' : '👑 Member of the royal family');
-    if (!parts.length) parts.push(state.character.age < 18 ? '🧒 Kid' : state.retirement.retired ? '🏖️ Retired' : '🛋️ Unemployed');
+    if (!parts.length && r && !r.abdicated && state.character.age >= 18) add('succession', r.reigning ? `👑 ${CROWNS[r.crownId]?.titles.monarch[state.character.gender === 'female' ? 1 : 0] ?? 'Sovereign'}` : r.working && !r.steppedBack ? '👑 Working royal' : '👑 Member of the royal family');
+    if (!parts.length) add(state.character.age < 18 ? 'life' : 'career', state.character.age < 18 ? '🧒 Kid' : state.retirement.retired ? '🏖️ Retired' : '🛋️ Unemployed');
     const status = housingStatus(state);
     const res = status === 'official' ? officialResidence(state) : null;
     const hs = STATUS_LABEL[status];
-    parts.push(res ? `${res.icon} ${res.name.replace(/^the /, '').replace(/^./, (c) => c.toUpperCase())}` : `${hs.icon} ${hs.label}`);
-    return parts.map((p) => `<li>${esc(p)}</li>`).join('');
+    add('home', res ? `${res.icon} ${res.name.replace(/^the /, '').replace(/^./, (c) => c.toUpperCase())}` : `${hs.icon} ${hs.label}`);
+    // On the profile card each role opens its own page (the job → Career, the rank → Military…).
+    return parts.map((p, i) => (links && tabs[i] ? `<li><button class="linklike" data-action="ui.tab" data-arg="${tabs[i]}">${esc(p)}</button></li>` : `<li>${esc(p)}</li>`)).join('');
   }
 
   sidebar(state) {
@@ -782,9 +785,9 @@ export class Renderer {
     return `
       ${card('', `<div class="profile">
           ${avatarHtml(state)}
-          <div><h2>${esc(styledName(state))}${postNominals(state) ? ` <small class="muted">${esc(postNominals(state))}</small>` : ''}</h2><p class="age">Age <b>${c.age}</b>${c.birthYear != null && c.birthYear < PRESENT_YEAR ? ` · ${c.birthYear + c.age}` : ''}</p><p class="country-line">${flagHtml(state, c.countryId ?? 'US')} ${esc(periodCountryName(state, c.countryId ?? 'US', COUNTRIES[c.countryId ?? 'US']?.name ?? ''))}</p></div>
+          <div><h2><button class="linklike" data-action="ui.tab" data-arg="honors" title="Your titles and honours">${esc(styledName(state))}${postNominals(state) ? ` <small class="muted">${esc(postNominals(state))}</small>` : ''}</button></h2><p class="age">Age <b>${c.age}</b>${c.birthYear != null && c.birthYear < PRESENT_YEAR ? ` · ${c.birthYear + c.age}` : ''}</p><p class="country-line"><button class="linklike" data-action="ui.tab" data-arg="world" title="Your country in the world">${flagHtml(state, c.countryId ?? 'US')} ${esc(periodCountryName(state, c.countryId ?? 'US', COUNTRIES[c.countryId ?? 'US']?.name ?? ''))}</button></p></div>
         </div>
-        <ul class="status-line">${this.statusLine(state)}</ul>`, { className: 'profile-card' })}
+        <ul class="status-line">${this.statusLine(state, { links: true })}</ul>`, { className: 'profile-card' })}
       ${card('Stats', statPanel(state.stats), { icon: '📊', className: 'stats-card' })}
       ${card('Money', kv([
         ['Cash', `<b class="${f.cash < 0 ? 'neg' : 'pos'}">${money(f.cash)}</b>`],
@@ -877,7 +880,7 @@ export class Renderer {
         topMil ? ['Military', `${esc(topMil.rankTitle)}, ${esc(branchOf(topMil).name)}`] : null,
         responder ? ['First responder', esc(responder.rankTitle)] : null,
         ['Credentials', Object.values(state.credentials.held).filter((h) => h.status === 'active').length],
-        ['Honors', `${state.honors.length} (⭐ ${prestige(state)})`],
+        ['Honours', `${state.honors.length} (⭐ ${prestige(state)})`],
         felon ? ['Record', 'Felony conviction'] : null,
         ...lifeStoryFacts(state),
         ['Difficulty', `${difficultyOf(state).icon} ${difficultyOf(state).name}${state.difficulty?.assisted ? ' (assisted)' : ''}`],
