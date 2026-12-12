@@ -16,7 +16,7 @@ const HERDING = ['KE', 'TZ', 'SO', 'ET', 'SD', 'SS', 'NE', 'ML', 'TD', 'MR', 'MN
 
 const careers = {
   tailoring: {
-    ...OLD, id: 'tailoring', name: 'Tailoring & Dressmaking', icon: '🧵', payMultiplier: 0.6,
+    ...OLD, id: 'tailoring', name: 'Tailoring & Dressmaking', icon: '🧵', payMultiplier: 0.72,
     employers: ['a tailor\'s shop on the high street', 'a dressmaker\'s workroom', 'a sweatshop in the garment district', 'a bespoke house'],
     union: { chance: 0.3, name: 'the garment workers\' union', strike: true },
     ladder: [
@@ -31,7 +31,7 @@ const careers = {
     ],
   },
   shoemaking: {
-    ...OLD, id: 'shoemaking', name: 'Shoemaking & Cobbling', icon: '👞', payMultiplier: 0.55,
+    ...OLD, id: 'shoemaking', name: 'Shoemaking & Cobbling', icon: '👞', payMultiplier: 0.7,
     employers: ['the cobbler\'s on the corner', 'a bootmaker\'s workshop', 'the boot and shoe factory'],
     ladder: [
       ['apprentice', 'Apprentice Shoemaker', 1, { years: 3 }],
@@ -45,7 +45,7 @@ const careers = {
     ],
   },
   baking: {
-    ...OLD, id: 'baking', name: 'Bakery & Butchery', icon: '🥖', payMultiplier: 0.6,
+    ...OLD, id: 'baking', name: 'Bakery & Butchery', icon: '🥖', payMultiplier: 0.75,
     employers: ['the bakery on the square', 'a family butcher\'s', 'the co-operative bakery', 'the abattoir'],
     union: { chance: 0.35, name: 'the bakers\' and food workers\' union', strike: true },
     ladder: [
@@ -72,7 +72,7 @@ const careers = {
     ],
   },
   marketTrading: {
-    ...OLD, id: 'marketTrading', keepNames: true, name: 'Market Trading & Hawking', icon: '🧺', payMultiplier: 0.5, minAge: 10, informal: true,
+    ...OLD, id: 'marketTrading', keepNames: true, name: 'Market Trading & Hawking', icon: '🧺', payMultiplier: 0.62, minAge: 10, informal: true,
     employers: ['the town market', 'the street', 'the night market', 'the railway station platform', 'the bazaar'],
     ladder: [
       ['hawker', 'Street Hawker', 1, { years: 2 }],
@@ -134,7 +134,7 @@ const careers = {
     ],
   },
   letters: {
-    ...OLD, id: 'letters', keepNames: true, name: 'Writing & Letters', icon: '🖋️', payMultiplier: 0.5, minAge: 16, cyclical: 1.3,
+    ...OLD, id: 'letters', keepNames: true, name: 'Writing & Letters', icon: '🖋️', payMultiplier: 0.62, minAge: 16, cyclical: 1.3,
     employers: ['Grub Street', 'a literary magazine', 'a publishing house', 'the newspapers that take your stories'],
     ladder: [
       ['hack', 'Hack Writer (Penny-a-Liner)', 1, { years: 2 }],
@@ -159,7 +159,7 @@ const careers = {
     ],
   },
   photography: {
-    ...OLD, id: 'photography', name: 'Photography', icon: '📷', payMultiplier: 0.6, minAge: 15, fromYear: 1845,
+    ...OLD, id: 'photography', name: 'Photography', icon: '📷', payMultiplier: 0.8, minAge: 15, fromYear: 1845,
     employers: ['a portrait studio on the high street', 'a picture agency', 'a newspaper\'s picture desk', 'a magazine'],
     ladder: [
       ['darkroom', 'Darkroom Assistant', 1, { years: 2 }],
