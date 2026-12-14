@@ -39,6 +39,15 @@ const tests = {
     assert.equal(periodTitle('Polizeimeister'), 'Schutzmann');
     as('DE', 1970);
     assert.equal(periodText('Polizei Sachsen'), 'Deutsche Volkspolizei (Sachsen)');
+    // The ranks follow where you live: Volkspolizei ranks in Leipzig, the Federal Republic's in Frankfurt.
+    setEraState({ era: { start: 1940 }, character: { countryId: 'DE', regionId: 'leipzig', birthYear: 1940, age: 30 } });
+    assert.equal(periodTitle('Polizeimeister'), 'Wachtmeister der VP');
+    assert.equal(periodTitle('Polizeihauptkommissar'), 'Hauptmann der VP');
+    setEraState({ era: { start: 1940 }, character: { countryId: 'DE', regionId: 'frankfurt', birthYear: 1940, age: 30 } });
+    assert.equal(periodTitle('Polizeimeister'), 'Polizeimeister');
+    setEraState({ era: { start: 1970 }, character: { countryId: 'DE', regionId: 'leipzig', birthYear: 1970, age: 25 } });
+    setEraYear(1995);
+    assert.equal(periodTitle('Polizeimeister'), 'Polizeimeister', 'reunified: the Federal Republic\'s ranks');
     assert.equal(periodText('Polizei Hessen'), 'Polizei Hessen');
   },
   'roll call in the force\'s own words abroad'() {

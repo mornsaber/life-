@@ -14,6 +14,9 @@ import { localAgency } from '../modules/world/LocalAgencies.js';
 import { drawGlyphs, setCrownStyle, swordAlong, batonAlong } from './InsigniaShapes.js';
 import { crownOf } from '../modules/world/Crown.js';
 import { eraYear, PRESENT, getEraState } from '../modules/world/Eras.js';
+import { stateIdHook } from '../modules/life/StateIdHook.js';
+/** The Länder of the GDR, for the Volkspolizei's badge (world/PeriodRungs.js has its ranks). */
+const EAST_LAENDER = ['DE-SN', 'DE-TH', 'DE-BB', 'DE-ST', 'DE-MV'];
 import { colonialRuler } from '../modules/world/ColonialForces.js';
 import { PACKS } from '../modules/world/packs/index.js';
 import { branchOf } from '../modules/military/MilitaryEngine.js';
@@ -1522,6 +1525,8 @@ function breastBadge(job, key, id, country, y, us) {
     }
     // The badges of their own forces: the Polizeistern, the RF wreath, the gendarmes' grenade, the Italian eagle.
     if (country === 'RU' && y >= 1918 && y < 2011) return { svg: militsiyaCockade({ soviet: y < 1992 }), label: y < 1992 ? 'The militsiya\'s cockade: the red star on the gold oval' : 'The militsiya\'s cockade, in the Russian tricolour' };
+    // The Volkspolizei (1949–90): the VP badge, the GDR's hammer and compasses on the star, in the East German Länder.
+    if (country === 'DE' && y >= 1949 && y < 1990 && EAST_LAENDER.includes(stateIdHook.of(getEraState()))) return { svg: capStar({ gold, word: 'VP' }), label: `Cap badge: the Volkspolizei star with the GDR's hammer and compasses${gold ? ', in gold for an officer' : ''}` };
     if (['DE', 'AT'].includes(country) && y >= 1950) return { svg: polizeistern({ gold, blue: y >= 2000 }), label: `Cap badge: the Polizeistern, the state's arms on the eight-pointed star${gold ? ', in gold for the senior service' : ''}` };
     if (key === 'gendarmerie' && ['FR', 'BE', 'LU', 'IT', 'ES', 'PT', 'NL'].includes(country)) return { svg: flamingGrenade({ gold, mark: country === 'IT' ? 'RI' : '' }), label: `Cap badge: the flaming grenade of the ${country === 'IT' ? 'Carabinieri' : 'gendarmerie'}` };
     if (country === 'FR' && y >= 1966) return { svg: rfWreath({ gold }), label: `Cap badge of the Police nationale: RF in oak and laurel${gold ? ', in gold for an officer' : ''}` };

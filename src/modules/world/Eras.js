@@ -16,6 +16,7 @@
 import { historyYear } from './NewStates.js';
 import { PERIOD_RUNGS, COUNTRY_RUNGS, PROFESSION_RUNGS } from './PeriodRungs.js';
 import { currentYear } from '../../core/State.js';
+import { stateIdHook } from '../life/StateIdHook.js';
 import { sovereignIn } from './HistoricalData.js';
 import { dataRegime, regionStateAt, eraMortality, presentGap, periodCurrency as dataCurrency, DATA_COUNTRIES, setDataYear } from './HistoricalData.js';
 import { PACKS } from './packs/index.js';
@@ -1109,7 +1110,9 @@ const RUNG_RES = PERIOD_RUNGS.map(([modern, old, until]) => [new RegExp(`(?<!\\b
 const rungRe = (modern) => new RegExp(`(?<!\\b(?!(?:Needs|Requires|Entry|Earn|Hold|Get|Take|Apply|Seek|Pass|Become|Renew|Holds|Without|No)\\b)[A-Z][\\w'&;-]* )(?<![\\w'])${esc(modern).replace(/&/g, '(?:&|&amp;|\\u0001)').replace(/'/g, "(?:'|&#39;)")}(?! [A-Z(&\\u0001])(?![\\w'])`, 'g');
 const PROF_RES = Object.fromEntries(Object.entries(PROFESSION_RUNGS).map(([id, list]) => [id, list.map(([modern, old, until]) => [rungRe(modern), old, until])]));
 // A country's row may also say from when the old name held ([modern, old, until, from]).
-const COUNTRY_RES = Object.fromEntries(Object.entries(COUNTRY_RUNGS).map(([cc, list]) => [cc, list.map(([modern, old, until, from = 0]) => [rungRe(modern), old, until, from])]));
+// …and, as a fifth, the states (Länder) it holds in: the Volkspolizei's ranks only in the East.
+const COUNTRY_RES = Object.fromEntries(Object.entries(COUNTRY_RUNGS).map(([cc, list]) => [cc, list.map(([modern, old, until, from = 0, states = null]) => [rungRe(modern), old, until, from, states])]));
+const inStates = (states) => { if (!states) return true; try { return states.includes(stateIdHook.of(getEraState())); } catch { return false; } };
 /** Country names that hold in every year (the present included). */
 /**
  * A regex replacement that first checks, cheaply, that the text holds the words the pattern can't
@@ -1155,7 +1158,7 @@ function countryRungs(t) {
 }
 function periodRungs(t, professionId = null) {
   for (const [re, old, until] of PROF_RES[professionId] ?? []) if (ERA_YEAR < until) t = rep(t, re, old);
-  for (const [re, old, until, from] of COUNTRY_RES[getEraState()?.character?.countryId] ?? []) if (ERA_YEAR < until && ERA_YEAR >= from) t = rep(t, re, old);
+  for (const [re, old, until, from, states] of COUNTRY_RES[getEraState()?.character?.countryId] ?? []) if (ERA_YEAR < until && ERA_YEAR >= from && inStates(states)) t = rep(t, re, old);
   for (const [re, old, until] of RUNG_RES) if (ERA_YEAR < until) t = rep(t, re, old);
   return t;
 }

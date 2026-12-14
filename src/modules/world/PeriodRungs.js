@@ -337,6 +337,8 @@ for (const [cc, pairs] of Object.entries(LOCAL)) COUNTRY_RUNGS[cc] = [...(COUNTR
  * Police and fire services by the names and ranks of their day. Rows run earliest first; a row's
  * fourth value says from when it holds (the Ordnungspolizei 1936–45, the Volkspolizei 1949–90).
  */
+/** The Länder of the GDR (East Berlin aside: Berlin's police were divided). */
+const EAST_LAENDER = ['DE-SN', 'DE-TH', 'DE-BB', 'DE-ST', 'DE-MV'];
 const SERVICES = {
   GB: [
     // The tutor constable is a 1980s role; the force amalgamations of 1965–74; the fire services' names.
@@ -387,6 +389,16 @@ const SERVICES = {
     ...R('Director General of Police', ['Inspector-General of Police', 1980]),
   ],
   DE: [
+    // The Deutsche Volkspolizei (East Germany, 1949–90): army-style ranks "der VP", and the Kriminalpolizei
+    // with the same ranks. Listed first, so they win over the Federal Republic's names in the East.
+    ...[['Polizeimeisteranwärter', 'VP-Anwärter'], ['Polizeimeister', 'Wachtmeister der VP'], ['Polizeiobermeister', 'Oberwachtmeister der VP'],
+      ['Polizeihauptmeister', 'Hauptwachtmeister der VP'], ['Polizeikommissar', 'Leutnant der VP'], ['Polizeihauptkommissar', 'Hauptmann der VP'],
+      ['Polizeirat', 'Major der VP'], ['Polizeioberrat', 'Oberstleutnant der VP'], ['Leitender Polizeidirektor', 'Generalmajor der VP'], ['Polizeidirektor', 'Oberst der VP'],
+      ['Polizeivizepräsident', 'Stellvertreter des Chefs der Bezirksbehörde der VP'], ['Polizeipräsident', 'Chef der Bezirksbehörde der Deutschen Volkspolizei'],
+      ['Kriminaloberkommissar', 'Oberleutnant der VP (Kriminalpolizei)'], ['Kriminalhauptkommissar', 'Hauptmann der VP (Kriminalpolizei)'],
+      ['Erster Kriminalhauptkommissar (Kommissariatsleiter)', 'Major der VP (Leiter des Kommissariats)'], ['Kriminalrat (Inspektionsleiter)', 'Oberstleutnant der VP (Leiter der Kriminalpolizei im Kreis)'],
+      ['Kriminaldirektor (Leiter der Kriminalpolizei)', 'Oberst der VP (Leiter der Kriminalpolizei im Bezirk)'], ['Landespolizei', 'Deutsche Volkspolizei'],
+    ].map(([modern, old]) => [modern, old, 1990, 1949, EAST_LAENDER]),
     // Imperial police (to 1919), the Schutzpolizei of Weimar and the Reich (to 1949), then today's ranks.
     ...R('Polizeimeisteranwärter', ['Polizeianwärter', 1919], ['Unterwachtmeister der Schutzpolizei', 1949]),
     ...R('Polizeimeister', ['Schutzmann', 1919], ['Wachtmeister der Schutzpolizei', 1949]),
