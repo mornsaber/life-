@@ -77,12 +77,16 @@ export function addressOf(state, job = state.career?.job) {
   const id = job.acting?.levelId ?? job.levelId;
   const word = rankWord(id, null);
   const us = (state.character.countryId ?? 'US') === 'US';
-  let rank = word ? SPOKEN[word] ?? null : null;
-  // The line rank as the day called it: Patrolman and Policewoman before "Officer".
-  const period = /^(Patrolman|Patrolwoman|Policewoman|Policeman|Fireman|Constable|Deputy|Trooper)\b/.exec(job.title ?? '')?.[1];
-  // Abroad, as the rank is said: "PC Wilson", "DS Khan" (not the title's first word, "Police").
+  // The line rank as the day called it: Patrolman and Policewoman before "Officer", Fireman before "Firefighter".
+  const period = /^(?:(?:Qualified|Senior|Probationary|Senior|Recruit|Trainee|Leading) )?(Patrolman|Patrolwoman|Policewoman|Policeman|Fireman|Firewoman|Constable|Deputy|Trooper)\b/.exec(job.title ?? '')?.[1];
+  // Abroad, as the rank is said: "PC Wilson", "DS Khan", "Junsa Kato", "Garda O'Connor" — the force's own
+  // rank from the title, never an American word for it ("Trooper Kato").
   const said = SAID.find(([re]) => re.test(job.title ?? ''))?.[1];
-  if (!rank) rank = period ?? said ?? (us ? LINE_WORD[key] ?? 'Officer' : String(job.title ?? '').replace(/^Police /, '').split(/[ (]/)[0]);
+  const own = String(job.title ?? '').replace(/^(Police|Acting|Temporary|Qualified|Probationary|Trainee|Recruit|Student) /g, '').split(/[ (,]/)[0];
+  // At home the rank word (rendered text puts "Firefighter" back to "Fireman" before 1975); abroad the
+  // force's own word, unless an acting rank sits above the title.
+  const spoken = word ? SPOKEN[word] ?? null : null;
+  let rank = us ? spoken ?? period ?? said ?? LINE_WORD[key] ?? 'Officer' : (job.acting?.levelId && spoken) || period || said || own || spoken;
   if (job.acting?.levelId) rank = `Acting ${rank}`;
   const tier = badgeTier(id);
   const n = us && tier !== 'command' ? seniorityNumber(job, tier) : null;

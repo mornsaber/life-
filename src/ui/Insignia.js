@@ -1500,6 +1500,15 @@ function breastBadge(job, key, id, country, y, us) {
   const gold = GOLD_RANKS.test(id) || job?.track === 'mgmt';
   const top = TOP_RANK.test(id);
   const metal = gold ? 'gold' : 'silver';
+  // Prison officers and customs officers abroad wear their own service's cap badge, not the police star.
+  if (police && !us && ['corrections', 'jail', 'federalPrisons', 'privatePrisons'].includes(key)) {
+    const word = country === 'GB' ? (y < 1963 ? 'H.M. PRISON' : 'PRISON SERVICE') : country === 'IE' ? 'PRISON SERVICE' : 'CORRECTIONS';
+    return { svg: capStar({ gold, word }), label: `Cap badge: the ${country === 'GB' ? 'prison service\'s crown badge' : 'prison service\'s badge'}${gold ? ', in gold for a governor grade' : ''}` };
+  }
+  if (police && !us && key === 'borderPatrol') {
+    const word = country === 'GB' ? (y < 2008 ? 'H.M. CUSTOMS' : 'BORDER FORCE') : 'CUSTOMS';
+    return { svg: capStar({ gold, word }), label: `Cap badge: ${word === 'BORDER FORCE' ? 'Border Force' : 'the customs service'}${gold ? ', in gold for an officer' : ''}` };
+  }
   if (police && !us) {
     if (BRITISH_POLICE.includes(country)) {
       if (y < 1870) return { svg: collarNumber(badgeNumber(job, 21, 499)), label: 'Collar number' };

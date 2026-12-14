@@ -27,6 +27,8 @@
  *            rel (how they get along with the player), selection ('appointed'|'elected'|'board'|'internal'|'hired') }
  */
 import { eraYear } from '../world/Eras.js';
+import { womenShare } from '../career/WomenAdmitted.js';
+import { countryOfRegion } from '../world/Countries.js';
 import { localFirmName } from '../world/LocalEmployers.js';
 import { Random } from '../../core/Random.js';
 import { applyStaffing, STAFFING_VERSION, NATIONAL_POLICE, capToPlace } from './Staffing.js';
@@ -106,7 +108,13 @@ function candidateTypes(profession, abroad = false, year = 9999) {
 }
 
 export function newPerson(rng, org, fields) {
-  const gender = rng.pick(['male', 'female']);
+  // Women only where and when the profession had them: no policewomen before 1910 in America, few
+  // women firefighters before the 1990s (career/WomenAdmitted.js). One draw either way.
+  const pid = fields?.professionId ?? null;
+  const share = pid ? womenShare((() => { try { return getProfession(pid)?.template ?? pid; } catch { return pid; } })(), org?.countryId ?? org?.nation ?? countryOfRegion(org?.regionId), eraYear() ?? 9999) : 0.5;
+  // (Same draw as the old pick of ['male', 'female']: female when it falls in the top share.)
+  const roll = rng.next();
+  const gender = fields?.gender ?? (roll >= 1 - share ? 'female' : 'male');
   const n = randomName(rng, gender);
   const person = {
     id: rng.id('np_'),
@@ -388,7 +396,10 @@ function buildOrg(state, rng, typeId, key, regionId, stateId, { size, name, prof
     if (d.abroadOnly && (state.character?.countryId ?? 'US') === 'US') continue;
     const range = HEADCOUNT[org.size];
     // A department is named for its own service (an emergency service's operations, for its service).
-    const local = t.sector !== 'private' ? localLabels(state, org.serviceId && d.id === 'operations' ? [org.serviceId] : d.occupations) : null;
+    // …and its support staff for that service: a fire service's back office isn't "Police Staff".
+    const staffOf = (sid) => (/fire/i.test(sid) ? ['fireCivilian'] : /police|sheriff|gendarm/i.test(sid) ? ['policeStaff', 'crimeScene'] : null);
+    const occs = org.serviceId && d.id === 'operations' ? [org.serviceId] : org.serviceId && d.id === 'staff' ? staffOf(org.serviceId) ?? d.occupations : d.occupations;
+    const local = t.sector !== 'private' ? localLabels(state, occs) : null;
     const dept = { id: d.id, name: local?.name ?? d.name, head: null, headcount: Math.round(rng.int(range[0], range[1]) / Math.max(1, t.departments.length)), seats: {} };
     const post = localizePost(org, d.id, d.head);
     const dh = newPerson(rng, org, { title: post.title, selection: post.selection, deptId: d.id, age: rng.int(40, 62) });

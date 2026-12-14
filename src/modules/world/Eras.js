@@ -1744,8 +1744,12 @@ const RENAMES = [
   // Soybeans became an American field crop in the 1920s; before, corn and wheat (or oats).
   [/Corn & soybeans/g, 1925, () => 'Corn & wheat'], [/crop insurance takes the edge off bad years/g, 1938, () => 'a good year pays the debts, a bad one adds to them'],
   // British fire and ambulance services before the 2004 reforms, and the rank names they replaced.
-  [/Fire and Rescue Service/g, 2004, () => 'Fire Brigade'],
+  // Britain's fire brigades were nationalised as the National Fire Service from August 1941 to 1948.
+  [/\b((?:[A-Z][\w'-]*,? (?:and )?)+(?:Fire and Rescue Service|Fire Brigade|Fire Service))\b/g, 1948, (y, whole) => ((getEraState()?.character?.countryId ?? 'US') === 'GB' && y >= 1941 && whole !== 'National Fire Service' ? 'National Fire Service' : whole)],
+  [/Fire (?:and|&|\u0001) Rescue Service/g, 2004, () => 'Fire Brigade'],
   [/\bCrew Manager\b/g, 2006, () => 'Leading Firefighter'], [/\bWatch Manager\b/g, 2006, () => 'Sub-Officer'],
+  // Firemen until the 1970s, everywhere English was spoken (after the rank renames above).
+  [/\bFirefighters\b/g, 1975, () => 'Firemen'], [/\bFirefighter\b/g, 1975, () => 'Fireman'],
   [/\bStation Manager\b/g, 2006, () => 'Assistant Divisional Officer'], [/\bGroup Manager\b/g, 2006, () => 'Divisional Officer'], [/\bArea Manager\b/g, 2006, () => 'Senior Divisional Officer'],
   // HM Prison Service before Fresh Start (1987) and the governor grades' old names.
   [/\bSupervising Officer\b/g, 1987, () => 'Senior Officer'], [/\bCustodial Manager\b/g, 1987, () => 'Principal Officer'], [/\bGoverning Governor\b/g, 1990, () => 'Governor'],

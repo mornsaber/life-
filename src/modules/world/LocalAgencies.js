@@ -49,6 +49,9 @@ const GB_AREA = {
 const gbAreaOf = (city) => GB_AREA[city] ?? Object.entries(GB_AREA).find(([k]) => k.split(',')[0] === String(city).split(',')[0])?.[1];
 const gbArea = (city, kind) => gbAreaOf(city)?.[kind] ?? `${city.split(',')[0]} ${kind === 'police' ? 'Constabulary' : kind === 'fire' ? 'Fire and Rescue Service' : 'Ambulance Service NHS Trust'}`;
 
+/** The Länder by their own names (the police are "Polizei Sachsen", not "Polizei Saxony"). */
+const DE_LAND = { 'DE-BW': 'Baden-Württemberg', 'DE-BY': 'Bayern', 'DE-BE': 'Berlin', 'DE-BB': 'Brandenburg', 'DE-HB': 'Bremen', 'DE-HH': 'Hamburg', 'DE-HE': 'Hessen', 'DE-MV': 'Mecklenburg-Vorpommern', 'DE-NI': 'Niedersachsen', 'DE-NW': 'Nordrhein-Westfalen', 'DE-RP': 'Rheinland-Pfalz', 'DE-SL': 'Saarland', 'DE-SN': 'Sachsen', 'DE-ST': 'Sachsen-Anhalt', 'DE-SH': 'Schleswig-Holstein', 'DE-TH': 'Thüringen' };
+
 const AU_STATE_POLICE = { 'AU-NSW': 'NSW Police Force', 'AU-VIC': 'Victoria Police', 'AU-QLD': 'Queensland Police Service', 'AU-WA': 'Western Australia Police Force', 'AU-SA': 'South Australia Police', 'AU-ACT': 'ACT Policing', 'AU-NT': 'Northern Territory Police', 'AU-TAS': 'Tasmania Police' };
 const CA_PROVINCIAL_POLICE = { 'CA-ON': 'Ontario Provincial Police', 'CA-QC': 'Sûreté du Québec' };
 
@@ -105,7 +108,7 @@ export const LOCAL_AGENCIES = {
     probation: { name: 'Bewährungshilfe', employer: (city) => `Bewährungshilfe am Landgericht ${city}`, titles: { trainee: 'Bewährungshelfer (Einarbeitung)', officer: 'Bewährungshelfer', senior: 'Erfahrener Bewährungshelfer', supervisor: 'Fachbereichsleiter', chief: 'Leiter der Bewährungshilfe' } },
     ...GONE, police: null, airportPolice: null, transitPolice: null,
     statePolice: {
-      name: 'Landespolizei', employer: (c, s, sn) => ({ 'DE-BY': 'Bayerische Polizei', 'DE-BE': 'Polizei Berlin', 'DE-HH': 'Polizei Hamburg' }[s] ?? `Polizei ${sn}`),
+      name: 'Landespolizei', employer: (c, s, sn) => ({ 'DE-BY': 'Bayerische Polizei', 'DE-BE': 'Polizei Berlin', 'DE-HH': 'Polizei Hamburg' }[s] ?? `Polizei ${DE_LAND[s] ?? sn}`),
       titles: { cadet: 'Polizeimeisteranwärter', trooper: 'Polizeimeister', senior: 'Polizeiobermeister', investigator: 'Kriminaloberkommissar', majorCrimes: 'Kriminalhauptkommissar', detSergeant: 'Erster Kriminalhauptkommissar (Kommissariatsleiter)', detLieutenant: 'Kriminalrat (Inspektionsleiter)', detCaptain: 'Kriminaldirektor (Leiter der Kriminalpolizei)', sergeant: 'Polizeihauptmeister', lieutenant: 'Polizeikommissar', captain: 'Polizeihauptkommissar', major: 'Polizeirat', ...cmd('superintendent', ['Polizeioberrat', 'Polizeidirektor', 'Leitender Polizeidirektor', 'Polizeivizepräsident'], 'Polizeipräsident') },
     },
     corrections: {

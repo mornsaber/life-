@@ -3,9 +3,12 @@
  * Exact titles (whole words), the earlier era first, so 1870 gets the Victorian word and 1930 the
  * interwar one. Applied to job titles (Eras.periodTitle) and to rendered pages (Eras.periodText).
  */
-const R = (modern, ...pairs) => pairs.map(([old, until]) => [modern, old, until]);
+const R = (modern, ...pairs) => pairs.map(([old, until, from]) => (from == null ? [modern, old, until] : [modern, old, until, from]));
 
 export const PERIOD_RUNGS = [
+  // The services' back-office heads: a chief clerk before the corporate-services directors of the 1990s.
+  ...R('Director of Resources', ['Chief Clerk', 1990]), ...R('Executive Director, Corporate Services', ['Chief Clerk', 1990]), ...R('Head of Business Support', ['Senior Clerk', 1990]),
+  ...R('Manager, Corporate Services', ['Senior Clerk', 1990]), ...R('Director of Corporate Services', ['Chief Clerk', 1990]),
   // Civilians in the police, fire and defence services (careers-civilian.js), in the words of their day.
   ...R('Community Service Officer', ['Police Clerk', 1967]),
   ...R('Senior Records Specialist', ['Chief Records Clerk', 1970]),
@@ -329,3 +332,83 @@ LOCAL.HK = [];
 COUNTRY_RUNGS.HK = [['Hong Kong Police Force', 'Royal Hong Kong Police Force', 1997, 1969]];
 LOCAL.IE = LOCAL.GB; LOCAL.NZ = LOCAL.AU; LOCAL.AT = LOCAL.DE; LOCAL.BE = LOCAL.FR;
 for (const [cc, pairs] of Object.entries(LOCAL)) COUNTRY_RUNGS[cc] = [...(COUNTRY_RUNGS[cc] ?? []), ...A(pairs)];
+
+/*
+ * Police and fire services by the names and ranks of their day. Rows run earliest first; a row's
+ * fourth value says from when it holds (the Ordnungspolizei 1936–45, the Volkspolizei 1949–90).
+ */
+const SERVICES = {
+  GB: [
+    // The tutor constable is a 1980s role; the force amalgamations of 1965–74; the fire services' names.
+    ...R('Police Constable (Tutor)', ['Police Constable (senior)', 1985]),
+    ...R('Metropolitan Police Service', ['Metropolitan Police', 1989]),
+    ...R('Greater Manchester Police', ['Manchester City Police', 1968], ['Manchester and Salford Police', 1974]),
+    ...R('West Midlands Police', ['Birmingham City Police', 1974]),
+    ...R('South Wales Police', ['Cardiff City Police', 1969]),
+    ...R('Thames Valley Police', ['Oxford City Police', 1968]),
+    ...R('Northumbria Police', ['Northumberland County Constabulary', 1974]),
+    ...R('North Wales Police', ['Caernarvonshire Constabulary', 1950], ['Gwynedd Constabulary', 1974]),
+    ...R('North Yorkshire Police', ['West Riding Constabulary', 1974]),
+    ...R('Cumbria Constabulary', ['Westmorland Constabulary', 1967], ['Cumberland, Westmorland and Carlisle Constabulary', 1974]),
+    ...R('Lincolnshire Police', ['Lincoln City Police', 1967], ['Lincolnshire Constabulary', 1974]),
+    ...R('Cambridgeshire Constabulary', ['Cambridge Borough Police', 1965], ['Mid-Anglia Constabulary', 1974]),
+    ...R('Devon and Cornwall Police', ['Devon and Cornwall Constabulary', 2002, 1967]),
+    ...R('London Fire Brigade', ['London Fire Engine Establishment', 1866], ['Metropolitan Fire Brigade', 1904]),
+    ...R('Greater Manchester Fire and Rescue Service', ['Manchester Fire Brigade', 1974], ['Greater Manchester County Fire Service', 2004]),
+    ...R('West Midlands Fire Service', ['Birmingham Fire Brigade', 1974]),
+    ...R('South Wales Fire and Rescue Service', ['Cardiff City Fire Brigade', 1974], ['South Glamorgan Fire Service', 1996], ['South Wales Fire Service', 2004]),
+    ...R('Mid and West Wales Fire and Rescue Service', ['Mid Wales Fire Brigade', 1974], ['Dyfed Fire Brigade', 1996], ['Mid and West Wales Fire Brigade', 2004]),
+    ...R('North Wales Fire and Rescue Service', ['Caernarvonshire Fire Brigade', 1974], ['Gwynedd Fire Service', 1996], ['North Wales Fire Service', 2004]),
+    ...R('Devon and Somerset Fire and Rescue Service', ['Devon Fire Brigade', 1987], ['Devon Fire and Rescue Service', 2007]),
+    ...R('Cumbria Fire and Rescue Service', ['Westmorland Fire Brigade', 1974], ['Cumbria Fire Service', 2004]),
+    ...R('North Yorkshire Fire and Rescue Service', ['West Riding Fire Brigade', 1974], ['North Yorkshire Fire Brigade', 2004]),
+  ],
+  // American city government before the reforms: boards of police and fire commissioners, the mayor's
+  // city hall (council-manager government from 1913), the city engineer before planning departments.
+  US: [
+    ...R('Department of Public Safety', ['Police and Fire Departments', 1910]),
+    ...R('Public Safety Commissioner', ['President of the Board of Police and Fire Commissioners', 1910]),
+    ...R('Police Division', ['Police Department', 1910]), ...R('Fire Division', ['Fire Department', 1910]),
+    ...R('Department of Planning & Development', ['City Engineer\'s Office', 1920]), ...R('Planning Director', ['City Engineer', 1920]),
+    ...R('Code Enforcement & Inspections', ['Building Inspector\'s Office', 1950]), ...R('Building Official', ['Building Inspector', 1950]),
+    ...R('City Administration', ['City Clerk\'s Office', 1913]), ...R('Assistant City Manager', ['City Clerk', 1913]), ...R('City Manager', ['Mayor', 1913]),
+    ...R('Water & Sewer Utilities', ['Water Works', 1930]), ...R('Director of Water Utilities', ['Superintendent of Water Works', 1930]),
+    ...R('Emergency Medical Services', ['City Ambulance Service', 1970]), ...R('Emergency Communications', ['Police and Fire Alarm Telegraph', 1930], ['Radio Dispatch', 1970]),
+  ],
+  IE: [...R('Garda (Tutor)', ['Garda (senior)', 1990])],
+  AU: [...R('Senior Constable (Tutor)', ['Senior Constable', 1990])],
+  IN: [
+    ...R('Uttar Pradesh Police', ['North-Western Provinces and Oudh Police', 1902], ['United Provinces Police', 1950]),
+    ...R('Maharashtra Police', ['Bombay Presidency Police', 1950], ['Bombay State Police', 1960]),
+    ...R('Tamil Nadu Police', ['Madras Presidency Police', 1950], ['Madras State Police', 1969]),
+    ...R('Karnataka State Police', ['Mysore State Police', 1973]),
+    ...R('West Bengal Police', ['Bengal Police', 1947]),
+    // The state's police was headed by an Inspector-General until the DGP posts of the 1970s–80s.
+    ...R('Director General of Police', ['Inspector-General of Police', 1980]),
+  ],
+  DE: [
+    // Imperial police (to 1919), the Schutzpolizei of Weimar and the Reich (to 1949), then today's ranks.
+    ...R('Polizeimeisteranwärter', ['Polizeianwärter', 1919], ['Unterwachtmeister der Schutzpolizei', 1949]),
+    ...R('Polizeimeister', ['Schutzmann', 1919], ['Wachtmeister der Schutzpolizei', 1949]),
+    ...R('Polizeiobermeister', ['Oberschutzmann', 1919], ['Oberwachtmeister der Schutzpolizei', 1949]),
+    ...R('Polizeihauptmeister', ['Polizeiwachtmeister', 1919], ['Hauptwachtmeister der Schutzpolizei', 1949]),
+    ...R('Polizeikommissar', ['Polizeileutnant', 1919], ['Leutnant der Schutzpolizei', 1949]),
+    ...R('Polizeihauptkommissar', ['Polizeihauptmann', 1919], ['Hauptmann der Schutzpolizei', 1949]),
+    ...R('Polizeirat', ['Polizeimajor', 1919], ['Major der Schutzpolizei', 1949]),
+    ...R('Polizeioberrat', ['Polizeioberstleutnant', 1919], ['Oberstleutnant der Schutzpolizei', 1949]),
+    ...R('Leitender Polizeidirektor', ['Polizeioberst', 1919], ['Generalmajor der Polizei', 1949]),
+    ...R('Polizeidirektor', ['Polizeioberst', 1919], ['Oberst der Schutzpolizei', 1949]),
+    ...R('Kriminaloberkommissar', ['Kriminalschutzmann', 1919], ['Kriminalsekretär', 1949]),
+    ...R('Kriminalhauptkommissar', ['Kriminalwachtmeister', 1919], ['Kriminalobersekretär', 1949]),
+    ...R('Erster Kriminalhauptkommissar (Kommissariatsleiter)', ['Kriminalkommissar (Kommissariatsleiter)', 1949]),
+    ...R('Bayerische Polizei', ['Königlich Bayerische Polizei', 1919], ['Bayerische Landespolizei', 1936], ['Ordnungspolizei (Bayern)', 1945, 1936]),
+    ...R('Polizei Berlin', ['Königliches Polizeipräsidium Berlin', 1919], ['Polizeipräsidium Berlin', 1936], ['Ordnungspolizei Berlin', 1945, 1936]),
+    ...R('Polizei Hamburg', ['Polizeibehörde Hamburg', 1936], ['Ordnungspolizei Hamburg', 1945, 1936]),
+    ...['Baden-Württemberg', 'Bremen', 'Hessen', 'Niedersachsen', 'Nordrhein-Westfalen', 'Rheinland-Pfalz', 'Saarland', 'Schleswig-Holstein'].flatMap((l) => R(`Polizei ${l}`, [`Polizeiverwaltung ${l}`, 1919], [`Landespolizei ${l}`, 1936], [`Ordnungspolizei (${l})`, 1945, 1936])),
+    // The East German Länder: the Volkspolizei from 1949 to reunification.
+    ...['Sachsen', 'Thüringen', 'Brandenburg', 'Sachsen-Anhalt', 'Mecklenburg-Vorpommern'].flatMap((l) => R(`Polizei ${l}`, [`Polizeiverwaltung ${l}`, 1919], [`Landespolizei ${l}`, 1936], [`Ordnungspolizei (${l})`, 1945, 1936], [`Deutsche Volkspolizei (${l})`, 1990, 1949])),
+  ],
+};
+// Rendered text has already turned "Fire and Rescue Service" into "Fire Brigade" before 2004 (Eras.js): match that too.
+const withBrigade = (rows) => rows.flatMap((r) => (/Fire and Rescue Service$/.test(r[0]) ? [r, [r[0].replace(/Fire and Rescue Service$/, 'Fire Brigade'), ...r.slice(1)]] : [r]));
+for (const [cc, rows] of Object.entries(SERVICES)) COUNTRY_RUNGS[cc] = [...withBrigade(rows), ...(COUNTRY_RUNGS[cc] ?? [])];
