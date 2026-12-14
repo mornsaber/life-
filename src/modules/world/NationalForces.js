@@ -1,3 +1,4 @@
+import { applyRankFamilies } from './RankFamilies.js';
 import { fromPacks } from './packs/index.js';
 import { eraYear } from './Eras.js';
 /**
@@ -303,6 +304,8 @@ export const FORCES = {
   },
 };
 fromPacks(FORCES, 'FORCES');
+// Countries built from a short spec get their own ranks in place of the generic table (RankFamilies.js).
+applyRankFamilies(FORCES);
 
 /*
  * The US has two uniformed services that aren't armed forces: the Public Health Service

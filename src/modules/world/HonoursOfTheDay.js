@@ -37,6 +37,7 @@
  *               Belisario Domínguez medal (1953), the Philippines' Lakandula (2003).
  */
 import { ORDERS, CHIVALRY } from './Honours.js';
+import { periodOrders, preciousCrown } from './PeriodOrders.js';
 import { yearNow, colonyHere, colonyStage, autonomyOf } from './Eras.js';
 import { COUNTRIES } from './Countries.js';
 import { newStateOf } from './NewStates.js';
@@ -119,7 +120,7 @@ const TIER_FROM = {
   PH: { merit: 1946, lakandula: 2003 },
 };
 /** Whole orders, from their founding. */
-const ORDER_FROM = { GL: 1989, HK: 1997, MO: 2001, CN: 1950, DE: 1951, IT: 1952, JP: 1875, KR: 1963, IN: 1954, NZ: 1996, ZA: 2002, CA: 1967, AU: 1975, IE: 9999 };
+const ORDER_FROM = { TR: 1988, GL: 1989, HK: 1997, MO: 2001, CN: 1950, DE: 1951, IT: 1952, JP: 1875, KR: 1963, IN: 1954, NZ: 1996, ZA: 2002, CA: 1967, AU: 1975, IE: 9999 };
 
 /* ---- Britain by year ---- */
 const MALE_ONLY = { male: true };
@@ -175,6 +176,9 @@ function ownOrders(cc, y) {
   if (cc === 'GB') return britishLadder(y);
   if (cc === 'DE') return y < 1918 ? PRUSSIA : y < ORDER_FROM.DE ? null : ORDERS.DE;
   if (cc === 'IT') return y < 1946 ? italianRoyal(y) : y < ORDER_FROM.IT ? null : ORDERS.IT;
+  // Orders of the regime of the day: the Tsar's, the Soviets', Ottoman, Austro-Hungarian, people's republics' (PeriodOrders.js).
+  const period = periodOrders(cc, y);
+  if (period !== undefined) return period;
   const base = ORDERS[cc];
   if (!base?.tiers?.length || y < (ORDER_FROM[cc] ?? 0)) return null;
   const from = TIER_FROM[cc] ?? {};
@@ -192,7 +196,9 @@ export function ordersAt(cc, y, state = null) {
   if (mode === 'realm') return { via: 'GB', ladder: britishOverseas(y) };
   if (mode === 'none') return null;
   const own = ownOrders(cc, y);
-  return own ? { via: cc, ladder: own } : null;
+  // Japanese women were given the Order of the Precious Crown, not the Rising Sun, until 2003.
+  const fit = own && cc === 'JP' && state?.character?.gender === 'female' ? preciousCrown(own, y) : own;
+  return fit ? { via: cc, ladder: fit } : null;
 }
 
 /** What this life can be given this year, in the order tried: [{ via, ladder }]. */

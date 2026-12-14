@@ -1265,6 +1265,19 @@ const OLD_RANKS = [
   ['AU', 'army', 'enlisted', 8, 'Regimental Sergeant Major', 1983], ['AU', 'army', 'officer', 6, 'Brigadier-General', 1922], ['AU', 'army', 'officer', 6, 'Colonel-Commandant', 1928],
   ['AU', 'navy', 'enlisted', 5, 'Chief Petty Officer', 1970], ['AU', 'navy', 'enlisted', 6, 'Chief Petty Officer', 1970], ['AU', 'navy', 'enlisted', 7, 'Chief Petty Officer', 1970], ['AU', 'navy', 'enlisted', 8, 'Chief Petty Officer', 1970], ['AU', 'navy', 'enlisted', 6, 'Warrant Officer', 1993], ['AU', 'navy', 'enlisted', 7, 'Warrant Officer', 1993], ['AU', 'navy', 'enlisted', 8, 'Warrant Officer', 1993],
   ['AU', 'airforce', 'enlisted', 8, 'Warrant Officer', 1983], ['AU', 'airforce', 'enlisted', 6, 'Warrant Officer', 2000], ['AU', 'airforce', 'enlisted', 7, 'Warrant Officer', 2000],
+  // Ottoman ranks, kept by the Republic until the reform of 1934 (Teğmen, Yarbay, Albay…).
+  ['TR', 'army', 'officer', 0, 'Mülazım-ı Sani', 1934], ['TR', 'army', 'officer', 1, 'Mülazım-ı Evvel', 1934], ['TR', 'army', 'officer', 4, 'Kaymakam', 1934], ['TR', 'army', 'officer', 5, 'Miralay', 1934],
+  ['TR', 'army', 'officer', 6, 'Mirliva', 1934], ['TR', 'army', 'officer', 7, 'Mirliva (Pasha)', 1934], ['TR', 'army', 'officer', 8, 'Ferik', 1934], ['TR', 'army', 'officer', 9, 'Birinci Ferik', 1934], ['TR', 'army', 'enlisted', 0, 'Nefer', 1934],
+  ['TR', 'navy', 'officer', 0, 'Mülazım-ı Sani', 1934], ['TR', 'navy', 'officer', 1, 'Mülazım-ı Evvel', 1934], ['TR', 'navy', 'officer', 4, 'Kaymakam', 1934], ['TR', 'navy', 'officer', 5, 'Miralay', 1934],
+  ['TR', 'navy', 'officer', 7, 'Riyale', 1934], ['TR', 'navy', 'officer', 8, 'Ferik', 1934], ['TR', 'navy', 'officer', 9, 'Birinci Ferik', 1934], ['TR', 'navy', 'enlisted', 0, 'Nefer', 1934],
+  // Egypt's army kept the Ottoman ranks (Yuzbashi, Bimbashi, Miralai) and the title Pasha for generals until after the revolution.
+  ['EG', 'army', 'officer', 0, 'Mulazim Tani', 1953], ['EG', 'army', 'officer', 2, 'Yuzbashi', 1953], ['EG', 'army', 'officer', 3, 'Bimbashi', 1953], ['EG', 'army', 'officer', 4, 'Kaimakam', 1953],
+  ['EG', 'army', 'officer', 5, 'Miralai', 1953], ['EG', 'army', 'officer', 6, 'Lewa (Pasha)', 1953], ['EG', 'army', 'officer', 7, 'Lewa (Pasha)', 1953], ['EG', 'army', 'officer', 8, 'Fariq (Pasha)', 1953], ['EG', 'army', 'officer', 9, 'Fariq Awwal (Pasha)', 1953],
+  // Imperial Iran's generals (to the revolution): Sartip, Sarlashkar, Sepahbod, Arteshbod.
+  ['IR', 'army', 'officer', 6, 'Sartip', 1979], ['IR', 'army', 'officer', 7, 'Sarlashkar', 1979], ['IR', 'army', 'officer', 8, 'Sepahbod', 1979], ['IR', 'army', 'officer', 9, 'Arteshbod', 1979],
+  ['IR', 'navy', 'officer', 9, 'Daryabod', 1979],
+  // The Polish People's Army's highest general (1944–90), and the Czechoslovak People's Army's.
+  ['PL', 'army', 'officer', 9, 'Generał armii', 1991, 1944], ['CZ', 'army', 'officer', 9, 'Armádní generál', 1993, 1948],
 ];
 // The title of the period being played is the earliest reform still to come: sort so find() picks it.
 OLD_RANKS.sort((a, b) => a[5] - b[5]);

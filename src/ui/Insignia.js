@@ -251,7 +251,8 @@ const italianStyle = (k, n) => {
 };
 /** The Arab pattern: stars, the national emblem, crossed sword and scimitar for generals. */
 const arabStyle = (emblem) => (k, n) => {
-  if (k === 'E') return n <= 1 ? '' : n <= 4 ? chevrons(n - 1) : n <= 7 ? chevrons(3, n - 4) : pips(0, true, GOLD, emblem);
+  // Warrant officers wear the emblem: in gold, and the senior-most in silver.
+  if (k === 'E') return n <= 1 ? '' : n <= 4 ? chevrons(n - 1) : n <= 7 ? chevrons(3, n - 4) : n === 8 ? pips(0, true, GOLD, emblem) : pips(0, true, SILVER, emblem);
   if (k === 'W') return pips(1, true, SILVER, emblem, '★');
   if (n <= 3) return pips(n, false, GOLD, emblem, '★');
   if (n <= 7) return pips(n - 4, true, GOLD, emblem, '★');
@@ -416,6 +417,9 @@ export function insigniaNation(cc, { police = false } = {}) {
   const y = eraYear() ?? PRESENT;
   if (cc === 'HK') return police || y < 1997 ? 'GB' : 'CN';
   if (cc === 'MO') return police || y < 1999 ? 'PT' : 'CN';
+  // The kingdoms that wore the British pattern of pips and crowns: royal Egypt (to 1953), Iraq (to 1958),
+  // Libya (to 1969) and Imperial Iran (its own crown over the stars, to 1979).
+  if (!police && ((cc === 'EG' && y < 1953) || (cc === 'IQ' && y < 1958) || (cc === 'LY' && y >= 1951 && y < 1969) || (cc === 'IR' && y < 1979))) return 'GB';
   return SOVEREIGN_PATTERN[cc] ?? cc;
 }
 /**

@@ -36,6 +36,9 @@ const ALLOW = [
   ['US', /Quartermaster Sergeant|First Sergeant|Coxswain|Quartermaster|Boatswain's Mate|Technical Sergeant|^Colonel \/ Colonel Commandant/], // WWII's T/Sgt wore today's SFC stripes // three chevrons and a tie; the old rating badges
   ['GB', /Leading Seaman|Garrison Sergeant Major|Regimental Sergeant Major|Warrant Officer|Quartermaster Sergeant|Colonel-Commandant/],
   ['CA', /Leading Seaman|Chief Petty Officer|Midshipman|Air Chief Marshal|Lance Corporal|Warrant Officer|Regimental Sergeant Major|Aircraftman|Flight Sergeant|Pilot Officer|Flying Officer|Flight Lieutenant|Squadron Leader|Wing Commander|Group Captain|Air Commodore|Air Vice-Marshal|Air Marshal/], ['IN', /Honorary|Master Chief|Brigadier/],
+  // The Ottoman army's stars (from 1909) carried over to the Republic's ranks of 1934; the Polish People's
+  // Army's Generał armii wore today's four stars; Pakistan's and Bangladesh's chief rates follow India's.
+  ['TR', /Mülazım|Kaymakam|Miralay|Mirliva|Ferik|Riyale|Nefer/], ['PL', /Generał armii/], ['PK', /Master Chief/], ['BD', /Master Chief/],
   ['IT', /Maresciallo|Generale d'Armata/], ['FR', /Chef de bataillon/], ['CA', /Master Seaman/], /* renamed, not re-badged */ ['DE', /Obermatrose|Obermaat|Unteroffizier|Offizierstellvertreter/],
 ];
 const allowed = (cc, text) => ALLOW.some(([c, re]) => c === cc && re.test(text));
