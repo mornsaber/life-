@@ -58,7 +58,7 @@ const DIVISION_SHARE = { publicSafety: { police: 0.54, fire: 0.33, ems: 0.1, dis
 export const OPERATIONAL = {
   police: { share: 0.76, label: 'Sworn officers', other: 'Civilian staff (dispatch, records, analysts, PCSOs)' },
   sheriff: { share: 0.7, label: 'Sworn deputies', other: 'Civilian staff' }, statePolice: { share: 0.72, label: 'Sworn officers', other: 'Civilian staff' },
-  transitPolice: { share: 0.8, label: 'Sworn officers', other: 'Civilian staff' }, universityPolice: { share: 0.65, label: 'Sworn officers', other: 'Security & civilian staff' },
+  transitPolice: { share: 0.8, label: 'Sworn officers', other: 'Civilian staff' }, federalPolice: { share: 0.8, label: 'Sworn officers', other: 'Civilian staff' }, universityPolice: { share: 0.65, label: 'Sworn officers', other: 'Security & civilian staff' },
   airportPolice: { share: 0.75, label: 'Sworn officers', other: 'Civilian staff' }, privatePolice: { share: 0.7, label: 'Commissioned officers', other: 'Security & civilian staff' },
   fire: { share: 0.9, label: 'Uniformed firefighters', other: 'Civilian staff (prevention, admin, mechanics)' }, airportFire: { share: 0.92, label: 'Uniformed firefighters', other: 'Civilian staff' },
   stateFire: { share: 0.85, label: 'Firefighters', other: 'Support staff' }, ems: { share: 0.85, label: 'Field crews', other: 'Support staff' },
@@ -110,7 +110,7 @@ export { GROUPS };
 
 const JOB_GROUP = {
   privateFire: 'arff', emergencyManagement: 'emergencyOps',
-  police: 'police', sheriff: 'police', statePolice: 'police', transitPolice: 'police', privatePolice: 'police', universityPolice: 'campusPolice', airportPolice: 'airportPolice',
+  police: 'police', federalPolice: 'police', sheriff: 'police', statePolice: 'police', transitPolice: 'police', privatePolice: 'police', universityPolice: 'campusPolice', airportPolice: 'airportPolice',
   fbi: 'federalLE', dea: 'federalLE', atf: 'federalLE', usms: 'federalLE', usss: 'federalLE', borderPatrol: 'borderPatrol',
   fire: 'fire', stateFire: 'stateFire', forester: 'stateFire', airportFire: 'arff', ems: 'ems', privateEms: 'ems',
   corrections: 'corrections', jail: 'corrections', federalPrisons: 'corrections', privatePrisons: 'corrections',

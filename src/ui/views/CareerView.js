@@ -3,6 +3,7 @@
  * union, branching ladder), management console (department, delegation,
  * workforce model), job board grouped by sector, and history.
  */
+import { cityAgencies, agencyName } from '../../modules/world/CityAgencies.js';
 import { weekHours, paidHolidays, saturdayWork } from '../../modules/career/WorkingConditions.js';
 import { periodTitle, businessInEra } from '../../modules/world/Eras.js';
 import { workLifeCard } from '../../modules/career/WorkLife.js';
@@ -373,6 +374,15 @@ export function jobOdds(state, p, check = applicationEligibility(state, p.id)) {
 }
 const oddsChip = (o) => (o == null ? '' : chip(`${o >= 0.6 ? '🟢' : o >= 0.35 ? '🟡' : '🔴'} ≈${Math.round(o * 100)}% offer`, o >= 0.6 ? 'good' : o >= 0.35 ? '' : 'warn'));
 
+/** A city with several agencies for this career (New York, Washington): apply to the one you want. */
+function agencyButtons(state, p, check) {
+  if (!check.ok) return '';
+  const list = cityAgencies(state.character.regionId, p.template ?? p.id, yearNow(state));
+  if (list.length < 2) return '';
+  const y = yearNow(state);
+  return `<div class="toggle-row">${list.map((a) => button(`Apply: ${a.abbr}`, 'career.apply', { arg: `${p.id}@${a.id}`, variant: 'small', title: agencyName(a, y) })).join('')}</div>`;
+}
+
 function jobRow(state, p, extra = false) {
   const check = applicationEligibility(state, p.id);
   const odds = jobOdds(state, p, check);
@@ -382,7 +392,7 @@ function jobRow(state, p, extra = false) {
       <div class="job-info"><span class="job-title"><b>${esc(p.name)}</b> <small class="muted">· ${SECTOR_LABEL[p.sector]}</small></span><small>${esc(periodTitle(p.levels[0].title, undefined, p.id))} [${gradePrefix(p)}${p.levels[0].grade}] → ${esc(periodTitle(top.title, undefined, p.id))} [${gradePrefix(p)}${top.grade}] · ${p.levels.length} levels${p.exam ? ' · civil-service exam' : ''}${p.dutyStation ? ' · rural duty station + housing' : ''}</small>
         ${check.ok && (check.commute || check.note) ? `<small class="req">${check.commute ? `🚗 Commute to ${esc(check.commute.to)} · ${check.commute.minutes} min each way` : `📍 ${esc(check.note)}`}</small>` : ''}
         ${check.ok ? `<small class="req">${oddsChip(odds)} Entry: ${esc(periodTitle(check.level.title, undefined, p.id))} [${gradePrefix(p)}${check.level.grade}]${state.military.history.length || state.military.service ? ((note) => (note ? ` · 🎖️ ${esc(note)}` : ''))(veteranPlacementNote(state, p, p.sector === 'federal' ? 'large' : 'small')) : ''}</small>` : ''}</div>
-      ${button(check.ok ? 'Apply' : '🔒', 'career.apply', { arg: p.id, disabled: !check.ok, variant: 'small', title: check.reason ?? '' })}
+      ${agencyButtons(state, p, check) || button(check.ok ? 'Apply' : '🔒', 'career.apply', { arg: p.id, disabled: !check.ok, variant: 'small', title: check.reason ?? '' })}
       ${check.ok ? '' : `<span class="why">${esc(check.reason)}${(() => { const c = lockingCredential(state, p); return c ? ` ${button('🪪 Get it', 'ui.go', { arg: `licenses|licFocus=${c}`, variant: 'tiny ghost' })}` : ''; })()}</span>`}
     </li>`;
 }

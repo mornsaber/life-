@@ -7,6 +7,7 @@
  * fiscal health or federal political stability (owned by the public-service
  * module, read here).
  */
+import { cityAgencies, pickAgency, agencyName } from '../world/CityAgencies.js';
 import { localEmployer } from '../world/LocalEmployers.js';
 import { stateEmployerFor, stateEnterpriseName, privateEmployerName } from '../world/Ownership.js';
 import { REGIONS } from '../life/Regions.js';
@@ -174,9 +175,9 @@ export function splitAgencySite(profession, name) {
   return { name: profession.name, site };
 }
 
-export function createEmployer(rng, state, profession, regionId) {
+export function createEmployer(rng, state, profession, regionId, { agencyId = null } = {}) {
   // A firm or a ministry no bigger than its country can hold (no 'Major agency' on Pitcairn).
-  const size = profession.intl || profession.religiousOrder ? pickSize(rng, profession, regionId) : sizeForPlace(REGIONS[regionId]?.country ?? state.character?.countryId ?? 'US', pickSize(rng, profession, regionId));
+  let size = profession.intl || profession.religiousOrder ? pickSize(rng, profession, regionId) : sizeForPlace(REGIONS[regionId]?.country ?? state.character?.countryId ?? 'US', pickSize(rng, profession, regionId));
   // Abroad, the country's own union for that kind of work (or none where it's barred).
   const cc = REGIONS[regionId]?.country;
   const localName = profession.union ? localUnionName(cc, profession.union.name) : null;
@@ -194,6 +195,9 @@ export function createEmployer(rng, state, profession, regionId) {
   if (profession.campus && campusAt(regionId)) name = campusAt(regionId);
   else if (profession.employerName) name = profession.employerName(cityName(regionId), rng, stateNameOf(regionId), REGIONS[regionId]?.state, regionId, cc);
   else name = localEmployer(profession.id, cc, cityName(regionId), yearNow(state), rng, profession) ?? rng.pick(headquartersHere(periodEmployers(profession.id, profession.employers), regionId));
+  // Cities with many agencies (New York, Washington): one of them, by name of the year (world/CityAgencies.js).
+  const agency = pickAgency(rng, cityAgencies(regionId, profession.template ?? profession.id, yearNow(state)), agencyId);
+  if (agency) { name = agencyName(agency, yearNow(state)); size = agency.size; }
   // A service the government has merged hires under its new name.
   const merged = state.world?.serviceMergers?.[regionId]?.[profession.id]?.name;
   if (merged) name = merged;
@@ -234,6 +238,7 @@ export function createEmployer(rng, state, profession, regionId) {
     budget: { annual, left: annual },
     remote: Boolean(profession.remote),
     ...(site ? { site } : {}),
+    ...(agency ? { agencyId: agency.id, ...(agency.titles ? { titleMap: { ...agency.titles } } : {}) } : {}),
     ...(stateOwned ? { ownership: 'state' } : {}),
   };
   // Every employer is a department of a persistent organization.

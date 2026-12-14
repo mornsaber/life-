@@ -921,7 +921,7 @@ const draw = (rank, cc) => {
   return (table[rank] ?? US_DRAW[rank])?.(cc) ?? '';
 };
 
-const POLICE_LIKE = ['police', 'sheriff', 'statePolice', 'transitPolice', 'airportPolice', 'universityPolice', 'privatePolice', 'borderPatrol', 'corrections', 'jail', 'federalPrisons', 'privatePrisons', 'gameWarden'];
+const POLICE_LIKE = ['police', 'federalPolice', 'sheriff', 'statePolice', 'transitPolice', 'airportPolice', 'universityPolice', 'privatePolice', 'borderPatrol', 'corrections', 'jail', 'federalPrisons', 'privatePrisons', 'gameWarden'];
 const FIRE_LIKE = ['fire', 'airportFire', 'stateFire', 'privateFire'];
 const EMS_LIKE = ['ems'];
 /** Officers' stripes at sea and in the air (deck and engine; first officers and captains). */

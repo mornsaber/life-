@@ -307,15 +307,17 @@ function finalizeHire(ctx, data) {
 
 export const InterviewSystem = {
   actions: {
-    apply(ctx, professionId) {
+    apply(ctx, arg) {
       const { state, rng } = ctx;
+      // "police@papd": apply to one agency of a city with several (world/CityAgencies.js).
+      const [professionId, agencyId = null] = String(arg).split('@');
       const check = applicationEligibility(state, professionId);
       if (!check.ok) return ctx.toast(check.reason, 'warn');
       if (yearlyCount(state, 'career.apply') >= APPLICATIONS_PER_YEAR) return ctx.toast(`Max ${APPLICATIONS_PER_YEAR} applications per year.`, 'warn');
       bumpYearly(state, 'career.apply');
 
       const profession = getProfession(professionId);
-      const employer = createEmployer(rng, state, profession, resolveDutyStation(rng, profession, state.character.regionId) ?? check.commute?.regionId ?? state.character.regionId);
+      const employer = createEmployer(rng, state, profession, resolveDutyStation(rng, profession, state.character.regionId) ?? check.commute?.regionId ?? state.character.regionId, { agencyId });
       const level = ownerEntryLevel(state, profession, employer.size) ?? bestEntryLevel(state, profession, employer.size) ?? check.level;
       if (rehireStanding(state, employer.orgId).blocked) {
         ctx.log(`${employer.name} (${employer.orgName}) flagged you as not eligible for rehire.`, '⛔', 'bad');
