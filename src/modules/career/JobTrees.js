@@ -76,7 +76,7 @@ export const JOB_FIELDS = {
   security: { label: 'Security, Parks & Wardens', icon: '🛡️', ids: ['tsa', 'privateSecurity', 'privateMilitary', 'gameWarden', 'parkService', 'parksRecreation', 'animalControl'] },
   corrections: { label: 'Prisons & Investigations', icon: '🔐', ids: ['corrections', 'jail', 'federalPrisons', 'privatePrisons', 'probation', 'forensics', 'privateInvestigator', 'bailBonds'] },
   law: { label: 'Law & the Courts', icon: '⚖️', ids: ['legalSupport', 'law', 'courts', 'prosecution', 'publicDefender', 'oig'] },
-  government: { label: 'Civil Service & Diplomacy', icon: '🏛️', ids: ['immigration', 'centralBank', 'municipalAdmin', 'councilInspector', 'legislativeStaff', 'benefitsClaims', 'revenue', 'regulatory', 'dot', 'planning', 'foreignService', 'ministry', 'defenseCivilian'] },
+  government: { label: 'Civil Service & Diplomacy', icon: '🏛️', ids: ['immigration', 'centralBank', 'legislativeService', 'elections', 'municipalAdmin', 'councilInspector', 'legislativeStaff', 'benefitsClaims', 'revenue', 'regulatory', 'dot', 'planning', 'foreignService', 'ministry', 'defenseCivilian'] },
   federalLE: { label: 'Federal Law Enforcement', icon: '🦅', ids: ['fbi', 'dea', 'atf', 'usms', 'usss', 'borderPatrol', 'customs', 'federalPolice'] },
   intel: { label: 'Intelligence', icon: '🕶️', ids: ['intelligence', 'caseOfficer', 'sigint'] },
   empire: { label: 'Empire & the Colonies', icon: '🌍', ids: ['colonialService', 'colonialPolice', 'colonialTroops', 'colonialMedical', 'gurkhaContingent'] },

@@ -11,7 +11,9 @@ import { EXAMS, CLEARANCES, PASSING_SCORE, examStatus, veteranPreference, backgr
 import { MUNICIPAL_PROFESSIONS, STATE_PROFESSIONS, FEDERAL_PROFESSIONS } from '../../modules/content/careerPacks.js';
 import { professionsFor } from '../../modules/career/JobTrees.js';
 import { examRequired, yearNow } from '../../modules/world/Eras.js';
-import { jobBoard, isPublicProfession } from './CareerView.js';
+import { jobBoard, isPublicProfession, directEntryCard } from './CareerView.js';
+import { transferOptions, patronagePost } from '../../modules/publicservice/CivilServiceLife.js';
+import { headOf, deptHistory } from '../../modules/publicservice/Departments.js';
 import { intlOrgsCard } from './IntlOrgsView.js';
 import { applicationEligibility } from '../../modules/career/CareerEngine.js';
 import { CITY_AGENCIES, agencyName } from '../../modules/world/CityAgencies.js';
@@ -85,9 +87,16 @@ const levelOf = (p) => (p.intl ? 'intl' : p.sector);
 export function publicJobsView(state, ui = {}) {
   const job = state.career.job;
   const p = job && getProfession(job.professionId);
-  const mine = p && isPublicProfession(p) ? card('Your Post', `<p>${p.icon ?? '🏛️'} <b>${esc(job.title)}</b>, ${esc(job.employer.name)} ${chip(LEVELS.find(([id]) => id === levelOf(p))?.[1] ?? SECTOR_LABEL[p.sector])}</p><p class="fine">Your pay, promotions and this year's work are on the Career tab. ${button('💼 Career', 'ui.tab', { arg: 'career', variant: 'tiny' })}</p>`, { icon: '🏛️', accent: 'blue' }) : '';
+  const head = job && headOf(state, job);
+  const moves = job ? transferOptions(state) : [];
+  const used = Boolean(state.yearly['civilService.transfer']);
+  const mine = p && isPublicProfession(p) ? card('Your Post', `<p>${p.icon ?? '🏛️'} <b>${esc(job.title)}</b>, ${esc(job.employer.name)} ${chip(LEVELS.find(([id]) => id === levelOf(p))?.[1] ?? SECTOR_LABEL[p.sector])}${job.appointee ? ` ${chip('Political appointee', 'warn')}` : ''}${patronagePost(state, job) ? ` ${chip('🎩 Patronage post', 'warn')}` : ''}</p>
+    ${head ? `<p class="fine">🏛️ ${esc(head.title)}: <b>${esc(head.name)}</b> (since ${head.since}).</p>` : ''}
+    ${moves.length ? disclosure('gov.transfers', `🔁 Transfer to another department (${moves.length})`, `<div class="toggle-row">${moves.map((o) => button(`🔁 ${o.p.name}`, 'civilService.transfer', { arg: o.p.id, variant: 'tiny', disabled: used, hint: `As ${o.level.title}` })).join('')}</div><p class="fine">One request a year, judged on your record. You keep your grade and step.</p>`) : ''}
+    <p class="fine">Your pay, promotions and this year's work are on the Career tab. ${button('💼 Career', 'ui.tab', { arg: 'career', variant: 'tiny' })}</p>`, { icon: '🏛️', accent: 'blue' }) : '';
   if (state.character.age < 16) return mine + card('Government Jobs', empty('Public service starts at 16: cadets, pages and junior clerks first.'), { icon: '🏛️' });
-  return `${mine}${card('Government Jobs', `<p class="fine">Cities, states and the national government hire from exams and ranked lists; the international organisations recruit through their own competitions (International tab).</p>${jobBoard(state, ui, 'public')}`, { icon: '🏛️', open: true })}`;
+  const fast = job ? '' : directEntryCard(state);
+  return `${mine}${fast}${card('Government Jobs', `<p class="fine">Cities, states and the national government hire from exams and ranked lists; the international organisations recruit through their own competitions (International tab).</p>${jobBoard(state, ui, 'public')}`, { icon: '🏛️', open: true })}`;
 }
 
 /** Public Service → Agencies: who's who in your city and in the government here. */
@@ -110,7 +119,10 @@ export function agenciesView(state) {
     }).join('');
     return disclosure(`agencies.${id}`, label, `<ul class="history">${rows}</ul>`, { count: list.length, open: id === 'federal' && !roster.length });
   }).join('');
-  return `${city}${card('The Government Here', `<p class="fine">Every public employer you could work for here, by level of government.</p>${levels || empty('No public employers here.')}`, { icon: '🏛️' })}`;
+  const job = state.career.job;
+  const hist = job ? deptHistory(state, job) : [];
+  const yours = hist.length ? card('Your Department\'s History', `<ul class="history">${hist.map((r) => `<li>🏢 <b>${r.year}</b> ${esc(r.text)}</li>`).join('')}</ul>`, { icon: '🗂️' }) : '';
+  return `${yours}${city}${card('The Government Here', `<p class="fine">Every public employer you could work for here, by level of government.</p>${levels || empty('No public employers here.')}`, { icon: '🏛️' })}`;
 }
 
 /** Public Service → International: the organisations, their competitions, the Order of Malta. */

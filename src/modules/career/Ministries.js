@@ -144,7 +144,9 @@ export const hearingOdds = (state, job, kind) => clamp((kind === 'candid' ? 0.45
 /** Leaving a senior post: the revolving door. */
 function revolvingDoor(ctx, job, reason) {
   const { state } = ctx;
-  if (!isMinistry(job) || (job.grade ?? 0) < 7 || /Dismissed|fired|died|prison|Retired|new opportunity|Transfer/i.test(reason ?? '') || state.character.age >= 70) return;
+  // Any senior national official, not only the ministries: the regulators, the agencies, the services.
+  const seniorNational = (job.grade ?? 0) >= 8 && getProfession(job.professionId)?.sector === 'federal' && !getProfession(job.professionId)?.intl;
+  if (!(isMinistry(job) || seniorNational) || (job.grade ?? 0) < 7 || /Dismissed|fired|died|prison|Retired|new opportunity|Transfer/i.test(reason ?? '') || state.character.age >= 70) return;
   const firm = `${new Random(state.character.age * 7 + 3).pick(['Consolidated', 'Meridian', 'Atlas', 'Northern', 'Allied'])} ${['Holdings', 'Group', 'Partners', 'Advisory'][state.character.age % 4]}`;
   ctx.prompt({ type: 'ministries.door', icon: '🚪', title: 'The Revolving Door', text: `${firm}, which did a great deal of business with your old department, wants you as a senior adviser on a salary three times what you were paid. ${coolingOff(state).replace(/^./, (c) => c.toUpperCase())}.`,
     options: [

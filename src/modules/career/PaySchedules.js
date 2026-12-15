@@ -23,11 +23,16 @@
  *     - Germany: the Besoldungsgruppen A and B of the Bundesbesoldungsgesetz (1957).
  *     - France: catégories C, B and A of the 1946 statut général, and the hors-échelle grades above.
  *     - Japan: the administrative service grades (行政職俸給表(一), 1957).
+ *   Local and state government: Britain's APT&C scales (1946) and NJC grades (2004); Germany's BAT
+ *     (1961) and TVöD (2005); France's fonction publique territoriale (1984); New York's Salary Grades
+ *     and Texas's salary groups. The NHS: nurses' clinical grades (1988) and Agenda for Change bands
+ *     (2004); doctors from house officer to consultant, FY and ST years from 2005.
  *   International organisations: the UN's P- and D-grades, the EU's AD grades, NATO and the OECD's
  *     A-grades, the World Bank Group's lettered grades (from the title when the ladder names them).
  */
 import { getEraState, yearNow } from '../world/Eras.js';
 import { getProfession } from './JobTrees.js';
+import { stateIdHook } from '../life/StateIdHook.js';
 import { setGradeNamer } from './PayGrades.js';
 
 const GS = [null, 'GS-3', 'GS-5', 'GS-7', 'GS-9', 'GS-11', 'GS-12', 'GS-13', 'GS-14', 'GS-15', 'SES', 'SES', 'SES', 'EX-IV', 'EX-III', 'EX-II', 'EX-I'];
@@ -88,6 +93,59 @@ const MINISTRY = {
 const TITLE_CODE = /\(((?:P|D|G)-\d|AD\d+(?:–AD\d+)?|AST\d+|A\d|G[A-K]|FS-\d)\)/;
 const TITLE_GRADES = [[/^Assistant Secretary-General\b/, 'ASG'], [/^Under-Secretary-General\b/, 'USG'], [/^Deputy Secretary-General$/, 'USG'], [/^Junior Professional Officer$/, 'P-1'], [/^Deputy Director-General$/, 'AD15'], [/^Assistant Secretary General$/, 'A7']];
 
+/* ------------------------------------------------------------------ */
+/* Local and state government, and the NHS                              */
+/* ------------------------------------------------------------------ */
+
+/** Ranked or schooled services keep their own ranks and pay scales; the rest are on the council's or state's schedule. */
+const OWN_SCALES = new Set(['police', 'sheriff', 'statePolice', 'transitPolice', 'airportPolice', 'universityPolice', 'fire', 'stateFire', 'airportFire', 'ems', 'corrections', 'jail', 'gameWarden', 'gendarmerie', 'education', 'university', 'communityCollege', 'maritimeFaculty', 'schoolBus', 'prosecution', 'publicDefender', 'colonialService', 'colonialPolice', 'colonialTroops', 'colonialMedical']);
+const gsOf = (g) => [0, 3, 5, 7, 9, 11, 12, 13, 14, 15][g] ?? 15;
+/** Britain's councils: the APT&C scales of the Whitley Council (1946) and the single-status NJC grades (2004). */
+function gbCouncil(g, y) {
+  if (y < 1946) return null;
+  if (g >= 9) return 'Chief Executive (JNC)';
+  if (g >= 8) return 'JNC Chief Officer';
+  if (y < 2004) return ['Scale 1', 'Scale 1', 'Scale 3', 'Scale 5', 'SO1', 'PO1', 'PO3', 'PO6'][g] ?? 'PO6';
+  return `NJC Grade ${[0, 2, 4, 6, 7, 9, 10, 11, 12][g] ?? 12}`;
+}
+/** German public employees: BAT's Vergütungsgruppen (1961) and the TVöD's Entgeltgruppen (2005). */
+function deCouncil(g, y) {
+  if (y < 1961) return null;
+  if (g >= 11) return 'B 2 (Beigeordneter)';
+  if (y < 2005) return ['BAT VIII', 'BAT VIII', 'BAT VII', 'BAT Vc', 'BAT Vb', 'BAT IVa', 'BAT III', 'BAT IIa', 'BAT Ib', 'BAT Ia', 'BAT I'][g] ?? 'BAT I';
+  return ['E 3', 'E 3', 'E 5', 'E 8', 'E 9b', 'E 10', 'E 11', 'E 12', 'E 13', 'E 14', 'E 15'][g] ?? 'E 15';
+}
+/** US states with a numbered schedule: New York's Salary Grades, Texas's salary groups. */
+const US_STATES = {
+  NY: (g, y) => (y < 1955 ? null : g >= 9 ? `M-${Math.min(8, g - 7)}` : `SG-${Math.min(38, gsOf(g) * 2 + 1)}`),
+  TX: (g, y) => (y < 1961 ? null : `${y >= 2001 ? 'B' : 'Group '}${Math.min(30, gsOf(g) + 10)}`),
+};
+/** French local government: the fonction publique territoriale of 1984, on the same catégories as the state's. */
+const frCategory = (g) => (g <= 3 ? 'Catégorie C' : g <= 5 ? 'Catégorie B' : g <= 8 ? 'Catégorie A' : 'Emploi fonctionnel de direction');
+
+function localGrade(profession, grade, cc, y, stateId) {
+  const id = profession.template ?? profession.id;
+  if (OWN_SCALES.has(id)) return null;
+  if (cc === 'GB' && profession.sector === 'municipal') return gbCouncil(grade, y);
+  if (cc === 'DE') return deCouncil(grade, y);
+  if (cc === 'FR' && profession.sector === 'municipal') return y >= 1984 ? frCategory(grade) : null;
+  if (cc === 'US' && profession.sector === 'state') return US_STATES[stateId]?.(grade, y) ?? null;
+  return null;
+}
+
+/**
+ * The NHS (from 1948): nurses on the clinical grades A–I (1988) and Agenda for Change's bands (2004);
+ * doctors from house officer to consultant, and the foundation and specialty training years of 2005.
+ */
+const NURSE_GRADES = { cna: ['A', 'Band 3'], rn: ['D', 'Band 5'], seniorRn: ['E', 'Band 6'], icu: ['E', 'Band 5'], charge: ['F', 'Band 6'], flightNurse: ['F', 'Band 6'], cns: ['H', 'Band 7'], np: ['H', 'Band 8a'], crna: ['G', 'Band 7'], manager: ['G', 'Band 7'], director: ['I', 'Band 8c'], cno: ['Senior Manager', 'VSM'] };
+const DOCTOR_GRADES = { resident: ['House Officer', 'FY1–FY2'], chiefResident: ['Registrar', 'ST3'], fellow: ['Senior Registrar', 'ST6'], attending: ['Consultant', 'Consultant'], senior: ['Consultant', 'Consultant'], renowned: ['Consultant (A+ distinction award)', 'Consultant (Clinical Excellence Award)'], head: ['Consultant (Clinical Director)', 'Consultant (Clinical Director)'] };
+function nhsGrade(id, levelId, y) {
+  if (id === 'nursing' && y >= 1988) return NURSE_GRADES[levelId]?.[y >= 2004 ? 1 : 0] ?? null;
+  // Clinical directors came with the 1990 reforms; before, a consultant who ran a department was still a consultant.
+  if (id === 'medical' && y >= 1948) return levelId === 'head' && y < 1990 ? 'Consultant' : DOCTOR_GRADES[levelId]?.[y >= 2005 ? 1 : 0] ?? null;
+  return null;
+}
+
 /** The EU's AD grades (2004) as the A grades before them; an AD range becomes its A range. */
 const AD_TO_A = { 5: 8, 6: 7, 7: 7, 8: 6, 9: 5, 10: 5, 11: 4, 12: 4, 13: 3, 14: 2, 15: 2, 16: 1 };
 /** An international grade as it was called in its year (null before the scale existed). */
@@ -109,6 +167,8 @@ export function officialGrade(profession, grade, at = {}, cc = getEraState()?.ch
     const code = (at.title && TITLE_CODE.exec(at.title)?.[1]) ?? (at.title && TITLE_GRADES.find(([re]) => re.test(at.title))?.[1]) ?? null;
     return code && intlInYear(code, y);
   }
+  if (cc === 'GB' && ['nursing', 'medical'].includes(id)) return nhsGrade(id, at.levelId, y);
+  if (['municipal', 'state'].includes(profession.sector)) return localGrade(profession, grade, cc, y, at.stateId ?? (getEraState() ? stateIdHook.of(getEraState()) : null));
   if (profession.sector !== 'federal' || profession.id === 'centralBank') return null;
   if (profession.country) return id === 'ministry' ? MINISTRY[profession.country]?.(y)(at.levelId) ?? null : null;
   if (cc !== 'US') return null;

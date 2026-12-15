@@ -10,6 +10,11 @@
  *     Immigration Services. Inspectors, examiners, asylum officers (1991) and district directors.
  *   - Parks & Recreation (any city): the playground movement of the 1880s, lifeguards and recreation
  *     leaders, park superintendents and a parks commissioner.
+ *   - The legislature's own nonpartisan staff: the Library of Congress, the GAO and CBO; the Clerks of
+ *     the Westminster parliaments; the Bundestag's and the Assemblée's services; Germany's Reichstag
+ *     silent 1933–49 and France's chambers 1940–46.
+ *   - Elections offices: boards of elections and registrars of voters (from the secret ballot of
+ *     the 1890s); Britain's electoral services.
  *   - The central bank (each country's own, from its founding year): economists and examiners paid on
  *     a market scale, not the civil-service schedule. The governor is appointed, not promoted.
  */
@@ -74,6 +79,21 @@ export function centralBankOf(cc, y) {
   return (CENTRAL_BANKS[cc] ?? []).filter(([from]) => y >= from).at(-1)?.[1] ?? null;
 }
 
+/** Each legislature's staff: [from, until?, employer names]. Germany's Reichstag fell silent 1933–49, France's chambers 1940–46. */
+const LEGISLATURES = {
+  US: [[1800, null, (y) => (y >= 1975 ? ['Congressional Research Service, Library of Congress', 'U.S. Government Accountability Office', 'Congressional Budget Office'] : y >= 1921 ? [`${y >= 1970 ? 'Congressional Research Service' : y >= 1914 ? 'Legislative Reference Service' : 'Library of Congress'}, Library of Congress`, 'General Accounting Office'] : ['Library of Congress'])]],
+  GB: [[1700, null, (y) => [y >= 2008 ? 'House of Commons — Department of Chamber and Committee Services' : 'House of Commons — Department of the Clerk']]],
+  IE: [[1922, null, (y) => [y >= 2004 ? 'Houses of the Oireachtas Service' : 'Office of the Houses of the Oireachtas']]],
+  CA: [[1867, null, () => ['House of Commons of Canada — Office of the Clerk', 'Library of Parliament']]],
+  AU: [[1901, null, () => ['Department of the House of Representatives', 'Parliamentary Library']]],
+  NZ: [[1854, null, () => ['Office of the Clerk of the House of Representatives']]],
+  IN: [[1952, null, () => ['Lok Sabha Secretariat', 'Rajya Sabha Secretariat']]],
+  DE: [[1871, 1933, () => ['Büro des Reichstags']], [1949, null, () => ['Verwaltung des Deutschen Bundestages', 'Wissenschaftliche Dienste des Bundestages']]],
+  FR: [[1875, 1940, () => ['Chambre des députés — services']], [1946, null, () => ["Assemblée nationale — services", 'Sénat — services']]],
+  JP: [[1890, null, (y) => [y >= 1947 ? 'House of Representatives Secretariat' : 'Imperial Diet — House of Representatives Secretariat']]],
+};
+const legislatureOf = (cc, y) => (LEGISLATURES[cc] ?? []).find(([from, until]) => y >= from && (until == null || y < until)) ?? null;
+
 const careers = {
   customs: {
     id: 'customs', name: 'U.S. Customs', icon: '🛃', sector: 'federal', payMultiplier: 1.02, minAge: 21, background: 'strict', exam: 'federal',
@@ -135,6 +155,39 @@ const careers = {
       ['superintendent', 'Park Superintendent', 6, { track: 'mgmt', abilities: ['supervise', 'hire', 'budget'], reports: 60 }],
       ['deputy', 'Deputy Commissioner of Parks', 7, { track: 'mgmt', minSize: 'medium', abilities: ['supervise', 'hire', 'budget', 'delegate'], reports: 300 }],
       ['commissioner', 'Commissioner of Parks and Recreation', 8, { track: 'mgmt', minSize: 'large', abilities: ['supervise', 'hire', 'budget', 'delegate', 'exec', 'policy'], reports: 1500 }],
+    ],
+  },
+  legislativeService: {
+    id: 'legislativeService', name: "The Legislature's Staff (nonpartisan)", icon: '📜', sector: 'federal', payMultiplier: 1.05, minAge: 21, background: 'strict', exam: 'federal',
+    national: true, sizes: { large: 1, enterprise: 1 },
+    countries: Object.keys(LEGISLATURES), countryFrom: Object.fromEntries(Object.entries(LEGISLATURES).map(([cc, rows]) => [cc, rows[0][0]])),
+    union: { chance: 0.2, name: 'Staff Association', strike: false },
+    employerName: (city, rng) => { const row = legislatureOf(countryNow(), nowYear()); return rng.pick(row ? row[2](nowYear()) : ['The Legislature']); },
+    eligible: (state) => (legislatureOf(state.character.countryId ?? 'US', yearNow(state)) ? { ok: true } : { ok: false, reason: 'The legislature is not sitting' }),
+    entry: { education: { level: 'bachelor' } },
+    ladder: [
+      ['assistant', 'Legislative Research Assistant', 3, { years: 2 }],
+      ['analyst', 'Legislative Research Analyst', 4, { abilities: ['policy'] }],
+      ['senior', 'Senior Legislative Research Analyst', 5, { abilities: ['policy'] }],
+      ['specialist', 'Senior Specialist in Legislation', 7, { track: 'ic', abilities: ['policy'] }],
+      ['counsel', 'Legislative Attorney', 6, { track: 'ic', req: { education: { level: 'professional' } }, abilities: ['policy', 'represent'] }],
+      ['section', 'Legislative Section Head', 6, { track: 'mgmt', abilities: ['supervise', 'policy'], reports: 12 }],
+      ['assistantDirector', 'Assistant Director of Legislative Research', 7, { track: 'mgmt', abilities: ['supervise', 'hire', 'policy'], reports: 60 }],
+      ['deputyClerk', 'Deputy Clerk of the Legislature', 8, { track: 'mgmt', abilities: ['supervise', 'hire', 'budget', 'delegate', 'policy'], reports: 300 }],
+      ['clerk', 'Clerk of the Legislature', 9, { track: 'mgmt', minSize: 'enterprise', abilities: ['supervise', 'hire', 'budget', 'delegate', 'exec', 'policy'], reports: 1000 }],
+    ],
+  },
+  elections: {
+    id: 'elections', name: 'Elections Office', icon: '🗳️', sector: 'municipal', payMultiplier: 0.9, minAge: 18, sizes: { small: 2, medium: 2, large: 1 }, background: 'standard',
+    union: { chance: 0.4, name: 'AFSCME', strike: false },
+    employerName: (city) => (countryNow() === 'GB' || countryNow() === 'IE' ? `Electoral Services, ${city}` : `${city} Board of Elections`),
+    ladder: [
+      ['pollWorker', 'Poll Worker', 1, { years: 1 }],
+      ['clerk', 'Elections Clerk', 2, { entry: true }],
+      ['specialist', 'Elections Specialist', 3],
+      ['supervisor', 'Elections Supervisor', 4, { track: 'mgmt', abilities: ['supervise'], reports: 10 }],
+      ['deputy', 'Deputy Registrar of Voters', 5, { track: 'mgmt', abilities: ['supervise', 'hire'], reports: 40 }],
+      ['registrar', 'Registrar of Voters', 6, { track: 'mgmt', abilities: ['supervise', 'hire', 'budget', 'policy'], reports: 150 }],
     ],
   },
   centralBank: {

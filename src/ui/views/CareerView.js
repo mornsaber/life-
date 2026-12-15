@@ -418,7 +418,7 @@ const PAGE = 12;
  * "Open to me" — collapsible groups by field so the list never runs on forever.
  */
 /** Direct entry: competitive exams that start graduates above the bottom rung (India's IPS, UK Direct Entry Inspector). */
-function directEntryCard(state) {
+export function directEntryCard(state) {
   const routes = Object.entries(DIRECT_ENTRY[state.character.countryId ?? 'US'] ?? {}).flatMap(([pid, list]) => list.map((r) => [pid, r])).filter(([, r]) => directEntryInEra(state, r.id));
   if (!routes.length) return '';
   const rows = routes.map(([pid, r]) => {

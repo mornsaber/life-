@@ -2,6 +2,8 @@
  * Unions on the Career tab: your local (power, money, leadership, your post
  * and what officers can do) and the labor movement in your state.
  */
+import { worksCouncilOf, federationOf } from '../../modules/career/UnionLife.js';
+import { yearNow } from '../../modules/world/Eras.js';
 import { esc, money, button, card, chip, meter, kv, disclosure } from '../Components.js';
 import { unionFor, unionById, unionsInState, unionPower, myUnion, myRole, runEligibility, electionOdds, UNION_ROLES, UNION_ACTIONS, DUES_LEVELS, rightToWork, roleTitle, rolePay, ROLE_ORDER } from '../../modules/career/LaborUnions.js';
 import { lawValue } from '../../modules/politics/Laws.js';
@@ -93,7 +95,23 @@ function movementCard(state) {
 }
 
 export function unionCards(state) {
-  return myUnionCard(state) + movementCard(state);
+  return myUnionCard(state) + workplaceVoiceCard(state) + movementCard(state);
+}
+
+/** The works council at your workplace, the national federation's council, and a party's nomination. */
+function workplaceVoiceCard(state) {
+  const body = worksCouncilOf(state);
+  const c = state.unions?.council;
+  const mine = state.unions?.mine;
+  const fed = federationOf(state.character.countryId ?? 'US', yearNow(state));
+  const canFed = mine && fed && (UNION_ROLES[mine.role]?.rank ?? 0) >= UNION_ROLES.national.rank;
+  const sp = state.politics?.unionSponsored;
+  if (!body && !c && !canFed && !mine?.federation && !sp) return '';
+  const council = c ? `<p>🗳️ ${c.chair ? `Chair of the <b>${esc(c.body)}</b>` : `Member of the <b>${esc(c.body)}</b>`} since age ${c.since}.</p>${c.chair ? '' : button('🗳️ Stand for chair', 'unionLife.chairCouncil', { variant: 'small', disabled: state.character.age - c.since < 2 || Boolean(state.yearly['unionLife.chair']), hint: state.character.age - c.since < 2 ? 'After two years' : 'The council elects its chair' })}`
+    : body ? `<p class="fine">Everyone here elects the <b>${esc(body)}</b>, union members or not: it must be consulted on hirings, dismissals, overtime and the rota.</p>${button(`🗳️ Stand for the ${body}`, 'unionLife.standCouncil', { variant: 'small', disabled: Boolean(state.yearly['unionLife.council']) })}` : '';
+  const federation = mine?.federation ? `<p>✊ On <b>${esc(mine.federation.body)}</b> since age ${mine.federation.since}.</p>` : canFed ? `<p class="fine">The national centre's congress elects its council from the unions' leaders.</p>${button(`✊ Stand for ${fed}`, 'unionLife.federation', { variant: 'small', disabled: Boolean(state.yearly['unionLife.federation']) })}` : '';
+  const party = sp ? `<p>🌹 A union-sponsored candidate (until age ${sp.until}): declare from the Politics tab and the unions and your party will back you.</p>` : '';
+  return card('Workplace & Movement', `${council}${federation}${party}`, { icon: '🗳️' });
 }
 
 /** A unionized business: its local and contract. */

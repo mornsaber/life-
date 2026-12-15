@@ -175,7 +175,7 @@ export const PROFESSION_FROM = {
   moc: 1950, privateSecurity: 1910, bailBonds: 1910, propertyManagement: 1920, gig: 2012,
   athletics: 1869, maritimeFaculty: 1874, forester: 1885, switchboard: 1878, typingPool: 1885, carpentry: 1800,
   welding: 1905, chiropractic: 1897, transitPolice: 1904, logistics: 1950, oilGas: 1860, dot: 1916, planning: 1910, gameWarden: 1880, universityPolice: 1894, stateFire: 1905, probation: 1878,
-  customs: 1789, immigration: 1891, parksRecreation: 1880, centralBank: 1668,
+  customs: 1789, immigration: 1891, parksRecreation: 1880, centralBank: 1668, legislativeService: 1700, elections: 1890,
 };
 /** Work closed to women until about this year (loosely: the first women in, then the doors opening). */
 export const MEN_ONLY_UNTIL = {

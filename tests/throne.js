@@ -74,8 +74,10 @@ const tests = {
     engine.resolvePrompt(q.id, 'accept');
     assert.ok(state.royal.agong);
     assert.match(monarchName(state, 'MY'), /Yang di-Pertuan Agong/);
-    for (let i = 0; i < 6; i++) { state.prompts = []; state.stats.health = 95; engine.ageUp(); }
-    assert.ok(!state.royal.agong, 'five years, then home');
+    // Five years on the throne (wound forward, so a random accident in those years can't decide the test).
+    c.agong.since -= 5;
+    state.prompts = []; state.stats.health = 95; engine.ageUp();
+    assert.ok(state.character.alive && !state.royal.agong, 'five years, then home');
   },
   'Cambodia: the throne council may choose you, or pass you over'() {
     let chosen = 0; let passed = 0;

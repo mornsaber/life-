@@ -40,6 +40,8 @@ export const GOVERNMENT = {
   ],
   awards: [
     { id: 'iso', name: (s) => (COMMONWEALTH.includes(cc(s)) ? 'the Imperial Service Order (ISO)' : 'a public service order'), icon: '🎗️', from: 1902, until: 1995, minGrade: 6, minYears: 20, minPerformance: 70, chance: 0.08, prestige: 2, post: null },
+    // America's highest award for a career civilian (1957), given by the President to a handful a year.
+    { id: 'dfcs', name: "the President's Award for Distinguished Federal Civilian Service", icon: '🦅', from: 1957, when: (s) => cc(s) === 'US', minGrade: 8, minYears: 20, minPerformance: 85, chance: 0.02, prestige: 4 },
     { id: 'diplomaticMedal', name: (s) => (cc(s) === 'US' ? 'the Secretary\'s Distinguished Service Award' : 'a foreign ministry commendation'), icon: '🏅', professions: DIPLOMATS, minGrade: 7, minPerformance: 85, chance: 0.05, prestige: 3 },
   ],
   regulator: (s) => regulatorFrom({ GB: ['the Civil Service Commission', 1855], US: ['the Merit Systems Protection Board', 1979], FR: ['the conseil de discipline', 1946], '*': ['the civil service commission', 1950] })(s),

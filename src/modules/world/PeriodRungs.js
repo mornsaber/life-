@@ -379,6 +379,24 @@ COUNTRY_RUNGS.HK = [['Hong Kong Police Force', 'Royal Hong Kong Police Force', 1
 LOCAL.IE = LOCAL.GB; LOCAL.NZ = LOCAL.AU; LOCAL.AT = LOCAL.DE; LOCAL.BE = LOCAL.FR;
 for (const [cc, pairs] of Object.entries(LOCAL)) COUNTRY_RUNGS[cc] = [...(COUNTRY_RUNGS[cc] ?? []), ...A(pairs)];
 
+/** The legislature's own staff (careers-public.js) under each parliament's titles: the Westminster clerks, the heads elsewhere. */
+const CLERKS = ['Committee Assistant', 'Assistant Clerk', 'Senior Clerk', 'Principal Clerk of Public Bills', "Speaker's Counsel", 'Deputy Principal Clerk', 'Principal Clerk', 'Clerk Assistant'];
+const LEGISLATURE_STAFF = ['Legislative Research Assistant', 'Legislative Research Analyst', 'Senior Legislative Research Analyst', 'Senior Specialist in Legislation', 'Legislative Attorney', 'Legislative Section Head', 'Assistant Director of Legislative Research', 'Deputy Clerk of the Legislature'];
+const westminster = (top) => [...LEGISLATURE_STAFF.map((t, i) => [t, CLERKS[i]]), ['Clerk of the Legislature', top]];
+const PARLIAMENTS = {
+  GB: westminster('Clerk of the House of Commons'), IE: westminster('Clerk of the Dáil'), CA: westminster('Clerk of the House of Commons'),
+  AU: westminster('Clerk of the House of Representatives'), NZ: westminster('Clerk of the House of Representatives'),
+  US: [['Deputy Clerk of the Legislature', 'Deputy Director'], ['Clerk of the Legislature', 'Director of the Congressional Research Service']],
+  IN: [['Deputy Clerk of the Legislature', 'Additional Secretary, Lok Sabha Secretariat'], ['Clerk of the Legislature', 'Secretary-General of the Lok Sabha']],
+  DE: [['Deputy Clerk of the Legislature', 'Ministerialdirektor beim Bundestag'], ['Clerk of the Legislature', 'Direktor beim Deutschen Bundestag']],
+  FR: [['Deputy Clerk of the Legislature', 'Secrétaire général adjoint'], ['Clerk of the Legislature', "Secrétaire général de l'Assemblée nationale"]],
+  JP: [['Deputy Clerk of the Legislature', 'Deputy Secretary-General'], ['Clerk of the Legislature', 'Secretary-General of the House of Representatives']],
+};
+// The elections office in Britain and Ireland: electoral services under the council's registration officer.
+const ELECTORAL = [['Poll Worker', 'Poll Clerk'], ['Elections Clerk', 'Electoral Services Assistant'], ['Elections Specialist', 'Electoral Services Officer'], ['Elections Supervisor', 'Senior Electoral Services Officer'], ['Deputy Registrar of Voters', 'Deputy Electoral Registration Officer'], ['Registrar of Voters', 'Electoral Services Manager']];
+PARLIAMENTS.GB.push(...ELECTORAL); PARLIAMENTS.IE.push(...ELECTORAL);
+for (const [cc, pairs] of Object.entries(PARLIAMENTS)) COUNTRY_RUNGS[cc] = [...(COUNTRY_RUNGS[cc] ?? []), ...A(pairs)];
+
 /*
  * Police and fire services by the names and ranks of their day. Rows run earliest first; a row's
  * fourth value says from when it holds (the Ordnungspolizei 1936–45, the Volkspolizei 1949–90).
