@@ -111,7 +111,7 @@ export { GROUPS };
 const JOB_GROUP = {
   privateFire: 'arff', emergencyManagement: 'emergencyOps',
   police: 'police', federalPolice: 'police', sheriff: 'police', statePolice: 'police', transitPolice: 'police', privatePolice: 'police', universityPolice: 'campusPolice', airportPolice: 'airportPolice',
-  fbi: 'federalLE', dea: 'federalLE', atf: 'federalLE', usms: 'federalLE', usss: 'federalLE', borderPatrol: 'borderPatrol', customs: 'screening', immigration: 'corpOffice', centralBank: 'corpOffice', legislativeService: 'corpOffice', elections: 'corpOffice', parksRecreation: 'parks',
+  fbi: 'federalLE', dea: 'federalLE', atf: 'federalLE', usms: 'federalLE', usss: 'federalLE', borderPatrol: 'borderPatrol', customs: 'screening', immigration: 'corpOffice', centralBank: 'corpOffice', legislativeService: 'corpOffice', elections: 'corpOffice', stateCivilService: 'corpOffice', parksRecreation: 'parks',
   fire: 'fire', stateFire: 'stateFire', forester: 'stateFire', airportFire: 'arff', ems: 'ems', privateEms: 'ems',
   corrections: 'corrections', jail: 'corrections', federalPrisons: 'corrections', privatePrisons: 'corrections',
   postal: 'postal', parkService: 'parks', gameWarden: 'parks', dispatch: 'dispatch', lineworker: 'utility', waterUtility: 'water',

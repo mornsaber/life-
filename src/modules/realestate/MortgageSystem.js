@@ -17,13 +17,19 @@ import { statuteIn } from '../politics/StatuteBook.js';
 import { PROPERTY_TYPES, isResidential, isLand, marketRent } from './PropertyMarket.js';
 import { MORTGAGES } from '../world/CountryLaw.js';
 import { knob } from '../../core/Difficulty.js';
-import { loanInEra, yearNow } from '../world/Eras.js';
+import { loanInEra, yearNow, creditScoresExist } from '../world/Eras.js';
 import { africanDescent } from '../people/Ancestry.js';
 import { wageScale } from '../economy/EraEconomy.js';
+
+/** Mortgage markets that never adopted credit scores (a register of defaults instead), and the score that means a bad record. */
+const NO_SCORES = ['JP', 'FR'];
+const BAD_RECORD = 480;
 
 export const LOAN_TYPES = {
   // Before the 1930s: half down, a few years to pay, and a lump sum at the end (modelled as ten years).
   balloon: { name: 'Short mortgage (half down)', years: 10, rateAdj: 0.01, minDown: 0.5, minScore: 600, maxDti: 0.35 },
+  // America's building and loan associations (from 1831): members bought shares and borrowed most of the price, paid off in about twelve years.
+  buildingLoan: { name: 'Building & loan association (12-yr)', years: 12, rateAdj: 0.015, minDown: 0.3, minScore: 600, maxDti: 0.4 },
   conv30: { name: '30-yr Fixed', years: 30, rateAdj: 0, minDown: 0.05, minScore: 620, maxDti: 0.43 },
   conv15: { name: '15-yr Fixed', years: 15, rateAdj: -0.006, minDown: 0.05, minScore: 620, maxDti: 0.43 },
   arm: { name: '5/1 ARM', years: 30, rateAdj: -0.0075, minDown: 0.05, minScore: 640, maxDti: 0.43, arm: true },
@@ -46,8 +52,9 @@ export function loansFor(type, state = null) {
   if (isLand(type)) return ['land'];
   const cc = state?.character?.countryId;
   // Before the long mortgage, anywhere: the short loan for half the price.
-  if (state && isResidential(type) && !loanInEra(state, 'conv30')) return ['balloon', ...['fha', 'va'].filter((id) => cc === 'US' && loanInEra(state, id))];
-  if (isResidential(type) && MORTGAGES[cc]) return Object.keys(MORTGAGES[cc].products).map((id) => `${cc}_${id}`);
+  if (state && isResidential(type) && !loanInEra(state, 'conv30')) return ['balloon', ...['buildingLoan', 'fha', 'va'].filter((id) => (cc ?? 'US') === 'US' && loanInEra(state, id))];
+  // A country's own products, in their years (Japan's Flat 35 from 2003, the housing loan corporation until 2007).
+  if (isResidential(type) && MORTGAGES[cc]) { const ids = Object.keys(MORTGAGES[cc].products).map((id) => `${cc}_${id}`).filter((id) => !state || loanInEra(state, id)); if (ids.length) return ids; }
   if (isResidential(type)) return ['conv30', 'conv15', 'arm', 'fha', 'va'].filter((id) => !state || loanInEra(state, id));
   return ['commercial'];
 }
@@ -194,7 +201,10 @@ export function quote(state, price, typeId, { downPct = null, inflateIncome = fa
   // Redlining: from the HOLC maps of the 1930s until the Fair Housing Act of 1968, Black families
   // were refused mortgages in most of America, whatever their income.
   if (redlined(state) && !t.commercial) return { ok: false, reason: 'Redlined: the bank won\'t lend to a Black family (until the Fair Housing Act, 1968)', ...base };
-  if (score < t.minScore) return { ok: false, reason: `Needs a ${t.minScore}+ credit score`, ...base };
+  // Where lenders use no credit scores (anywhere before FICO's 1989; Japan's and France's banks, which read
+  // only a register of defaults), what bars you is a bad record, not a middling score.
+  const scored = creditScoresExist(state) && !NO_SCORES.includes(state.character?.countryId ?? 'US');
+  if (score < (scored ? t.minScore : Math.min(t.minScore, BAD_RECORD))) return { ok: false, reason: scored ? `Needs a ${t.minScore}+ credit score` : 'Defaults on your record with the credit registry', ...base };
   if (t.formalJob && (state.career.job ? state.career.job.informal : !isEmployed(state))) return { ok: false, reason: 'Needs a formal job paying into the housing fund', ...base };
   if (state.finances.cash < down + closing + reserves) return { ok: false, reason: `Needs $${(down + closing + reserves).toLocaleString()} cash (down payment, closing, reserves)`, ...base };
   // Commercial lenders size the loan to the building's income (1.25× debt coverage); your own income can make up a shortfall.

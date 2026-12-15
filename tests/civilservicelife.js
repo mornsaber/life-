@@ -42,7 +42,7 @@ const tests = {
     assert.equal(grade('nursing', 'rn', 'GB', 2010), 'Band 5');
     assert.equal(grade('medical', 'resident', 'GB', 2010), 'FY1–FY2');
     assert.equal(grade('medical', 'head', 'GB', 1970), 'Consultant', 'no clinical directors before 1990');
-    assert.equal(grade('police', 'sergeant', 'GB', 2000), null, 'the police keep their ranks');
+    assert.equal(grade('police', 'sergeant', 'GB', 2000), 'Sergeant scale', 'the police on their own scales, not the council\'s');
   },
   'fast streams open and close in their years'() {
     const gb = life('GB', 'london', 1990);

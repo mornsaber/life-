@@ -190,6 +190,22 @@ const careers = {
       ['registrar', 'Registrar of Voters', 6, { track: 'mgmt', abilities: ['supervise', 'hire', 'budget', 'policy'], reports: 150 }],
     ],
   },
+  // India's state civil services: the provincial civil service through the state public service
+  // commission, from Naib Tehsildar to Additional District Magistrate; the best are promoted into the IAS.
+  stateCivilService: {
+    id: 'stateCivilService', name: 'State Civil Service (PCS)', icon: '🏛️', sector: 'state', payMultiplier: 0.9, minAge: 21, background: 'standard', exam: 'state',
+    countries: ['IN'], countryFrom: { IN: 1950 }, sizes: { large: 1, enterprise: 1 },
+    union: { chance: 0.3, name: 'State Civil Service Officers\' Association', strike: false },
+    employerName: (city) => `Revenue Department — ${city} District`,
+    entry: { education: { level: 'bachelor' } },
+    ladder: [
+      ['naib', 'Naib Tehsildar', 3, { years: 2 }],
+      ['tehsildar', 'Tehsildar', 4, { abilities: ['sign'] }],
+      ['deputyCollector', 'Deputy Collector (SDM)', 5, { abilities: ['sign', 'supervise'], reports: 40 }],
+      ['adm', 'Additional District Magistrate', 6, { track: 'mgmt', abilities: ['sign', 'supervise', 'budget'], reports: 200 }],
+      ['promotedIas', 'Collector (promoted to the IAS)', 7, { track: 'mgmt', abilities: ['sign', 'supervise', 'hire', 'budget', 'policy'], reports: 1000 }],
+    ],
+  },
   centralBank: {
     id: 'centralBank', name: 'The Central Bank', icon: '🏦', sector: 'federal', payMultiplier: 1.25, minAge: 21, background: 'strict',
     national: true, sizes: { enterprise: 1 },

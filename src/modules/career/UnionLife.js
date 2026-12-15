@@ -26,6 +26,8 @@ import { myUnion, roleTitle, UNION_ROLES } from './LaborUnions.js';
 /** Today's union name → its old names: [until, name], earliest first. */
 const UNION_PAST = {
   Unison: [[1993, 'NALGO']],
+  // America's federal unions: the Treasury's was the National Association of Internal Revenue Employees (1938) until 1973.
+  'National Treasury Employees Union': [[1973, 'National Association of Internal Revenue Employees']],
   'Unison (ambulance)': [[1993, 'NUPE (ambulance)']],
   Unite: [[2007, 'Transport and General Workers\' Union']],
   'Unite (transport)': [[2007, 'Transport and General Workers\' Union']],

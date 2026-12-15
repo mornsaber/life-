@@ -175,7 +175,7 @@ export const PROFESSION_FROM = {
   moc: 1950, privateSecurity: 1910, bailBonds: 1910, propertyManagement: 1920, gig: 2012,
   athletics: 1869, maritimeFaculty: 1874, forester: 1885, switchboard: 1878, typingPool: 1885, carpentry: 1800,
   welding: 1905, chiropractic: 1897, transitPolice: 1904, logistics: 1950, oilGas: 1860, dot: 1916, planning: 1910, gameWarden: 1880, universityPolice: 1894, stateFire: 1905, probation: 1878,
-  customs: 1789, immigration: 1891, parksRecreation: 1880, centralBank: 1668, legislativeService: 1700, elections: 1890,
+  customs: 1789, immigration: 1891, parksRecreation: 1880, centralBank: 1668, legislativeService: 1700, elections: 1890, stateCivilService: 1950,
 };
 /** Work closed to women until about this year (loosely: the first women in, then the doors opening). */
 export const MEN_ONLY_UNTIL = {
@@ -1679,8 +1679,9 @@ export const propertyInEra = (state, id) => !(PROPERTY_FROM[id] > yearNow(state)
  * Home loans as they were: before 1934, a short loan for half the price, renewed or paid off in a lump;
  * FHA loans from 1934, VA loans from 1944, the long fixed-rate mortgage from about 1948, ARMs from 1981.
  */
-const LOAN_FROM = { fha: 1934, va: 1944, conv30: 1948, conv15: 1948, arm: 1981, commercial: 1900 };
-export const loanInEra = (state, id) => !(LOAN_FROM[id] > yearNow(state)) && !(id === 'balloon' && yearNow(state) >= 1948);
+const LOAN_FROM = { buildingLoan: 1831, fha: 1934, va: 1944, conv30: 1948, conv15: 1948, arm: 1981, commercial: 1900, JP_kouko: 1950, JP_flat35: 2003, JP_variable: 1984 };
+const LOAN_UNTIL = { JP_kouko: 2007 };
+export const loanInEra = (state, id) => !(LOAN_FROM[id] > yearNow(state)) && !(LOAN_UNTIL[id] <= yearNow(state)) && !(id === 'balloon' && yearNow(state) >= 1948);
 /** Housing help: public housing from 1937, vouchers from 1974. */
 export const housingVouchersExist = (state) => yearNow(state) >= 1974;
 /** The place's own words for rented homes (realestate/HomesOfTheDay.js registers them; Eras stays a leaf). */

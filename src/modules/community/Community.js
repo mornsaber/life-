@@ -157,7 +157,8 @@ function faithTick(ctx) {
   }
   // Schisms: congregations split over doctrine.
   // Children go where their parents go; the choice is an adult's (after the roll, so the year's dice don't shift).
-  if (t.schism && rng.chance(t.schism.risk * 0.03) && state.character.age >= 16 && !state.prompts.some((p) => p.type === 'community.schism')) {
+  // Only a breakaway that existed by then (the Global Methodist Church was founded in 2022).
+  if (t.schism && faithExists(state, t.schism.breakaway) && rng.chance(t.schism.risk * 0.03) && state.character.age >= 16 && !state.prompts.some((p) => p.type === 'community.schism')) {
     const b = TRADITIONS[t.schism.breakaway];
     ctx.prompt({
       type: 'community.schism',

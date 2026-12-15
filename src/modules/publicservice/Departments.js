@@ -12,7 +12,7 @@
  *
  * state.publicService.heads[key] = { name, since }; state.publicService.deptLog = [{ year, text }].
  */
-import { yearNow } from '../world/Eras.js';
+import { yearNow, getEraState } from '../world/Eras.js';
 import { getProfession } from '../career/JobTrees.js';
 import { agencyById } from '../world/CityAgencies.js';
 import { sideRng } from '../org/Organizations.js';
@@ -74,7 +74,14 @@ const headKey = (job) => (job.employer?.agencyId ? `agency:${job.employer.agency
 export function headTitle(job) {
   const a = agencyById(job.employer?.agencyId);
   if (a) return { police: 'Commissioner', fire: 'Fire Commissioner', transitPolice: 'Chief', federalPolice: 'Chief', sheriff: 'Sheriff' }[a.prof] ?? 'Chief';
-  return HEAD_TITLE[templateOf(getProfession(job.professionId))] ?? 'Director';
+  const t = templateOf(getProfession(job.professionId));
+  // A council's head: the town clerk, then (from the 1974 reorganisation) a chief executive; America's city manager.
+  if (['municipalAdmin', 'planning', 'library', 'publicWorks', 'parksRecreation', 'councilInspector', 'elections', 'waterUtility'].includes(t)) {
+    const cc = getEraState()?.character?.countryId ?? 'US';
+    if (['GB', 'IE', 'AU', 'NZ'].includes(cc)) return yearNow(getEraState()) >= 1974 ? 'Chief Executive' : 'Town Clerk';
+    if (t === 'municipalAdmin') return 'City Manager';
+  }
+  return HEAD_TITLE[t] ?? 'Director';
 }
 /** The head of your department now: { title, name, since }. */
 export function headOf(state, job = state.career?.job) {

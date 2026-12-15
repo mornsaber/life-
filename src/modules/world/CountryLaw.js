@@ -284,8 +284,11 @@ export const MORTGAGES = {
     zins15: { name: '15-yr Zinsbindung (30-yr loan)', years: 30, rateAdj: -0.027, minDown: 0.2, minScore: 620, maxDti: 0.4, arm: true, reset: 15 },
   } },
   JP: { closing: 0.06, products: {
+    // The Government Housing Loan Corporation (1950–2007) lent at a fixed rate on 20% down; banks' variable
+    // loans (from the 1980s) came to lend the whole price; Flat 35 (2003) wants 10%.
+    kouko: { name: 'Housing Loan Corporation (fixed, 35-yr)', years: 35, rateAdj: -0.04, minDown: 0.2, minScore: 600, maxDti: 0.35 },
     flat35: { name: 'Flat 35 (35-yr fixed)', years: 35, rateAdj: -0.046, minDown: 0.1, minScore: 600, maxDti: 0.35 },
-    variable: { name: 'Variable rate (35-yr)', years: 35, rateAdj: -0.057, minDown: 0.1, minScore: 600, maxDti: 0.35, arm: true, reset: 1 },
+    variable: { name: 'Variable rate, full loan (35-yr)', years: 35, rateAdj: -0.057, minDown: 0, minScore: 600, maxDti: 0.35, arm: true, reset: 1 },
   } },
   KR: { closing: 0.04, stress: 0.015, products: {
     bogeumjari: { name: 'Bogeumjari loan (fixed, 30-yr)', years: 30, rateAdj: -0.025, minDown: 0.3, minScore: 600, maxDti: 0.4 },

@@ -485,7 +485,8 @@ export const HousingEngine = {
         // Housing vouchers are 1970s America (Section 8, 1974); before, public housing (1937) or charity.
         const y = yearNow(state);
         const us = (state.character.countryId ?? 'US') === 'US';
-        ctx.log(us && y >= 1974 ? 'A caseworker got you a housing voucher.' : us && y >= 1937 ? 'You got a place in the public housing projects.' : y >= 1919 && !us ? 'You were given a council house at last.' : 'A church charity found you a room.', '🏘️', 'good');
+        ctx.log(us && y >= 1974 ? 'A caseworker got you a housing voucher.' : us && y >= 1937 ? 'You got a place in the public housing projects.' : y >= 1919 && !us ? (h.rehoused ? 'The council rehoused you again.' : 'You were given a council house at last.') : 'A church charity found you a room.', '🏘️', 'good');
+        h.rehoused = true;
         startRental(ctx, 'subsidized', { auto: true });
       } else ctx.log('You spent the year couch-surfing and in shelters.', '🥶', 'bad');
     } else if (now === 'parents' && age >= 26) {

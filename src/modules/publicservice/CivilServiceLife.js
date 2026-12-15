@@ -16,11 +16,25 @@
  */
 import { clamp } from '../../core/Random.js';
 import { yearlyCount, bumpYearly } from '../../core/State.js';
-import { yearNow } from '../world/Eras.js';
+import { yearNow, addEraWorkRule } from '../world/Eras.js';
 import { getProfession, professionsFor } from '../career/JobTrees.js';
 import { hire, leaveJob } from '../career/CareerEngine.js';
 import { createEmployer } from '../career/Employers.js';
 import { sideRng } from '../org/Organizations.js';
+import { isCitizen } from '../world/Countries.js';
+
+/**
+ * The Gulf states keep government administration for their own citizens (Kuwait from independence,
+ * Saudi Arabia's Saudization, the Emirates' Emiratisation): teachers and doctors were hired from abroad,
+ * desk posts were not.
+ */
+const GULF = ['SA', 'AE', 'KW', 'QA', 'BH', 'OM'];
+const CONTRACT_OK = ['education', 'university', 'communityCollege', 'medical', 'nursing'];
+addEraWorkRule((state, profession) => {
+  const cc = state.character?.countryId;
+  if (!GULF.includes(cc) || !profession || profession.intl || !['municipal', 'state', 'federal'].includes(profession.sector) || CONTRACT_OK.includes(profession.template ?? profession.id)) return null;
+  return isCitizen(state, cc) ? null : 'Government posts here are for citizens (expatriates are hired as teachers and doctors)';
+});
 
 /** Desk departments you can move between at the same grade (not the ranked or sworn services). */
 export const DESK = ['ministry', 'regulatory', 'benefitsClaims', 'oig', 'defenseCivilian', 'immigration'];

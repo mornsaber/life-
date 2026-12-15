@@ -23,7 +23,7 @@ import { addHonor, hasFelony, currentYear } from '../../core/State.js';
 import { hasCredential } from '../credentials/LicensingEngine.js';
 import { isAbroad } from '../world/Countries.js';
 import { fromPacks } from '../world/packs/index.js';
-import { orgInEra, orgFrom } from '../world/Eras.js';
+import { orgInEra, orgFrom, yearNow } from '../world/Eras.js';
 
 export const MAX_ROLES = 3;
 
@@ -227,6 +227,8 @@ function selectiveServiceTick(ctx) {
   const { state } = ctx;
   const sss = state.military.sss;
   if (isAbroad(state)) return;
+  // Today's peacetime registration began in 1980, for men born from 1960 (the federal-jobs bar, 1985).
+  if (state.era && (yearNow(state) < 1980 || (state.character.birthYear ?? 0) < 1960)) return;
   if (state.character.gender !== 'male' || sss.registered || sss.missed) return;
   const age = state.character.age;
   if (age < 18) return;

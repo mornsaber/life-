@@ -86,6 +86,9 @@ const MINISTRY = {
       : row('Pay Level 10', 'Pay Level 11', 'Pay Level 12', 'Pay Level 13', 'Pay Level 13A', 'Pay Level 14', 'Pay Level 15', 'Pay Level 17', 'Pay Level 18')),
   DE: (y) => (y < 1957 ? () => null : row('A 9', 'A 11', 'A 13', 'A 14', 'A 15', 'A 16', 'B 6', 'B 9', 'B 11')),
   FR: (y) => (y < 1946 ? () => null : row('Catégorie B', 'Catégorie A', 'Catégorie A', 'Catégorie A+', 'Catégorie A+', 'Hors échelle B', 'Hors échelle C', 'Hors échelle D', 'Hors échelle E')),
+  // China: the 30 administrative grades of 1956 (grade 1 the highest), then the 1993 civil-service levels.
+  CN: (y) => (y < 1956 ? () => null : y < 1993 ? row('Admin. Grade 23', 'Admin. Grade 21', 'Admin. Grade 19', 'Admin. Grade 17', 'Admin. Grade 16', 'Admin. Grade 13', 'Admin. Grade 11', 'Admin. Grade 8', 'Admin. Grade 5')
+    : row('Keyuan (staff level)', 'Deputy section level (fukeji)', 'Section level (zhengkeji)', 'Deputy division level (fuchuji)', 'Division level (zhengchuji)', 'Deputy bureau level (fujuji)', 'Bureau level (zhengjuji)', 'Vice-ministerial level', 'Ministerial level')),
   JP: (y) => (y < 1957 ? () => null : row('Admin. Grade 2', 'Admin. Grade 4', 'Admin. Grade 6', 'Admin. Grade 7', 'Admin. Grade 8', 'Admin. Grade 10', 'Designated Service (指定職)', 'Designated Service (指定職)', 'Designated Service (指定職)')),
 };
 
@@ -103,7 +106,7 @@ const gsOf = (g) => [0, 3, 5, 7, 9, 11, 12, 13, 14, 15][g] ?? 15;
 /** Britain's councils: the APT&C scales of the Whitley Council (1946) and the single-status NJC grades (2004). */
 function gbCouncil(g, y) {
   if (y < 1946) return null;
-  if (g >= 9) return 'Chief Executive (JNC)';
+  // Chief officers (and the chief executive) are on the JNC's terms, not a numbered scale.
   if (g >= 8) return 'JNC Chief Officer';
   if (y < 2004) return ['Scale 1', 'Scale 1', 'Scale 3', 'Scale 5', 'SO1', 'PO1', 'PO3', 'PO6'][g] ?? 'PO6';
   return `NJC Grade ${[0, 2, 4, 6, 7, 9, 10, 11, 12][g] ?? 12}`;
@@ -146,6 +149,51 @@ function nhsGrade(id, levelId, y) {
   return null;
 }
 
+/* ------------------------------------------------------------------ */
+/* Teachers and the police                                              */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Teachers. America's single salary schedule (Des Moines and Denver, 1921): a lane for your degree and
+ * a step for your years. Britain: the Burnham scales (1919), Scales 1–4 (1971), the Main Professional
+ * Grade (1987), then the Main and Upper Pay Ranges (2000) and the leadership spine.
+ */
+function teacherGrade(cc, y, levelId) {
+  const st = getEraState();
+  if (cc === 'US') {
+    if (y < 1921 || !['teacher', 'senior', 'coach', 'specialist', 'chair'].includes(levelId)) return null;
+    const lane = ['master', 'doctorate', 'professional'].includes(st?.education?.highest) ? 'MA lane' : 'BA lane';
+    return `${lane}${levelId === 'teacher' ? '' : ' +30'}`;
+  }
+  if (cc !== 'GB' || y < 1919) return null;
+  const row = {
+    sub: ['Supply (daily rate)', 'Supply (daily rate)', 'Supply (daily rate)', 'Supply (daily rate)'],
+    teacher: ['Burnham basic scale', 'Burnham Scale 1', 'Main Professional Grade', 'Main Pay Range'],
+    senior: ['Burnham basic scale (graded post)', 'Burnham Scale 2', 'MPG + incentive allowance', 'Upper Pay Range'],
+    coach: ['Burnham basic scale (graded post)', 'Burnham Scale 2', 'MPG + incentive allowance', 'Main Pay Range + TLR'],
+    specialist: ['Head of department allowance', 'Burnham Scale 3', 'MPG + incentive allowance', 'Upper Pay Range + TLR'],
+    chair: ['Head of department allowance', 'Burnham Scale 4', 'MPG + incentive allowance', 'Upper Pay Range + TLR'],
+    ap: ['Deputy head scale', 'Deputy head scale', 'Deputy head scale', 'Leadership spine'],
+    principal: ['Head teacher group scale', 'Head teacher group scale', 'Head teacher group scale', 'Leadership spine (head teacher)'],
+  }[levelId];
+  return row?.[y < 1971 ? 0 : y < 1987 ? 1 : y < 2000 ? 2 : 3] ?? null;
+}
+
+/** Britain's police pay: the Desborough scales (1919), the Police Negotiating Board's (1980) and the pay points of 2014. */
+function gbPolice(y, levelId) {
+  if (y < 1919) return null;
+  const pp = y >= 2014;
+  return {
+    recruit: pp ? 'PC pay point 0' : 'Constable scale (probationer)', officer: pp ? 'PC pay point 3' : 'Constable scale', senior: pp ? 'PC pay point 7' : 'Constable scale (top)',
+    detective: pp ? 'PC pay point 4' : 'Constable scale', seniorDetective: pp ? 'PC pay point 7' : 'Constable scale (top)',
+    sergeant: pp ? 'Sergeant pay point 2' : 'Sergeant scale', detSergeant: pp ? 'Sergeant pay point 2' : 'Sergeant scale',
+    lieutenant: pp ? 'Inspector pay point 1' : 'Inspector scale', detLieutenant: pp ? 'Inspector pay point 1' : 'Inspector scale',
+    captain: 'Chief inspector scale', detCaptain: 'Chief inspector scale', deputyChief: 'Superintendent scale',
+  }[levelId] ?? (y >= 1980 ? 'Chief officer (PNB)' : 'Chief officer');
+}
+/** German police officers are Beamte on the A and B grades (1957), like the rest of the civil service. */
+const DE_POLICE = { cadet: 'Anwärter', trooper: 'A 7', investigator: 'A 9', majorCrimes: 'A 11', major: 'A 13', recruit: 'Anwärter', officer: 'A 7', senior: 'A 8', detective: 'A 9', seniorDetective: 'A 10', detSergeant: 'A 10', sergeant: 'A 9', lieutenant: 'A 10', detLieutenant: 'A 11', captain: 'A 12', detCaptain: 'A 12', deputyChief: 'A 15' };
+
 /** The EU's AD grades (2004) as the A grades before them; an AD range becomes its A range. */
 const AD_TO_A = { 5: 8, 6: 7, 7: 7, 8: 6, 9: 5, 10: 5, 11: 4, 12: 4, 13: 3, 14: 2, 15: 2, 16: 1 };
 /** An international grade as it was called in its year (null before the scale existed). */
@@ -168,6 +216,9 @@ export function officialGrade(profession, grade, at = {}, cc = getEraState()?.ch
     return code && intlInYear(code, y);
   }
   if (cc === 'GB' && ['nursing', 'medical'].includes(id)) return nhsGrade(id, at.levelId, y);
+  if (id === 'education') return teacherGrade(cc, y, at.levelId);
+  if (cc === 'GB' && ['police', 'statePolice', 'transitPolice'].includes(id)) return gbPolice(y, at.levelId);
+  if (cc === 'DE' && ['police', 'statePolice'].includes(id)) return y >= 1957 ? DE_POLICE[at.levelId] ?? ({ 1: 'A 14', 2: 'A 15', 3: 'A 16', 4: 'B 2' }[/_cmd(\d)$/.exec(at.levelId ?? '')?.[1]]) ?? 'B (Polizeipräsident)' : null;
   if (['municipal', 'state'].includes(profession.sector)) return localGrade(profession, grade, cc, y, at.stateId ?? (getEraState() ? stateIdHook.of(getEraState()) : null));
   if (profession.sector !== 'federal' || profession.id === 'centralBank') return null;
   if (profession.country) return id === 'ministry' ? MINISTRY[profession.country]?.(y)(at.levelId) ?? null : null;
@@ -175,6 +226,8 @@ export function officialGrade(profession, grade, at = {}, cc = getEraState()?.ch
   if (id === 'foreignService') return foreignService(at.levelId, y) ?? usFederal(grade, y, true);
   if (id === 'postal') return postal(at.levelId, y);
   const professional = ['bachelor', 'master', 'doctorate'].includes(profession.entry?.education?.level);
+  // The 1853 classes were the departments' clerks in Washington; the field services had no schedule before 1924.
+  if (y < 1924 && !['ministry', 'regulatory', 'benefitsClaims'].includes(id)) return null;
   return usFederal(grade, y, professional);
 }
 
