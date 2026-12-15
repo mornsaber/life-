@@ -10,6 +10,7 @@ import { MODULES } from '../src/modules/registry.js';
 import { getProfession } from '../src/modules/career/JobTrees.js';
 import { createEmployer } from '../src/modules/career/Employers.js';
 import { hire, applicationEligibility } from '../src/modules/career/CareerEngine.js';
+import { lateralOptions, CityAgencyModule } from '../src/modules/world/CityAgencyYear.js';
 import { CITY_AGENCIES, cityAgencies, agencyById, successorOf } from '../src/modules/world/CityAgencies.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
@@ -83,6 +84,49 @@ const tests = {
     state.credentials = { ...(state.credentials ?? {}) };
     assert.match(applicationEligibility(state, 'sheriff').reason ?? '', /no sheriff/);
     assert.match(applicationEligibility(state, 'statePolice').reason ?? '', /no state police/);
+  },
+  'foreign capitals and more US cities have their own rosters'() {
+    const met = abbrs('london', 'police', 2020);
+    assert.ok(met.includes('The Met') && met.includes('City Police'), met.join());
+    assert.deepEqual(abbrs('berlin', 'statePolice', 1970), ['West-Berlin'], 'the game\'s Berlin is the West');
+    assert.ok(!abbrs('berlin', 'statePolice', 2000).includes('VP'), 'the Volkspolizei went in 1990');
+    const bspp = cityAgencies('paris', 'fire', 2000)[0];
+    assert.ok(bspp?.titles, 'the Paris fire brigade has army ranks');
+    for (const r of ['miami', 'sf', 'neworleans', 'seattle', 'houston', 'detroit', 'atlanta', 'tokyo', 'toronto', 'sydney', 'mumbai', 'marseille']) assert.ok(CITY_AGENCIES[r]?.length, r);
+  },
+  'a lateral move to another agency, judged on your record'() {
+    const { engine, state } = life('nyc', 2020);
+    const job = hire(engine.context(), { professionId: 'police', levelId: 'officer', employer: createEmployer(new Random(1), state, getProfession('police'), 'nyc', { agencyId: 'nypd' }) });
+    job.performance = 100; job.warnings = 0;
+    const opts = lateralOptions(state).map((a) => a.id);
+    assert.ok(opts.length && !opts.includes('nypd'), opts.join());
+    let moved = false;
+    for (let i = 0; i < 12 && !moved; i++) {
+      state.yearly = {};
+      engine.dispatch('cityAgency.transfer', opts[0]);
+      moved = state.career.job?.employer?.agencyId === opts[0];
+    }
+    assert.ok(moved, 'a perfect record gets through in a few tries');
+    assert.equal(state.career.job.lateralFrom, 'New York City Police Department');
+  },
+  'a city scandal comes to the agency, and the answer counts'() {
+    const { engine, state } = life('boston', 1918);
+    hire(engine.context(), { professionId: 'police', levelId: 'officer', employer: createEmployer(new Random(1), state, getProfession('police'), 'boston', { agencyId: 'bpd' }) });
+    state.prompts = [];
+    engine.ageUp();
+    const pr = state.prompts.find((p) => p.type === 'cityAgency.scandal');
+    assert.ok(pr, 'the strike vote comes');
+    engine.resolvePrompt(pr.id, 'strike');
+    assert.ok(!state.career.job, 'strikers were dismissed');
+  },
+  'a loan to a federal task force pays overtime and ends'() {
+    const { engine, state } = life('nyc', 2010);
+    const job = hire(engine.context(), { professionId: 'police', levelId: 'officer', employer: createEmployer(new Random(1), state, getProfession('police'), 'nyc', { agencyId: 'nypd' }) });
+    state.prompts = [];
+    CityAgencyModule.resolvers.taskForce(engine.context(), { name: 'Joint Terrorism Task Force' }, 'go');
+    assert.equal(job.taskForce.until, state.character.age + 2);
+    for (let i = 0; i < 3; i++) { state.prompts = []; engine.ageUp(); }
+    assert.ok(!state.career.job?.taskForce, 'back with the squad');
   },
 };
 

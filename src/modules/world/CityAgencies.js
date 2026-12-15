@@ -20,7 +20,12 @@
  *              Sheriff's Department in 1997), the county sheriffs and jails, the fire departments
  *              and their EMS, the universities' police, the Mint Police in Philadelphia.
  *
- * Agency: { id, prof, names: [[from, until, name]], size, weight, abbr, titles?, into?, hidden? }
+ *   Abroad     London (the Met, the City of London Police, BTP, the MoD Police), Paris (the Préfecture de
+ *              police, the Garde républicaine, the soldier-firefighters of the BSPP; Marseille's sailor-
+ *              firefighters), Tokyo, Toronto, Sydney, divided Berlin, Mumbai.
+ *
+ * Agency: { id, prof, names: [[from, until, name]], size, weight, abbr, titles?, into?, hidden?, pay?, union?, note? }
+ *   pay, union, note  its pay against the career's scale, its union, a line about it
  *   hidden  reached only by a merger, not offered to applicants
  *   prof    the career it hires for (a template: police, fire, ems, jail, federalPolice…)
  *   into    the agency it was merged into when its last name ended (its people go with it)
@@ -67,11 +72,14 @@ const PPD_TITLES = {
 const CFD_TITLES = { recruit: 'Candidate Firefighter', firefighter: 'Firefighter', engineer: 'Engineer', investigator: 'Fire Marshal (Office of Fire Investigation)', lieutenant: 'Lieutenant', captain: 'Captain', battalion: 'Battalion Chief', deputyChief: 'Deputy District Chief', chief_cmd1: 'District Chief', chief_cmd2: 'Assistant Deputy Fire Commissioner', chief_cmd3: 'Deputy Fire Commissioner', chief: 'Fire Commissioner' };
 const LAFD_TITLES = { recruit: 'Firefighter I (recruit)', firefighter: 'Firefighter III', engineer: 'Engineer', investigator: 'Arson Investigator', lieutenant: 'Captain I', captain: 'Captain II', battalion: 'Battalion Chief', deputyChief: 'Assistant Chief', chief_cmd1: 'Deputy Chief', chief_cmd2: 'Deputy Chief (Bureau Commander)', chief_cmd3: 'Chief Deputy', chief: 'Fire Chief' };
 
+const BSPP_TITLES = { recruit: 'Sapeur de 2e classe', firefighter: 'Sapeur de 1re classe', engineer: 'Caporal (conducteur)', inspector: 'Caporal-chef (prévention)', investigator: 'Sergent (enquêtes)', lieutenant: 'Sergent-chef', captain: 'Adjudant', battalion: 'Capitaine', deputyChief: 'Commandant', chief_cmd1: 'Lieutenant-colonel', chief_cmd2: 'Colonel', chief_cmd3: 'Général de brigade', chief: 'Général commandant la BSPP' };
+const BMPM_TITLES = { recruit: 'Matelot (élève marin-pompier)', firefighter: 'Matelot', engineer: 'Quartier-maître', inspector: 'Second-maître (prévention)', investigator: 'Maître (enquêtes)', lieutenant: 'Maître', captain: 'Premier maître', battalion: 'Lieutenant de vaisseau', deputyChief: 'Capitaine de corvette', chief_cmd1: 'Capitaine de frégate', chief_cmd2: 'Capitaine de vaisseau', chief_cmd3: 'Contre-amiral', chief: 'Contre-amiral commandant le BMPM' };
+
 const A = (id, prof, names, size, weight, abbr, extra = {}) => ({ id, prof, names, size, weight, abbr, ...extra });
 
 export const CITY_AGENCIES = {
   nyc: [
-    A('nypd', 'police', [[1845, 1857, 'New York Municipal Police'], [1857, 1870, 'Metropolitan Police (New York)'], [1870, 9999, 'New York City Police Department']], 'enterprise', 10, 'NYPD', { titles: NYPD_TITLES }),
+    A('nypd', 'police', [[1845, 1857, 'New York Municipal Police'], [1857, 1870, 'Metropolitan Police (New York)'], [1870, 9999, 'New York City Police Department']], 'enterprise', 10, 'NYPD', { titles: NYPD_TITLES, union: 'Police Benevolent Association of the City of New York (PBA)', note: 'The biggest police department in America: a city within the city, with its own politics, its own press and a commissioner the mayor appoints.' }),
     A('nychapd', 'police', [[1952, 1995, 'New York City Housing Authority Police Department']], 'large', 2, 'Housing Police', { into: 'nypd' }),
     A('dep', 'police', [[1908, 1983, 'Bureau of Water Supply Police'], [1983, 9999, 'New York City DEP Police']], 'medium', 1, 'DEP Police'),
     A('pep', 'police', [[1981, 9999, 'NYC Parks Enforcement Patrol']], 'medium', 1, 'Parks Enforcement'),
@@ -81,10 +89,10 @@ export const CITY_AGENCIES = {
     A('mnr', 'transitPolice', [[1983, 1998, 'Metro-North Railroad Police Department']], 'medium', 1, 'Metro-North Police', { into: 'mta' }),
     A('mta', 'transitPolice', [[1998, 9999, 'MTA Police Department']], 'large', 2, 'MTA Police'),
     A('amtrakNY', 'transitPolice', [[1971, 9999, 'Amtrak Police Department']], 'large', 1, 'Amtrak Police'),
-    A('papd', 'airportPolice', [[1928, 1972, 'Port of New York Authority Police'], [1972, 9999, 'Port Authority Police Department']], 'large', 3, 'PAPD', { titles: PAPD_TITLES }),
+    A('papd', 'airportPolice', [[1928, 1972, 'Port of New York Authority Police'], [1972, 9999, 'Port Authority Police Department']], 'large', 3, 'PAPD', { titles: PAPD_TITLES, pay: 1.06, union: 'Port Authority Police Benevolent Association', note: 'Two states\' police: the airports, the bridges and tunnels, the bus terminal, PATH and the World Trade Center.' }),
     A('nycSheriff', 'sheriff', [[1626, 1942, 'New York County Sheriff\'s Office'], [1942, 9999, 'New York City Sheriff\'s Office']], 'medium', 1, 'Sheriff'),
     A('nycDoc', 'jail', [[1860, 1895, 'Department of Public Charities and Correction'], [1895, 9999, 'New York City Department of Correction']], 'enterprise', 1, 'DOC', { titles: NYC_DOC_TITLES }),
-    A('fdny', 'fire', [[1737, 1865, 'New York Volunteer Fire Department'], [1865, 1898, 'Metropolitan Fire Department'], [1898, 9999, 'Fire Department of the City of New York']], 'enterprise', 1, 'FDNY', { titles: FDNY_TITLES }),
+    A('fdny', 'fire', [[1737, 1865, 'New York Volunteer Fire Department'], [1865, 1898, 'Metropolitan Fire Department'], [1898, 9999, 'Fire Department of the City of New York']], 'enterprise', 1, 'FDNY', { titles: FDNY_TITLES, union: 'Uniformed Firefighters Association', note: 'The Bravest: the biggest fire department in the country.' }),
     A('hhcEms', 'ems', [[1869, 1970, 'Bellevue Hospital Ambulance Service'], [1970, 1996, 'New York City EMS (Health and Hospitals Corporation)']], 'large', 1, 'NYC EMS', { into: 'fdnyEms' }),
     A('fdnyEms', 'ems', [[1996, 9999, 'FDNY Emergency Medical Service']], 'enterprise', 1, 'FDNY EMS', { titles: FDNY_EMS_TITLES }),
     A('cuny', 'universityPolice', [[1970, 9999, 'CUNY Public Safety Department']], 'large', 1, 'CUNY Public Safety'),
@@ -93,7 +101,7 @@ export const CITY_AGENCIES = {
     A('fpsNY', 'federalPolice', [[1971, 9999, 'Federal Protective Service — New York']], 'large', 1, 'FPS'),
   ],
   chicago: [
-    A('cpd', 'police', [[1835, 9999, 'Chicago Police Department']], 'enterprise', 10, 'CPD', { titles: CPD_TITLES }),
+    A('cpd', 'police', [[1835, 9999, 'Chicago Police Department']], 'enterprise', 10, 'CPD', { titles: CPD_TITLES, union: 'Fraternal Order of Police, Chicago Lodge 7', note: 'Districts, wards and aldermen: a department long tied to the city\'s machine.' }),
     A('parkPoliceChi', 'police', [[1934, 1959, 'Chicago Park District Police']], 'medium', 1, 'Park District Police', { into: 'cpd' }),
     A('chaPolice', 'police', [[1989, 1999, 'Chicago Housing Authority Police Department']], 'medium', 1, 'CHA Police', { into: 'cpd' }),
     A('forestPreserve', 'police', [[1930, 9999, 'Forest Preserve District of Cook County Police']], 'medium', 1, 'Forest Preserve Police'),
@@ -109,7 +117,7 @@ export const CITY_AGENCIES = {
     A('fpsChi', 'federalPolice', [[1971, 9999, 'Federal Protective Service — Chicago']], 'large', 1, 'FPS'),
   ],
   losangeles: [
-    A('lapd', 'police', [[1869, 9999, 'Los Angeles Police Department']], 'enterprise', 10, 'LAPD', { titles: LAPD_TITLES }),
+    A('lapd', 'police', [[1869, 9999, 'Los Angeles Police Department']], 'enterprise', 10, 'LAPD', { titles: LAPD_TITLES, pay: 1.08, union: 'Los Angeles Police Protective League', note: 'Few officers for a sprawling city: cars over beats, and a reputation built on Parker\'s professional model.' }),
     A('portPoliceLA', 'police', [[1945, 9999, 'Port of Los Angeles Police']], 'medium', 1, 'Port Police'),
     A('laspd', 'police', [[1948, 9999, 'Los Angeles School Police Department']], 'large', 2, 'School Police'),
     A('gsPolice', 'police', [[1985, 2012, 'Los Angeles General Services Police']], 'medium', 1, 'General Services Police', { into: 'lapd' }),
@@ -127,7 +135,7 @@ export const CITY_AGENCIES = {
     A('fpsLA', 'federalPolice', [[1971, 9999, 'Federal Protective Service — Los Angeles']], 'large', 1, 'FPS'),
   ],
   boston: [
-    A('bpd', 'police', [[1854, 9999, 'Boston Police Department']], 'enterprise', 10, 'BPD', { titles: BPD_TITLES }),
+    A('bpd', 'police', [[1854, 9999, 'Boston Police Department']], 'enterprise', 10, 'BPD', { titles: BPD_TITLES, union: 'Boston Police Patrolmen\'s Association', note: 'America\'s first paid day police (1838), and the strike of 1919.' }),
     A('mdc', 'police', [[1893, 1992, 'Metropolitan District Commission Police']], 'large', 2, 'MDC Police', { into: 'mspMdc' }),
     // (Reached only by the 1992 merger: the MDC's officers became state troopers.)
     A('mspMdc', 'police', [[1992, 9999, 'Massachusetts State Police (former MDC Police)']], 'large', 1, 'State Police (MDC)', { hidden: true }),
@@ -144,7 +152,7 @@ export const CITY_AGENCIES = {
     A('fpsBos', 'federalPolice', [[1971, 9999, 'Federal Protective Service — Boston']], 'large', 1, 'FPS'),
   ],
   philadelphia: [
-    A('ppd', 'police', [[1854, 9999, 'Philadelphia Police Department']], 'enterprise', 10, 'PPD', { titles: PPD_TITLES }),
+    A('ppd', 'police', [[1854, 9999, 'Philadelphia Police Department']], 'enterprise', 10, 'PPD', { titles: PPD_TITLES, union: 'Fraternal Order of Police, Lodge 5' }),
     A('fairmount', 'police', [[1868, 1972, 'Fairmount Park Guard']], 'medium', 1, 'Park Guard', { into: 'ppd' }),
     A('septa', 'transitPolice', [[1981, 9999, 'SEPTA Transit Police Department']], 'large', 3, 'SEPTA Police'),
     A('amtrakPhl', 'transitPolice', [[1971, 9999, 'Amtrak Police Department']], 'large', 1, 'Amtrak Police'),
@@ -157,16 +165,131 @@ export const CITY_AGENCIES = {
     A('mintPolice', 'federalPolice', [[1792, 9999, 'United States Mint Police — Philadelphia Mint']], 'medium', 1, 'Mint Police'),
     A('fpsPhl', 'federalPolice', [[1971, 9999, 'Federal Protective Service — Philadelphia']], 'large', 1, 'FPS'),
   ],
+  london: [
+    A('met', 'police', [[1829, 9999, 'Metropolitan Police Service']], 'enterprise', 10, 'The Met', { union: 'Metropolitan Police Federation', note: 'Britain\'s biggest force: 32 boroughs, Scotland Yard, the Royal and Diplomatic Protection groups.' }),
+    A('colp', 'police', [[1839, 9999, 'City of London Police']], 'large', 2, 'City Police', { pay: 1.04, note: 'The Square Mile\'s own force since 1839, and the national lead on fraud. Red-and-white checked bands.' }),
+    A('rpc', 'police', [[1872, 2006, 'Royal Parks Constabulary']], 'medium', 1, 'Royal Parks', { into: 'met' }),
+    A('plap', 'police', [[1909, 1992, 'Port of London Authority Police']], 'medium', 1, 'PLA Police'),
+    A('modp', 'police', [[1949, 1971, 'Admiralty Constabulary'], [1971, 9999, 'Ministry of Defence Police']], 'large', 1, 'MoD Police', { note: 'Armed guards of defence sites, the nuclear deterrent and the dockyards.' }),
+    A('cnc', 'police', [[1955, 2005, 'UKAEA Constabulary'], [2005, 9999, 'Civil Nuclear Constabulary']], 'medium', 1, 'Nuclear Constabulary'),
+    A('btp', 'transitPolice', [[1949, 9999, 'British Transport Police']], 'large', 3, 'BTP', { note: 'The railways\' and the Underground\'s police, across England, Wales and Scotland.' }),
+    A('lfb', 'fire', [[1833, 1866, 'London Fire Engine Establishment'], [1866, 1904, 'Metropolitan Fire Brigade'], [1904, 9999, 'London Fire Brigade']], 'enterprise', 1, 'LFB'),
+    A('las', 'ems', [[1930, 1965, 'London County Council Ambulance Service'], [1965, 9999, 'London Ambulance Service']], 'enterprise', 1, 'LAS'),
+  ],
+  paris: [
+    A('ppp', 'police', [[1800, 9999, 'Préfecture de police de Paris']], 'enterprise', 10, 'Préfecture de police', { note: 'The Prefect of Police runs Paris\'s police directly for the state, as since Napoleon: no mayor commands it.' }),
+    A('pmParis', 'police', [[2021, 9999, 'Police municipale de Paris']], 'large', 1, 'Police municipale'),
+    A('gardeRep', 'gendarmerie', [[1802, 1848, 'Garde municipale de Paris'], [1848, 1871, 'Garde de Paris'], [1871, 9999, 'Garde républicaine']], 'large', 1, 'Garde républicaine', { note: 'The gendarmerie\'s ceremonial and security regiments: the Élysée, the Assemblies, the mounted escort.' }),
+    A('suge', 'transitPolice', [[1939, 9999, 'SNCF — Surveillance générale (SUGE)']], 'large', 1, 'SUGE'),
+    A('gpsr', 'transitPolice', [[1994, 9999, 'RATP — Groupe de protection et de sécurisation des réseaux']], 'large', 1, 'GPSR'),
+    A('bspp', 'fire', [[1811, 1867, 'Bataillon de sapeurs-pompiers de Paris'], [1867, 1967, 'Régiment de sapeurs-pompiers de Paris'], [1967, 9999, 'Brigade de sapeurs-pompiers de Paris']], 'enterprise', 1, 'BSPP', { titles: BSPP_TITLES, note: 'Paris\'s firefighters are soldiers: an engineer brigade of the French Army since Napoleon, after the Austrian embassy fire of 1810.' }),
+    A('samuParis', 'ems', [[1972, 9999, 'SAMU de Paris']], 'large', 1, 'SAMU'),
+  ],
+  marseille: [
+    A('bmpm', 'fire', [[1939, 9999, 'Bataillon de marins-pompiers de Marseille']], 'enterprise', 1, 'BMPM', { titles: BMPM_TITLES, note: 'Marseille\'s firefighters are sailors of the French Navy, since the Nouvelles Galeries fire of 1938.' }),
+  ],
+  tokyo: [
+    A('mpdTokyo', 'statePolice', [[1874, 9999, 'Tokyo Metropolitan Police Department (Keishichō)']], 'enterprise', 10, 'Keishichō'),
+    A('kogu', 'statePolice', [[1886, 9999, 'Imperial Guard Police (Kōgū Keisatsu)']], 'medium', 1, 'Imperial Guard Police', { note: 'The palace\'s own police: the Imperial family, the palaces and the imperial villas.' }),
+    A('tfd', 'fire', [[1881, 1948, 'Metropolitan Police Fire Brigade (Keishichō Shōbōbu)'], [1948, 9999, 'Tokyo Fire Department']], 'enterprise', 1, 'Tokyo Fire'),
+  ],
+  toronto: [
+    A('tps', 'police', [[1834, 1957, 'Toronto Police Department'], [1957, 1995, 'Metropolitan Toronto Police'], [1995, 9999, 'Toronto Police Service']], 'enterprise', 10, 'TPS'),
+    A('tchc', 'police', [[2002, 9999, 'Toronto Community Housing Special Constables']], 'medium', 1, 'Housing Specials'),
+    A('ttcSc', 'transitPolice', [[1997, 9999, 'TTC Special Constable Service']], 'medium', 1, 'TTC Specials'),
+    A('utoronto', 'universityPolice', [[1970, 9999, 'University of Toronto Campus Police']], 'medium', 1, 'U of T Police'),
+    A('tfs', 'fire', [[1874, 1998, 'Toronto Fire Department'], [1998, 9999, 'Toronto Fire Services']], 'enterprise', 1, 'Toronto Fire'),
+    A('tems', 'ems', [[1975, 1998, 'Metropolitan Toronto Ambulance Service'], [1998, 2013, 'Toronto EMS'], [2013, 9999, 'Toronto Paramedic Services']], 'large', 1, 'Paramedics'),
+  ],
+  sydney: [
+    A('nswpf', 'statePolice', [[1862, 1990, 'New South Wales Police'], [1990, 2002, 'New South Wales Police Service'], [2002, 9999, 'NSW Police Force']], 'enterprise', 10, 'NSW Police'),
+    A('frnsw', 'fire', [[1884, 1910, 'Metropolitan Fire Brigade (Sydney)'], [1910, 2011, 'New South Wales Fire Brigades'], [2011, 9999, 'Fire and Rescue NSW']], 'enterprise', 3, 'Fire and Rescue'),
+    A('rfs', 'stateFire', [[1997, 9999, 'NSW Rural Fire Service']], 'large', 1, 'RFS'),
+    A('nswAmb', 'ems', [[1895, 1976, 'Civil Ambulance and Transport Brigade'], [1976, 2013, 'Ambulance Service of New South Wales'], [2013, 9999, 'NSW Ambulance']], 'large', 1, 'NSW Ambulance'),
+  ],
+  berlin: [
+    A('polBerlin', 'statePolice', [[1809, 1948, 'Polizeipräsidium Berlin'], [1990, 9999, 'Polizei Berlin']], 'enterprise', 10, 'Polizei Berlin'),
+    // The game's Berlin is the West German Land; the Volkspresidium is kept for the record (and the 1990 merger), not offered.
+    A('polWest', 'statePolice', [[1948, 1990, 'Der Polizeipräsident in Berlin (West-Berlin)']], 'enterprise', 5, 'West-Berlin', { into: 'polBerlin' }),
+    A('vpBerlin', 'statePolice', [[1948, 1990, 'Volkspolizei-Präsidium Berlin (Ost-Berlin)']], 'enterprise', 5, 'Volkspolizei', { into: 'polBerlin', hidden: true }),
+    A('bfw', 'fire', [[1851, 9999, 'Berliner Feuerwehr']], 'enterprise', 1, 'Berliner Feuerwehr', { note: 'Germany\'s first professional fire brigade (1851).' }),
+  ],
+  mumbai: [
+    A('mumbaiPolice', 'statePolice', [[1864, 1995, 'Bombay City Police'], [1995, 9999, 'Mumbai Police']], 'enterprise', 10, 'Mumbai Police', { note: 'Headed by its own Commissioner since 1864, apart from the rest of the state\'s police.' }),
+    A('grpMumbai', 'statePolice', [[1867, 1995, 'Government Railway Police, Bombay'], [1995, 9999, 'Government Railway Police, Mumbai']], 'large', 2, 'Railway Police'),
+    A('mfb', 'fire', [[1887, 1995, 'Bombay Fire Brigade'], [1995, 9999, 'Mumbai Fire Brigade']], 'enterprise', 1, 'Fire Brigade'),
+  ],
+  miami: [
+    A('miamiPD', 'police', [[1896, 9999, 'Miami Police Department']], 'large', 5, 'Miami PD'),
+    A('mdpd', 'police', [[1957, 1981, 'Dade County Public Safety Department'], [1981, 1997, 'Metro-Dade Police Department'], [1997, 2025, 'Miami-Dade Police Department'], [2025, 9999, 'Miami-Dade Sheriff\'s Office']], 'enterprise', 6, 'Miami-Dade'),
+    A('mbpd', 'police', [[1915, 9999, 'Miami Beach Police Department']], 'medium', 2, 'Miami Beach PD'),
+    A('dadeSheriff', 'sheriff', [[1836, 1966, 'Dade County Sheriff\'s Office']], 'large', 1, 'Sheriff'),
+    A('miamiFire', 'fire', [[1896, 9999, 'City of Miami Fire-Rescue']], 'large', 2, 'Miami Fire-Rescue'),
+    A('mdfr', 'fire', [[1935, 1997, 'Dade County Fire Department'], [1997, 9999, 'Miami-Dade Fire Rescue']], 'enterprise', 3, 'Miami-Dade Fire'),
+    A('mdcr', 'jail', [[1990, 9999, 'Miami-Dade Corrections and Rehabilitation']], 'large', 1, 'Corrections'),
+  ],
+  sf: [
+    A('sfpd', 'police', [[1849, 9999, 'San Francisco Police Department']], 'enterprise', 10, 'SFPD', { union: 'San Francisco Police Officers Association' }),
+    A('bart', 'transitPolice', [[1972, 9999, 'BART Police Department']], 'large', 3, 'BART Police'),
+    A('sfso', 'sheriff', [[1850, 9999, 'San Francisco Sheriff\'s Department']], 'large', 1, 'Sheriff'),
+    A('sfJail', 'jail', [[1850, 9999, 'San Francisco Sheriff\'s Department — County Jails']], 'large', 1, 'County Jails'),
+    A('sffd', 'fire', [[1866, 9999, 'San Francisco Fire Department']], 'enterprise', 1, 'SFFD'),
+    A('sfEms', 'ems', [[1909, 1997, 'Central Emergency Hospital Ambulance Service'], [1997, 9999, 'SFFD Emergency Medical Services']], 'large', 1, 'SFFD EMS'),
+    A('ucsf', 'universityPolice', [[1970, 9999, 'UCSF Police Department']], 'medium', 1, 'UCSF Police'),
+    A('usppSF', 'federalPolice', [[1974, 9999, 'U.S. Park Police — San Francisco Field Office']], 'large', 1, 'Park Police', { titles: USPP_TITLES }),
+  ],
+  neworleans: [
+    A('nopd', 'police', [[1852, 9999, 'New Orleans Police Department']], 'enterprise', 10, 'NOPD'),
+    A('harborNO', 'police', [[1896, 9999, 'Port of New Orleans Harbor Police']], 'medium', 1, 'Harbor Police'),
+    A('levee', 'police', [[1960, 9999, 'Orleans Levee District Police']], 'medium', 1, 'Levee Police'),
+    A('opso', 'sheriff', [[1880, 2010, 'Orleans Parish Criminal Sheriff\'s Office'], [2010, 9999, 'Orleans Parish Sheriff\'s Office']], 'large', 1, 'OPSO'),
+    A('nofd', 'fire', [[1891, 9999, 'New Orleans Fire Department']], 'large', 1, 'NOFD'),
+    A('noEms', 'ems', [[1980, 9999, 'New Orleans EMS']], 'medium', 1, 'NOEMS'),
+    A('tulane', 'universityPolice', [[1970, 9999, 'Tulane University Police Department']], 'medium', 1, 'Tulane Police'),
+  ],
+  seattle: [
+    A('spd', 'police', [[1886, 9999, 'Seattle Police Department']], 'enterprise', 10, 'SPD'),
+    A('kcso', 'sheriff', [[1852, 9999, 'King County Sheriff\'s Office']], 'large', 1, 'King County Sheriff'),
+    A('portSea', 'airportPolice', [[1961, 9999, 'Port of Seattle Police Department']], 'large', 1, 'Port of Seattle Police'),
+    A('sfdSea', 'fire', [[1889, 9999, 'Seattle Fire Department']], 'large', 1, 'Seattle Fire'),
+    A('medicOne', 'ems', [[1970, 9999, 'Seattle Fire Department — Medic One']], 'medium', 1, 'Medic One', { note: 'Medic One (1970): the first fire-department paramedics in America, and CPR taught to half the city.' }),
+    A('uw', 'universityPolice', [[1970, 9999, 'University of Washington Police Department']], 'medium', 1, 'UW Police'),
+  ],
+  houston: [
+    A('hpd', 'police', [[1841, 9999, 'Houston Police Department']], 'enterprise', 10, 'HPD'),
+    A('constable1', 'police', [[1837, 9999, 'Harris County Constable, Precinct 1']], 'large', 2, 'Constable Pct. 1', { note: 'Texas still elects constables: each precinct has its own deputies, patrol cars and warrants.' }),
+    A('hisd', 'police', [[1976, 9999, 'Houston ISD Police Department']], 'medium', 1, 'HISD Police'),
+    A('hcso', 'sheriff', [[1837, 9999, 'Harris County Sheriff\'s Office']], 'enterprise', 1, 'Harris County Sheriff'),
+    A('metroHou', 'transitPolice', [[1982, 9999, 'METRO Police Department']], 'medium', 1, 'METRO Police'),
+    A('hfd', 'fire', [[1895, 9999, 'Houston Fire Department']], 'enterprise', 1, 'HFD'),
+    A('hfdEms', 'ems', [[1971, 9999, 'Houston Fire Department — EMS']], 'large', 1, 'HFD EMS'),
+    A('uh', 'universityPolice', [[1970, 9999, 'University of Houston Police Department']], 'medium', 1, 'UH Police'),
+  ],
+  detroit: [
+    A('dpd', 'police', [[1865, 9999, 'Detroit Police Department']], 'enterprise', 10, 'DPD'),
+    A('wcso', 'sheriff', [[1796, 9999, 'Wayne County Sheriff\'s Office']], 'large', 1, 'Wayne County Sheriff'),
+    A('dfd', 'fire', [[1867, 9999, 'Detroit Fire Department']], 'enterprise', 1, 'DFD'),
+    A('detEms', 'ems', [[1975, 9999, 'Detroit Fire Department — EMS Division']], 'large', 1, 'Detroit EMS'),
+    A('wsu', 'universityPolice', [[1966, 9999, 'Wayne State University Police Department']], 'medium', 1, 'Wayne State Police'),
+  ],
+  atlanta: [
+    A('apd', 'police', [[1873, 9999, 'Atlanta Police Department']], 'enterprise', 10, 'APD'),
+    A('fcso', 'sheriff', [[1853, 9999, 'Fulton County Sheriff\'s Office']], 'large', 1, 'Fulton County Sheriff'),
+    A('marta', 'transitPolice', [[1979, 9999, 'MARTA Police Department']], 'large', 2, 'MARTA Police'),
+    A('afd', 'fire', [[1882, 2000, 'Atlanta Fire Department'], [2000, 9999, 'Atlanta Fire Rescue Department']], 'large', 1, 'Atlanta Fire'),
+    A('gatech', 'universityPolice', [[1970, 9999, 'Georgia Tech Police Department']], 'medium', 1, 'Georgia Tech Police'),
+    A('gsu', 'universityPolice', [[1970, 9999, 'Georgia State University Police']], 'medium', 1, 'GSU Police'),
+  ],
   dc: [
-    A('mpd', 'police', [[1861, 9999, 'Metropolitan Police Department of the District of Columbia']], 'enterprise', 10, 'MPD', { titles: MPD_TITLES }),
+    A('mpd', 'police', [[1861, 9999, 'Metropolitan Police Department of the District of Columbia']], 'enterprise', 10, 'MPD', { titles: MPD_TITLES, union: 'DC Police Union (FOP Lodge 1)', note: 'The city\'s police, in a capital where Congress holds the purse and a dozen federal forces share the streets.' }),
     A('dchapd', 'police', [[1995, 9999, 'DC Housing Authority Police Department']], 'medium', 1, 'Housing Police'),
     A('wmata', 'transitPolice', [[1976, 9999, 'Metro Transit Police Department']], 'large', 3, 'Metro Transit Police'),
     A('amtrakDC', 'transitPolice', [[1971, 9999, 'Amtrak Police Department']], 'large', 1, 'Amtrak Police'),
     A('mwaa', 'airportPolice', [[1941, 1987, 'Washington National Airport Police (FAA)'], [1987, 9999, 'Metropolitan Washington Airports Authority Police']], 'large', 1, 'Airports Police'),
     A('mwaaFire', 'airportFire', [[1987, 9999, 'MWAA Fire and Rescue Department']], 'large', 1, 'MWAA Fire'),
     A('uspp', 'federalPolice', [[1791, 1919, 'Park Watchmen (Office of Public Buildings and Grounds)'], [1919, 9999, 'United States Park Police']], 'large', 3, 'Park Police', { titles: USPP_TITLES }),
-    A('uscp', 'federalPolice', [[1828, 9999, 'United States Capitol Police']], 'large', 4, 'Capitol Police', { titles: USCP_TITLES }),
-    A('usssud', 'federalPolice', [[1922, 1930, 'White House Police Force'], [1930, 1970, 'White House Police (U.S. Secret Service)'], [1970, 1977, 'Executive Protective Service'], [1977, 9999, 'Secret Service Uniformed Division']], 'large', 3, 'Uniformed Division', { titles: UD_TITLES }),
+    A('uscp', 'federalPolice', [[1828, 9999, 'United States Capitol Police']], 'large', 4, 'Capitol Police', { titles: USCP_TITLES, pay: 1.08, union: 'U.S. Capitol Police Labor Committee (FOP)', note: 'The Congress\'s police: the Capitol, the office buildings, the members.' }),
+    A('usssud', 'federalPolice', [[1922, 1930, 'White House Police Force'], [1930, 1970, 'White House Police (U.S. Secret Service)'], [1970, 1977, 'Executive Protective Service'], [1977, 9999, 'Secret Service Uniformed Division']], 'large', 3, 'Uniformed Division', { titles: UD_TITLES, pay: 1.1, note: 'The White House fence line, the Vice President\'s residence and the embassies.' }),
     A('scpd', 'federalPolice', [[1935, 9999, 'Supreme Court of the United States Police']], 'medium', 1, 'Supreme Court Police'),
     A('locpd', 'federalPolice', [[1950, 2009, 'Library of Congress Police']], 'medium', 1, 'Library of Congress Police', { into: 'uscp' }),
     A('pfpa', 'federalPolice', [[1987, 2002, 'Defense Protective Service'], [2002, 9999, 'Pentagon Force Protection Agency']], 'large', 1, 'Pentagon Police'),

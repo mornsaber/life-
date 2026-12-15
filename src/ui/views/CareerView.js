@@ -3,7 +3,8 @@
  * union, branching ladder), management console (department, delegation,
  * workforce model), job board grouped by sector, and history.
  */
-import { cityAgencies, agencyName } from '../../modules/world/CityAgencies.js';
+import { cityAgencies, agencyName, agencyById } from '../../modules/world/CityAgencies.js';
+import { lateralOptions } from '../../modules/world/CityAgencyYear.js';
 import { weekHours, paidHolidays, saturdayWork } from '../../modules/career/WorkingConditions.js';
 import { periodTitle, businessInEra } from '../../modules/world/Eras.js';
 import { workLifeCard } from '../../modules/career/WorkLife.js';
@@ -227,7 +228,7 @@ function currentJob(state) {
 
   return card(esc(job.title), `
     <div class="job-head">
-      <div style="display:flex;gap:.6rem;align-items:center"><div style="flex:1;min-width:0">${rankBadge(payGradeShort(job, state.character.countryId), job.title, (job.grade - 1) / 9, { icon: profession.icon, insignia: jobInsignia(job, profession, insigniaCountry(state, profession)) ?? '' })}</div>${breastBadgeFigure(job, profession, insigniaCountry(state, profession))}</div>${rollCall(state, job)}
+      <div style="display:flex;gap:.6rem;align-items:center"><div style="flex:1;min-width:0">${rankBadge(payGradeShort(job, state.character.countryId), job.title, (job.grade - 1) / 9, { icon: profession.icon, insignia: jobInsignia(job, profession, insigniaCountry(state, profession)) ?? '' })}</div>${breastBadgeFigure(job, profession, insigniaCountry(state, profession))}</div>${rollCall(state, job)}${agencyPanel(state, job)}
       <div class="job-meta">
         <p>${chip(esc(employerLabel(job)))} ${chip(EMPLOYER_SIZES[size].label + ' employer')} ${chip(TRACK_LABEL[job.track], job.track === 'mgmt' ? 'cyan' : job.track === 'ic' ? 'green' : '')} ${chip(job.employer.national || orgOf(state, job.employer)?.national ? '🏛️ National public service' : SECTOR_LABEL[job.sector])}${job.informal ? ` ${chip('🤝 Informal: cash pay, no contract', 'warn')}` : ''} ${job.posting ? chip(`🛂 ${esc(job.posting.city)} — immunity`, 'honor') : ''}${job.cleared ? chip(`🔐 Cleared program · +${Math.round(clearedPremium(job) * 100)}% pay`, 'honor') : job.clearance ? chip(`🔐 ${job.clearance}`) : ''}</p>
         ${kv([
@@ -373,6 +374,16 @@ export function jobOdds(state, p, check = applicationEligibility(state, p.id)) {
   return hireChance(state, p, check.level, 0.6, 1);
 }
 const oddsChip = (o) => (o == null ? '' : chip(`${o >= 0.6 ? '🟢' : o >= 0.35 ? '🟡' : '🔴'} ≈${Math.round(o * 100)}% offer`, o >= 0.6 ? 'good' : o >= 0.35 ? '' : 'warn'));
+
+/** Your agency in a city of many: what it is, a federal loan, and the other agencies you could move to. */
+function agencyPanel(state, job) {
+  const a = agencyById(job?.employer?.agencyId);
+  if (!a) return '';
+  const others = lateralOptions(state);
+  const used = Boolean(state.yearly['cityAgency.transfer']);
+  const y = yearNow(state);
+  return `<div class="fine" style="margin:.3rem 0">${a.note ? `🏛️ ${esc(a.note)}` : ''}${job.taskForce ? ` <b>On loan to the ${esc(job.taskForce.name)}</b> until age ${job.taskForce.until}.` : ''}${job.lateralFrom ? ` <span class="muted">(Came over from the ${esc(job.lateralFrom)}.)</span>` : ''}</div>${others.length ? disclosure('career.laterals', `🔀 Other agencies in the city (${others.length})`, `<div class="toggle-row">${others.map((o) => button(`🔀 ${o.abbr}`, 'cityAgency.transfer', { arg: o.id, variant: 'tiny', disabled: used, title: agencyName(o, y), hint: o.pay > 1 ? 'Pays more' : '' })).join('')}</div><p class="fine">A lateral transfer: one application a year, judged on your record. A working rank carries over; above sergeant you start again as a sergeant. The new agency's patch, ranks and pay.</p>`) : ''}`;
+}
 
 /** A city with several agencies for this career (New York, Washington): apply to the one you want. */
 function agencyButtons(state, p, check) {

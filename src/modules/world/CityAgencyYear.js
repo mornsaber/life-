@@ -1,20 +1,33 @@
 /**
- * The many agencies of New York and Washington, year by year (data in CityAgencies.js):
+ * The many agencies of the big cities, year by year (data in CityAgencies.js):
  *   - an agency renamed keeps you, under its new name (the Executive Protective Service becomes the
  *     Secret Service Uniformed Division in 1977);
  *   - an agency merged takes you with it (the Housing and Transit police into the NYPD in 1995, the
  *     city's EMS into the FDNY in 1996, the Library of Congress Police into the Capitol Police in 2009),
  *     with its new ranks;
- *   - a career the city doesn't have (a sheriff, a state police in the District) is closed there.
+ *   - a career the city doesn't have (a sheriff, a state police in the District) is closed there;
+ *   - a lateral move to another agency in the same city, once a year, keeping a working rank;
+ *   - the city's big days on duty (an inauguration, the marathon, an Olympics, a coronation) and loans
+ *     to federal task forces (the JTTF from 1980 in New York, everywhere after 2001);
+ *   - the scandals and reform commissions of the agency you serve in (CityScandals.js).
  */
 import { addEraWorkRule, yearNow } from './Eras.js';
-import { agencyById, agencyName, successorOf, noneHere } from './CityAgencies.js';
+import { agencyById, agencyName, successorOf, noneHere, cityAgencies } from './CityAgencies.js';
+import { BIG_DAYS, SCANDALS } from './CityScandals.js';
 import { getProfession } from '../career/JobTrees.js';
 import { levelById } from '../career/Ladder.js';
-import { applyLevel } from '../career/CareerEngine.js';
+import { applyLevel, hire, leaveJob } from '../career/CareerEngine.js';
+import { createEmployer } from '../career/Employers.js';
+import { recalcSalary } from '../career/Compensation.js';
+import { yearlyCount, bumpYearly } from '../../core/State.js';
+import { clamp } from '../../core/Random.js';
+import { sideRng } from '../org/Organizations.js';
 
 addEraWorkRule((state, profession) => noneHere(state.character?.regionId, profession?.template ?? profession?.id));
 
+const templateOf = (job) => getProfession(job.professionId)?.template ?? job.professionId;
+
+/** Renames and mergers. */
 function agencyYear(ctx) {
   const { state } = ctx;
   const job = state.career?.job;
@@ -43,9 +56,125 @@ function agencyYear(ctx) {
   ctx.log(`The ${was} was merged into the ${job.employer.name}. Your seniority came with you; your rank is now ${job.title}.`, '🏛️', 'milestone');
 }
 
+/** The other agencies of your city you could move to, for the career card. */
+export function lateralOptions(state) {
+  const job = state.career?.job;
+  if (!job?.employer?.agencyId) return [];
+  return cityAgencies(state.character.regionId, templateOf(job), yearNow(state)).filter((a) => a.id !== job.employer.agencyId);
+}
+
+/** The city's big days: a duty on them now and then, and a word about it. */
+function bigDays(ctx) {
+  const { state } = ctx;
+  const rng = sideRng(state);
+  const job = state.career?.job;
+  const a = agencyById(job?.employer?.agencyId);
+  if (!a) return;
+  const y = yearNow(state);
+  const day = (BIG_DAYS[state.character.regionId] ?? []).find((d) => (d.years ? d.years.includes(y) : d.every && y >= d.from && (y - d.from) % d.every === 0) && (!d.profs || d.profs.includes(a.prof)));
+  if (!day || !rng.chance(day.years ? 0.9 : 0.35)) return;
+  job.performance = Math.min(100, (job.performance ?? 55) + 2);
+  ctx.earn(Math.round((job.salary ?? 0) * 0.04), `Overtime — ${day.name}`, { wage: true });
+  ctx.log(day.text.replace('{agency}', job.employer.name), '🎆', 'good');
+}
+
+/** A loan to a federal task force: the JTTF (New York from 1980, everywhere after 2001), drugs and gangs. */
+function taskForce(ctx) {
+  const { state } = ctx;
+  const rng = sideRng(state);
+  const job = state.career?.job;
+  const a = agencyById(job?.employer?.agencyId);
+  if (!a || !['police', 'transitPolice', 'statePolice', 'sheriff', 'airportPolice'].includes(a.prof)) return;
+  const y = yearNow(state);
+  if (job.taskForce) {
+    if (state.character.age >= job.taskForce.until) {
+      ctx.log(`Your loan to the ${job.taskForce.name} ended. You came back with federal overtime, a deputation card in a drawer and friends at the FBI.`, '🗂️', 'info');
+      job.performance = Math.min(100, (job.performance ?? 55) + 5);
+      delete job.taskForce;
+    } else ctx.earn(Math.round((job.salary ?? 0) * 0.1), `Federal overtime — ${job.taskForce.name}`, { wage: true });
+    return;
+  }
+  const level = levelById(getProfession(job.professionId), job.levelId);
+  if (!level || level.track === 'mgmt' || (job.yearsAtEmployer ?? 0) < 4 || (job.performance ?? 0) < 65 || state.prompts.some((p) => p.type === 'cityAgency.taskForce')) return;
+  const forces = [
+    ...(y >= (['nyc'].includes(state.character.regionId) ? 1980 : 2001) ? [['Joint Terrorism Task Force', 'Sworn as a special deputy U.S. marshal, you\'d work counter-terrorism cases out of the FBI field office.']] : []),
+    ...(y >= 1973 ? [['DEA task force', 'Deputized by the DEA, working narcotics cases that cross the city line.']] : []),
+    ...(y >= 1992 ? [['FBI Safe Streets Task Force', 'Gangs and violent crime with federal agents and federal charges.']] : []),
+  ];
+  if (!forces.length || !rng.chance(0.06)) return;
+  const [name, text] = rng.pick(forces);
+  ctx.prompt({ type: 'cityAgency.taskForce', icon: '🗂️', title: `A loan to the ${name}`, text: `Your commander put your name forward for a two-year loan to the ${name}. ${text}`, options: [{ id: 'go', label: '🗂️ Go', hint: 'Federal overtime and cases; two years away from your squad' }, { id: 'stay', label: '🏠 Stay in your unit' }], data: { name } });
+}
+
+/** The scandals and commissions of the agency you serve in, in their year. */
+function scandals(ctx) {
+  const { state } = ctx;
+  const job = state.career?.job;
+  if (!job?.employer?.agencyId) return;
+  const y = yearNow(state);
+  for (const s of SCANDALS) {
+    if (s.year !== y || !s.agencies.includes(job.employer.agencyId) || state.prompts.some((p) => p.type === 'cityAgency.scandal')) continue;
+    if ((job.seenScandals ?? []).includes(s.id)) continue;
+    job.seenScandals = [...(job.seenScandals ?? []), s.id];
+    ctx.prompt({ type: 'cityAgency.scandal', icon: s.icon ?? '📰', title: s.name, text: s.text, options: s.options.map(({ id, label, hint }) => ({ id, label, ...(hint ? { hint } : {}) })), data: { id: s.id } });
+    return;
+  }
+}
+
 export const CityAgencyModule = {
   id: 'cityAgency',
   // After the career's year (30).
   order: 30.3,
-  onAgeUp(ctx) { agencyYear(ctx); },
+  onAgeUp(ctx) {
+    agencyYear(ctx);
+    scandals(ctx);
+    bigDays(ctx);
+    taskForce(ctx);
+  },
+  actions: {
+    /** A lateral move to another agency in the city (once a year): a working rank carries over; command ranks start again as a sergeant. */
+    transfer(ctx, agencyId) {
+      const { state, rng } = ctx;
+      const job = state.career?.job;
+      const a = agencyById(agencyId);
+      if (!job || !a || !lateralOptions(state).some((x) => x.id === agencyId)) return ctx.toast('Not an agency you can move to', 'warn');
+      if (yearlyCount(state, 'cityAgency.transfer')) return ctx.toast('One lateral application a year', 'warn');
+      bumpYearly(state, 'cityAgency.transfer');
+      const y = yearNow(state);
+      const name = agencyName(a, y);
+      const odds = clamp(0.35 + ((job.performance ?? 55) - 55) / 80 - (job.warnings ?? 0) * 0.12, 0.05, 0.85);
+      if (!rng.chance(odds)) return ctx.log(`The ${name} turned down your lateral application. Their background investigator called your sergeant.`, '📋', 'warn');
+      const p = getProfession(job.professionId);
+      const level = levelById(p, job.levelId);
+      const target = level?.track === 'mgmt' && !['sergeant', 'deputy'].includes(level.id) ? levelById(p, 'sergeant') ?? level : level;
+      const { step } = job;
+      const was = job.employer.name;
+      const years = job.yearsAtEmployer ?? 0;
+      leaveJob(ctx, `Lateral transfer to the ${name}`);
+      const nj = hire(ctx, { professionId: job.professionId, levelId: target.id, employer: createEmployer(rng, state, p, state.character.regionId, { agencyId }), step });
+      if (!nj) return undefined;
+      nj.lateralFrom = was;
+      nj.priorService = years;
+      recalcSalary(state, nj);
+      return ctx.log(`You left the ${was} for the ${name}${target.id !== level?.id ? `, starting again as ${nj.title}` : ` as ${nj.title}`}. New patch, new academy week, the same city.`, '🏛️', 'milestone');
+    },
+  },
+  resolvers: {
+    taskForce(ctx, data, optionId) {
+      const job = ctx.state.career?.job;
+      if (!job || optionId !== 'go') return ctx.log('You stayed with your squad.', '🏠');
+      job.taskForce = { name: data.name, until: ctx.state.character.age + 2 };
+      return ctx.log(`You were sworn in on the ${data.name}: a federal ID, a desk in the field office, cases with agents.`, '🗂️', 'good');
+    },
+    scandal(ctx, data, optionId) {
+      const s = SCANDALS.find((x) => x.id === data.id);
+      const o = s?.options.find((x) => x.id === optionId);
+      const job = ctx.state.career?.job;
+      if (!o || !job) return undefined;
+      for (const [k, v] of Object.entries(o.job ?? {})) job[k] = clamp((job[k] ?? 55) + v, 0, 100);
+      for (const [k, v] of Object.entries(o.stats ?? {})) ctx.stat(k, v);
+      if (o.fired) { ctx.log(o.text, '📰', 'bad'); return leaveJob(ctx, o.fired, { fired: true }); }
+      return ctx.log(o.text, '📰', o.tone ?? 'info');
+    },
+  },
 };

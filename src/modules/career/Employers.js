@@ -198,6 +198,8 @@ export function createEmployer(rng, state, profession, regionId, { agencyId = nu
   // Cities with many agencies (New York, Washington): one of them, by name of the year (world/CityAgencies.js).
   const agency = pickAgency(rng, cityAgencies(regionId, profession.template ?? profession.id, yearNow(state)), agencyId);
   if (agency) { name = agencyName(agency, yearNow(state)); size = agency.size; }
+  // The agency's own union (the PBA, the Police Protective League), where it has one.
+  if (agency?.union && union) union.name = agency.union;
   // A service the government has merged hires under its new name.
   const merged = state.world?.serviceMergers?.[regionId]?.[profession.id]?.name;
   if (merged) name = merged;
@@ -238,7 +240,7 @@ export function createEmployer(rng, state, profession, regionId, { agencyId = nu
     budget: { annual, left: annual },
     remote: Boolean(profession.remote),
     ...(site ? { site } : {}),
-    ...(agency ? { agencyId: agency.id, ...(agency.titles ? { titleMap: { ...agency.titles } } : {}) } : {}),
+    ...(agency ? { agencyId: agency.id, ...(agency.titles ? { titleMap: { ...agency.titles } } : {}), ...(agency.pay ? { payFactor: agency.pay } : {}) } : {}),
     ...(stateOwned ? { ownership: 'state' } : {}),
   };
   // Every employer is a department of a persistent organization.

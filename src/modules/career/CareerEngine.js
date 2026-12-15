@@ -436,6 +436,8 @@ export function hire(ctx, { professionId, levelId, employer, step = 1, merit = 0
   }
   // An agency's own rank names (the NYPD's Deputy Inspector, the Capitol Police's Private).
   if (employer.titleMap) job.titleMap = { ...employer.titleMap };
+  // …and its own pay against the career's scale (the Port Authority's, the Capitol Police's).
+  if (employer.payFactor) job.payAdjust = (job.payAdjust ?? 1) * employer.payFactor;
   // An appointed post above the ladder (Secretary-General, Commissioner): its own title, not the rung's.
   if (title) { job.titleMap = { ...(job.titleMap ?? {}), [levelId]: title }; job.appointedTitle = title; }
   applyLevel(job, level);
