@@ -201,7 +201,7 @@ const tests = {
     assert.equal(state.malta.office, 'grandMaster');
     assert.match(styledName(state), /Most Eminent Highness Fra/);
     assert.ok(servicePassports(state).some((p) => p.country === 'SMOM' && p.kind === 'diplomatic'));
-    assert.ok(VIEWS.career(state, {}).includes('Order of Malta'));
+    assert.ok(VIEWS.intlorgs(state, {}).includes('Order of Malta'), 'on Public Service → International');
   },
   'MEPs are elected in EU member states'() {
     assert.ok(OFFICES.ie_mep && OFFICES.mt_mep && OFFICES.de_mep);

@@ -11,6 +11,13 @@ import { EXAMS, CLEARANCES, PASSING_SCORE, examStatus, veteranPreference, backgr
 import { MUNICIPAL_PROFESSIONS, STATE_PROFESSIONS, FEDERAL_PROFESSIONS } from '../../modules/content/careerPacks.js';
 import { professionsFor } from '../../modules/career/JobTrees.js';
 import { examRequired, yearNow } from '../../modules/world/Eras.js';
+import { jobBoard, isPublicProfession } from './CareerView.js';
+import { intlOrgsCard } from './IntlOrgsView.js';
+import { applicationEligibility } from '../../modules/career/CareerEngine.js';
+import { CITY_AGENCIES, agencyName } from '../../modules/world/CityAgencies.js';
+import { getProfession, SECTOR_LABEL } from '../../modules/career/JobTrees.js';
+import { cityName } from '../../modules/career/Employers.js';
+import { disclosure } from '../Components.js';
 
 export function govView(state) {
   const ps = state.publicService;
@@ -67,5 +74,46 @@ export function govView(state) {
     </li>`;
   }).join('');
   const intl = comps ? `<h4 class="sub">🌐 International organisations</h4><ul class="history">${comps}</ul>` : '';
-  return `${card('Civil Service Exams', `<p class="muted">Public jobs hire from ranked eligibility lists. ${PASSING_SCORE}+ passes; higher scores rank higher. Scores last 4 years.</p><ul class="history">${exams}</ul>${intl}`, { icon: '📝', accent: 'cyan' })}${showClearance ? clearance : ''}${gov}`;
+  return `${card('Civil Service Exams', `<p class="muted">Public jobs hire from ranked eligibility lists. ${PASSING_SCORE}+ passes; higher scores rank higher. Scores last 4 years.</p><ul class="history">${exams}</ul>${intl ? '<p class="fine">🌐 The international organisations\' competitions are on the International tab.</p>' : ''}`, { icon: '📝', accent: 'cyan' })}${showClearance ? clearance : ''}${gov}`;
+}
+
+/** Which level of government a public career belongs to. */
+const LEVELS = [['municipal', '🏙️ Local government'], ['state', '🏛️ State, provincial & county'], ['federal', '🦅 National government'], ['intl', '🌐 International']];
+const levelOf = (p) => (p.intl ? 'intl' : p.sector);
+
+/** Public Service → Jobs: your post, and the government job board. */
+export function publicJobsView(state, ui = {}) {
+  const job = state.career.job;
+  const p = job && getProfession(job.professionId);
+  const mine = p && isPublicProfession(p) ? card('Your Post', `<p>${p.icon ?? '🏛️'} <b>${esc(job.title)}</b>, ${esc(job.employer.name)} ${chip(LEVELS.find(([id]) => id === levelOf(p))?.[1] ?? SECTOR_LABEL[p.sector])}</p><p class="fine">Your pay, promotions and this year's work are on the Career tab. ${button('💼 Career', 'ui.tab', { arg: 'career', variant: 'tiny' })}</p>`, { icon: '🏛️', accent: 'blue' }) : '';
+  if (state.character.age < 16) return mine + card('Government Jobs', empty('Public service starts at 16: cadets, pages and junior clerks first.'), { icon: '🏛️' });
+  return `${mine}${card('Government Jobs', `<p class="fine">Cities, states and the national government hire from exams and ranked lists; the international organisations recruit through their own competitions (International tab).</p>${jobBoard(state, ui, 'public')}`, { icon: '🏛️', open: true })}`;
+}
+
+/** Public Service → Agencies: who's who in your city and in the government here. */
+export function agenciesView(state) {
+  const y = yearNow(state);
+  const region = state.character.regionId;
+  const myAgency = state.career.job?.employer?.agencyId;
+  const roster = (CITY_AGENCIES[region] ?? []).filter((a) => !a.hidden && agencyName(a, y));
+  const byProf = {};
+  for (const a of roster) (byProf[a.prof] ??= []).push(a);
+  const city = roster.length ? card(`${cityName(region)}: the city's agencies`, `<p class="fine">Separate departments, each with its own patch, ranks, pay and union: apply to one by name on the Jobs tab.</p>${Object.entries(byProf).map(([pid, list]) => `<h4 class="sub">${getProfession(pid)?.icon ?? '🏛️'} ${esc(getProfession(pid)?.name ?? pid)}</h4><ul class="history">${list.map((a) => `<li${a.id === myAgency ? ' class="pos"' : ''}><b>${esc(agencyName(a, y))}</b> <small class="muted">(${esc(a.abbr)})</small>${a.id === myAgency ? ' ⭐ yours' : ''}${a.pay > 1 ? ' <small>· pays above the city scale</small>' : a.pay && a.pay < 1 ? ' <small>· pays below the city scale</small>' : ''}${a.union ? `<br><small>✊ ${esc(a.union)}</small>` : ''}${a.note ? `<br><small class="muted">${esc(a.note)}</small>` : ''}</li>`).join('')}</ul>`).join('')}`, { icon: '🏙️' }) : '';
+  const publics = professionsFor(state).filter(isPublicProfession);
+  const levels = LEVELS.map(([id, label]) => {
+    const list = publics.filter((p) => levelOf(p) === id);
+    if (!list.length) return '';
+    const rows = list.map((p) => {
+      const ok = applicationEligibility(state, p.id).ok;
+      const names = (p.employers ?? []).slice(0, 3);
+      return `<li>${p.icon ?? '🏛️'} <b>${esc(p.name)}</b> ${ok ? chip('Hiring you', 'good') : ''}${names.length ? `<br><small class="muted">${names.map(esc).join(' · ')}</small>` : ''}</li>`;
+    }).join('');
+    return disclosure(`agencies.${id}`, label, `<ul class="history">${rows}</ul>`, { count: list.length, open: id === 'federal' && !roster.length });
+  }).join('');
+  return `${city}${card('The Government Here', `<p class="fine">Every public employer you could work for here, by level of government.</p>${levels || empty('No public employers here.')}`, { icon: '🏛️' })}`;
+}
+
+/** Public Service → International: the organisations, their competitions, the Order of Malta. */
+export function intlTabView(state) {
+  return intlOrgsCard(state, { competitions: true }) || card('International Organisations', empty(state.character.age < 18 ? 'From 18: the UN, the EU institutions, NATO, the World Bank and others recruit through competitions.' : 'No competition is open to you this year. Most want a degree and the right citizenship.'), { icon: '🌐' });
 }

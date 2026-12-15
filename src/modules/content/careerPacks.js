@@ -34,8 +34,9 @@ import careersIntlOrgs from './packs/careers-intl-orgs.js';
 import careersPlaces from './packs/careers-places.js';
 import careersCrafts from './packs/careers-crafts.js';
 import careersFederalPolice from './packs/careers-federal-police.js';
+import careersPublic from './packs/careers-public.js';
 
-export const CAREER_PACKS = [careersCrafts, careersCivilian, careersPrivate, careersMore, careersAllied, careersTransport, careersAcademic, careersAirport, careersForeignForces, careersReligiousOrders, careersColonial, careersFuture, careersPeriod, careersGendarmerie, careersTransit, careersEngineering, careersJustice, careersWorkforce, careersHealthScience, careersTrades, careersMunicipal, careersState, careersFederal, careersGovernment, careersContractors, careersIntel, careersIntlOrgs, careersPlaces, careersFederalPolice];
+export const CAREER_PACKS = [careersCrafts, careersCivilian, careersPrivate, careersMore, careersAllied, careersTransport, careersAcademic, careersAirport, careersForeignForces, careersReligiousOrders, careersColonial, careersFuture, careersPeriod, careersGendarmerie, careersTransit, careersEngineering, careersJustice, careersWorkforce, careersHealthScience, careersTrades, careersMunicipal, careersState, careersFederal, careersGovernment, careersContractors, careersIntel, careersIntlOrgs, careersPlaces, careersFederalPolice, careersPublic];
 
 export const CAREER_PROBLEMS = [];
 export const PACK_PROFESSIONS = {};

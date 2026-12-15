@@ -93,7 +93,7 @@ export function ratingLabel(performance) {
 /* ------------------------------------------------------------------ */
 
 /** Public bodies that pay market salaries rather than a civil-service schedule. */
-export const MARKET_PROFESSIONS = new Set(['university', 'nationalLab']);
+export const MARKET_PROFESSIONS = new Set(['university', 'nationalLab', 'centralBank']);
 /** Is this job on salary bands (private pay) rather than a grade-and-step schedule? */
 export const onBands = (job) => job.sector === 'private' || MARKET_PROFESSIONS.has(job.professionId);
 /** 'B' (salary band) or 'G' (grade) for a job or a profession, for ladder labels. */
@@ -143,12 +143,22 @@ export function payCap(job, countryId) {
 
 /** How the job's pay is described: "GS-13, step 4" in the US federal service, "Grade 7, step 4" elsewhere in government, "Band 7" in a company. */
 const GS = [null, 'GS-3', 'GS-5', 'GS-7', 'GS-9', 'GS-11', 'GS-12', 'GS-13', 'GS-14', 'GS-15', 'SES', 'SES', 'SES', 'EX-IV', 'EX-III', 'EX-II', 'EX-I'];
+/** The schedule's own grade names (PaySchedules.js registers itself; null where there are none). */
+let gradeNamer = null;
+export const setGradeNamer = (fn) => { gradeNamer = fn; };
+const officialOf = (pid, grade, at, countryId) => { try { return gradeNamer?.(pid, grade, at, countryId) ?? null; } catch { return null; } };
+/** A rung's grade as the ladder shows it: the service's own code (GS-13, HEO, P-3, AD7) or G7 / B7. */
+export function gradeTag(x, grade, at = {}) {
+  return officialOf(x?.professionId ?? x?.id, grade, at) ?? `${gradePrefix(x)}${grade}`;
+}
 export function payGradeLabel(job, countryId) {
+  const code = officialOf(job.professionId, job.grade, { levelId: job.levelId, title: job.title, track: job.track }, countryId);
+  if (code) return code;
   if (onBands(job)) return `Band ${job.grade}`;
   if (job.sector === 'federal' && (!countryId || countryId === 'US')) return GS[job.grade] ?? `G${job.grade}`;
   return `Grade ${job.grade}`;
 }
-export const payGradeShort = (job, countryId) => (onBands(job) ? `B${job.grade}` : `${payGradeLabel(job, countryId).replace('Grade ', 'G')} · S${job.step}`);
+export const payGradeShort = (job, countryId) => (onBands(job) ? (officialOf(job.professionId, job.grade, { levelId: job.levelId, title: job.title, track: job.track }, countryId) ?? `B${job.grade}`) : `${payGradeLabel(job, countryId).replace('Grade ', 'G')} · S${job.step}`);
 
 /* ------------------------------------------------------------------ */
 /* Private: salary bands, merit raises and bonuses                      */

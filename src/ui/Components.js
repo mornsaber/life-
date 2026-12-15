@@ -589,6 +589,7 @@ export function select(part, options, { label = '', value = '' } = {}) {
  * `available(level)` → false greys out levels this employer doesn't have.
  */
 export function trackLadder(levels, currentId, available = () => true, prefix = 'G', badge = () => '', nowTitle = null) {
+  const tag = typeof prefix === 'function' ? prefix : (l) => `${prefix}${l.grade}`;
   const row = (list, label) => {
     if (!list.length) return '';
     const currentIdx = list.findIndex((l) => l.id === currentId);
@@ -596,8 +597,8 @@ export function trackLadder(levels, currentId, available = () => true, prefix = 
       .map((l, i) => {
         const cls = l.id === currentId ? 'now' : currentIdx > -1 && i < currentIdx ? 'done' : available(l) ? 'todo' : 'na';
         const t = cls === 'now' && nowTitle ? nowTitle : l.title;
-        return `<li class="${cls}" title="${esc(t)} [${prefix}${l.grade}]${available(l) ? '' : ' — not at this employer'}">
-          <span class="ladder-dot">${prefix}${l.grade}</span>${badge(l) ? `<span class="ladder-badge">${badge(l)}</span>` : ''}<span class="ladder-title">${esc(t)}</span></li>`;
+        return `<li class="${cls}" title="${esc(t)} [${esc(tag(l))}]${available(l) ? '' : ' — not at this employer'}">
+          <span class="ladder-dot">${esc(tag(l))}</span>${badge(l) ? `<span class="ladder-badge">${badge(l)}</span>` : ''}<span class="ladder-title">${esc(t)}</span></li>`;
       })
       .join('')}</ol></div>`;
   };

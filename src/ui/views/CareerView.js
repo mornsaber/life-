@@ -49,7 +49,7 @@ import { hasCredential as holds } from '../../modules/credentials/LicensingEngin
 import { PROFESSION_LIST, getProfession, SECTOR_LABEL, JOB_FIELDS, FIELD_GROUPS, professionsFor, fieldIdsFor } from '../../modules/career/JobTrees.js';
 import { applicationEligibility, promotionStatus, levelCheck, veteranPlacementNote } from '../../modules/career/CareerEngine.js';
 import { ladderFor, ABILITIES, TRACK_LABEL, lateralLevel } from '../../modules/career/Ladder.js';
-import { EMPLOYER_SIZES, ratingLabel, onBands, gradePrefix, payGradeLabel, payGradeShort, nextStepIn, BAND_MIN, BAND_MAX, BONUS_TARGET } from '../../modules/career/PayGrades.js';
+import { EMPLOYER_SIZES, ratingLabel, onBands, gradePrefix, gradeTag, payGradeLabel, payGradeShort, nextStepIn, BAND_MIN, BAND_MAX, BONUS_TARGET } from '../../modules/career/PayGrades.js';
 import { benefitsSummary } from '../../modules/career/Employers.js';
 import { chainOfCommand } from '../../modules/org/Organizations.js';
 import { assignmentFor } from '../../modules/career/Units.js';
@@ -221,7 +221,7 @@ function currentJob(state) {
   const b = job.employer.benefits;
   const relocatable = job.remote || job.sector === 'federal' || ['large', 'enterprise'].includes(size);
   const nextHint = status.eligible
-    ? `🌟 Eligible for ${status.options.map((o) => `${esc(o.title)} [${gradePrefix(job)}${o.grade}]`).join(' or ')} — reviews trigger at 75%+ performance`
+    ? `🌟 Eligible for ${status.options.map((o) => `${esc(o.title)} [${gradeTag(job, o.grade, { levelId: o.id, title: o.title, track: o.track })}]`).join(' or ')} — reviews trigger at 75%+ performance`
     : `🪜 Next: ${esc(status.reason)}`;
   const needs = status.all?.map((l) => ({ l, c: levelCheck(state, l) })).filter((x) => x.c.clearanceNeeded);
   const trainee = traineeProgram(job);
@@ -400,9 +400,9 @@ function jobRow(state, p, extra = false) {
   const top = p.levels.reduce((a, l) => (l.grade > a.grade ? l : a));
   return `<li class="job-row ${check.ok ? '' : 'locked'}"${extra ? ' data-extra hidden' : ''}>
       <span class="job-icon" aria-hidden="true">${p.icon}</span>
-      <div class="job-info"><span class="job-title"><b>${esc(p.name)}</b> <small class="muted">· ${SECTOR_LABEL[p.sector]}</small></span><small>${esc(periodTitle(p.levels[0].title, undefined, p.id))} [${gradePrefix(p)}${p.levels[0].grade}] → ${esc(periodTitle(top.title, undefined, p.id))} [${gradePrefix(p)}${top.grade}] · ${p.levels.length} levels${p.exam ? ' · civil-service exam' : ''}${p.dutyStation ? ' · rural duty station + housing' : ''}</small>
+      <div class="job-info"><span class="job-title"><b>${esc(p.name)}</b> <small class="muted">· ${SECTOR_LABEL[p.sector]}</small></span><small>${esc(periodTitle(p.levels[0].title, undefined, p.id))} [${gradeTag(p, p.levels[0].grade, { levelId: p.levels[0].id, title: p.levels[0].title, track: p.levels[0].track })}] → ${esc(periodTitle(top.title, undefined, p.id))} [${gradeTag(p, top.grade, { levelId: top.id, title: top.title, track: top.track })}] · ${p.levels.length} levels${p.exam ? ' · civil-service exam' : ''}${p.dutyStation ? ' · rural duty station + housing' : ''}</small>
         ${check.ok && (check.commute || check.note) ? `<small class="req">${check.commute ? `🚗 Commute to ${esc(check.commute.to)} · ${check.commute.minutes} min each way` : `📍 ${esc(check.note)}`}</small>` : ''}
-        ${check.ok ? `<small class="req">${oddsChip(odds)} Entry: ${esc(periodTitle(check.level.title, undefined, p.id))} [${gradePrefix(p)}${check.level.grade}]${state.military.history.length || state.military.service ? ((note) => (note ? ` · 🎖️ ${esc(note)}` : ''))(veteranPlacementNote(state, p, p.sector === 'federal' ? 'large' : 'small')) : ''}</small>` : ''}</div>
+        ${check.ok ? `<small class="req">${oddsChip(odds)} Entry: ${esc(periodTitle(check.level.title, undefined, p.id))} [${gradeTag(p, check.level.grade, { levelId: check.level.id, title: check.level.title, track: check.level.track })}]${state.military.history.length || state.military.service ? ((note) => (note ? ` · 🎖️ ${esc(note)}` : ''))(veteranPlacementNote(state, p, p.sector === 'federal' ? 'large' : 'small')) : ''}</small>` : ''}</div>
       ${agencyButtons(state, p, check) || button(check.ok ? 'Apply' : '🔒', 'career.apply', { arg: p.id, disabled: !check.ok, variant: 'small', title: check.reason ?? '' })}
       ${check.ok ? '' : `<span class="why">${esc(check.reason)}${(() => { const c = lockingCredential(state, p); return c ? ` ${button('🪪 Get it', 'ui.go', { arg: `licenses|licFocus=${c}`, variant: 'tiny ghost' })}` : ''; })()}</span>`}
     </li>`;
@@ -431,11 +431,20 @@ function directEntryCard(state) {
   return card('Direct Entry', `<p class="fine">Competitive exams that start graduates above the bottom rung, on an accelerated promotion track.</p><ul class="job-board">${rows}</ul>`, { icon: '🚀' });
 }
 
-function jobBoard(state, ui = {}) {
+/**
+ * Government work: city, state and national services and the international organisations. Their
+ * openings are on the Public Service tab; teaching and the universities stay on the Career board too.
+ */
+const ALSO_CAREER = new Set(['education', 'communityCollege', 'university', 'nationalLab', 'maritimeFaculty', 'universityPolice']);
+export const isPublicProfession = (p) => Boolean(p && (p.intl || ['municipal', 'state', 'federal'].includes(p.sector)));
+const onBoard = (scope) => (p) => (scope === 'public' ? isPublicProfession(p) : !isPublicProfession(p) || ALSO_CAREER.has(p.id));
+
+/** The job board: `scope` 'career' (private work, plus teaching) or 'public' (government and international). */
+export function jobBoard(state, ui = {}, scope = 'career') {
   const field = ui.jobField ?? 'open';
   const sort = SORTS[ui.jobSort] ? ui.jobSort : 'pay';
   const limit = Number(ui.jobLimit) || PAGE;
-  const local = professionsFor(state);
+  const local = professionsFor(state).filter(onBoard(scope));
   const open = local.filter((p) => applicationEligibility(state, p.id).ok);
   // Open and All as chips; the fields in a picker, under the kinds of work they belong to.
   const localIds = new Set(local.map((p) => p.id));
@@ -455,7 +464,10 @@ function jobBoard(state, ui = {}) {
   const bets = open.map((p) => { const c = applicationEligibility(state, p.id); return { p, c, o: jobOdds(state, p, c) ?? 0 }; })
     .sort((a, b) => b.o * (b.c.level?.grade ?? 1) - a.o * (a.c.level?.grade ?? 1)).slice(0, 4);
   const best = bets.length ? `<h4 class="sub">⭐ Best bets for you</h4><ul class="job-board">${bets.map((x) => jobRow(state, x.p)).join('')}</ul><p class="fine">Odds assume a decent interview; your answers move them either way. A slack job market, a gap in your work history and your record all count.</p>` : '';
-  const header = `${ruralNote}${field === 'open' ? best : ''}<div class="toggle-row chips-row" role="group" aria-label="Filter jobs by field">${chips}</div>${tools}`;
+  const gov = scope === 'career' && state.character.age >= 16 ? professionsFor(state).filter((p) => isPublicProfession(p) && !ALSO_CAREER.has(p.id)) : [];
+  const govOpen = gov.filter((p) => applicationEligibility(state, p.id).ok).length;
+  const govNote = gov.length ? `<p class="fine">🏛️ Government jobs (${govOpen} open to you of ${gov.length}): police, fire, the civil service, national agencies and international organisations are on the Public Service tab. ${button('🏛️ Public Service jobs', 'ui.tab', { arg: 'gov', variant: 'tiny' })}</p>` : '';
+  const header = `${ruralNote}${govNote}${field === 'open' ? best : ''}<div class="toggle-row chips-row" role="group" aria-label="Filter jobs by field">${chips}</div>${tools}`;
   const sorted = (list) => [...list].sort(SORTS[sort][1]);
   if (field === 'open') {
     if (!open.length) return `${header}<ul class="job-board"><li class="empty">Nothing you can apply for right now — pick a field to see what each job requires.</li></ul>`;
@@ -518,7 +530,7 @@ export function careerView(state, ui = {}) {
   const commute = mins ? `<p>🚗 You commute <b>${mins} minutes</b> each way from ${esc(cityName(state.character.regionId))} to ${esc(job.employer.city)}: fuel, wear and long days. ${!state.era || yearNow(state) >= 1995 ? 'Working remotely (Job Market) ends it.' : ''}</p>` : '';
   const systems = job ? `${commute}${engineSections(state)}${intlSection(state)}` : '';
   const thisYear = systems ? card('This Year at Work', `${systems}<p class="fine">Each section is one part of your job. Open one to make this year's choices; the headings show where things stand.</p>`, { icon: '📅', accent: 'cyan' }) : '';
-  return `${current}${workLifeCard(state)}${careerPlayCard(state)}${advancementCard(state)}${companyCard(state)}${ministryCard(state)}${boardroomCard(state)}${chiefCard(state)}${postingsCard(state)}${commandCard(state)}${wearCard(state)}${medPracticeCard(state)}${vocationCard(state)}${caseFilesCard(state)}${lawPracticeCard(state)}${policeCard(state)}${fireCard(state)}${emsCard(state)}${principalCard(state)}${crewCard(state)}${caseBookCard(state)}${scenesCard(state)}${clinicalCard(state)}${sesCard(state)}${researchCard(state)}${labCard(state)}${publishingCard(state)}${emeritusCard(state)}${thisYear}${job ? '' : `${board}${fastPaths}`}${careerCredentialsSummary(state)}${job ? organizationCard(state, job) : ''}${unionCards(state)}${ownerSeatCard(state)}${fieldBusinessesCard(state)}${equipmentCard(state, 'job')}${gearCard(state)}${jobMarketCard(state)}${militaryLeaveCard(state)}${formerEmployersCard(state)}${executiveSearchCard(state)}${shipCard(state)}${bureauCard(state)}${sportCard(state)}${intlOrgsCard(state)}${holySeeCard(state)}${teenJobsCard(state)}${job ? `${board}${fastPaths}` : ''}${card('Career History', history, { icon: '🗂️' })}`;
+  return `${current}${workLifeCard(state)}${careerPlayCard(state)}${advancementCard(state)}${companyCard(state)}${ministryCard(state)}${boardroomCard(state)}${chiefCard(state)}${postingsCard(state)}${commandCard(state)}${wearCard(state)}${medPracticeCard(state)}${vocationCard(state)}${caseFilesCard(state)}${lawPracticeCard(state)}${policeCard(state)}${fireCard(state)}${emsCard(state)}${principalCard(state)}${crewCard(state)}${caseBookCard(state)}${scenesCard(state)}${clinicalCard(state)}${sesCard(state)}${researchCard(state)}${labCard(state)}${publishingCard(state)}${emeritusCard(state)}${thisYear}${job ? '' : `${board}${fastPaths}`}${careerCredentialsSummary(state)}${job ? organizationCard(state, job) : ''}${unionCards(state)}${ownerSeatCard(state)}${fieldBusinessesCard(state)}${equipmentCard(state, 'job')}${gearCard(state)}${jobMarketCard(state)}${militaryLeaveCard(state)}${formerEmployersCard(state)}${executiveSearchCard(state)}${shipCard(state)}${bureauCard(state)}${sportCard(state)}${job && getProfession(job.professionId)?.intl ? intlOrgsCard(state) : ''}${holySeeCard(state)}${teenJobsCard(state)}${job ? `${board}${fastPaths}` : ''}${card('Career History', history, { icon: '🗂️' })}`;
 }
 
 /** No civilian job, but in work all the same: the services, the bench, office, the royal round. */
@@ -628,7 +640,7 @@ function progression(state, job, profession, size) {
   const currentId = job.headOf && !job.headOf.mapped ? null : job.levelId;
   // Each rung shows the rank insignia worn there (where the career wears rank).
   const cc = state.character.countryId ?? 'US';
-  let html = trackLadder(job.titleMap ? here.map((l) => (job.titleMap[l.id] ? { ...l, title: job.titleMap[l.id] } : l)) : here, currentId ?? '__post__', undefined, gradePrefix(job), (l) => jobInsignia({ ...job, levelId: l.id, title: l.title }, profession, insigniaCountry(state, profession)) ?? '', job.appointedTitle ?? null);
+  let html = trackLadder(job.titleMap ? here.map((l) => (job.titleMap[l.id] ? { ...l, title: job.titleMap[l.id] } : l)) : here, currentId ?? '__post__', undefined, (l) => gradeTag(job, l.grade, { levelId: l.id, title: l.title, track: l.track }), (l) => jobInsignia({ ...job, levelId: l.id, title: l.title }, profession, insigniaCountry(state, profession)) ?? '', job.appointedTitle ?? null);
   // What bigger (or smaller) agencies have that this one doesn't.
   const elsewhere = profession.levels.filter((l) => !here.includes(l));
   if (elsewhere.length) html += `<p class="fine">Not at this ${size === 'micro' ? 'small agency' : 'employer'}: ${elsewhere.map((l) => esc(l.title)).join(', ')}.</p>`;
@@ -720,7 +732,7 @@ function promotionChecklist(state, job, status, profession, size) {
   const ladder = ladderFor(profession, size);
   const idx = ladder.findIndex((l) => l.id === job.levelId);
   const road = ladder.slice(idx + 1).filter((l) => l.track === 'shared' || l.track === job.track || job.track === 'shared').slice(0, 4);
-  return `<div class="promo-check"><ul class="plain">${items.join('')}</ul>${road.length ? `<p class="fine">🪜 After that: ${road.map((l) => `${esc(rungName(job, l))} [${gradePrefix(job)}${l.grade}]`).join(' → ')}</p>` : ''}</div>`;
+  return `<div class="promo-check"><ul class="plain">${items.join('')}</ul>${road.length ? `<p class="fine">🪜 After that: ${road.map((l) => `${esc(rungName(job, l))} [${gradeTag(job, l.grade, { levelId: l.id, title: l.title, track: l.track })}]`).join(' → ')}</p>` : ''}</div>`;
 }
 
 /** The one licence keeping you out of a job, if that's all that is. */

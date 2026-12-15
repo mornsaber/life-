@@ -270,6 +270,9 @@ export function applicationEligibility(state, professionId, { anywhere = false }
     if ((state.character.countryId ?? 'US') !== profession.country) return { ok: false, reason: 'A job in another country' };
     if (!isCitizen(state, profession.country)) return { ok: false, reason: 'Open to citizens only' };
     if (profession.country === 'MX' && state.character.gender === 'male' && !state.military.cartilla) return { ok: false, reason: 'Needs your Servicio Militar cartilla' };
+  } else if (profession.national) {
+    // Every country has its own (the central bank): the country you live in, for its citizens.
+    if (!isCitizen(state, state.character.countryId ?? 'US')) return { ok: false, reason: 'Open to citizens only' };
   } else if (profession.sector === 'federal' && (isAbroad(state) || !isCitizen(state, 'US'))) return { ok: false, reason: US_ONLY.federalJobs };
   if (state.military.service?.component === 'active') return { ok: false, reason: 'On active duty' };
   if (state.politics.office?.fullTime) return { ok: false, reason: 'You hold full-time elected office' };

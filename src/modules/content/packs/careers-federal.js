@@ -42,7 +42,9 @@ const careers = {
       ['fs4', 'Second Secretary (FS-4)', 5, { abilities: ['diplomatic', 'classified'] }],
       ['fs3', 'First Secretary (FS-3)', 6, { abilities: ['diplomatic', 'classified', 'sign'] }],
       ['fs2', 'Political Counselor (FS-2)', 7, { track: 'ic', req: { credentials: ['languageProficiency'] }, abilities: ['diplomatic', 'classified', 'policy'] }],
-      ['fs1', 'Minister-Counselor (FS-1)', 8, { track: 'ic', abilities: ['diplomatic', 'classified', 'policy'] }],
+      ['fs1', 'Counselor (FS-1)', 8, { track: 'ic', abilities: ['diplomatic', 'classified', 'policy'] }],
+      // The Senior Foreign Service (1980): Minister-Counselor and Career Minister are personal ranks, by board.
+      ['mc', 'Minister-Counselor (FE-MC)', 9, { track: 'ic', abilities: ['diplomatic', 'classified', 'policy'] }],
       ['consul', 'Consul General', 7, { track: 'mgmt', abilities: ['diplomatic', 'classified', 'supervise', 'sign'], reports: 25 }],
       ['dcm', 'Deputy Chief of Mission', 8, { track: 'mgmt', abilities: ['diplomatic', 'classified', 'supervise', 'budget', 'delegate'], reports: 150 }],
       ['ambassador', 'Ambassador', 9, { track: 'mgmt', abilities: ['diplomatic', 'classified', 'supervise', 'budget', 'delegate', 'exec', 'policy'], reports: 400 }],

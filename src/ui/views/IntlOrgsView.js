@@ -1,5 +1,5 @@
 /**
- * International organisations on the Career tab: the recruitment competitions, your duty
+ * International organisations (Career tab while you serve in one; Public Service → International): the recruitment competitions, your duty
  * station and appointed term, and the Order of Malta.
  */
 import { esc, button, card, kv } from '../Components.js';
@@ -7,7 +7,7 @@ import { COMPETITIONS, competitionOpen, competitionCheck, maltaJoinCheck, maltaG
 import { INTL_ORG_PROFESSIONS } from '../../modules/content/careerPacks.js';
 import { postingOf, postedHousing } from '../../modules/world/Posting.js';
 
-export function intlOrgsCard(state) {
+export function intlOrgsCard(state, { competitions = false } = {}) {
   if (state.character.age < 18) return '';
   const job = state.career.job;
   const intl = job && INTL_ORG_PROFESSIONS[job.professionId];
@@ -40,5 +40,5 @@ export function intlOrgsCard(state) {
     <div class="action-grid">${button('🔁 Request a reassignment', 'intlOrgs.requestMove', { disabled: state.character.age - since < 2 || Boolean(state.yearly['intlOrgs.requestMove']), hint: state.character.age - since < 2 ? 'After two years in post' : 'HR offers you posts' })}</div>
     <p class="fine">Your pay is exempt from national income tax${(state.character.citizenships ?? []).includes('US') && job.professionId !== 'euInstitutions' ? ' (but not US tax: Americans pay it wherever they work)' : ''}. Staff rotate between headquarters and the field every few years; hardship posts pay danger money and count for promotion.</p>` : '';
   if (!compRows && !malta && !duty) return '';
-  return card('International Organisations', `${duty}${compRows ? `<p class="fine">Recruitment competitions (the UN's Young Professionals exam, EPSO, the World Bank's YPP) are with the civil service exams on the Public Service tab. Senior posts — Secretary-General, Commissioner, NATO's Secretary General — are offered to former leaders.</p>` : ''}${malta ? `<h4 class="sub">✠ Sovereign Military Order of Malta</h4>${malta}` : ''}`, { icon: '🌐' });
+  return card('International Organisations', `${duty}${compRows ? (competitions ? `<h4 class="sub">📝 Recruitment competitions</h4><ul class="history">${compRows}</ul><p class="fine">Pass one and you're on the reserve list: apply on the Jobs tab. Senior posts — Secretary-General, Commissioner, NATO's Secretary General — are offered to former leaders.</p>` : '<p class="fine">Recruitment competitions (the UN\'s Young Professionals exam, EPSO, the World Bank\'s YPP) are on the Public Service tab, under International.</p>') : ''}${malta ? `<h4 class="sub">✠ Sovereign Military Order of Malta</h4>${malta}` : ''}`, { icon: '🌐' });
 }

@@ -281,6 +281,52 @@ export const PROFESSION_RUNGS = {
     ...R('Area Vice President', ['Chief Post Office Inspector', 1971]), ...R('District Manager', ['Assistant Postmaster General', 1971]),
   ],
   maritimeFaculty: R('Professor of Marine Transportation', ['Instructor in Seamanship', 1950]),
+  // The Foreign Service's grades in the titles: classes 1–8 (Rogers Act, 1924), FSO-1 to FSO-8 (1946), FS and FE (1980).
+  foreignService: [
+    ...R('Foreign Service Officer (FS-6)', ['Foreign Service Officer, Class 8', 1946], ['Foreign Service Officer (FSO-7)', 1980]),
+    ...R('Second Secretary (FS-4)', ['Second Secretary (Class 6)', 1946], ['Second Secretary (FSO-5)', 1980]),
+    ...R('First Secretary (FS-3)', ['First Secretary (Class 4)', 1946], ['First Secretary (FSO-4)', 1980]),
+    ...R('Political Counselor (FS-2)', ['Counselor of Embassy (Class 3)', 1946], ['Political Counselor (FSO-3)', 1980]),
+    ...R('Counselor (FS-1)', ['Counselor of Embassy (Class 2)', 1946], ['Counselor (FSO-2)', 1980]),
+    ...R('Minister-Counselor (FE-MC)', ['Foreign Service Officer, Class 1', 1946], ['Foreign Service Officer (FSO-1)', 1980]),
+  ],
+  // The European civil service's A grades (A8 at entry to A1 for directors-general) until the 2004 reform.
+  euInstitutions: [
+    ...R('Administrator (AD5)', ['Administrator (A8)', 2004]), ...R('Administrator (AD7)', ['Administrator (A7)', 2004]), ...R('Administrator (AD8)', ['Principal Administrator (A6)', 2004]),
+    ...R('Policy Officer (AD9)', ['Principal Administrator (A5)', 2004]), ...R('Principal Administrator (AD11)', ['Principal Administrator (A4)', 2004]), ...R('Adviser (AD13)', ['Adviser (A3)', 2004]),
+    ...R('Head of Unit (AD9–AD12)', ['Head of Unit (A4–A3)', 2004]), ...R('Director (AD14)', ['Director (A2)', 2004]), ...R('Director-General (AD15–AD16)', ['Director-General (A1)', 2004]),
+  ],
+  // A central bank before its economists (the Bank of England's first economic adviser came in 1926): clerks, cashiers and inspectors.
+  centralBank: [
+    ...R('Research Assistant', ['Junior Clerk', 1920]), ...R('Bank Examiner', ['Inspector of Branches', 1920]), ...R('Economist', ['Senior Clerk', 1920]),
+    ...R('Senior Economist', ['Principal Clerk', 1920]), ...R('Principal Economist', ['Chief Clerk', 1920]), ...R('Adviser to the Board', ['Adviser to the Governors', 1926]),
+    ...R('Section Chief', ['Head of Office', 1920]), ...R('Assistant Director', ['Deputy Chief Cashier', 1920]), ...R('Division Director', ['Chief Accountant', 1920]), ...R('Executive Director', ['Chief Cashier', 1920]),
+  ],
+  // U.S. Customs: inspectors until CBP (2003); the collectors of customs ran the ports until 1966.
+  customs: [
+    ...R('CBP Officer Trainee', ['Customs Inspector Trainee', 2003]), ...R('CBP Officer', ['Customs Inspector', 2003]), ...R('Senior CBP Officer', ['Senior Customs Inspector', 2003]),
+    ...R('CBP Agriculture Specialist', ['Plant Quarantine Inspector (USDA)', 2003]), ...R('Supervisory CBP Officer', ['Supervisory Customs Inspector', 2003]),
+    ...R('Chief CBP Officer', ['Chief Inspector', 2003]), ...R('Assistant Port Director', ['Deputy Collector of Customs', 1966]),
+    ...R('Port Director', ['Collector of Customs', 1966]), ...R('Director of Field Operations', ['Collector of Customs (Port of New York)', 1966], ['Regional Commissioner of Customs', 2003]),
+    ...R('Import Specialist', ['Customs Appraiser', 1970]),
+  ],
+  // The immigration service: immigrant inspectors, then the INS's inspectors and examiners; asylum officers from 1991.
+  immigration: [
+    ...R('Immigration Services Officer Trainee', ['Immigrant Inspector Trainee', 1940], ['Immigration Inspector Trainee', 2003]),
+    ...R('Immigration Services Officer', ['Immigrant Inspector', 1940], ['Immigration Inspector', 2003]),
+    ...R('Senior Immigration Services Officer', ['Senior Immigrant Inspector', 1940], ['Senior Immigration Inspector', 2003]),
+    ...R('Asylum Officer', ['Board of Special Inquiry Member', 1952], ['Immigration Examiner', 1991]),
+    ...R('Adjudications Officer', ['Naturalization Examiner', 2003]),
+    ...R('Supervisory Immigration Services Officer', ['Chief Inspector', 2003]),
+    ...R('Field Office Director', ['Officer in Charge', 2003]),
+    ...R('District Director', ['Commissioner of Immigration (station)', 1933]),
+  ],
+  // Playgrounds and parks before "recreation": park keepers and playground directors.
+  parksRecreation: [
+    ...R('Recreation Aide', ['Playground Assistant', 1945]), ...R('Recreation Leader', ['Playground Director', 1945]), ...R('Park Ranger', ['Park Keeper', 1950]),
+    ...R('Recreation Specialist', ['Playground Supervisor', 1945]), ...R('Commissioner of Parks and Recreation', ['Commissioner of Parks', 1945]),
+    ...R('Deputy Commissioner of Parks', ['Chief Engineer of Parks', 1920]),
+  ],
 };
 
 /* Countries' own qualifications and exams for what the ladders name in American terms (every year). */

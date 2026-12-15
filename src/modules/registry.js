@@ -7,6 +7,8 @@
  *   politics 33 · legislature 33.5 · judiciary 34 · legal 35 · civil 36 · emergency 40 · service 41 · volunteering 41.5 · health 42 · mental 43 · ssdi 43.5 · housing 45 · vehicles 46 · retirement 85 · taxes 88 · cards 89 · investing 86 · finances 90
  */
 import { Lifecycle } from './life/Lifecycle.js';
+// The pay schedules' own grade names (GS-13, HEO, P-3) for every ladder and payslip.
+import './career/PaySchedules.js';
 import { EconomyEngine } from './economy/EconomyEngine.js';
 import { IndustryModule } from './industry/IndustryModule.js';
 import { SafetyModule } from './publicsafety/SafetyModel.js';

@@ -40,8 +40,8 @@ import { ACTIVITIES, activityCost } from '../modules/life/Activities.js';
 import { HOBBIES, MAX_HOBBIES, hobbiesOf, tierOf, pursuitsOpen, governingBody, competeTier } from '../modules/life/Hobbies.js';
 import { priceLevel } from '../modules/world/Countries.js';
 import { regionOf } from '../modules/life/Regions.js';
-import { careerView } from './views/CareerView.js';
-import { govView } from './views/GovView.js';
+import { careerView, isPublicProfession } from './views/CareerView.js';
+import { govView, publicJobsView, agenciesView, intlTabView } from './views/GovView.js';
 import { licensesView } from './views/LicensesView.js';
 import { schoolView } from './views/SchoolView.js';
 import { businessView } from './views/BusinessView.js';
@@ -104,7 +104,7 @@ import { obituaryPlacement } from '../modules/life/FameAfter.js';
 import { COUNTRIES, countryOf, localizeHtml, localizeMoney, localizeTerms } from '../modules/world/Countries.js';
 import { branchOf } from '../modules/military/MilitaryEngine.js';
 import { postingLabel } from '../modules/world/Posting.js';
-import { gradePrefix } from '../modules/career/PayGrades.js';
+import { gradePrefix, gradeTag } from '../modules/career/PayGrades.js';
 import { fameSummary } from '../modules/life/Fame.js';
 import { REACH_LABEL, mediaNow } from '../modules/life/FameOfTheDay.js';
 import { officialResidence } from '../modules/world/Residences.js';
@@ -123,8 +123,9 @@ import { eraCountryName } from '../modules/world/Eras.js';
 /** Eight sections across the top; related screens sit in a compact sub-tab row. */
 export const SECTIONS = [
   { id: 'life', label: 'Life', icon: '📜', tabs: [{ id: 'life', label: 'Story', icon: '📜' }, { id: 'world', label: 'The World', icon: '🌍' }, { id: 'goals', label: 'Goals', icon: '🎯' }, { id: 'people', label: 'People', icon: '👪' }, { id: 'community', label: 'Community', icon: '🙏' }, { id: 'activities', label: 'Activities', icon: '🏃' }, { id: 'honors', label: 'Honours', icon: '🏅' }, { id: 'achievements', label: 'Achievements', icon: '🏆' }, { id: 'society', label: 'Society', icon: '🥂' }] },
-  { id: 'work', label: 'Work', icon: '💼', tabs: [{ id: 'career', label: 'Career', icon: '💼' }, { id: 'business', label: 'Business', icon: '🏪' }, { id: 'gov', label: 'Public Service', icon: '🏛️' }, { id: 'licenses', label: 'Licenses & Certs', icon: '🪪' }, { id: 'resume', label: 'Résumé', icon: '📄' }] },
+  { id: 'work', label: 'Work', icon: '💼', tabs: [{ id: 'career', label: 'Career', icon: '💼' }, { id: 'business', label: 'Business', icon: '🏪' }, { id: 'licenses', label: 'Licenses & Certs', icon: '🪪' }, { id: 'resume', label: 'Résumé', icon: '📄' }] },
   { id: 'court', label: 'Court', icon: '👑', when: (st) => hasCourt(st), tabs: [{ id: 'court', label: 'Court', icon: '👑' }, { id: 'succession', label: 'Succession', icon: '🌳' }, { id: 'household', label: 'Household', icon: '🎗️' }, { id: 'estates', label: 'Estates', icon: '🏰' }] },
+  { id: 'public', label: 'Public Service', icon: '🏛️', tabs: [{ id: 'gov', label: 'Jobs', icon: '🏛️' }, { id: 'govexams', label: 'Exams & Vetting', icon: '📝' }, { id: 'agencies', label: 'Agencies', icon: '🏢' }, { id: 'intlorgs', label: 'International', icon: '🌐' }] },
   { id: 'politics', label: 'Politics', icon: '🗳️', tabs: [{ id: 'politics', label: 'Office', icon: '🗳️' }, { id: 'chamber', label: 'Chamber', icon: '🏛️' }, { id: 'party', label: 'Party', icon: '🎗️' }, { id: 'campaign', label: 'Campaign', icon: '📣' }] },
   { id: 'service', label: 'Service', icon: '🎖️', tabs: [{ id: 'military', label: 'Military', icon: '🎖️' }, { id: 'emergency', label: 'Emergency Services', icon: '🚨' }, { id: 'civic', label: 'Civic Service', icon: '🤝' }] },
   { id: 'learn', label: 'School', icon: '🎓', tabs: [{ id: 'school', label: 'School', icon: '🎓' }] },
@@ -150,7 +151,7 @@ export const GROUPS = {
       { head: 'Study & work', tab: 'career', label: 'Job', icon: '💼', when: (st) => age(st) >= 12, sub: (st) => (st.career.job ? `${st.career.job.title}` : age(st) < 14 ? 'Odd jobs and paper rounds' : 'Find work') },
       { head: 'Study & work', tab: 'sidework', label: 'Part-time Work', icon: '🕐', when: (st) => age(st) >= 16, sub: (st) => (st.career?.boardOffers?.length ? `${st.career.boardOffers.length} board invitation${st.career.boardOffers.length > 1 ? 's' : ''}` : st.career?.boards?.length ? `${st.career.boards.length} board seat${st.career.boards.length > 1 ? 's' : ''}` : 'Boards, teaching, gig work') },
       { head: 'Study & work', tab: 'business', label: 'Business', icon: '🏪', when: (st) => age(st) >= 14 || Boolean(st.business?.current), sub: (st) => (st.business?.current ? st.business.current.name : 'Start or buy a business') },
-      { head: 'Study & work', tab: 'gov', label: 'Public Service', icon: '🏛️', when: (st) => age(st) >= 16, sub: () => 'Government agencies and the civil service' },
+      { head: 'Study & work', tab: 'gov', label: 'Public Service', icon: '🏛️', when: (st) => age(st) >= 16, sub: (st) => (st.career.job && isPublicProfession(getProfession(st.career.job.professionId)) ? `${st.career.job.title}` : 'Government jobs, exams and agencies') },
       { head: 'Study & work', tab: 'resume', label: 'Résumé', icon: '📄', when: (st) => age(st) >= 14, sub: (st) => (st.career.history?.length || st.career.job ? `${(st.career.history?.length ?? 0) + (st.career.job ? 1 : 0)} position${(st.career.history?.length ?? 0) + (st.career.job ? 1 : 0) === 1 ? '' : 's'} on it` : 'Your working record, one page') },
       { head: 'Study & work', tab: 'licenses', label: 'Licences & Certificates', icon: '🪪', when: (st) => age(st) >= 15, sub: () => 'Qualifications that open jobs' },
       { head: 'Service & public life', tab: 'military', label: 'Military', icon: '🎖️', when: (st) => age(st) >= 15 || Boolean(st.military.service), sub: (st) => (st.military.service ? 'Serving' : 'Enlist or apply for a commission') },
@@ -315,7 +316,10 @@ export const VIEWS = {
   resume: resumeView,
   property: propertyView,
   farm: farmView,
-  gov: govView,
+  gov: (state, ui) => publicJobsView(state, ui),
+  govexams: govView,
+  agencies: agenciesView,
+  intlorgs: intlTabView,
   military: militaryView,
   emergency: emergencyView,
   civic: civicServiceView,
@@ -748,7 +752,7 @@ export class Renderer {
     if (state.legal.incarceration) add('legal', `🔒 Inmate, ${state.legal.incarceration.facility}`);
     if (state.education.enrolled) add('school', `🎓 ${PROGRAMS[state.education.enrolled.programId].name} student`);
     const job = state.career.job;
-    if (job) add('career', `${getProfession(job.professionId).icon} ${job.title} [${gradePrefix(job)}${job.grade}]`);
+    if (job) add('career', `${getProfession(job.professionId).icon} ${job.title} [${gradeTag(job, job.grade, { levelId: job.levelId, title: job.title, track: job.track })}]`);
     const biz = state.business?.current;
     if (biz) add('business', `🏪 ${biz.role === 'operator' ? 'Running' : 'Owner of'} ${biz.name}`);
     const svc = state.military.service;

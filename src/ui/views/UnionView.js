@@ -3,7 +3,7 @@
  * and what officers can do) and the labor movement in your state.
  */
 import { esc, money, button, card, chip, meter, kv, disclosure } from '../Components.js';
-import { unionFor, unionById, unionsInState, unionPower, myUnion, myRole, runEligibility, electionOdds, UNION_ROLES, UNION_ACTIONS, DUES_LEVELS, presidentPay, officerPay, STEWARD_STIPEND, rightToWork } from '../../modules/career/LaborUnions.js';
+import { unionFor, unionById, unionsInState, unionPower, myUnion, myRole, runEligibility, electionOdds, UNION_ROLES, UNION_ACTIONS, DUES_LEVELS, rightToWork, roleTitle, rolePay, ROLE_ORDER } from '../../modules/career/LaborUnions.js';
 import { lawValue } from '../../modules/politics/Laws.js';
 import { organizeEligibility, driveUnion, electionWinChance, DRIVE_SIGNUPS } from '../../modules/career/LaborUnions.js';
 import { stateOf } from '../../modules/life/Regions.js';
@@ -43,7 +43,7 @@ export function unionPanel(state, job) {
   if (unit?.excluded) return `<div class="union">${head}<p class="fine">${esc(unit.excluded)}.</p></div>`;
   if (!job.unionMember) return `<div class="union">${head}<p class="fine">You're covered by the contract but not a member.</p>${button('✊ Join the union', 'career.joinUnion', { variant: 'small' })}</div>`;
   const role = myRole(state) ?? 'member';
-  return `<div class="union">${head}<p class="fine">${UNION_ROLES[role].title} · dues ${((u?.duesRate ?? eu.duesRate) * 100).toFixed(1)}% · grievance protection · contract votes. See "Your Union" below.</p>${button('Leave union', 'career.leaveUnion', { variant: 'ghost small' })}</div>`;
+  return `<div class="union">${head}<p class="fine">${roleTitle(state, role)} · dues ${((u?.duesRate ?? eu.duesRate) * 100).toFixed(1)}% · grievance protection · contract votes. See "Your Union" below.</p>${button('Leave union', 'career.leaveUnion', { variant: 'ghost small' })}</div>`;
 }
 
 /** Your local in full: its numbers, your post, elections and officer actions. */
@@ -52,14 +52,15 @@ function myUnionCard(state) {
   const mine = state.unions?.mine;
   if (!u || !mine) return '';
   const role = mine.role;
-  const officer = ['officer', 'president'].includes(role);
+  const officer = UNION_ROLES[role].rank >= UNION_ROLES.officer.rank;
   const left = UNION_ACTIONS - (state.yearly['unions.act'] ?? 0);
-  const runs = ['steward', 'officer', 'president'].filter((r) => UNION_ROLES[r].rank > UNION_ROLES[role].rank).map((r) => {
+  // The next posts up: the local's, then the union's own (regional, national, the top).
+  const runs = ROLE_ORDER.filter((r) => UNION_ROLES[r].rank > UNION_ROLES[role].rank && UNION_ROLES[r].rank <= UNION_ROLES[role].rank + 2).map((r) => {
     const check = runEligibility(state, r);
-    const odds = r === 'steward' ? null : Math.round(electionOdds(state, r) * 100);
-    return button(r === 'steward' ? '🦺 Become a shop steward' : `🗳️ Run for ${UNION_ROLES[r].title.toLowerCase()}`, 'unions.run', { arg: r, variant: 'small', disabled: !check.ok, title: check.reason ?? '', hint: check.ok ? (odds !== null ? `≈${odds}% to win · election in ${u.electionIn} yr` : `${money(STEWARD_STIPEND)}/yr stipend`) : check.reason });
+    const odds = ['steward', 'chiefSteward'].includes(r) ? null : Math.round(electionOdds(state, r) * 100);
+    return button(r === 'steward' ? `🦺 Become a ${roleTitle(state, 'steward').toLowerCase()}` : r === 'chiefSteward' ? `🦺 Become ${roleTitle(state, 'chiefSteward').toLowerCase()}` : `🗳️ Run for ${roleTitle(state, r)}${UNION_ROLES[r].wide ? ' (convention)' : ''}`, 'unions.run', { arg: r, variant: 'small', disabled: !check.ok, title: check.reason ?? '', hint: check.ok ? (odds !== null ? `≈${odds}% to win · election in ${u.electionIn} yr` : `${money(rolePay(u, r))}/yr stipend`) : check.reason });
   }).join('');
-  const pay = role === 'president' ? presidentPay(u) : role === 'officer' ? officerPay(u) : role === 'steward' ? STEWARD_STIPEND : 0;
+  const pay = rolePay(u, role);
   const actions = officer ? `<h4 class="sub">Officer actions <small class="muted">${left} left this year</small></h4>
     <div class="action-grid">
       ${button('📈 Organize a new shop', 'unions.organize', { disabled: left <= 0, hint: `${money(Math.round(Math.min(250000, Math.max(15000, u.members * 6))))} from the treasury` })}
@@ -71,7 +72,7 @@ function myUnionCard(state) {
     <div class="toggle-row">${button('💼 Skim the treasury', 'unions.embezzle', { variant: 'tiny danger', hint: 'Embezzlement' })}</div>` : ''}
     <p class="fine">At contract time you sit at the bargaining table yourself. Lobby the legislature from the Politics tab.</p>` : '';
   return card(`Your Union: ${esc(u.name)}`, `
-    <p>${chip(`${UNION_ROLES[role].title}`, role === 'member' ? '' : 'cyan')} ${chip(`Standing ${mine.standing}/100`)} ${mine.candidacy ? chip(`🗳️ Running for ${UNION_ROLES[mine.candidacy].title.toLowerCase()}`, 'warn') : ''} ${pay ? chip(`${money(pay)}/yr`) : ''}</p>
+    <p>${chip(`${roleTitle(state, role)}${UNION_ROLES[role].wide ? ' (union-wide)' : ''}`, role === 'member' ? '' : 'cyan')} ${chip(`Standing ${mine.standing}/100`)} ${mine.candidacy ? chip(`🗳️ Running for ${roleTitle(state, mine.candidacy)}`, 'warn') : ''} ${pay ? chip(`${money(pay)}/yr`) : ''}</p>
     ${stats(u)}
     <div class="toggle-row">${runs}${role !== 'member' ? button('Step down', 'unions.stepDown', { variant: 'ghost small' }) : ''}</div>
     ${actions}

@@ -38,12 +38,46 @@ const money = (x) => `$${Math.round(x).toLocaleString()}`;
 const POP = { small: 0.35, medium: 0.6, large: 1, enterprise: 1.7 };
 const AVG_WAGE = 58000;
 
+/**
+ * The posts, from the shop floor to the head of the whole union. Up to the local's president they
+ * belong to your local; above it (`wide`) to the union: a region or district, the national
+ * (in America "International") executive, and the general president or secretary.
+ */
 export const UNION_ROLES = {
   member: { title: 'Member', rank: 0 },
   steward: { title: 'Shop Steward', rank: 1 },
-  officer: { title: 'Vice President', rank: 2 },
-  president: { title: 'President', rank: 3 },
+  chiefSteward: { title: 'Chief Steward', rank: 2 },
+  officer: { title: 'Vice President', rank: 3 },
+  president: { title: 'President', rank: 4 },
+  regional: { title: 'Regional Director', rank: 5, wide: true },
+  national: { title: 'International Vice President', rank: 6, wide: true },
+  general: { title: 'International President', rank: 7, wide: true },
 };
+export const ROLE_ORDER = Object.keys(UNION_ROLES);
+/**
+ * What each post is called where you are: [member, steward, chief steward, local officer, the
+ * local's head, region, national executive, head of the union].
+ */
+const ROLE_NAMES = {
+  US: ['Member', 'Shop Steward', 'Chief Steward', 'Vice President', 'President', 'Regional Director', 'International Vice President', 'International President'],
+  CA: ['Member', 'Shop Steward', 'Chief Steward', 'Vice President', 'President', 'Regional Director', 'National Vice President', 'National President'],
+  GB: ['Member', 'Shop Steward', 'Convenor', 'Branch Chair', 'Branch Secretary', 'Regional Secretary', 'National Officer', 'General Secretary'],
+  IE: ['Member', 'Shop Steward', 'Convenor', 'Branch Chair', 'Branch Secretary', 'Divisional Organiser', 'National Officer', 'General Secretary'],
+  AU: ['Member', 'Delegate', 'Senior Delegate', 'Branch Vice-President', 'Branch Secretary', 'State Secretary', 'Assistant National Secretary', 'National Secretary'],
+  NZ: ['Member', 'Delegate', 'Senior Delegate', 'Branch Vice-President', 'Branch Secretary', 'Regional Secretary', 'National Organiser', 'National Secretary'],
+  DE: ['Mitglied', 'Vertrauensmann', 'Vertrauenskörperleiter', 'Ortsvorstand', 'Erster Bevollmächtigter', 'Bezirksleiter', 'Vorstandsmitglied', 'Erster Vorsitzender'],
+  FR: ['Adhérent', 'Délégué du personnel', 'Délégué syndical central', 'Secrétaire adjoint du syndicat', 'Secrétaire du syndicat', "Secrétaire de l'union départementale", 'Membre du bureau confédéral', 'Secrétaire général'],
+  JP: ['Kumiai-in (Member)', 'Shokuba Iin (Workplace Committee)', 'Shibu-chō (Branch Chair)', 'Fuku-iinchō (Vice-Chair)', 'Iinchō (Union Chair)', 'Chihō Rengō Chair', 'Sanbetsu Executive', 'Sanbetsu President'],
+};
+/** A union post's name in your country and year (Germany's shop stewards were Vertrauensleute; women Vertrauensfrauen from the 1970s). */
+export function roleTitle(state, role) {
+  const cc = state?.character?.countryId ?? 'US';
+  const names = ROLE_NAMES[cc] ?? ROLE_NAMES.US;
+  const t = names[ROLE_ORDER.indexOf(role)] ?? UNION_ROLES[role]?.title ?? role;
+  if (cc === 'DE' && role === 'steward' && state?.character?.gender === 'female') return 'Vertrauensfrau';
+  return t;
+}
+export const rankOf = (role) => UNION_ROLES[role]?.rank ?? 0;
 /** Officer actions per year. */
 export const UNION_ACTIONS = 3;
 export const DUES_LEVELS = {
@@ -185,7 +219,13 @@ function remember(u, age, icon, text) {
 export const presidentPay = (u) => Math.round(clamp(u.members * 7, 50000, 240000) / 1000) * 1000;
 export const officerPay = (u) => Math.round(presidentPay(u) * 0.4 / 1000) * 1000;
 export const STEWARD_STIPEND = 1200;
-const ROLE_PAY = { member: () => 0, steward: () => STEWARD_STIPEND, officer: officerPay, president: presidentPay };
+const ROLE_PAY = {
+  member: () => 0, steward: () => STEWARD_STIPEND, chiefSteward: () => STEWARD_STIPEND * 2, officer: officerPay, president: presidentPay,
+  // The union's own full-time officers: paid by the union, more the higher the post.
+  regional: (u) => Math.round(presidentPay(u) * 1.2 / 1000) * 1000, national: (u) => Math.round(presidentPay(u) * 1.6 / 1000) * 1000, general: (u) => Math.round(presidentPay(u) * 2.2 / 1000) * 1000,
+};
+/** What a union post pays a year (a stipend for stewards, a salary for the full-time officers). */
+export const rolePay = (u, role) => (ROLE_PAY[role] ?? (() => 0))(u);
 
 /* ------------------------------------------------------------------ */
 /* Your membership                                                     */
@@ -193,7 +233,7 @@ const ROLE_PAY = { member: () => 0, steward: () => STEWARD_STIPEND, officer: off
 
 export const myUnion = (state) => unionById(state, state.unions?.mine?.unionId);
 export const myRole = (state) => state.unions?.mine?.role ?? null;
-export const isOfficer = (state) => ['officer', 'president'].includes(myRole(state));
+export const isOfficer = (state) => rankOf(myRole(state)) >= rankOf('officer');
 
 /** Keep your membership in step with your job. */
 export function syncMembership(ctx) {
@@ -205,7 +245,7 @@ export function syncMembership(ctx) {
   if (job?.unionMember && eu) {
     const u = unionFor(state, eu);
     if (!mine || mine.unionId !== u.id) {
-      if (mine && mine.role !== 'member') ctx.log(`You gave up your post in ${unionById(state, mine.unionId)?.name ?? 'your old union'} when you changed jobs.`, '✊');
+      if (mine && mine.role !== 'member') ctx.log(`You gave up your post as ${roleTitle(state, mine.role)} in ${unionById(state, mine.unionId)?.name ?? 'your old union'} when you changed jobs.`, '✊');
       state.unions.mine = { unionId: u.id, role: 'member', since: state.character.age, standing: 40, candidacy: null };
     }
     return state.unions.mine;
@@ -213,7 +253,7 @@ export function syncMembership(ctx) {
   if (mine) {
     const u = myUnion(state);
     if (mine.role !== 'member') {
-      ctx.log(`Leaving the bargaining unit ended your term as ${UNION_ROLES[mine.role].title} of ${u?.name ?? 'the union'}.`, '✊');
+      ctx.log(`Leaving the bargaining unit ended your term as ${roleTitle(state, mine.role)} of ${u?.name ?? 'the union'}.`, '✊');
       if (u && mine.role === 'president') u.president = { name: u.vp, age: 50, years: 0, skill: 60 };
     }
     state.unions.mine = null;
@@ -237,18 +277,25 @@ export function electionOdds(state, role) {
   const mine = state.unions?.mine;
   const u = myUnion(state);
   if (!mine || !u) return 0;
-  const incumbent = role === 'president' ? (u.president?.skill ?? 60) : 55;
-  return clamp(0.2 + (mine.standing - 50) / 120 + (state.stats.smarts - 50) / 400 + (state.stats.looks - 50) / 600 - (incumbent - 55) / 200 + (UNION_ROLES[mine.role].rank >= UNION_ROLES[role].rank - 1 ? 0.12 : -0.2), 0.03, 0.9);
+  // The union-wide posts are won at the convention against the machine: harder the higher.
+  const incumbent = role === 'president' ? (u.president?.skill ?? 60) : UNION_ROLES[role]?.wide ? 60 + (rankOf(role) - 4) * 6 : 55;
+  return clamp(0.2 + (mine.standing - 50) / 120 + (state.stats.smarts - 50) / 400 + (state.stats.looks - 50) / 600 - (incumbent - 55) / 200 + (rankOf(mine.role) >= rankOf(role) - 1 ? 0.12 : -0.2), 0.03, 0.9);
 }
 
 export function runEligibility(state, role) {
   const mine = state.unions?.mine;
   if (!mine) return { ok: false, reason: 'Members only' };
   if (mine.candidacy) return { ok: false, reason: 'Already running' };
-  if (UNION_ROLES[mine.role].rank >= UNION_ROLES[role].rank) return { ok: false, reason: 'You already hold it' };
+  if (!UNION_ROLES[role]) return { ok: false, reason: 'Unknown post' };
+  if (rankOf(mine.role) >= rankOf(role)) return { ok: false, reason: 'You already hold it' };
+  const t = (r) => roleTitle(state, r);
   if (role === 'steward') return state.character.age - mine.since >= 1 ? { ok: true } : { ok: false, reason: 'A year as a member first' };
-  if (role === 'officer') return mine.standing >= 50 || mine.role === 'steward' ? { ok: true } : { ok: false, reason: 'Steward or standing 50+' };
-  if (role === 'president') return mine.standing >= 65 || mine.role === 'officer' ? { ok: true } : { ok: false, reason: 'Officer or standing 65+' };
+  if (role === 'chiefSteward') return mine.role === 'steward' && (mine.standing >= 45 || state.character.age - (mine.roleSince ?? mine.since) >= 2) ? { ok: true } : { ok: false, reason: `${t('steward')} for two years, or standing 45+` };
+  if (role === 'regional') return mine.role === 'president' || (rankOf(mine.role) >= rankOf('officer') && mine.standing >= 75) ? { ok: true } : { ok: false, reason: `${t('president')}, or a local officer with standing 75+` };
+  if (role === 'national') return mine.role === 'regional' && mine.standing >= 70 ? { ok: true } : { ok: false, reason: `${t('regional')} with standing 70+` };
+  if (role === 'general') return mine.role === 'national' && mine.standing >= 75 ? { ok: true } : { ok: false, reason: `${t('national')} with standing 75+` };
+  if (role === 'officer') return mine.standing >= 50 || ['steward', 'chiefSteward'].includes(mine.role) ? { ok: true } : { ok: false, reason: `${t('steward')} or standing 50+` };
+  if (role === 'president') return mine.standing >= 65 || mine.role === 'officer' ? { ok: true } : { ok: false, reason: `${t('officer')} or standing 65+` };
   return { ok: false, reason: 'Unknown post' };
 }
 
@@ -263,18 +310,31 @@ function resolveElection(ctx, u, rng) {
     mine.candidacy = null;
     const won = rng.chance(electionOdds(state, role));
     if (won) {
+      // Moving up to a union-wide post hands the local to its vice president.
+      if (mine.role === 'president' && UNION_ROLES[role].wide) { u.president = { name: u.vp, age: rng.int(40, 60), years: 0, skill: rng.int(45, 80) }; u.vp = personName(rng); }
       mine.role = role;
+      mine.roleSince = age;
       bumpStanding(mine, 5);
       if (role === 'president') {
         remember(u, age, '🗳️', `${state.character.firstName} ${state.character.lastName} unseated ${u.president.name} as president.`);
         u.president = { name: `${state.character.firstName} ${state.character.lastName}`, age, years: 0, skill: clamp(Math.round((state.stats.smarts + state.stats.looks) / 2), 30, 95), player: true };
       }
-      ctx.log(`You won the ${u.name} election: you're now ${UNION_ROLES[role].title}.`, '✊', 'milestone');
+      ctx.log(UNION_ROLES[role].wide ? `The ${u.name} convention elected you ${roleTitle(state, role)}: a full-time officer of the whole union.` : `You won the ${u.name} election: you're now ${roleTitle(state, role)}.`, '✊', 'milestone');
       ctx.stat('happiness', 6);
     } else {
       bumpStanding(mine, -4);
-      ctx.log(`You lost the ${u.name} election for ${UNION_ROLES[role].title.toLowerCase()}.`, '🗳️', 'warn');
+      ctx.log(`You lost the ${u.name} election for ${roleTitle(state, role)}.`, '🗳️', 'warn');
     }
+    return;
+  }
+  // A union-wide officer stands again at the convention.
+  if (mine?.unionId === u.id && UNION_ROLES[mine.role]?.wide) {
+    if (!rng.chance(clamp(0.5 + mine.standing / 150 - (rankOf(mine.role) - 5) * 0.05, 0.3, 0.95))) {
+      const was = roleTitle(state, mine.role);
+      mine.role = 'member';
+      bumpStanding(mine, -10);
+      ctx.log(`The ${u.name} convention voted you out as ${was}. You went back to the shop floor.`, '🗳️', 'bad');
+    } else ctx.log(`The ${u.name} convention re-elected you ${roleTitle(state, mine.role)}.`, '✊', 'good');
     return;
   }
   // An incumbent president of yours runs again on the record.
@@ -353,12 +413,12 @@ function myYear(ctx) {
   const mine = state.unions.mine;
   const u = myUnion(state);
   if (!mine || !u) return;
-  const pay = ROLE_PAY[mine.role](u);
+  const pay = rolePay(u, mine.role);
   if (pay) {
-    ctx.earn(pay, `${u.name} — ${UNION_ROLES[mine.role].title}`, { wage: true });
+    ctx.earn(pay, `${u.name} — ${roleTitle(state, mine.role)}`, { wage: true });
     if (mine.role === 'president' && u.treasury >= pay) u.treasury -= pay;
   }
-  if (mine.role !== 'member') ctx.stat('stress', mine.role === 'president' ? 5 : 2);
+  if (mine.role !== 'member') ctx.stat('stress', rankOf(mine.role) >= rankOf('president') ? 5 : 2);
   // Standing slowly follows how the union is doing.
   bumpStanding(mine, (unionPower(u) - 45) / 15 + (mine.role === 'steward' ? 2 : 0));
 }
@@ -702,15 +762,22 @@ export const LaborUnions = {
       if (!check.ok) return ctx.toast(check.reason, 'warn');
       const u = myUnion(state);
       const mine = state.unions.mine;
+      if (role === 'chiefSteward') {
+        mine.role = 'chiefSteward';
+        mine.roleSince = state.character.age;
+        bumpStanding(mine, 3);
+        return ctx.log(`The stewards' committee chose you as ${roleTitle(state, 'chiefSteward')}: every grievance in the plant crosses your desk.`, '🦺', 'good');
+      }
       if (role === 'steward') {
         mine.role = 'steward';
+        mine.roleSince = state.character.age;
         bumpStanding(mine, 4);
         const job = state.career.job;
         if (job) job.coworkers = Math.min(100, job.coworkers + 6);
-        return ctx.log(`Your coworkers chose you as their shop steward in ${u.name}.`, '🦺', 'good');
+        return ctx.log(`Your coworkers chose you as their ${roleTitle(state, 'steward')} in ${u.name}.`, '🦺', 'good');
       }
       mine.candidacy = role;
-      ctx.log(`You're running for ${UNION_ROLES[role].title.toLowerCase()} of ${u.name}. The election is in ${u.electionIn} year${u.electionIn === 1 ? '' : 's'}.`, '🗳️');
+      ctx.log(`You're running for ${roleTitle(state, role)} of ${u.name}. The ${UNION_ROLES[role].wide ? 'convention' : 'election'} is in ${u.electionIn} year${u.electionIn === 1 ? '' : 's'}.`, '🗳️');
       return undefined;
     },
     stepDown(ctx) {
@@ -719,7 +786,7 @@ export const LaborUnions = {
       if (!mine || mine.role === 'member') return;
       const u = myUnion(state);
       if (mine.role === 'president') u.president = { name: u.vp, age: 50, years: 0, skill: 60 };
-      ctx.log(`You stepped down as ${UNION_ROLES[mine.role].title} of ${u.name}.`, '✊');
+      ctx.log(`You stepped down as ${roleTitle(state, mine.role)} of ${u.name}.`, '✊');
       mine.role = 'member';
     },
     /** Organize a non-union shop in the industry. */
