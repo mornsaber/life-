@@ -13,7 +13,15 @@
  *              airports authority, the Housing Authority police; DC Fire and EMS; DC Corrections. No
  *              sheriff (the U.S. Marshals serve the courts) and no state police.
  *
- * Agency: { id, prof, names: [[from, until, name]], size, weight, abbr, titles?, into? }
+ *   Chicago, Los Angeles, Boston, Philadelphia  the big department (CPD, LAPD, BPD, PPD) and the forces
+ *              beside it: park, housing, school, port and transit police (the Chicago Park District
+ *              Police into the CPD in 1959, Philadelphia's Fairmount Park Guard into the PPD in 1972,
+ *              Boston's MDC Police into the State Police in 1992, LA's transit police into the
+ *              Sheriff's Department in 1997), the county sheriffs and jails, the fire departments
+ *              and their EMS, the universities' police, the Mint Police in Philadelphia.
+ *
+ * Agency: { id, prof, names: [[from, until, name]], size, weight, abbr, titles?, into?, hidden? }
+ *   hidden  reached only by a merger, not offered to applicants
  *   prof    the career it hires for (a template: police, fire, ems, jail, federalPolice…)
  *   into    the agency it was merged into when its last name ended (its people go with it)
  *   titles  its own rank names, by rung (the NYPD's Deputy Inspector, the Capitol Police's Private)
@@ -39,6 +47,26 @@ const USCP_TITLES = { recruit: 'Private (recruit)', officer: 'Private', senior: 
 const USPP_TITLES = { recruit: 'Private (recruit)', officer: 'Private', senior: 'Private (Master Patrol)', detective: 'Detective', sergeant: 'Sergeant', lieutenant: 'Lieutenant', captain: 'Captain', major: 'Major', deputyChief: 'Deputy Chief', chief_cmd1: 'Deputy Chief (Field Operations)', chief_cmd2: 'Assistant Chief', chief_cmd3: 'Assistant Chief of Police', chief: 'Chief of the Park Police' };
 const UD_TITLES = { recruit: 'Officer Trainee', officer: 'Officer', senior: 'Officer (Technician)', detective: 'Investigator', sergeant: 'Sergeant', lieutenant: 'Lieutenant', captain: 'Captain', major: 'Inspector', deputyChief: 'Deputy Chief', chief_cmd1: 'Deputy Chief (Operations)', chief_cmd2: 'Assistant Chief', chief_cmd3: 'Assistant Chief (Uniformed Division)', chief: 'Chief of the Uniformed Division' };
 
+const CPD_TITLES = {
+  recruit: 'Probationary Police Officer', officer: 'Police Officer', senior: 'Police Officer (Field Training Officer)', detective: 'Detective', seniorDetective: 'Detective (Area)',
+  sergeant: 'Sergeant', lieutenant: 'Lieutenant', captain: 'Captain', deputyChief: 'Commander', chief_cmd1: 'Deputy Chief', chief_cmd2: 'Chief', chief_cmd3: 'Chief of Patrol', chief_cmd4: 'First Deputy Superintendent', chief: 'Superintendent of Police',
+};
+const LAPD_TITLES = {
+  recruit: 'Police Officer I (recruit)', officer: 'Police Officer II', senior: 'Police Officer III', detective: 'Detective I', seniorDetective: 'Detective III', detSergeant: 'Sergeant II (detectives)', detLieutenant: 'Lieutenant II (detectives)', detCaptain: 'Captain III (Detective Bureau)',
+  sergeant: 'Sergeant I', lieutenant: 'Lieutenant I', captain: 'Captain I', deputyChief: 'Commander', chief_cmd1: 'Deputy Chief', chief_cmd2: 'Deputy Chief II', chief_cmd3: 'Assistant Chief', chief_cmd4: 'Assistant Chief (Director of the Office of Operations)', chief: 'Chief of Police',
+};
+const LASD_TITLES = { recruit: 'Deputy Sheriff Trainee', deputy: 'Deputy Sheriff', court: 'Deputy Sheriff (Court Services)', investigator: 'Deputy Sheriff (Detective)', detSergeant: 'Sergeant (Detective Division)', detLieutenant: 'Lieutenant (Homicide Bureau)', sergeant: 'Sergeant', lieutenant: 'Lieutenant', captain: 'Captain', undersheriff_cmd1: 'Commander', undersheriff_cmd2: 'Division Chief', undersheriff_cmd3: 'Assistant Sheriff', undersheriff_cmd4: 'Assistant Sheriff (Patrol Operations)', undersheriff: 'Undersheriff' };
+const BPD_TITLES = {
+  recruit: 'Student Officer', officer: 'Police Officer', senior: 'Police Officer (Field Training)', detective: 'Detective', detSergeant: 'Sergeant Detective', detLieutenant: 'Lieutenant Detective', detCaptain: 'Captain (Bureau of Investigative Services)',
+  sergeant: 'Sergeant', lieutenant: 'Lieutenant', captain: 'Captain', deputyChief: 'Deputy Superintendent', chief_cmd1: 'Superintendent', chief_cmd2: 'Superintendent (Bureau Chief)', chief_cmd3: 'Superintendent-in-Chief', chief_cmd4: 'Superintendent-in-Chief', chief: 'Police Commissioner',
+};
+const PPD_TITLES = {
+  recruit: 'Police Recruit', officer: 'Police Officer', senior: 'Corporal', detective: 'Detective', sergeant: 'Sergeant', lieutenant: 'Lieutenant', captain: 'Captain',
+  deputyChief: 'Staff Inspector', chief_cmd1: 'Inspector', chief_cmd2: 'Chief Inspector', chief_cmd3: 'Deputy Commissioner', chief_cmd4: 'First Deputy Commissioner', chief: 'Police Commissioner',
+};
+const CFD_TITLES = { recruit: 'Candidate Firefighter', firefighter: 'Firefighter', engineer: 'Engineer', investigator: 'Fire Marshal (Office of Fire Investigation)', lieutenant: 'Lieutenant', captain: 'Captain', battalion: 'Battalion Chief', deputyChief: 'Deputy District Chief', chief_cmd1: 'District Chief', chief_cmd2: 'Assistant Deputy Fire Commissioner', chief_cmd3: 'Deputy Fire Commissioner', chief: 'Fire Commissioner' };
+const LAFD_TITLES = { recruit: 'Firefighter I (recruit)', firefighter: 'Firefighter III', engineer: 'Engineer', investigator: 'Arson Investigator', lieutenant: 'Captain I', captain: 'Captain II', battalion: 'Battalion Chief', deputyChief: 'Assistant Chief', chief_cmd1: 'Deputy Chief', chief_cmd2: 'Deputy Chief (Bureau Commander)', chief_cmd3: 'Chief Deputy', chief: 'Fire Chief' };
+
 const A = (id, prof, names, size, weight, abbr, extra = {}) => ({ id, prof, names, size, weight, abbr, ...extra });
 
 export const CITY_AGENCIES = {
@@ -63,6 +91,71 @@ export const CITY_AGENCIES = {
     A('papdArff', 'airportFire', [[1948, 9999, 'Port Authority Aircraft Rescue and Firefighting']], 'large', 1, 'PA ARFF'),
     A('usppNY', 'federalPolice', [[1974, 9999, 'U.S. Park Police — New York Field Office']], 'large', 1, 'Park Police', { titles: USPP_TITLES }),
     A('fpsNY', 'federalPolice', [[1971, 9999, 'Federal Protective Service — New York']], 'large', 1, 'FPS'),
+  ],
+  chicago: [
+    A('cpd', 'police', [[1835, 9999, 'Chicago Police Department']], 'enterprise', 10, 'CPD', { titles: CPD_TITLES }),
+    A('parkPoliceChi', 'police', [[1934, 1959, 'Chicago Park District Police']], 'medium', 1, 'Park District Police', { into: 'cpd' }),
+    A('chaPolice', 'police', [[1989, 1999, 'Chicago Housing Authority Police Department']], 'medium', 1, 'CHA Police', { into: 'cpd' }),
+    A('forestPreserve', 'police', [[1930, 9999, 'Forest Preserve District of Cook County Police']], 'medium', 1, 'Forest Preserve Police'),
+    A('metra', 'transitPolice', [[1984, 9999, 'Metra Police Department']], 'medium', 2, 'Metra Police'),
+    A('amtrakChi', 'transitPolice', [[1971, 9999, 'Amtrak Police Department']], 'large', 1, 'Amtrak Police'),
+    A('cdaPolice', 'airportPolice', [[1955, 9999, 'Chicago Department of Aviation Police']], 'large', 1, 'Aviation Police'),
+    A('cookSheriff', 'sheriff', [[1831, 9999, 'Cook County Sheriff\'s Office']], 'enterprise', 1, 'Cook County Sheriff'),
+    A('cookJail', 'jail', [[1871, 1969, 'Cook County Jail (Sheriff of Cook County)'], [1969, 9999, 'Cook County Department of Corrections']], 'enterprise', 1, 'Cook County Corrections'),
+    A('cfd', 'fire', [[1858, 9999, 'Chicago Fire Department']], 'enterprise', 1, 'CFD', { titles: CFD_TITLES }),
+    A('cfdEms', 'ems', [[1974, 9999, 'Chicago Fire Department — Emergency Medical Services']], 'large', 1, 'CFD EMS'),
+    A('uchicago', 'universityPolice', [[1989, 9999, 'University of Chicago Police Department']], 'medium', 1, 'UChicago Police'),
+    A('uic', 'universityPolice', [[1965, 9999, 'University of Illinois Chicago Police']], 'medium', 1, 'UIC Police'),
+    A('fpsChi', 'federalPolice', [[1971, 9999, 'Federal Protective Service — Chicago']], 'large', 1, 'FPS'),
+  ],
+  losangeles: [
+    A('lapd', 'police', [[1869, 9999, 'Los Angeles Police Department']], 'enterprise', 10, 'LAPD', { titles: LAPD_TITLES }),
+    A('portPoliceLA', 'police', [[1945, 9999, 'Port of Los Angeles Police']], 'medium', 1, 'Port Police'),
+    A('laspd', 'police', [[1948, 9999, 'Los Angeles School Police Department']], 'large', 2, 'School Police'),
+    A('gsPolice', 'police', [[1985, 2012, 'Los Angeles General Services Police']], 'medium', 1, 'General Services Police', { into: 'lapd' }),
+    A('laxPolice', 'airportPolice', [[1946, 1984, 'Department of Airports Security Police'], [1984, 9999, 'Los Angeles Airport Police']], 'large', 1, 'Airport Police'),
+    A('rtdPolice', 'transitPolice', [[1978, 1993, 'Southern California Rapid Transit District Police'], [1993, 1997, 'Los Angeles County MTA Transit Police']], 'large', 2, 'Transit Police', { into: 'lasdTransit' }),
+    A('lasdTransit', 'transitPolice', [[1997, 9999, 'LASD Transit Services Bureau']], 'large', 2, 'LASD Transit'),
+    A('amtrakLA', 'transitPolice', [[1971, 9999, 'Amtrak Police Department']], 'large', 1, 'Amtrak Police'),
+    A('lasd', 'sheriff', [[1850, 9999, 'Los Angeles County Sheriff\'s Department']], 'enterprise', 1, 'LASD', { titles: LASD_TITLES }),
+    A('lasdCustody', 'jail', [[1850, 9999, 'Los Angeles County Sheriff\'s Department — Custody Division']], 'enterprise', 1, 'LASD Custody'),
+    A('lafd', 'fire', [[1886, 9999, 'Los Angeles Fire Department']], 'enterprise', 3, 'LAFD', { titles: LAFD_TITLES }),
+    A('lacofd', 'fire', [[1923, 9999, 'Los Angeles County Fire Department']], 'enterprise', 2, 'County Fire'),
+    A('laEms', 'ems', [[1900, 1970, 'Los Angeles Receiving Hospital Ambulance Service'], [1970, 9999, 'Los Angeles Fire Department — EMS Bureau']], 'large', 1, 'LAFD EMS'),
+    A('ucla', 'universityPolice', [[1947, 9999, 'UCLA Police Department']], 'medium', 1, 'UCLA Police'),
+    A('usc', 'universityPolice', [[1984, 9999, 'USC Department of Public Safety']], 'medium', 1, 'USC Public Safety'),
+    A('fpsLA', 'federalPolice', [[1971, 9999, 'Federal Protective Service — Los Angeles']], 'large', 1, 'FPS'),
+  ],
+  boston: [
+    A('bpd', 'police', [[1854, 9999, 'Boston Police Department']], 'enterprise', 10, 'BPD', { titles: BPD_TITLES }),
+    A('mdc', 'police', [[1893, 1992, 'Metropolitan District Commission Police']], 'large', 2, 'MDC Police', { into: 'mspMdc' }),
+    // (Reached only by the 1992 merger: the MDC's officers became state troopers.)
+    A('mspMdc', 'police', [[1992, 9999, 'Massachusetts State Police (former MDC Police)']], 'large', 1, 'State Police (MDC)', { hidden: true }),
+    A('mbta', 'transitPolice', [[1968, 9999, 'MBTA Transit Police Department']], 'large', 3, 'MBTA Police'),
+    A('amtrakBos', 'transitPolice', [[1971, 9999, 'Amtrak Police Department']], 'large', 1, 'Amtrak Police'),
+    A('troopF', 'airportPolice', [[1974, 9999, 'Massachusetts State Police — Troop F (Logan Airport)']], 'large', 1, 'Troop F'),
+    A('suffolkSheriff', 'sheriff', [[1692, 9999, 'Suffolk County Sheriff\'s Department']], 'large', 1, 'Suffolk Sheriff'),
+    A('suffolkJail', 'jail', [[1851, 1990, 'Charles Street Jail (Suffolk County Sheriff)'], [1990, 9999, 'Suffolk County Sheriff\'s Department — Nashua Street Jail']], 'large', 1, 'Suffolk Jail'),
+    A('bfd', 'fire', [[1837, 9999, 'Boston Fire Department']], 'enterprise', 1, 'BFD'),
+    A('bostonEms', 'ems', [[1895, 1996, 'Boston City Hospital Ambulance Service'], [1996, 9999, 'Boston EMS']], 'large', 1, 'Boston EMS'),
+    A('harvard', 'universityPolice', [[1975, 9999, 'Harvard University Police Department']], 'medium', 1, 'Harvard Police'),
+    A('bu', 'universityPolice', [[1970, 9999, 'Boston University Police Department']], 'medium', 1, 'BU Police'),
+    A('mitPolice', 'universityPolice', [[1960, 9999, 'MIT Police']], 'medium', 1, 'MIT Police'),
+    A('fpsBos', 'federalPolice', [[1971, 9999, 'Federal Protective Service — Boston']], 'large', 1, 'FPS'),
+  ],
+  philadelphia: [
+    A('ppd', 'police', [[1854, 9999, 'Philadelphia Police Department']], 'enterprise', 10, 'PPD', { titles: PPD_TITLES }),
+    A('fairmount', 'police', [[1868, 1972, 'Fairmount Park Guard']], 'medium', 1, 'Park Guard', { into: 'ppd' }),
+    A('septa', 'transitPolice', [[1981, 9999, 'SEPTA Transit Police Department']], 'large', 3, 'SEPTA Police'),
+    A('amtrakPhl', 'transitPolice', [[1971, 9999, 'Amtrak Police Department']], 'large', 1, 'Amtrak Police'),
+    A('phlSheriff', 'sheriff', [[1682, 9999, 'Philadelphia Sheriff\'s Office']], 'large', 1, 'Sheriff'),
+    A('phlPrisons', 'jail', [[1896, 2018, 'Philadelphia Prison System'], [2018, 9999, 'Philadelphia Department of Prisons']], 'large', 1, 'Prisons'),
+    A('pfd', 'fire', [[1871, 9999, 'Philadelphia Fire Department']], 'enterprise', 1, 'PFD'),
+    A('pfdEms', 'ems', [[1969, 9999, 'Philadelphia Fire Department — EMS']], 'large', 1, 'PFD EMS'),
+    A('penn', 'universityPolice', [[1970, 9999, 'University of Pennsylvania Police Department']], 'medium', 1, 'Penn Police'),
+    A('temple', 'universityPolice', [[1970, 9999, 'Temple University Police Department']], 'medium', 1, 'Temple Police'),
+    A('mintPolice', 'federalPolice', [[1792, 9999, 'United States Mint Police — Philadelphia Mint']], 'medium', 1, 'Mint Police'),
+    A('fpsPhl', 'federalPolice', [[1971, 9999, 'Federal Protective Service — Philadelphia']], 'large', 1, 'FPS'),
   ],
   dc: [
     A('mpd', 'police', [[1861, 9999, 'Metropolitan Police Department of the District of Columbia']], 'enterprise', 10, 'MPD', { titles: MPD_TITLES }),
@@ -90,6 +183,7 @@ export const CITY_AGENCIES = {
 
 /** Careers a city does not have, and why. */
 const NONE_HERE = {
+  philadelphia: { airportPolice: 'Philadelphia International Airport is policed by the Philadelphia Police Department\'s Airport Unit' },
   dc: { sheriff: 'The District has no sheriff: the U.S. Marshals serve its courts', statePolice: 'The District has no state police: the Metropolitan Police Department covers it' },
 };
 
@@ -99,7 +193,7 @@ export const agencyName = (a, y) => a?.names.find(([from, until]) => y >= from &
 
 /** The agencies hiring for a career in a city in a year (several, or none). */
 export function cityAgencies(regionId, professionId, y) {
-  return (CITY_AGENCIES[regionId] ?? []).filter((a) => a.prof === professionId && agencyName(a, y));
+  return (CITY_AGENCIES[regionId] ?? []).filter((a) => a.prof === professionId && !a.hidden && agencyName(a, y));
 }
 /** Why a career doesn't exist in this city (or null). */
 export const noneHere = (regionId, professionId) => NONE_HERE[regionId]?.[professionId] ?? null;

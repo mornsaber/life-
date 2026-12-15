@@ -48,6 +48,18 @@ const tests = {
     assert.equal(successorOf(agencyById('locpd'), 2015).id, 'uscp');
     assert.equal(successorOf(agencyById('lirr'), 2000).id, 'mta');
   },
+  'Chicago, Los Angeles, Boston and Philadelphia'() {
+    assert.deepEqual(abbrs('chicago', 'police', 1950), ['CPD', 'Park District Police', 'Forest Preserve Police']);
+    assert.deepEqual(abbrs('chicago', 'police', 2020), ['CPD', 'Forest Preserve Police']);
+    assert.deepEqual(abbrs('losangeles', 'fire', 2020), ['LAFD', 'County Fire']);
+    assert.ok(abbrs('losangeles', 'transitPolice', 1990).includes('Transit Police'));
+    assert.ok(abbrs('losangeles', 'transitPolice', 2020).includes('LASD Transit'));
+    assert.equal(successorOf(agencyById('rtdPolice'), 2000).id, 'lasdTransit');
+    assert.equal(successorOf(agencyById('fairmount'), 1980).id, 'ppd');
+    assert.equal(successorOf(agencyById('mdc'), 2000).id, 'mspMdc');
+    assert.ok(!abbrs('boston', 'police', 2000).includes('State Police (MDC)'), 'reached only by the merger');
+    assert.deepEqual(abbrs('philadelphia', 'federalPolice', 1900), ['Mint Police']);
+  },
   'applying to one agency by name, with its ranks'() {
     const { engine, state } = life('dc', 2020);
     const p = getProfession('federalPolice');
