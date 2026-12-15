@@ -60,7 +60,8 @@ const tests = {
   'the uniform pattern is the one in force, not this year'() {
     assert.equal(patternOf('GB', 'army', 1944), 'battledress (1937 pattern)');
     assert.equal(patternOf('GB', 'army', 1944), patternOf('GB', 'army', 1945));
-    assert.equal(patternOf('ZZ', 'army', 1957), 'the pattern of 1950');
+    assert.equal(patternOf('ZZ', 'army', 1957), patternOf('ZZ', 'army', 1960), 'a family pattern, not this year');
+    assert.ok(!/1957/.test(patternOf('ZZ', 'army', 1957)));
     assert.equal(patternOf('ZZ', 'army', 1957), patternOf('ZZ', 'army', 1962));
   },
 };

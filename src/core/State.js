@@ -80,17 +80,25 @@ export function randomName(rng, gender) {
   return { firstName: rng.pick(FIRST_NAMES[gender] ?? FIRST_NAMES.male), lastName: rng.pick(LAST_NAMES) };
 }
 
-/** A random country of birth for a random life (everyone the game models, the US weighted a little higher). */
 /**
- * Where a random life is born: roughly by each country's share of the world's people in that
- * year (damped a little, so small countries still turn up now and then), with the game's home
- * countries favoured: America and Britain most, the other English-speaking countries a little.
+ * Where a random life is born: weighted by how much of the game is written for each country.
+ * America and Britain most (about a fifth of lives each); then the countries with full careers,
+ * ranks and history of their own; then those with a good deal; and the rest of the world shares
+ * what is left by population (damped, so small countries still turn up now and then).
  */
-const BIRTH_FAVOUR = { US: 6, GB: 8, CA: 2, AU: 2, IE: 2, NZ: 2 };
+export const BIRTH_SHARES = {
+  US: 0.22, GB: 0.22,
+  DE: 0.045, FR: 0.045, CA: 0.045, AU: 0.045, JP: 0.045, IN: 0.045,
+  KR: 0.013, IT: 0.013, MX: 0.013, ZA: 0.013, NG: 0.013, NZ: 0.013, IE: 0.013, RU: 0.013, ES: 0.013, CN: 0.013, BR: 0.013, NL: 0.013,
+};
+const REST_SHARE = 1 - Object.values(BIRTH_SHARES).reduce((a, b) => a + b, 0);
 export function randomCountryId(rng, year = 9999) {
   const y = Math.min(year, PRESENT);
   const ids = Object.keys(COUNTRIES).filter((id) => bornIn(id, year));
-  const weight = (id) => Math.pow(Math.max(0.05, demographyAt(id, y)?.pop ?? 1), 0.75) * (BIRTH_FAVOUR[id] ?? 1);
+  const pop = (id) => Math.pow(Math.max(0.05, demographyAt(id, y)?.pop ?? 1), 0.75);
+  const rest = ids.filter((id) => !(id in BIRTH_SHARES));
+  const restTotal = rest.reduce((sum, id) => sum + pop(id), 0) || 1;
+  const weight = (id) => (id in BIRTH_SHARES ? BIRTH_SHARES[id] : REST_SHARE * pop(id) / restTotal);
   return rng.weighted(ids.map((id) => [id, weight(id)]), ([, w]) => w)[0];
 }
 
