@@ -6,7 +6,7 @@
  * chair and the inspectorate at the top.
  */
 import { yearNow } from '../../world/Eras.js';
-import { UNION, regulatorFrom, COMMONWEALTH } from './blocks.js';
+import { UNION, regulatorFrom, COMMONWEALTH, unionised } from './blocks.js';
 
 const y = (s) => yearNow(s);
 const cc = (s) => s.character.countryId ?? 'US';
@@ -78,7 +78,7 @@ export const SAFETY = {
   eliteOdds: 0.04,
   elite: [
     { id: 'inspectorate', name: (s) => (cc(s) === 'GB' ? `${crownWord(s).replace('\'s', '')}'s Inspector of ${FIRE.includes(prof(s)) ? 'Fire Services' : 'Constabulary'}` : 'Inspector of the national police inspectorate'), icon: '📋', professions: [...POLICE, ...FIRE], minGrade: 7, minYears: 22, minAwards: 1, years: 5, prestige: 4, stipend: 20000, when: (s) => cc(s) !== 'GB' || y(s) >= 1856, text: 'The Home Office wants you as one of its inspectors.' },
-    { id: 'federationChair', name: (s) => (FIRE.includes(prof(s)) ? 'General Secretary of the firefighters\' union' : cc(s) === 'GB' ? 'Chair of the Police Federation' : 'President of the police union'), icon: '✊', minGrade: 3, minYears: 15, years: 3, prestige: 2, stipend: 15000, when: (s) => cc(s) !== 'GB' || y(s) >= 1919, text: 'The members have elected you to lead them.' },
+    { id: 'federationChair', name: (s) => (FIRE.includes(prof(s)) ? 'General Secretary of the firefighters\' union' : cc(s) === 'GB' ? 'Chair of the Police Federation' : 'President of the police union'), icon: '✊', minGrade: 3, minYears: 15, years: 3, prestige: 2, stipend: 15000, when: (s) => (cc(s) === 'GB' && !FIRE.includes(prof(s)) ? y(s) >= 1919 : unionised(s)), text: 'The members have elected you to lead them.' },
     { id: 'interpol', name: 'A Post at Interpol', icon: '🌐', from: 1956, professions: POLICE, minGrade: 6, minYears: 15, years: 3, prestige: 3, stipend: 10000, text: 'Interpol has asked for you on secondment to its headquarters in Lyon.' },
   ],
 };

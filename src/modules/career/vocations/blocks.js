@@ -37,13 +37,16 @@ export const MANAGEMENT = {
   ],
 };
 
-/** Unions: the branch and the national executive, from the year unions were lawful. */
+/** A union member (in your job's bargaining unit, or holding a post in the union): the union's posts are for its members. */
+export const unionised = (s) => Boolean(s.career?.job?.unionMember || s.unions?.mine);
+
+/** Unions: the branch and the national executive, from the year unions were lawful; for members only. */
 const UNION_FROM = { GB: 1871, US: 1890, FR: 1884, DE: 1869, AU: 1880, NZ: 1894, CA: 1872, IE: 1871, SE: 1890, IT: 1890, JP: 1945, IN: 1926 };
 export const UNION = {
   elite: [
-    { id: 'unionBranch', name: 'Branch Secretary of your union', icon: '✊', when: (s) => y(s) >= (UNION_FROM[cc(s)] ?? 1945), minGrade: 2, minYears: 6, years: 4, prestige: 1, stipend: 1500,
+    { id: 'unionBranch', name: 'Branch Secretary of your union', icon: '✊', when: (s) => unionised(s) && y(s) >= (UNION_FROM[cc(s)] ?? 1945), minGrade: 2, minYears: 6, years: 4, prestige: 1, stipend: 1500,
       text: 'The branch has nominated you as its secretary: grievances, negotiations, the meeting in the back room every month.' },
-    { id: 'unionNational', name: 'General Secretary of your union', icon: '✊', when: (s) => y(s) >= (UNION_FROM[cc(s)] ?? 1945), minGrade: 3, minYears: 18, minAwards: 0, years: 5, prestige: 4, stipend: 30000,
+    { id: 'unionNational', name: 'General Secretary of your union', icon: '✊', when: (s) => unionised(s) && y(s) >= (UNION_FROM[cc(s)] ?? 1945), minGrade: 3, minYears: 18, minAwards: 0, years: 5, prestige: 4, stipend: 30000,
       text: 'The members have elected you General Secretary of the national union: ministers return your calls now.' },
   ],
 };

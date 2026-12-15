@@ -5,7 +5,7 @@
  * commodore's, astronaut's and union's chairs.
  */
 import { yearNow } from '../../world/Eras.js';
-import { MANAGEMENT, UNION, regulatorFrom, COMMONWEALTH } from './blocks.js';
+import { MANAGEMENT, UNION, regulatorFrom, COMMONWEALTH, unionised } from './blocks.js';
 
 const y = (s) => yearNow(s);
 const cc = (s) => s.character.countryId ?? 'US';
@@ -73,7 +73,7 @@ export const TRANSPORT = {
   eliteOdds: 0.035,
   elite: [
     { id: 'chiefPilot', name: (s) => (SEA.includes(prof(s)) ? 'Commodore of the line' : AIR.includes(prof(s)) ? 'Chief pilot of the airline' : 'Chief operating officer of the railway'), icon: '🎖️', professions: [...AIR, ...SEA, 'railroad', 'steamRailway'], minGrade: 7, minYears: 20, years: 6, prestige: 4, stipend: 15000, text: 'The company wants you as its senior officer.' },
-    { id: 'brotherhood', name: (s) => (AIR.includes(prof(s)) ? 'President of the pilots\' association' : SEA.includes(prof(s)) ? 'General Secretary of the seafarers\' union' : 'President of the engineers\' brotherhood'), icon: '✊', minGrade: 3, minYears: 15, years: 4, prestige: 2, stipend: 12000, text: 'The members have elected you to lead them.' },
+    { id: 'brotherhood', when: (s) => unionised(s), name: (s) => (AIR.includes(prof(s)) ? 'President of the pilots\' association' : SEA.includes(prof(s)) ? 'General Secretary of the seafarers\' union' : 'President of the engineers\' brotherhood'), icon: '✊', minGrade: 3, minYears: 15, years: 4, prestige: 2, stipend: 12000, text: 'The members have elected you to lead them.' },
     { id: 'accidentBoard', name: (s) => (cc(s) === 'US' ? 'A member of the National Transportation Safety Board' : 'Chief inspector of accidents'), icon: '🔍', from: 1967, minGrade: 7, minYears: 22, years: 5, prestige: 4, stipend: 20000, text: 'The government asks you to investigate the worst accidents.' },
   ],
 };

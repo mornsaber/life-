@@ -5,7 +5,7 @@
  * inspectorate and the safety executive, and the union and works council posts.
  */
 import { yearNow } from '../../world/Eras.js';
-import { MANAGEMENT, UNION, regulatorFrom, COMMONWEALTH, WORKPLACE_COMPLAINTS } from './blocks.js';
+import { MANAGEMENT, UNION, regulatorFrom, COMMONWEALTH, WORKPLACE_COMPLAINTS, unionised } from './blocks.js';
 
 const y = (s) => yearNow(s);
 const cc = (s) => s.character.countryId ?? 'US';
@@ -60,7 +60,7 @@ export const INDUSTRY = {
   eliteOdds: 0.035,
   elite: [
     { id: 'worksCouncil', name: (s) => (cc(s) === 'DE' ? 'Chair of the works council (Betriebsrat)' : 'Convenor of the shop stewards'), icon: '✊', professions: ['manufacturing', 'millWork', 'coalMining'], minGrade: 2, minYears: 12, years: 4, prestige: 2, stipend: 3000, text: 'Your workmates want you to speak for them.' },
-    { id: 'minersPresident', name: (s) => (cc(s) === 'GB' ? 'President of the miners\' union' : 'President of the mineworkers\' union'), icon: '⛏️', professions: MINES, minGrade: 3, minYears: 20, minAwards: 0, years: 5, prestige: 4, stipend: 15000, text: 'The coalfields have elected you to lead the union.' },
+    { id: 'minersPresident', when: (s) => unionised(s), name: (s) => (cc(s) === 'GB' ? 'President of the miners\' union' : 'President of the mineworkers\' union'), icon: '⛏️', professions: MINES, minGrade: 3, minYears: 20, minAwards: 0, years: 5, prestige: 4, stipend: 15000, text: 'The coalfields have elected you to lead the union.' },
     { id: 'inspector', name: 'Inspector of factories', icon: '📋', minGrade: 5, minYears: 20, years: 6, prestige: 3, stipend: 8000, text: 'The inspectorate wants a practical man or woman who knows the floor.' },
   ],
 };
