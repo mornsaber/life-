@@ -1006,7 +1006,8 @@ const transitCap = (id) => {
 const OWN = {
   // National gendarmeries (the Carabinieri, the Gendarmerie nationale, the Guardia Civil, the Jandarma, the Marechaussee):
   // military ranks on their country's pattern.
-  gendarmerie: { corporal: 'cpl', sergeant: 'sgt', adjutant: 'ssgt', lieutenant: 'lt', captain: 'capt', major: 'major', ltColonel: 'col', colonel: 'col', general: '2star' },
+  // A lieutenant-colonel's five galons have two of silver; a colonel's are all gold.
+  gendarmerie: { corporal: 'cpl', sergeant: 'sgt', adjutant: 'ssgt', lieutenant: 'lt', captain: 'capt', major: 'major', ltColonel: 'col', colonel: (cc) => (GALONS.includes(cc) ? galonsN(5) : draw('col', cc)), general: '2star' },
   catholicClergy: { deacon: () => collar(), vicar: () => collar(), pastor: () => collar(), monsignor: () => collar(PURPLE), vicarGeneral: () => collar(PURPLE), auxBishop: () => zucchetto(PURPLE, true), bishop: () => zucchetto(PURPLE, true), archbishop: () => zucchetto(PURPLE, true, true), cardinal: () => zucchetto(SCARLET, true, true) },
   anglicanClergy: { deacon: () => collar(), curate: () => collar(), vicar: () => collar(), canon: () => collar(), ruralDean: () => collar(), archdeacon: () => collar(), dean: () => collar(), suffragan: () => zucchetto(PURPLE, true), bishop: () => zucchetto(PURPLE, true), archbishop: () => zucchetto(PURPLE, true, true) },
   jesuits: { priest: () => collar(), tertian: () => collar(), professed: () => collar(), rector: () => collar(), socius: () => collar(), provincial: () => collar(), assistantGeneral: () => collar(), general: () => collar() },
@@ -1040,10 +1041,13 @@ const COLONIAL_RANKS = {
   colonialPolice: { headConstable: 'sgt', subInspector: 'ssgt', inspector: 'lt', asp: 'capt', superintendent: 'major', seniorSuperintendent: 'col', deputyIG: '1star', ig: '3star' },
   colonialTroops: { lanceNaik: 'cpl', naik: 'cpl', havildar: 'sgt', havildarMajor: 'ssgt', jemadar: 'lt', subedar: 'capt', subedarMajor: 'major' },
   colonialService: { cadet: 'lt', districtOfficer: 'capt', seniorDistrictOfficer: 'major', districtCommissioner: 'col', resident: '1star', colonialSecretary: '2star', chiefSecretary: '3star', governor: () => crownBadge('viceRegal') },
-  colonialMedical: { subAssistantSurgeon: 'lt', medicalOfficer: 'capt', civilSurgeon: 'major', seniorMO: 'major', pmo: 'col', deputyDms: '1star', dms: '2star' },
+  colonialMedical: { subAssistantSurgeon: 'lt', medicalOfficer: 'capt', civilSurgeon: 'major', seniorMO: 'col', pmo: '1star', deputyDms: '1star', dms: '2star' },
 };
+/** France's tirailleurs: chevrons for the rank and file, a sergeant's galon, then the native officers' galons. */
+const TIRAILLEUR = { lanceNaik: () => chevrons(1), naik: () => chevrons(2), havildar: () => chevrons(3), havildarMajor: () => galons(1), jemadar: () => galons(2), subedar: () => galons(3), subedarMajor: () => galons(4) };
 function colonialInsignia(key, id, country) {
   if (key === 'colonialTroops' && !GALONS.includes(country)) return VCO[id]?.() ?? null;
+  if (key === 'colonialTroops') return TIRAILLEUR[id]?.() ?? null;
   const r = COLONIAL_RANKS[key]?.[id];
   if (!r) return null;
   return (typeof r === 'function' ? r() : draw(r, country)) || null;
@@ -1194,11 +1198,19 @@ function withBars(badge, n) {
   if (!m) return badge;
   const w = Number(m[1]); const h = Number(m[2]);
   const inner = badge.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
-  const bars = Array.from({ length: n }, (_, i) => `<rect x="${w / 2 - (n * 8 - 2) / 2 + i * 8}" y="${h + 1.5}" width="6" height="3" rx="1" fill="${GOLD}" stroke="rgba(0,0,0,.35)" stroke-width=".4"/>`).join('');
-  return `<svg class="insignia-svg" viewBox="0 0 ${w} ${h + 6}" width="${w}" height="${h + 6}" aria-hidden="true"><svg x="0" y="0" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${inner}</svg>${bars}</svg>`;
+  // Seniority bars: a row of short gold braid bars under the badge, wide enough to read as deliberate.
+  // Sized to the badge (about three fifths of its width between them), so they still read when it is drawn small.
+  const W = w; const gap = Math.max(2, w * 0.06); const total = w * 0.6; const bw = (total - (n - 1) * gap) / n;
+  const bars = Array.from({ length: n }, (_, i) => `<rect x="${(W - total) / 2 + i * (bw + gap)}" y="${h + 2}" width="${bw}" height="${Math.max(3.5, h * 0.12)}" rx=".8" fill="${GOLD}" stroke="rgba(0,0,0,.45)" stroke-width=".5"/>`).join('');
+  const bh = Math.max(3.5, h * 0.12) + 3;
+  return `<svg class="insignia-svg seniority" viewBox="0 0 ${W} ${h + bh}" width="${W}" height="${h + bh}" aria-hidden="true"><svg x="${(W - w) / 2}" y="0" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${inner}</svg>${bars}</svg>`;
 }
-/** Dress that is not rank (a priest's collar is a priest's at every grade), and wings or rings that every captain wears alike. */
-const SAME_BY_DESIGN = /^(clergy|catholicClergy|anglicanClergy|jesuits|aviation|charterAviation)$/;
+/**
+ * Dress that is not rank (a priest's collar is a priest's at every grade), and wings or rings that
+ * every captain wears alike: a port captain wears a master's four rings, a chief astronaut the same
+ * wings as a commander, a cruise line's vice-president the hotel director's rings.
+ */
+export const SAME_BY_DESIGN = /^(clergy|catholicClergy|anglicanClergy|jesuits|aviation|charterAviation|merchantMarine|maritimeFaculty|cruise|flightAttendant|spaceIndustry|railroad|tsa)$/;
 const RAWS = new Map();
 /** Insignia for a job, if its people wear rank (null otherwise). */
 export function jobInsignia(job, profession, country = 'US') {
@@ -1242,7 +1254,7 @@ function rawJobInsignia(job, profession, country = 'US') {
   if (key === 'nursing' && NURSE_EPAULETTES.includes(country) && eraYear() < 1990) return NURSE_BELT[id]?.() ?? null;
   if (key === 'nursing') return NURSE_EPAULETTES.includes(country) ? NURSING[id]?.() ?? null : null;
   const own = OWN[key]?.[id];
-  if (own) return (typeof own === 'function' ? own() : draw(own, key === 'vaticanGendarmerie' ? 'VA' : country)) || null;
+  if (own) return (typeof own === 'function' ? own(country) : draw(own, key === 'vaticanGendarmerie' ? 'VA' : country)) || null;
   if (OWN[key]) return null;
   if (STRIPES[key]) return STRIPES[key][id] ? sleeve(STRIPES[key][id], SILVER_STRIPES.includes(key) ? SILVER : GOLD, ENGINEERS.test(id) ? '#7b4fa0' : null) : null;
   // British police: pips and crowns, then a chief officer's crossed tipstaves.

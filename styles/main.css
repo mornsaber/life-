@@ -949,6 +949,9 @@ select:focus { border-color: var(--cyan); }
 
 /* Rank insignia: drawn on a dark cloth patch above the rank code. */
 .rank-insignia { display: flex; justify-content: center; align-items: center; min-height: 40px; margin: 0 auto 4px; padding: 3px 8px; border-radius: 6px; background: #1d2b4f; box-shadow: inset 0 0 0 1px rgba(255,255,255,.15); width: fit-content; }
+/* A badge inline in a line of text sits on the line, not above it. */
+.insignia-svg { vertical-align: middle; }
+p .insignia-svg, .fine .insignia-svg, li .insignia-svg { max-height: 30px; width: auto; }
 .rank-insignia .insignia-svg { display: block; }
 
 /* Organisational charts (Components.orgTree) */

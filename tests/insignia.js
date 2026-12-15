@@ -6,7 +6,7 @@
  */
 import assert from 'node:assert/strict';
 import '../src/modules/registry.js';
-import { militaryInsignia, syncCrown, jobInsignia, serviceBadge, volunteerInsignia } from '../src/ui/Insignia.js';
+import { militaryInsignia, syncCrown, jobInsignia, serviceBadge, volunteerInsignia, SAME_BY_DESIGN } from '../src/ui/Insignia.js';
 import { SERVICES } from '../src/modules/emergency/EmergencyEngine.js';
 import { VolunteerHonoursModule } from '../src/modules/emergency/VolunteerHonours.js';
 import { PROFESSION_LIST, getProfession } from '../src/modules/career/JobTrees.js';
@@ -212,7 +212,7 @@ const tests = {
           if (!s) continue;
           const prev = seen.get(s);
           const base = (x) => x.replace(/^det([A-Z])/, (q, c) => c.toLowerCase());
-          if (prev && base(prev.id) !== base(l.id) && (prev.grade ?? 0) < (l.grade ?? 0) && !/clergy|Clergy|jesuits|aviation|charterAviation/.test(p.id)) dupes.push(`${cc} ${p.id}: ${prev.id} = ${l.id}`);
+          if (prev && base(prev.id) !== base(l.id) && (prev.grade ?? 0) < (l.grade ?? 0) && !SAME_BY_DESIGN.test(p.id)) dupes.push(`${cc} ${p.id}: ${prev.id} = ${l.id}`);
           else if (!prev) seen.set(s, l);
         }
       }
