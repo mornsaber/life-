@@ -528,6 +528,8 @@ const isFlagOfficer = (state) => [state.military.service, ...(state.military.his
 const seniorPublicServant = (state) => [state.career.job, ...(state.career.history ?? [])].some((j) => j && j.sector && j.sector !== 'private' && (j.peakGrade ?? j.grade ?? 0) >= 9);
 const heldOffice = (state, re) => [...(state.politics?.history ?? []).map((h) => h.officeId), state.politics?.office?.id].some((id) => id && re.test(id));
 const diplomat = (state) => [state.career.job, ...(state.career.history ?? [])].some((j) => /foreignService/.test(j?.professionId ?? ''));
+/** The Colonial Service: St Michael and St George was its order (the Colonies were its original charge, 1818). */
+const colonialServant = (state) => [state.career.job, ...(state.career.history ?? [])].some((j) => /^colonial(Service|Medical)$/.test(j?.professionId ?? ''));
 const K = (t) => ({ ...t, prefix: { male: 'Sir', female: 'Dame' } });
 /**
  * Orders beyond the order of merit, each with its own ladder and who it's for. Several can be held
@@ -540,7 +542,7 @@ export const CHIVALRY = {
       K({ id: 'bath_kcb', name: { male: 'Knight Commander of the Order of the Bath (KCB)', female: 'Dame Commander of the Order of the Bath (DCB)' }, post: { male: 'KCB', female: 'DCB' }, min: 150, ribbon: R('#c8102e') }),
       K({ id: 'bath_gcb', name: 'Knight Grand Cross of the Order of the Bath (GCB)', post: 'GCB', min: 220, ribbon: R('#c8102e') }),
     ] },
-    { id: 'smg', name: 'Order of St Michael and St George', for: 'diplomats and the Crown\'s representatives overseas', eligible: (s) => diplomat(s) || heldOffice(s, /_gg$|_lg$|au_governor/), overseas: (s) => seniorPublicServant(s) || heldOffice(s, /_pm$|premier|cabinet|minister|governor/), tiers: [
+    { id: 'smg', name: 'Order of St Michael and St George', for: 'diplomats and the Crown\'s representatives overseas', eligible: (s) => diplomat(s) || colonialServant(s) || heldOffice(s, /_gg$|_lg$|au_governor/), overseas: (s) => seniorPublicServant(s) || heldOffice(s, /_pm$|premier|cabinet|minister|governor/), tiers: [
       { id: 'smg_cmg', name: 'Companion of the Order of St Michael and St George (CMG)', post: 'CMG', min: 80, ribbon: R('#1f5fbf', '#c8102e', '#1f5fbf') },
       K({ id: 'smg_kcmg', name: { male: 'Knight Commander of St Michael and St George (KCMG)', female: 'Dame Commander of St Michael and St George (DCMG)' }, post: { male: 'KCMG', female: 'DCMG' }, min: 140, ribbon: R('#1f5fbf', '#c8102e', '#1f5fbf') }),
       K({ id: 'smg_gcmg', name: 'Knight Grand Cross of St Michael and St George (GCMG)', post: 'GCMG', min: 200, ribbon: R('#1f5fbf', '#c8102e', '#1f5fbf') }),

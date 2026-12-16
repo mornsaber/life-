@@ -16,6 +16,14 @@
  *                  dukedom) for the commander who won a war, and a marquessate for a national
  *                  figure of the very first rank. Spain's monarch still creates marquesados for
  *                  eminent Spaniards. A higher creation raises an existing peer's rank.
+ *   Great posts    The Crown's customary rewards for its great servants, wherever they served:
+ *                  a viceroy of India's viscountcy or earldom; a barony now and then for a great
+ *                  colonial governor (Lugard, Lloyd, Hailey) or a British governor-general of a
+ *                  dominion (Tweedsmuir); and, after the Life Peerages Act (1958), life baronies for
+ *                  Cabinet Secretaries and permanent secretaries, chiefs of the defence staff,
+ *                  Metropolitan Police Commissioners (from 1990), TUC general secretaries and
+ *                  ambassadors. A colonial governor is knighted in St Michael and St George on
+ *                  taking up the post (KCMG), and made GCMG after five years.
  *   By-elections   Hereditary peers win one of the Lords' hereditary seats when one falls vacant:
  *                  a ballot of their own party's hereditary peers (or the crossbenchers').
  *
@@ -26,7 +34,7 @@
 import { eraSum, wageScale } from '../economy/EraEconomy.js';
 import { clamp } from '../../core/Random.js';
 import { yearlyCount, bumpYearly } from '../../core/State.js';
-import { eminence } from './Honours.js';
+import { eminence, CHIVALRY, award } from './Honours.js';
 import { partyName } from '../politics/Parties.js';
 import { yearNow } from './Eras.js';
 
@@ -286,13 +294,80 @@ const held = (state, re) => (state.politics?.history ?? []).some((h) => re.test(
 const inOffice = (state, re) => re.test(state.politics?.office?.id ?? '');
 const rankOrder = (rank) => RANKS[rank]?.order ?? 0;
 
+/* ------------------------------------------------------------------ */
+/* The great posts, and what the Crown gave for them                    */
+/* ------------------------------------------------------------------ */
+
+/** The great posts you hold this year, recorded once: state.greatPosts = { key: firstYear }. */
+function notePosts(state) {
+  const y = yearNow(state);
+  const cc = state.character.countryId ?? 'US';
+  const job = state.career?.job;
+  const posts = (state.greatPosts ??= {});
+  const note = (key) => { posts[key] ??= y; };
+  if (job?.professionId === 'colonialService' && job.levelId === 'governor') note(cc === 'IN' && y < 1948 ? 'viceroy' : 'governor');
+  if (job?.employer?.agencyId === 'met' && /^chief/.test(job.levelId ?? '')) note('met');
+  if (job?.professionId === 'gb_ministry' && job.levelId === 'permSec') note('permSec');
+  if (job?.professionId === 'gb_foreignService' && /^ambassador/.test(job.levelId ?? '')) note('ambassador');
+  const svc = state.military?.service;
+  if (svc && (svc.nation ?? cc) === 'GB' && svc.track === 'officer' && (svc.grade ?? 0) >= 9) note('fourStar');
+  const u = state.unions?.mine;
+  if (cc === 'GB' && u?.role === 'general' && u.federation) note('tuc');
+  for (const [key, h] of Object.entries(state.world?.viceRegal ?? {})) if (h?.you && /_gg$/.test(key)) note(`gg:${key}`);
+}
+
+/** British subjects only (the dominions' own citizens were barred from titles: Canada's Nickle Resolution, 1919). */
+const britishSubject = (state) => (state.character.citizenships ?? [state.character.countryId ?? 'US']).includes('GB');
+
+/** The peerage a great post earned, if any: { key, rank, why, chance, life }. */
+function postPeerage(state) {
+  const posts = state.greatPosts ?? {};
+  const y = yearNow(state);
+  const lifeEra = y >= 1958;
+  const has = (k) => posts[k] != null;
+  const out = [];
+  if (has('viceroy')) out.push({ key: 'viceroy', rank: state.character.peerage?.rank === 'viscount' ? 'earl' : 'viscount', why: 'your viceroyalty of India', chance: 0.6 });
+  const gg = Object.keys(posts).find((k) => k.startsWith('gg:'));
+  if (gg && y < 1965) out.push({ key: 'gg', rank: 'baron', why: 'your service as Governor-General', chance: 0.4 });
+  if (has('governor')) out.push(lifeEra ? { key: 'governor', life: true, why: 'your governorship', chance: 0.12 } : { key: 'governor', rank: 'baron', why: 'the governorship of a great colony', chance: 0.12 });
+  if (has('fourStar')) out.push(lifeEra ? { key: 'fourStar', life: true, why: 'your service as one of the chiefs of staff', chance: 0.2 } : { key: 'fourStar', rank: 'baron', why: 'your command of the forces', chance: 0.12 });
+  if (has('permSec')) out.push(lifeEra ? { key: 'permSec', life: true, why: 'your service at the head of the civil service', chance: 0.15 } : { key: 'permSec', rank: 'baron', why: 'your service at the head of the civil service', chance: 0.06 });
+  if (has('met') && y >= 1990) out.push({ key: 'met', life: true, why: 'your service as Commissioner of Police of the Metropolis', chance: 0.4 });
+  if (has('tuc') && lifeEra) out.push({ key: 'tuc', life: true, why: 'your leadership of the trade union movement', chance: 0.3 });
+  if (has('ambassador')) out.push(lifeEra ? { key: 'ambassador', life: true, why: 'your service as ambassador', chance: 0.08 } : { key: 'ambassador', rank: 'baron', why: 'your service as ambassador at a great post', chance: 0.05 });
+  return out;
+}
+
+/** A colonial governor is knighted in St Michael and St George on appointment, and made GCMG after five years. */
+function governorsKnighthood(ctx) {
+  const { state } = ctx;
+  const since = state.greatPosts?.governor ?? state.greatPosts?.viceroy;
+  const y = yearNow(state);
+  if (since == null || y < 1868 || !britishSubject(state) || state.career?.job?.levelId !== 'governor') return;
+  const smg = CHIVALRY.GB?.find((o) => o.id === 'smg');
+  if (!smg) return;
+  const heldTier = (id) => state.honors.some((h) => h.source === 'order' && h.tier === id);
+  const t = !heldTier('smg_kcmg') && !heldTier('smg_gcmg') ? smg.tiers.find((x) => x.id === 'smg_kcmg') : y - since >= 5 && !heldTier('smg_gcmg') ? smg.tiers.find((x) => x.id === 'smg_gcmg') : null;
+  if (!t) return;
+  award(ctx, 'GB', t, smg.tiers, smg.name);
+  if (!state.character.peerage && !state.royal) state.character.style = { ...(state.character.style ?? {}), prefix: state.character.gender === 'female' ? 'Dame' : 'Sir' };
+}
+
 /** What the Crown might offer this year, if anything: { rank, why }. */
 function creationFor(state, rng) {
   const cc = state.character.countryId ?? 'US';
   const c = state.character;
   const offered = (state.peerageOffers ??= {});
   const mine = rankOrder(c.peerage?.rank);
-  const pick = (key, rank, why, chance) => (!offered[key] && rankOrder(rank) > mine && rng.chance(chance) ? (offered[key] = true, { rank, why, key }) : null);
+  const pick = (key, rank, why, chance) => (!offered[key] && (rankOrder(rank) > mine || !c.peerage) && rng.chance(chance) ? (offered[key] = true, { rank, why, key }) : null);
+  // The great posts: British subjects, wherever they served.
+  if (britishSubject(state) && !state.royal && (!c.peerage || (c.peerage.cc ?? 'GB') === 'GB')) {
+    for (const o of postPeerage(state)) {
+      if (o.life ? Boolean(c.peerage) : rankOrder(o.rank) <= mine) continue;
+      const hit = pick(o.key, o.life ? 'baron' : o.rank, o.why, o.chance);
+      if (hit) return { ...hit, life: Boolean(o.life) };
+    }
+  }
   // Only a country's own citizens are ennobled by it; an existing title stays in its own peerage.
   if (!(c.citizenships ?? [cc]).includes(cc) || (c.peerage && (c.peerage.cc ?? 'GB') !== cc)) return null;
   if (cc === 'ES') return eminence(state) >= 280 ? pick('es', 'marquess', 'the King\'s grant of a marquesado for services to Spain', 0.03) : null;
@@ -316,11 +391,22 @@ function creationsYear(ctx) {
   // A Speaker's chair is remembered.
   const seat = state.legislature?.seat;
   if (seat?.post === 'presiding' && /^lower_GB/.test(seat.bodyId ?? '')) state.politics.wasSpeaker = true;
+  notePosts(state);
+  governorsKnighthood(ctx);
   if (state.prompts.some((x) => x.type === 'peerage.creation') || !state.character.alive) return;
   const offer = creationFor(state, rng);
   if (!offer) return;
   const c = state.character;
   const title = peerTitle(offer.rank, rng.pick(PLACES), c.gender, c.lastName);
+  if (offer.life) {
+    ctx.prompt({
+      type: 'peerage.creation', icon: '🏛️', title: 'A Life Peerage',
+      text: `For ${offer.why}, the Prime Minister proposes you for a life peerage: ${title}, with a seat in the House of Lords. The title is yours alone.${inOffice(state, /^gb_mp$/) ? ' You would leave the Commons for the Lords.' : ''}`,
+      options: [{ id: 'life', label: `🏛️ Accept: ${title}`, hint: 'A seat in the Lords for life' }, { id: 'decline', label: '🙅 Decline with thanks' }],
+      data: { rank: 'baron', place: title.split(' of ')[1] ?? null },
+    });
+    return;
+  }
   ctx.prompt({
     type: 'peerage.creation', icon: '👑', title: 'A Hereditary Peerage',
     text: `For ${offer.why}, the Crown offers you a hereditary title: ${title}. ${c.peerage ? `It would raise you from ${c.style?.peerage}.` : ''}${inOffice(state, /^gb_mp$/) ? ' You would leave the Commons for the Lords.' : ''}`,
