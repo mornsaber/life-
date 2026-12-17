@@ -233,6 +233,16 @@ export const AssignmentsModule = {
     engine.bus.on('career:promoted', ({ ctx }) => { const job = ctx?.state.career?.job; if (job?.assignment) { delete job.baseTitle; applyAssignment(ctx.state, job); } });
     // Left through the police specialty units (PoliceLife): back to the rank's own title.
     engine.bus.on('assignments:left', ({ ctx }) => { const job = ctx?.state.career?.job; if (job) applyAssignment(ctx.state, job); });
+    // Selected for a unit through a scene (career/Scenes.js): that is the posting.
+    engine.bus.on('assignments:posted', ({ ctx, id }) => {
+      const job = ctx?.state.career?.job;
+      if (!job || job.assignment?.id === id || !assignmentsFor(ctx.state).some((o) => o.def.id === id)) return;
+      if (job.assignment) { syncLinked(ctx.state, job, job.assignment.id, false); delete job.assignment; applyAssignment(ctx.state, job); }
+      job.assignment = { id, since: ctx.state.character.age };
+      delete job.baseTitle;
+      applyAssignment(ctx.state, job);
+      syncLinked(ctx.state, job, id, true);
+    });
     // Left a fire team or ambulance assignment that is your posting's own work: the posting ends too.
     engine.bus.on('assignments:sideLeft', ({ ctx, family, id }) => {
       const job = ctx?.state.career?.job;

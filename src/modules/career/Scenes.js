@@ -24,6 +24,8 @@ import { skill } from '../life/Skills.js';
 import { radioCall, addressOf } from './BadgeNumbers.js';
 import { rep } from '../life/Reputation.js';
 import { SCENES, UNITS } from '../content/packs/scenes-emergency.js';
+import { POSTING_OF_UNIT } from '../content/packs/scenes-units.js';
+import { assignmentsFor } from './Assignments.js';
 
 export { SCENES, UNITS };
 const DIMS = ['lives', 'crew', 'city', 'trust'];
@@ -202,6 +204,8 @@ export const ScenesModule = {
       if (!rng.chance(odds)) return void ctx.log(`You tried out for ${u.name} and didn't make the cut. You can try again in a few years.`, u.icon, 'warn');
       state.careerLife.unit = { id: optionId, since: state.character.age };
       const job = state.career.job;
+      // Selection for a unit is the posting to it: the career card shows it, and the title follows.
+      if (job && POSTING_OF_UNIT[optionId] && assignmentsFor(state).some((o) => o.def.id === POSTING_OF_UNIT[optionId])) ctx.emit('assignments:posted', { id: POSTING_OF_UNIT[optionId] });
       if (job) job.salary = Math.round(job.salary * 1.06);
       ctx.log(`You passed selection and joined ${u.name}. ${u.joined}`, u.icon, 'milestone');
     },

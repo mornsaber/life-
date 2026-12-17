@@ -109,6 +109,28 @@ const tests = {
     const { state } = cop('US', 'officer');
     assert.match(VIEWS.career(state, {}), /Postings/);
   },
+  'a posting has a life: moments, a call to make, a dog that retires'() {
+    let saw = { log: false, prompt: false };
+    for (const [cc, lvl, pid, postId] of [['US', 'officer', 'police', 'traffic'], ['US', 'agent', 'borderPatrol', 'borstar'], ['US', 'officer', 'corrections', 'gang'], ['US', 'firefighter', 'fire', 'prevention']]) {
+      const { engine, state } = cop(cc, lvl, 2005, pid);
+      post(engine, state, postId);
+      assert.equal(state.career.job.assignment?.id, postId, `${pid} posted to ${postId}`);
+      for (let i = 0; i < 12; i++) {
+        state.prompts = [];
+        engine.ageUp();
+        const pr = (state.prompts ?? []).find((x) => x.type === 'postingLife.choice');
+        if (pr) { saw.prompt = true; engine.resolvePrompt(pr.id, pr.options[0].id); }
+        if (!state.career.job?.assignment) break;
+      }
+      if ((state.log ?? state.history ?? []).length) saw.log = true;
+    }
+    assert.ok(saw.prompt, 'a posting\'s decision came up in twelve years');
+    const k = cop('US', 'officer', 1990, 'police');
+    post(k.engine, k.state, 'k9');
+    k.state.career.job.assignment.since -= 9;
+    for (let i = 0; i < 6 && !k.state.career.job.assignment?.dogRetired; i++) { k.state.prompts = []; k.engine.ageUp(); }
+    assert.ok(k.state.career.job.assignment?.dogRetired, 'the dog retires');
+  },
   'border patrol, prisons and game wardens: specialist work is a posting, not a rung'() {
     const b = cop('US', 'agent', 2005, 'borderPatrol');
     const ladder = ladderFor(getProfession(b.state.career.job.professionId), 'large').map((l) => l.id);

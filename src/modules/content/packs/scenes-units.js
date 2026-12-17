@@ -10,7 +10,11 @@ import { isCop } from '../../publicsafety/PoliceLife.js';
 import { isFirefighter } from '../../publicsafety/FireLife.js';
 
 const isEms = (job) => ['ems', 'privateEms'].includes(job?.professionId);
-const inUnit = (id) => (s) => s.careerLife?.unit?.id === id;
+/** The postings (career/Assignments.js) and street units/teams that are the same work as each scene unit. */
+export const POSTING_OF_UNIT = { swat: 'armed', k9: 'k9', hazmat: 'hazmat', technicalRescue: 'rescue', flightMedic: 'air' };
+const SIDE = { swat: (s) => s.police?.unit === 'swat', k9: (s) => s.police?.unit === 'k9', hazmat: (s) => Boolean(s.fireLife?.teams?.hazmat), technicalRescue: (s) => Boolean(s.fireLife?.teams?.techRescue) };
+/** In the unit: by the scene's own selection, by a posting, or by the service card's unit or team. */
+const inUnit = (id) => (s) => s.careerLife?.unit?.id === id || s.career?.job?.assignment?.id === POSTING_OF_UNIT[id] || Boolean(SIDE[id]?.(s));
 const DOGS = ['Rex', 'Bruno', 'Kaiser', 'Shadow', 'Nova', 'Bear'];
 
 export const UNITS = {
