@@ -23,9 +23,11 @@ const ccOf = (state) => state.character.countryId ?? 'US';
 export const POLICE_FAMILY = ['police', 'transitPolice', 'airportPolice', 'universityPolice', 'sheriff', 'statePolice'];
 export const FIRE_FAMILY = ['fire', 'airportFire', 'stateFire'];
 export const EMS_FAMILY = ['ems'];
+/** Other services whose specialist work is a posting, not a rung: the family each career belongs to. */
+const OTHER_FAMILY = { borderPatrol: 'border', corrections: 'corrections', jail: 'corrections', gameWarden: 'warden' };
 const familyOf = (profession) => {
   const id = profession?.template ?? profession?.id;
-  return POLICE_FAMILY.includes(id) ? 'police' : FIRE_FAMILY.includes(id) ? 'fire' : EMS_FAMILY.includes(id) ? 'ems' : null;
+  return POLICE_FAMILY.includes(id) ? 'police' : FIRE_FAMILY.includes(id) ? 'fire' : EMS_FAMILY.includes(id) ? 'ems' : OTHER_FAMILY[id] ?? null;
 };
 
 /** Where the detective ranks were founded: CID in London 1842/1878, New York's bureau 1857, the Sûreté 1812. */
@@ -56,13 +58,62 @@ export const ASSIGNMENTS = {
     { id: 'air', icon: '🚁', name: () => 'the air ambulance', from: (s) => (ccOf(s) === 'US' ? 1972 : 1987), minYears: 3, pay: 1.04, blurb: 'Helicopter medicine: the worst calls, the fastest flights.' },
     { id: 'tactical', icon: '🛡️', name: () => 'tactical medicine', from: () => 1990, minYears: 3, blurb: 'Medics who go in with the armed police.' },
   ],
+  // `rung`: the old ladder rung this posting replaces; a line officer posted here takes that rung's title.
+  border: [
+    { id: 'bortac', icon: '🎯', rung: 'bortac', name: (s) => (ccOf(s) === 'US' ? 'BORTAC' : 'the tactical unit'), from: (s) => (ccOf(s) === 'US' ? 1984 : 1990), minYears: 3, pay: 1.04, blurb: 'The tactical unit: high-risk warrants, smuggling cells, deployments abroad. Brutal selection.' },
+    { id: 'borstar', icon: '🧗', name: (s) => (ccOf(s) === 'US' ? 'BORSTAR' : 'search and rescue'), from: (s) => (ccOf(s) === 'US' ? 1998 : 2000), minYears: 3, pay: 1.02, blurb: 'Search, trauma and rescue: the migrants lost in the desert and the agents hurt in it.' },
+    { id: 'k9', icon: '🐕', name: () => 'the canine unit', from: () => 1986, minYears: 2, blurb: 'You and your dog at the checkpoints: drugs, people hidden in trucks.' },
+    { id: 'horse', icon: '🐎', name: () => 'the horse patrol', from: () => 1924, minYears: 2, blurb: 'Mounted patrols in country no truck can cross.' },
+    { id: 'training', icon: '🎓', name: () => 'the academy', from: () => 1934, minYears: 5, blurb: 'Teaching trainees tracking, law, Spanish and the line.' },
+  ],
+  corrections: [
+    { id: 'investigation', icon: '🔍', rung: 'investigator', name: () => 'investigations', from: () => 1950, minYears: 3, abilities: ['audit'], pay: 1.03, blurb: 'Contraband, assaults and staff corruption: the prison\'s own detectives.' },
+    { id: 'gang', icon: '🧢', rung: 'gang', name: () => 'gang intelligence', from: () => 1985, minYears: 3, abilities: ['audit'], pay: 1.03, blurb: 'Who runs which tier, which letters carry orders, and who will be hit next.' },
+    // Prison tactical teams spread after Attica (1971); the year here is approximate.
+    { id: 'cert', icon: '🛡️', name: () => 'the emergency response team', from: () => 1975, minYears: 3, pay: 1.02, blurb: 'Cell extractions, riots and searches in full kit.' },
+    { id: 'classification', icon: '🗂️', rung: 'classification', name: () => 'classification', from: () => 1960, minYears: 2, blurb: 'Who goes where: security levels, cellmates and who must never share a yard.' },
+    { id: 'reentry', icon: '🚪', rung: 'reentry', name: () => 'reentry programmes', from: () => 1995, minYears: 3, blurb: 'Jobs, IDs and housing for the ones about to walk out.' },
+    { id: 'training', icon: '🎓', name: () => 'the training academy', from: () => 1960, minYears: 5, blurb: 'Teaching new officers to keep their heads on the tiers.' },
+  ],
+  warden: [
+    { id: 'investigation', icon: '🔍', rung: 'investigator', name: () => 'wildlife crimes investigation', from: () => 1950, minYears: 3, abilities: ['audit'], pay: 1.03, blurb: 'Poaching rings, illegal trade in game and fish, undercover buys.' },
+    { id: 'aviation', icon: '🛩️', rung: 'pilot', name: () => 'the aviation unit', from: () => 1946, minYears: 3, pay: 1.04, blurb: 'Flying game counts, spotting night hunters and searching for the lost.' },
+    { id: 'marine', icon: '🚤', name: () => 'marine enforcement', from: () => 1960, minYears: 2, blurb: 'The lakes and the coast: boating, fishing limits and drownings.' },
+    { id: 'training', icon: '🎓', name: () => 'the training academy', from: () => 1960, minYears: 5, blurb: 'Teaching cadets the law, the woods and the boat.' },
+  ],
 };
 
-/** Postings that are the same thing as a police specialty unit (PoliceLife UNITS): one choice, kept in step. */
-export const UNIT_OF_POSTING = { k9: 'k9', armed: 'swat', traffic: 'traffic', training: 'instructor' };
+/**
+ * Postings that are the same duty as a service's own side list, kept in step so each shows once:
+ * the police specialty units (PoliceLife UNITS), the fire special teams (FireLife TEAMS), the
+ * ambulance special assignments (EmsLife ASSIGNMENTS).
+ */
+export const LINKED = {
+  police: { k9: 'k9', armed: 'swat', traffic: 'traffic', training: 'instructor' },
+  fire: { hazmat: 'hazmat', rescue: 'techRescue', training: 'training' },
+  ems: { tactical: 'tactical' },
+};
+export const UNIT_OF_POSTING = LINKED.police;
+/** The side-list ids that a posting open to you already covers (hidden from that list). */
+export const linkedShown = (state, family) => assignmentsFor(state).map((o) => LINKED[family]?.[o.def.id]).filter(Boolean);
+
+/** Put the side duty that goes with a posting on (or take it off) as the posting starts or ends. */
+function syncLinked(state, job, postId, on) {
+  const fam = familyOf(getProfession(job.professionId));
+  const side = LINKED[fam]?.[postId];
+  if (fam === 'police' && state.police) {
+    // Police: one posting or unit at a time.
+    if (on) state.police.unit = side ?? null;
+    else if (state.police.unit === side) state.police.unit = null;
+    return;
+  }
+  const list = fam === 'fire' ? state.fireLife?.teams : fam === 'ems' ? state.ems?.assignments : null;
+  if (!list || !side) return;
+  if (on) list[side] ??= state.character.age; else delete list[side];
+}
 
 /** The uniformed rank each old detective rung stands for (for saves made before postings). */
-const RANK_OF = { detective: ['senior', 'officer', 'deputy', 'trooper'], seniorDetective: ['senior', 'officer'], investigator: ['senior', 'deputy', 'trooper', 'engineer', 'firefighter'], majorCrimes: ['senior', 'trooper'], detSergeant: ['sergeant'], detLieutenant: ['lieutenant'], detCaptain: ['captain'], inspector: ['engineer', 'firefighter'] };
+const RANK_OF = { bortac: ['senior', 'agent'], gang: ['senior', 'officer'], classification: ['senior', 'officer'], reentry: ['senior', 'officer'], pilot: ['warden'], detective: ['senior', 'officer', 'deputy', 'trooper'], seniorDetective: ['senior', 'officer'], investigator: ['senior', 'deputy', 'trooper', 'engineer', 'firefighter', 'warden'], majorCrimes: ['senior', 'trooper'], detSergeant: ['sergeant'], detLieutenant: ['lieutenant'], detCaptain: ['captain'], inspector: ['engineer', 'firefighter'] };
 /** The detective rung whose (localised) title a rank takes in CID. */
 const DET_OF = { officer: ['detective', 'investigator'], senior: ['detective', 'investigator'], deputy: ['investigator'], trooper: ['investigator'], sergeant: ['detSergeant'], lieutenant: ['detLieutenant'], captain: ['detCaptain'] };
 
@@ -88,6 +139,13 @@ export function assignedTitle(state, job, base = job.baseTitle ?? job.title) {
     }
     if (['DE', 'AT', 'CH'].includes(ccOf(state)) && /^Polizei/.test(base)) return base.replace(/^Polizei/, 'Kriminal');
     return `${base}, ${unitOf(CID_NAME[ccOf(state)] ?? CID_NAME['*'])}`;
+  }
+  // A line officer posted to work that used to be its own rung takes that rung's title (Gang Intelligence Officer, Warden Pilot).
+  if (a.rung) {
+    const prof = getProfession(job.professionId);
+    const lvl = levelById(prof, job.levelId);
+    const own = job.titleMap?.[a.rung] ?? prof.levels.find((l) => l.id === a.rung)?.title;
+    if (own && lvl?.track === 'shared') return own;
   }
   if (fam === 'fire' && ['investigation', 'prevention'].includes(a.id) && /^(Firefighter|Driver\/Engineer|Fire ?fighter)$/.test(base)) return a.id === 'investigation' ? 'Fire Investigator' : 'Fire Inspector';
   return `${base}, ${unitOf(a.name(state))}`;
@@ -161,7 +219,8 @@ export function migrateAssignmentLevel(state, job, applyLevel) {
   if (!rank) return false;
   const fam = familyOf(prof);
   applyLevel(job, rank);
-  job.assignment = { id: fam === 'fire' ? (job.levelId === 'inspector' ? 'prevention' : 'investigation') : 'cid', since: state.character.age };
+  const byRung = (ASSIGNMENTS[fam] ?? []).find((d) => d.rung === job.levelId)?.id;
+  job.assignment = { id: byRung ?? (fam === 'fire' ? (job.levelId === 'inspector' ? 'prevention' : 'investigation') : 'cid'), since: state.character.age };
   delete job.baseTitle;
   applyAssignment(state, job);
   return true;
@@ -174,6 +233,15 @@ export const AssignmentsModule = {
     engine.bus.on('career:promoted', ({ ctx }) => { const job = ctx?.state.career?.job; if (job?.assignment) { delete job.baseTitle; applyAssignment(ctx.state, job); } });
     // Left through the police specialty units (PoliceLife): back to the rank's own title.
     engine.bus.on('assignments:left', ({ ctx }) => { const job = ctx?.state.career?.job; if (job) applyAssignment(ctx.state, job); });
+    // Left a fire team or ambulance assignment that is your posting's own work: the posting ends too.
+    engine.bus.on('assignments:sideLeft', ({ ctx, family, id }) => {
+      const job = ctx?.state.career?.job;
+      if (!job?.assignment || LINKED[family]?.[job.assignment.id] !== id) return;
+      const name = defOf(job)?.name(ctx.state) ?? 'your posting';
+      delete job.assignment;
+      applyAssignment(ctx.state, job);
+      ctx.log(`That ended your posting to ${name}: back to general duties as ${job.title}.`, '↩️', 'info');
+    });
   },
   actions: {
     /** Ask for a posting. arg: assignment id */
@@ -187,12 +255,12 @@ export const AssignmentsModule = {
       bumpYearly(state, 'assignments.request');
       const odds = clamp(0.3 + ((job.performance ?? 55) - 50) / 80 + (job.boss ?? 50) / 400, 0.15, 0.9);
       if (!rng.chance(odds)) return ctx.log(`You put in for ${opt.def.name(state)}. No vacancy this year: someone with a better word from the guv'nor got it.`, opt.def.icon, 'info');
-      if (job.assignment) { delete job.assignment; applyAssignment(state, job); }
+      if (job.assignment) { syncLinked(state, job, job.assignment.id, false); delete job.assignment; applyAssignment(state, job); }
       job.assignment = { id, since: state.character.age };
       delete job.baseTitle;
       applyAssignment(state, job);
-      // A police posting is also the street unit you work in (or takes you out of one).
-      if (state.police) state.police.unit = UNIT_OF_POSTING[id] ?? null;
+      // A posting is also the unit or team that does that work (a police posting takes you out of any other unit).
+      syncLinked(state, job, id, true);
       ctx.log(`You were posted to ${opt.def.name(state)}: you're ${job.title} now.`, opt.def.icon, 'good');
     },
     /** Back to general duties (back into uniform). */
@@ -200,7 +268,7 @@ export const AssignmentsModule = {
       const job = ctx.state.career?.job;
       if (!job?.assignment) return;
       const name = defOf(job)?.name(ctx.state) ?? 'your posting';
-      if (ctx.state.police && ctx.state.police.unit === UNIT_OF_POSTING[job.assignment.id]) ctx.state.police.unit = null;
+      syncLinked(ctx.state, job, job.assignment.id, false);
       delete job.assignment;
       applyAssignment(ctx.state, job);
       ctx.log(`You left ${name} and went back to general duties as ${job.title}.`, '↩️', 'info');

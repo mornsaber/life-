@@ -5,6 +5,8 @@
 import { button, card, esc, meter, kv } from '../Components.js';
 import { assignmentsFor } from '../../modules/career/Assignments.js';
 import { isCop } from '../../modules/publicsafety/PoliceLife.js';
+import { isFirefighter } from '../../modules/publicsafety/FireLife.js';
+import { EMS_PROFESSIONS } from '../../modules/ems/EmsLife.js';
 import { REGIONS } from '../../modules/life/Regions.js';
 import { corpPeek, isCorporate, isBig, equityValue } from '../../modules/career/CompanyLife.js';
 
@@ -163,11 +165,28 @@ export function postingParts(state, { skip = [] } = {}) {
   return { any: opts.length > 0, cur, current, rows };
 }
 
-/** Postings within your rank: detective work, traffic, the dog section, fire investigation… (career/Assignments.js). */
+/** Posting tiles for a service card's merged "Postings &amp; …" section: yours ticked (tap to leave), the rest to request. */
+export function postingTiles(state) {
+  const job = state.career?.job;
+  if (!job) return '';
+  return assignmentsFor(state).map(({ def, ok, reason }) => (job.assignment?.id === def.id
+    ? button(`${def.icon} ✓ ${esc(postingLabel(state, def))}`, 'assignments.leave', { variant: 'small on', hint: 'Return to general duties' })
+    : button(`${def.icon} ${esc(postingLabel(state, def))}`, 'assignments.request', { arg: def.id, variant: 'small', disabled: !ok, hint: ok ? def.blurb : reason ?? def.blurb }))).join('');
+}
+/** The line above the tiles while you hold a posting, and its name for the section's count. */
+export function postingNow(state) {
+  const job = state.career?.job;
+  const def = job?.assignment && assignmentsFor(state).find((o) => o.def.id === job.assignment.id)?.def;
+  if (!def) return { line: '', name: null, icon: '' };
+  return { line: `<p class="fine">${def.icon} Posted to <b>${esc(postingLabel(state, def))}</b> since age ${job.assignment.since}. Your rank and badge stay the same.</p>`, name: postingLabel(state, def), icon: def.icon };
+}
+/** True when the service's own card shows the postings (police, fire, ambulance), so no separate card. */
+const mergedOnServiceCard = (state, job) => (state.police && isCop(job)) || (state.fireLife && isFirefighter(job)) || (state.ems && EMS_PROFESSIONS.includes(job.professionId));
+
+/** Postings within your rank, for services without a card of their own (career/Assignments.js). */
 export function postingsCard(state) {
   const job = state.career?.job;
-  // Police officers see their postings with the specialty units, on the police card.
-  if (!job || (state.police && isCop(job))) return '';
+  if (!job || mergedOnServiceCard(state, job)) return '';
   const { any, current, rows } = postingParts(state);
   if (!any) return '';
   return card('Postings', `${current || '<p class="fine">A posting changes the work, and sometimes the title, not your rank.</p>'}<ul class="history">${rows}</ul>`, { icon: '🗂️' });

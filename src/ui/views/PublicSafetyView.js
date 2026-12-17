@@ -1,6 +1,6 @@
 /** Police and fire on the Career tab. */
-import { postingParts } from './CareerDepthView.js';
-import { assignmentsFor, UNIT_OF_POSTING } from '../../modules/career/Assignments.js';
+import { postingParts, postingTiles, postingNow } from './CareerDepthView.js';
+import { linkedShown } from '../../modules/career/Assignments.js';
 import { uniformPortrait } from '../Uniform.js';
 import { toneFrom } from '../../modules/people/SkinTone.js';
 import { optionOfDay } from '../../modules/world/Eras.js';
@@ -77,13 +77,8 @@ export function policeCard(state) {
   const shifts = Object.entries(PSHIFTS).map(([id, s]) => button(`${s.icon} ${s.name}`, 'police.shift', { arg: id, variant: p.shift === id ? 'small on' : 'small', disabled: p.shift === id || Boolean(state.yearly['police.shift']), hint: s.pay > 1 ? `+${Math.round((s.pay - 1) * 100)}% differential` : '' })).join('');
   // Postings and specialty units are one list: a unit that is also a posting (K-9, SWAT, traffic, the academy) shows once, as the posting.
   const posts = postingParts(state);
-  const postIds = assignmentsFor(state).map((o) => o.def.id);
-  const dupUnits = Object.entries(UNIT_OF_POSTING).filter(([post]) => postIds.includes(post)).map(([, u]) => u);
-  const postTiles = assignmentsFor(state).map(({ def, ok, reason }) => {
-    const on = job.assignment?.id === def.id;
-    return on ? button(`${def.icon} ✓ ${esc(postingCount(state, def))}`, 'assignments.leave', { variant: 'small on', hint: 'Return to general duties' })
-      : button(`${def.icon} ${esc(postingCount(state, def))}`, 'assignments.request', { arg: def.id, variant: 'small', disabled: !ok, hint: ok ? def.blurb : reason ?? def.blurb });
-  }).join('');
+  const dupUnits = linkedShown(state, 'police');
+  const postTiles = postingTiles(state);
   const units = Object.entries(UNITS).filter(([id]) => !dupUnits.includes(id) || (p.unit === id && !job.assignment)).filter(([id, u]) => optionOfDay(state, { ...u, name: unitName(state, id) ?? u.name })).filter(([id, u]) => !u.minSize || unitEligibility(state, id).reason !== 'Only large forces have this unit').map(([id, u]) => {
     const on = p.unit === id;
     const ok = unitEligibility(state, id);
@@ -122,14 +117,18 @@ export function fireCard(state) {
     return button(`${s.icon} ${s.name}`, 'fireLife.station', { arg: id, variant: f.station === id ? 'small on' : 'small', disabled: f.station === id || !ok.ok || Boolean(state.yearly['fire.station']), hint: ok.ok ? s.desc : ok.reason });
   }).join('');
   const shifts = Object.entries(FSHIFTS).map(([id, s]) => button(`${s.icon} ${s.name}`, 'fireLife.shift', { arg: id, variant: f.shift === id ? 'small on' : 'small', disabled: f.shift === id || Boolean(state.yearly['fire.shift']), hint: s.desc })).join('');
-  const teams = Object.entries(TEAMS).filter(([, t]) => optionOfDay(state, t)).filter(([id]) => !/Not an? .* team/.test(teamEligibility(state, id).reason ?? '')).map(([id, t]) => {
+  // Postings and special teams share one section; a team that is also a posting (hazmat, rescue, training) shows once, as the posting.
+  const post = postingNow(state);
+  const postTiles = postingTiles(state);
+  const dupTeams = linkedShown(state, 'fire');
+  const teams = Object.entries(TEAMS).filter(([id]) => !dupTeams.includes(id) || (f.teams[id] && !job.assignment)).filter(([, t]) => optionOfDay(state, t)).filter(([id]) => !/Not an? .* team/.test(teamEligibility(state, id).reason ?? '')).map(([id, t]) => {
     const on = Boolean(f.teams[id]);
     const ok = teamEligibility(state, id);
     return button(`${t.icon} ${on ? '✓ ' : ''}${esc(teamName(state, id))}`, 'fireLife.team', { arg: id, variant: on ? 'small on' : 'small', disabled: !on && !ok.ok, hint: on ? 'Leave the team' : ok.ok ? `${t.pay ? `+$${n(t.pay)}/yr · ` : ''}${t.desc}` : ok.reason });
   }).join('');
   const tally = [['🚒', 'runs', f.runs], ['🔥', 'working fires', f.fires], ['🙌', 'saves', f.saves], ['🌲', 'strike-team deployments', f.strikeTeams], ['🤕', 'injuries', f.injuries]].filter(([, , v]) => v).map(([i, l, v]) => chip(`${i} ${n(v)} ${l}`)).join(' ');
   return card('The Firehouse', `${kv([
-    ['Station', `${st.icon} ${esc(st.name)}`],
+    ['Station', `${st.icon} ${esc(st.name)}${post.name ? ` · ${post.icon} ${esc(post.name)}` : ''}`],
     ['The job now', esc(eraNote(state, 'fire'))],
     townLevel(state, 'fire', 'Fires'),
     budgetRow(state, 'fire'),
@@ -144,7 +143,7 @@ export function fireCard(state) {
       ${button(f.sideJob ? '🧰 Side business: on' : '🧰 Start a side business', 'fireLife.sideJob', { variant: f.sideJob ? 'small on' : 'small', hint: '$12k–32k on your days off; more stress' })}
     </div>
     ${examBlock(state, job, 'fireLife.exam')}
-    ${disclosure('fire.teams', `Special teams (up to ${MAX_TEAMS})`, `<div class="toggle-row">${teams}</div>`, { count: `${Object.keys(f.teams).length} of ${MAX_TEAMS}` })}
+    ${disclosure('fire.teams', 'Postings & special teams', `${post.line}${postTiles ? `<h4 class="sub">Postings <small class="muted">(full-time, one at a time)</small></h4><div class="toggle-row">${postTiles}</div>` : ''}<h4 class="sub">Special teams <small class="muted">(on top of your company, up to ${MAX_TEAMS})</small></h4><div class="toggle-row">${teams}</div><p class="fine">A posting changes your work (and sometimes your title), never your rank. A posting to rescue, hazmat or training puts you on that team too.</p>`, { count: post.name ?? `${Object.keys(f.teams).length} of ${MAX_TEAMS} teams` })}
     ${disclosure('fire.station', 'Station & schedule', `<div class="toggle-row">${stations}</div><div class="toggle-row">${shifts}</div>`, { count: st.name })}
     <p class="fine">Most runs are medical; fires are rarer and decide careers. Firefighters get cancer at higher rates — decon and screening help, and presumptive-cancer laws cover treatment.</p>`, { icon: '🚒', accent: 'red' });
 }

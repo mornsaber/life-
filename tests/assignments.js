@@ -109,6 +109,42 @@ const tests = {
     const { state } = cop('US', 'officer');
     assert.match(VIEWS.career(state, {}), /Postings/);
   },
+  'border patrol, prisons and game wardens: specialist work is a posting, not a rung'() {
+    const b = cop('US', 'agent', 2005, 'borderPatrol');
+    const ladder = ladderFor(getProfession(b.state.career.job.professionId), 'large').map((l) => l.id);
+    assert.ok(!ladder.includes('bortac'), 'BORTAC is not a promotion');
+    post(b.engine, b.state, 'bortac');
+    assert.equal(b.state.career.job.title, 'BORTAC Tactical Unit Agent', 'a posted agent takes the unit\'s title');
+    assert.ok(!assignmentsFor(cop('US', 'agent', 1980, 'borderPatrol').state).find((o) => o.def.id === 'bortac').ok, 'no BORTAC before 1984');
+    const c = cop('US', 'officer', 2000, 'corrections');
+    post(c.engine, c.state, 'gang');
+    assert.equal(c.state.career.job.title, 'Gang Intelligence Officer');
+    const w = cop('US', 'warden', 1990, 'gameWarden');
+    post(w.engine, w.state, 'aviation');
+    assert.equal(w.state.career.job.title, 'Warden Pilot');
+    // A sergeant posted keeps the rank's title and adds the unit.
+    const sg = cop('US', 'sergeant', 2000, 'corrections');
+    post(sg.engine, sg.state, 'cert');
+    assert.equal(sg.state.career.job.title, 'Corrections Sergeant, Emergency Response Team');
+  },
+  'fire and ambulance postings share a section with their teams, kept in step'() {
+    const { engine, state } = cop('US', 'firefighter', 1995, 'fire');
+    assert.ok(state.fireLife, 'firehouse life set up');
+    const html = VIEWS.career(state, {});
+    assert.match(html, /Postings (&amp;|&) special teams/);
+    assert.ok(!/fireLife\.team[^>]*techRescue/.test(html), 'technical rescue shows once, as a posting');
+    post(engine, state, 'rescue');
+    assert.ok(state.fireLife.teams.techRescue, 'the rescue posting puts you on the rescue team');
+    engine.dispatch('fireLife.team', 'techRescue');
+    assert.equal(state.career.job.assignment, undefined, 'leaving the team ends the posting');
+    const m = cop('US', 'paramedic', 2000, 'ems');
+    assert.ok(m.state.ems, 'ambulance life set up');
+    assert.match(VIEWS.career(m.state, {}), /Postings (&amp;|&) special assignments/);
+    post(m.engine, m.state, 'tactical');
+    assert.ok(m.state.ems.assignments.tactical, 'the tactical posting is the tactical medic assignment');
+    m.engine.dispatch('assignments.leave');
+    assert.ok(!m.state.ems.assignments.tactical, 'leaving the posting leaves the assignment');
+  },
   'police postings and specialty units are one list, kept in step'() {
     const { engine, state } = cop('US', 'officer');
     const html = VIEWS.career(state, {});

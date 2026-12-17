@@ -68,12 +68,17 @@ export function detectiveRanks(ranks) {
 const ASSIGNMENT_LEVELS = {
   police: /^(detective|seniorDetective|investigator|majorCrimes|det[A-Z]\w*)$/,
   fire: /^(inspector|investigator)$/,
+  // Specialist work in other services: BORTAC, gang intelligence, the warden's aircraft.
+  borderPatrol: /^bortac$/,
+  corrections: /^(investigator|gang)$/,
+  jail: /^(classification|reentry)$/,
+  gameWarden: /^(investigator|pilot)$/,
 };
 const POLICE_IDS = ['police', 'transitPolice', 'airportPolice', 'universityPolice', 'sheriff', 'statePolice'];
 const FIRE_IDS = ['fire', 'airportFire', 'stateFire'];
 export function isAssignmentLevel(profession, level) {
   const id = profession?.template ?? profession?.id;
-  const re = POLICE_IDS.includes(id) ? ASSIGNMENT_LEVELS.police : FIRE_IDS.includes(id) ? ASSIGNMENT_LEVELS.fire : null;
+  const re = POLICE_IDS.includes(id) ? ASSIGNMENT_LEVELS.police : FIRE_IDS.includes(id) ? ASSIGNMENT_LEVELS.fire : ASSIGNMENT_LEVELS[id] ?? null;
   return Boolean(re && level && level.track === 'ic' && re.test(level.id));
 }
 
@@ -207,7 +212,7 @@ export function addGovernmentTiers(profession) {
   }));
   levels.splice(at, 0, ...added);
   // The NYPD's inspectors sit between captain and the chiefs: below the highest management rung, not above it.
-  if (POLICE.includes(profession.template ?? profession.id) && !levels.some((l) => /Inspector/.test(l.title))) {
+  if (['police', 'transitPolice'].includes(profession.template ?? profession.id) && !levels.some((l) => /Inspector/.test(l.title))) {
     const under = ['Deputy Inspector', 'Inspector'].map((title, i) => ({
       id: `${below.id}_insp${i + 1}`, title, grade: below.grade, track: 'mgmt', years: 3,
       abilities: [...new Set([...below.abilities, 'supervise'])], minSize: 'mega', reports: below.reports ?? 6,

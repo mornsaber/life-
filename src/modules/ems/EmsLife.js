@@ -442,7 +442,8 @@ export const EmsLifeModule = {
       const e = ems(state);
       if (e.assignments[id]) {
         delete e.assignments[id];
-        return ctx.log(`You stepped off the ${as.name.toLowerCase()} assignment.`, as.icon);
+        ctx.log(`You stepped off the ${as.name.toLowerCase()} assignment.`, as.icon);
+        return ctx.emit('assignments:sideLeft', { family: 'ems', id });
       }
       const ok = assignmentEligibility(state, id);
       if (!ok.ok) return ctx.toast(ok.reason, 'warn');

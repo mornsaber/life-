@@ -1,4 +1,6 @@
 /** Life on the ambulance on the Career tab: agency, shift, assignments, calls. */
+import { postingTiles, postingNow } from './CareerDepthView.js';
+import { linkedShown } from '../../modules/career/Assignments.js';
 import { esc, button, card, chip, kv, meter, disclosure } from '../Components.js';
 import { eraNote } from '../../modules/publicsafety/ServiceEras.js';
 import { safetyNow } from '../../modules/publicsafety/SafetyModel.js';
@@ -18,7 +20,11 @@ export function emsCard(state) {
     return button(`${x.icon} ${x.name}`, 'emsLife.agency', { arg: id, variant: e.agency === id ? 'small on' : 'small', disabled: e.agency === id || moved || !c.ok, hint: c.ok ? `Pay ×${x.pay} · ${x.desc}` : c.reason });
   }).join('');
   const shifts = Object.entries(SHIFTS).map(([id, x]) => button(`${x.icon} ${x.name}`, 'emsLife.shift', { arg: id, variant: e.shift === id ? 'small on' : 'small', disabled: e.shift === id || bid || !shiftAllowed(state, id), hint: shiftAllowed(state, id) ? `Pay ×${x.pay} · ${x.desc}` : 'Not offered by your agency' })).join('');
-  const assignments = Object.entries(ASSIGNMENTS).map(([id, x]) => {
+  // Postings and special assignments share one section; tactical medicine shows once, as the posting.
+  const post = postingNow(state);
+  const postTiles = postingTiles(state);
+  const dup = linkedShown(state, 'ems');
+  const assignments = Object.entries(ASSIGNMENTS).filter(([id]) => !dup.includes(id) || (e.assignments?.[id] && !job.assignment)).map(([id, x]) => {
     const on = Boolean(e.assignments?.[id]);
     const ok = assignmentEligibility(state, id);
     const blocked = !on && !ok.ok;
@@ -48,7 +54,7 @@ export function emsCard(state) {
     </div>
     ${disclosure('ems.agency', `Agency${moved ? ' (moved this year)' : ''}`, `<div class="toggle-row">${agencies}</div>`, { count: a ? a.name : 'choose' })}
     ${disclosure('ems.shift', `Shift bid${bid ? ' (bid this year)' : ''}`, `<div class="toggle-row">${shifts}</div>`, { count: sh.name })}
-    ${disclosure('ems.assign', 'Special assignments (up to two)', `<div class="toggle-row">${assignments}</div>`, { count: `${Object.keys(e.assignments ?? {}).length} of 2` })}
+    ${disclosure('ems.assign', 'Postings & special assignments', `${post.line}${postTiles ? `<h4 class="sub">Postings <small class="muted">(full-time, one at a time)</small></h4><div class="toggle-row">${postTiles}</div>` : ''}<h4 class="sub">Special assignments <small class="muted">(alongside your shifts, up to two)</small></h4><div class="toggle-row">${assignments}</div><p class="fine">A posting changes your work, never your rank. The tactical posting puts you on the tactical medic assignment too.</p>`, { count: post.name ?? `${Object.keys(e.assignments ?? {}).length} of 2 assignments` })}
     ${canBid(state) ? disclosure('ems.contracts', 'Interfacility contracts', `<div class="toggle-row">${Object.entries(CONTRACTS).map(([id, c]) => { const held = e.contracts?.[id]; return button(`${c.icon} ${held ? '✓ ' : ''}${c.name}`, 'emsLife.bid', { arg: id, variant: held ? 'small on' : 'small', disabled: Boolean(held) || Boolean(state.yearly['ems.bid']), hint: held ? `Yours until age ${held}` : `${c.desc} · +${Math.round(c.share * 100)}% of salary a year` }); }).join('')}</div><p class="fine">Bid for one contract a year against rival companies; each runs three years, then goes back out to bid. Miss response times and you pay penalties.</p>`, { count: `${Object.keys(e.contracts ?? {}).length} held` }) : ''}
     <p class="fine">EMT → Paramedic → Critical Care → Flight. Recertify every two years. Years on the ambulance count toward PA school, and paramedics get a year off nursing school.</p>`, { icon: '🚑', accent: 'red' });
 }

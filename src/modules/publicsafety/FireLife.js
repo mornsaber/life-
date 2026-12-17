@@ -319,7 +319,7 @@ export const FireLifeModule = {
     team(ctx, id) {
       const { state } = ctx;
       const f = fl(state);
-      if (f.teams[id]) { delete f.teams[id]; return ctx.log(`You left the ${TEAMS[id].name.toLowerCase()}.`, TEAMS[id].icon); }
+      if (f.teams[id]) { delete f.teams[id]; ctx.log(`You left the ${TEAMS[id].name.toLowerCase()}.`, TEAMS[id].icon); return ctx.emit('assignments:sideLeft', { family: 'fire', id }); }
       const ok = teamEligibility(state, id);
       if (!ok.ok) return ctx.toast(ok.reason, 'warn');
       f.teams[id] = state.character.age;

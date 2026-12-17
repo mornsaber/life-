@@ -21,7 +21,7 @@ import { addHonor } from '../src/core/State.js';
 import { medalCase } from '../src/ui/Components.js';
 import { localizeHtml, COUNTRIES } from '../src/modules/world/Countries.js';
 import { PROFESSION_LIST } from '../src/modules/career/JobTrees.js';
-import { ladderFor } from '../src/modules/career/Ladder.js';
+import { ladderFor, isAssignmentLevel } from '../src/modules/career/Ladder.js';
 import { equipmentCard } from '../src/ui/views/EquipmentView.js';
 import { createEmployer } from '../src/modules/career/Employers.js';
 import { orgOf } from '../src/modules/org/Organizations.js';
@@ -166,7 +166,7 @@ const tests = {
   },
   'a national agency\'s whole chain of command is on its ladder'() {
     for (const p of PROFESSION_LIST.filter((x) => x.sector === 'federal')) {
-      for (const size of ['large', 'enterprise']) assert.equal(ladderFor(p, size).length, p.levels.length, `${p.id}@${size}`);
+      for (const size of ['large', 'enterprise']) assert.equal(ladderFor(p, size).length, p.levels.filter((l) => !isAssignmentLevel(p, l)).length, `${p.id}@${size} (postings aside)`);
     }
   },
   'abroad, police, fire and ambulance services are bodies of their own, not city departments'() {
