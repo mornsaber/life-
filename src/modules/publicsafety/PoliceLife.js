@@ -443,7 +443,10 @@ export const PoliceLifeModule = {
     unit(ctx, id) {
       const { state, rng } = ctx;
       const p = pd(state);
-      if (p.unit === id) { p.unit = null; return ctx.log(`You went back to patrol from ${unitName(state, id)}.`, '🚓'); }
+      const job = state.career.job;
+      // Leaving a unit that is also your posting leaves the posting too (and the reverse on joining).
+      const leavePosting = () => { if (job?.assignment) { delete job.assignment; ctx.emit('assignments:left'); } };
+      if (p.unit === id) { p.unit = null; leavePosting(); return ctx.log(`You went back to patrol from ${unitName(state, id)}.`, '🚓'); }
       const ok = unitEligibility(state, id);
       if (!ok.ok) return ctx.toast(ok.reason, 'warn');
       if (yearlyCount(state, 'police.unit')) return ctx.toast('One application a year', 'warn');
@@ -452,6 +455,7 @@ export const PoliceLifeModule = {
       const odds = clamp(0.35 + (state.career.job.performance - 60) / 100 + (u.selection ? (state.stats.fitness - 70) / 100 : 0) - p.complaints * 0.05, 0.1, 0.9);
       if (!rng.chance(odds)) return ctx.log(`You applied for ${unitName(state, id)}. ${u.selection ? 'You washed out of selection.' : 'They picked someone with more seniority.'}`, u.icon, 'warn');
       p.unit = id;
+      leavePosting();
       ctx.log(`You were selected for ${unitName(state, id)}. ${u.desc}`, u.icon, 'milestone');
     },
     bureau(ctx, id) {

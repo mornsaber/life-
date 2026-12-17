@@ -4,6 +4,7 @@
  */
 import { button, card, esc, meter, kv } from '../Components.js';
 import { assignmentsFor } from '../../modules/career/Assignments.js';
+import { isCop } from '../../modules/publicsafety/PoliceLife.js';
 import { REGIONS } from '../../modules/life/Regions.js';
 import { corpPeek, isCorporate, isBig, equityValue } from '../../modules/career/CompanyLife.js';
 
@@ -145,15 +146,31 @@ export function chiefCard(state) {
   return card("The Chief's Office", `<p class="fine">You answer to ${esc(masterOf(state))}. Lose their confidence and you'll be asked to go.</p>${meters}`, { icon: '⭐' });
 }
 
+/** A posting's name for a list heading: "the training school" → "Training school". */
+const postingLabel = (state, def) => { const n = def.name(state).replace(/^the /, ''); return n.charAt(0).toUpperCase() + n.slice(1); };
+
+/**
+ * The postings open to you, as list rows, and the one you hold (career/Assignments.js).
+ * `skip`: posting ids another list already shows. Shared by the Postings card and the police card.
+ */
+export function postingParts(state, { skip = [] } = {}) {
+  const job = state.career?.job;
+  const opts = job ? assignmentsFor(state) : [];
+  const cur = job?.assignment ? opts.find((o) => o.def.id === job.assignment.id) : null;
+  const rows = opts.filter(({ def }) => def.id !== job?.assignment?.id && !skip.includes(def.id)).map(({ def, ok, reason }) =>
+    `<li class="fund-row"><span>${def.icon} <b>${esc(postingLabel(state, def))}</b><br><small class="muted">${esc(def.blurb)}</small></span>${button('Put in for it', 'assignments.request', { arg: def.id, variant: 'small', disabled: !ok, hint: reason ?? undefined })}</li>`).join('');
+  const current = cur ? `<p>${cur.def.icon} Posted to <b>${esc(postingLabel(state, cur.def))}</b> since age ${job.assignment.since}: you're <b>${esc(job.title)}</b>. Your rank and its badge stay the same.</p><div class="toggle-row">${button('↩️ Back to general duties', 'assignments.leave', { variant: 'small ghost' })}</div>` : '';
+  return { any: opts.length > 0, cur, current, rows };
+}
+
 /** Postings within your rank: detective work, traffic, the dog section, fire investigation… (career/Assignments.js). */
 export function postingsCard(state) {
   const job = state.career?.job;
-  const opts = assignmentsFor(state);
-  if (!job || !opts.length) return '';
-  const cur = job.assignment ? opts.find((o) => o.def.id === job.assignment.id) : null;
-  const rows = opts.map(({ def, ok, reason }) => (def.id === job.assignment?.id ? ''
-    : `<li class="fund-row"><span>${def.icon} <b>${esc(def.name(state).replace(/^the /, ''))[0].toUpperCase()}${esc(def.name(state).replace(/^the /, '')).slice(1)}</b><br><small class="muted">${esc(def.blurb)}</small></span>${button('Put in for it', 'assignments.request', { arg: def.id, variant: 'small', disabled: !ok, hint: reason ?? undefined })}</li>`)).join('');
-  return card('Postings', `${cur ? `<p>${cur.def.icon} Posted to <b>${esc(cur.def.name(state))}</b> since age ${job.assignment.since}: you're <b>${esc(job.title)}</b>. Your rank and its badge stay the same.</p><div class="toggle-row">${button('↩️ Back to general duties', 'assignments.leave', { variant: 'small ghost' })}</div>` : '<p class="fine">A posting changes the work, and sometimes the title, not your rank.</p>'}<ul class="history">${rows}</ul>`, { icon: '🗂️' });
+  // Police officers see their postings with the specialty units, on the police card.
+  if (!job || (state.police && isCop(job))) return '';
+  const { any, current, rows } = postingParts(state);
+  if (!any) return '';
+  return card('Postings', `${current || '<p class="fine">A posting changes the work, and sometimes the title, not your rank.</p>'}<ul class="history">${rows}</ul>`, { icon: '🗂️' });
 }
 
 /** Board seats and invitations (career/Boardroom.js), for the Part-time Work tab. */

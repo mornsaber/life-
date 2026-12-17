@@ -1,4 +1,6 @@
 /** Police and fire on the Career tab. */
+import { postingParts } from './CareerDepthView.js';
+import { assignmentsFor, UNIT_OF_POSTING } from '../../modules/career/Assignments.js';
 import { uniformPortrait } from '../Uniform.js';
 import { toneFrom } from '../../modules/people/SkinTone.js';
 import { optionOfDay } from '../../modules/world/Eras.js';
@@ -61,6 +63,9 @@ function examBlock(state, job, action) {
     <div class="action-grid">${button(sys.kind === 'track' ? '📝 Apply for selection' : '📝 Sit the exam', action, { arg: 'self', variant: 'small', disabled: taken || !school.ok, hint: school.ok ? 'Your smarts and record decide the score' : school.reason })}${button('📚 Prep course + exam ($800)', action, { arg: 'prep', variant: 'small', disabled: taken || !school.ok, hint: '+10 points' })}</div>`;
 }
 
+/** The posting's name for the collapsed section's count. */
+const postingCount = (state, def) => { const n = def.name(state).replace(/^the /, ''); return n.charAt(0).toUpperCase() + n.slice(1); };
+
 export function policeCard(state) {
   const job = state.career.job;
   const p = state.police;
@@ -70,7 +75,16 @@ export function policeCard(state) {
   const detective = isDetective(job);
   const areas = Object.entries(AREAS).filter(([id]) => areaOk(state, id).ok).map(([id, a]) => button(`${a.icon} ${a.name}`, 'police.area', { arg: id, variant: p.area === id ? 'small on' : 'small', disabled: p.area === id || Boolean(state.yearly['police.area']), hint: a.desc })).join('');
   const shifts = Object.entries(PSHIFTS).map(([id, s]) => button(`${s.icon} ${s.name}`, 'police.shift', { arg: id, variant: p.shift === id ? 'small on' : 'small', disabled: p.shift === id || Boolean(state.yearly['police.shift']), hint: s.pay > 1 ? `+${Math.round((s.pay - 1) * 100)}% differential` : '' })).join('');
-  const units = Object.entries(UNITS).filter(([id, u]) => optionOfDay(state, { ...u, name: unitName(state, id) ?? u.name })).filter(([id, u]) => !u.minSize || unitEligibility(state, id).reason !== 'Only large forces have this unit').map(([id, u]) => {
+  // Postings and specialty units are one list: a unit that is also a posting (K-9, SWAT, traffic, the academy) shows once, as the posting.
+  const posts = postingParts(state);
+  const postIds = assignmentsFor(state).map((o) => o.def.id);
+  const dupUnits = Object.entries(UNIT_OF_POSTING).filter(([post]) => postIds.includes(post)).map(([, u]) => u);
+  const postTiles = assignmentsFor(state).map(({ def, ok, reason }) => {
+    const on = job.assignment?.id === def.id;
+    return on ? button(`${def.icon} ✓ ${esc(postingCount(state, def))}`, 'assignments.leave', { variant: 'small on', hint: 'Return to general duties' })
+      : button(`${def.icon} ${esc(postingCount(state, def))}`, 'assignments.request', { arg: def.id, variant: 'small', disabled: !ok, hint: ok ? def.blurb : reason ?? def.blurb });
+  }).join('');
+  const units = Object.entries(UNITS).filter(([id]) => !dupUnits.includes(id) || (p.unit === id && !job.assignment)).filter(([id, u]) => optionOfDay(state, { ...u, name: unitName(state, id) ?? u.name })).filter(([id, u]) => !u.minSize || unitEligibility(state, id).reason !== 'Only large forces have this unit').map(([id, u]) => {
     const on = p.unit === id;
     const ok = unitEligibility(state, id);
     return button(`${u.icon} ${on ? '✓ ' : ''}${esc(unitName(state, id))}`, 'police.unit', { arg: id, variant: on ? 'small on' : 'small', disabled: !on && (!ok.ok || Boolean(state.yearly['police.unit'])), hint: on ? 'Return to patrol' : ok.ok ? `${u.pay ? `+$${n(u.pay)}/yr · ` : ''}${u.desc}` : ok.reason });
@@ -78,7 +92,7 @@ export function policeCard(state) {
   const bureaus = detective ? Object.entries(BUREAUS).map(([id, b]) => button(`${b.icon} ${esc(bureauName(state, id))}`, 'police.bureau', { arg: id, variant: p.bureau === id ? 'small on' : 'small', disabled: p.bureau === id || p.brady, hint: b.desc })).join('') : '';
   const tally = [['📞', 'calls', p.calls], ['🔗', 'arrests', p.arrests], ['📜', 'commendations', p.commendations], ['📄', 'complaints', p.complaints], ['✋', 'uses of force', p.uof], ['🔫', 'shootings', p.ois], ['🤕', 'injuries', p.injuries]].filter(([, , v]) => v).map(([i, l, v]) => chip(`${i} ${n(v)} ${l}`)).join(' ');
   return card('On the Street', `${kv([
-    ['Assignment', `${area.icon} ${esc(area.name)}${unit ? ` · ${unit.icon} ${esc(unitName(state, p.unit))}` : ''}${p.bureau ? ` · ${BUREAUS[p.bureau].icon} ${esc(bureauName(state, p.bureau))}` : ''}`],
+    ['Assignment', `${area.icon} ${esc(area.name)}${posts.cur ? ` · ${posts.cur.def.icon} ${esc(postingCount(state, posts.cur.def))}` : unit ? ` · ${unit.icon} ${esc(unitName(state, p.unit))}` : ''}${p.bureau ? ` · ${BUREAUS[p.bureau].icon} ${esc(bureauName(state, p.bureau))}` : ''}`],
     ['Shift', `${PSHIFTS[p.shift]?.icon ?? ''} ${esc(PSHIFTS[p.shift]?.name ?? 'Days')}`],
     ['The job now', esc(eraNote(state, 'police'))],
     townLevel(state, 'crime', 'Crime'),
@@ -91,7 +105,7 @@ export function policeCard(state) {
       ${button('🫂 Peer support', 'police.peer', { variant: 'small', disabled: Boolean(state.yearly['police.peer']), hint: 'Less trauma and stress' })}
     </div>
     ${examBlock(state, job, 'police.exam')}
-    ${disclosure('police.units', 'Specialty units', `<div class="toggle-row">${units}</div>`, { count: unit ? unitName(state, p.unit) : 'Patrol' })}
+    ${disclosure('police.units', 'Postings & specialty units', `${posts.cur ? `<p class="fine">${posts.cur.def.icon} Posted to <b>${esc(postingCount(state, posts.cur.def))}</b> since age ${job.assignment.since}. Your rank and badge stay the same.</p>` : ''}<div class="toggle-row">${postTiles}${units}</div><p class="fine">A posting or unit changes the work (and sometimes the title), never your rank. You hold one at a time; tap yours to return to general duties.</p>`, { count: posts.cur ? postingCount(state, posts.cur.def) : unit ? unitName(state, p.unit) : 'General duties' })}
     ${bureaus ? disclosure('police.bureaus', 'Detective bureau', `<div class="toggle-row">${bureaus}</div>`, { count: p.bureau ? bureauName(state, p.bureau) : 'choose' }) : ''}
     ${disclosure('police.where', 'Precinct & shift', `<div class="toggle-row">${areas}</div><div class="toggle-row">${shifts}</div>`, { count: area.name })}
     <p class="fine">Calls you'll remember come as decisions. Complaints, uses of force and an honest report all go in your file; lying in one can put you on the prosecutor's Brady list.</p>`, { icon: '🚓', accent: 'blue' });

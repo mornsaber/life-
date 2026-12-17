@@ -109,6 +109,22 @@ const tests = {
     const { state } = cop('US', 'officer');
     assert.match(VIEWS.career(state, {}), /Postings/);
   },
+  'police postings and specialty units are one list, kept in step'() {
+    const { engine, state } = cop('US', 'officer');
+    const html = VIEWS.career(state, {});
+    assert.match(html, /Postings &amp; specialty units|Postings & specialty units/);
+    assert.ok(!/<h3[^>]*>[^<]*Postings<\/h3>/.test(html) && !/card-title[^>]*>[^<]*🗂️ Postings</.test(html), 'no separate Postings card for a police officer');
+    assert.ok(!html.includes("'police.unit', 'k9'") && !/police\.unit[^>]*k9/.test(html), 'K-9 shows once, as a posting');
+    post(engine, state, 'k9');
+    assert.equal(state.police.unit, 'k9', 'the K-9 posting puts you in the dog unit');
+    engine.dispatch('assignments.leave');
+    assert.equal(state.police.unit, null, 'leaving the posting leaves the unit');
+    post(engine, state, 'traffic');
+    for (let i = 0; i < 30 && state.police.unit !== 'narcotics'; i++) { state.yearly = {}; engine.dispatch('police.unit', 'narcotics'); }
+    assert.equal(state.police.unit, 'narcotics');
+    assert.equal(state.career.job.assignment, undefined, 'joining another unit ends the posting');
+    assert.ok(!/,/.test(state.career.job.title), `back to the rank's own title: ${state.career.job.title}`);
+  },
 };
 
 let failed = 0;

@@ -58,6 +58,9 @@ export const ASSIGNMENTS = {
   ],
 };
 
+/** Postings that are the same thing as a police specialty unit (PoliceLife UNITS): one choice, kept in step. */
+export const UNIT_OF_POSTING = { k9: 'k9', armed: 'swat', traffic: 'traffic', training: 'instructor' };
+
 /** The uniformed rank each old detective rung stands for (for saves made before postings). */
 const RANK_OF = { detective: ['senior', 'officer', 'deputy', 'trooper'], seniorDetective: ['senior', 'officer'], investigator: ['senior', 'deputy', 'trooper', 'engineer', 'firefighter'], majorCrimes: ['senior', 'trooper'], detSergeant: ['sergeant'], detLieutenant: ['lieutenant'], detCaptain: ['captain'], inspector: ['engineer', 'firefighter'] };
 /** The detective rung whose (localised) title a rank takes in CID. */
@@ -169,6 +172,8 @@ export const AssignmentsModule = {
   order: 9.5,
   setup(engine) {
     engine.bus.on('career:promoted', ({ ctx }) => { const job = ctx?.state.career?.job; if (job?.assignment) { delete job.baseTitle; applyAssignment(ctx.state, job); } });
+    // Left through the police specialty units (PoliceLife): back to the rank's own title.
+    engine.bus.on('assignments:left', ({ ctx }) => { const job = ctx?.state.career?.job; if (job) applyAssignment(ctx.state, job); });
   },
   actions: {
     /** Ask for a posting. arg: assignment id */
@@ -186,6 +191,8 @@ export const AssignmentsModule = {
       job.assignment = { id, since: state.character.age };
       delete job.baseTitle;
       applyAssignment(state, job);
+      // A police posting is also the street unit you work in (or takes you out of one).
+      if (state.police) state.police.unit = UNIT_OF_POSTING[id] ?? null;
       ctx.log(`You were posted to ${opt.def.name(state)}: you're ${job.title} now.`, opt.def.icon, 'good');
     },
     /** Back to general duties (back into uniform). */
@@ -193,6 +200,7 @@ export const AssignmentsModule = {
       const job = ctx.state.career?.job;
       if (!job?.assignment) return;
       const name = defOf(job)?.name(ctx.state) ?? 'your posting';
+      if (ctx.state.police && ctx.state.police.unit === UNIT_OF_POSTING[job.assignment.id]) ctx.state.police.unit = null;
       delete job.assignment;
       applyAssignment(ctx.state, job);
       ctx.log(`You left ${name} and went back to general duties as ${job.title}.`, '↩️', 'info');
