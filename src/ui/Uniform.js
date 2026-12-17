@@ -283,10 +283,14 @@ function dressCloth(cc, branch, y, civil, officer = false) {
 }
 /** What parade dress adds: medals in place of ribbons, white gloves, a sword for officers, the trouser stripe. */
 function dressExtras(state, officer, c, civil) {
-  const medals = (state.honors ?? []).filter((h) => h.ribbon).slice(0, 6).map((h, i) => {
-    const col = Array.isArray(h.ribbon) ? (Array.isArray(h.ribbon[0]) ? h.ribbon[0][0] : h.ribbon[0]) : '#8b0a1d';
-    const x = 64 + i * 3.4;
-    return `<rect x="${x}" y="56" width="3" height="4" fill="${col}"/><circle cx="${x + 1.5}" cy="62.5" r="1.5" fill="${/gold|Cross|Star/i.test(h.name ?? '') ? GOLD : SILVER}"/>`;
+  // Full-size medals replace the ribbon bar: four to a row across the left breast (inside x 62–79),
+  // each on its own ribbon with the disc below; a second row hangs below the first.
+  const medals = (state.honors ?? []).filter((h) => h.ribbon).slice(0, 8).map((h, i) => {
+    const stripes = Array.isArray(h.ribbon) ? h.ribbon.map((r) => (Array.isArray(r) ? r[0] : r)) : ['#8b0a1d'];
+    const x = 62.2 + (i % 4) * 4.3;
+    const yy = 53.5 + Math.floor(i / 4) * 8.6;
+    const ribbon = stripes.map((col, k) => `<rect x="${(x + (k * 3.6) / stripes.length).toFixed(2)}" y="${yy}" width="${(3.6 / stripes.length).toFixed(2)}" height="3.4" fill="${col}"/>`).join('');
+    return `${ribbon}<circle cx="${(x + 1.8).toFixed(2)}" cy="${(yy + 5.2).toFixed(2)}" r="1.65" fill="${/gold|Cross|Star/i.test(h.name ?? '') ? GOLD : SILVER}" stroke="rgba(0,0,0,.35)" stroke-width=".3"/>`;
   }).join('');
   const gloves = `<circle cx="34" cy="96" r="5.2" fill="#fafafa"/><circle cx="86" cy="96" r="5.2" fill="#fafafa"/>`;
   const cc = state.military?.service?.nation ?? state.character.countryId ?? 'US';
@@ -298,7 +302,7 @@ function dressExtras(state, officer, c, civil) {
   const sword = officer && !civil && swords ? `<path d="M30 92 L22 140" stroke="${SILVER}" stroke-width="2"/><path d="M27 92 h7" stroke="${GOLD}" stroke-width="2.4"/>` : '';
   const stripe = c.stripe ? `<rect x="56" y="104" width="2" height="48" fill="${c.stripe}"/><rect x="62" y="104" width="2" height="48" fill="${c.stripe}"/>` : '';
   // The Sam Browne's cross-strap: officers before the Second World War, and the Commonwealth's on parade since.
-  const samBrowne = officer && (y < 1945 || ['GB', 'CA', 'AU', 'NZ', 'IN', 'PK', 'BD'].includes(cc)) && branch !== 'navy';
+  const samBrowne = officer && (!civil || civil === 'police') && (y < 1945 || ['GB', 'CA', 'AU', 'NZ', 'IN', 'PK', 'BD'].includes(cc)) && branch !== 'navy';
   const belt = samBrowne ? `<path d="M40 60 L80 96" stroke="#6b3e1e" stroke-width="2.4"/><rect x="40" y="94" width="40" height="3" fill="#6b3e1e"/>` : officer ? '' : `<rect x="40" y="94" width="40" height="3" fill="#f4f4f4"/>`;
   return `${belt}${medals}${gloves}${sword}${stripe}`;
 }
@@ -648,10 +652,15 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   const patches = patch ? `${fitInto(patch, 29, 46.5, 10, 9.5)}${fitInto(patch, 81, 46.5, 10, 9.5)}` : '';
   // Ribbons on the left breast, three to a row.
   // (Not on a stab vest or fire kit: ribbons go on the tunic.)
-  const ribbons = (work && !work.ribbons) || field || (!dress && (c.vest || c.turnout)) ? '' : (state.honors ?? []).filter((h) => h.ribbon).slice(0, 9).map((h, i) => {
+  // (On parade, full-size medals are worn instead: dressExtras.)
+  const ribbons = (work && !work.ribbons) || field || (dress && !work) || (!dress && (c.vest || c.turnout)) ? '' : (state.honors ?? []).filter((h) => h.ribbon).slice(0, 9).map((h, i) => {
     const stripes = Array.isArray(h.ribbon) ? h.ribbon.map((s) => (Array.isArray(s) ? s[0] : s)) : ['#8b0a1d'];
     // Three to a row, kept on the chest (inside x 62–79) and below the shoulder strap.
-    const x = 62 + (i % 3) * 5.8; const yy = 60 - Math.floor(i / 3) * 3.4;
+    // A part-filled top row sits centred over the one below, as racks are worn.
+    const total = Math.min(9, (state.honors ?? []).filter((x) => x.ribbon).length);
+    const row = Math.floor(i / 3);
+    const inRow = Math.min(3, total - row * 3);
+    const x = 62 + (i % 3) * 5.8 + ((3 - inRow) * 5.8) / 2; const yy = 60 - row * 3.4;
     return stripes.map((col, k) => `<rect x="${(x + (k * 5.2) / stripes.length).toFixed(2)}" y="${yy}" width="${(5.2 / stripes.length).toFixed(2)}" height="2.8" fill="${col}"/>`).join('');
   }).join('');
   const quals = qualBadges(state).length && !field ? `<path d="M62 50 Q70 46 78 50 Q70 49 62 50 Z" fill="${SILVER}"/>` : '';

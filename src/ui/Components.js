@@ -68,11 +68,13 @@ export function flagEmojiInPage(html) {
     return skip ? period : flagEmojiToImg(period);
   });
 }
-export const flagEmojiToImg = (html) => String(html).replace(FLAG_EMOJI, (whole, a, b) => {
+// Only text between tags: a flag already turned into an <img> keeps its emoji in its onerror
+// attribute, and rewriting that one would break the tag and spill '))"> onto the page.
+export const flagEmojiToImg = (html) => String(html).replace(/(<[^>]*>)|([^<]+)/g, (m, tag, text) => (tag ? tag : text.replace(FLAG_EMOJI, (whole, a, b) => {
   const code = String.fromCharCode(a.codePointAt(0) - 0x1f1e6 + 97, b.codePointAt(0) - 0x1f1e6 + 97);
   // Offline and not yet cached: the emoji it replaced comes back.
   return `<img class="flag" src="icons/flags/${code}.svg" alt="" width="20" height="15" loading="lazy" onerror="this.replaceWith(document.createTextNode('${whole}'))">`;
-});
+})));
 
 export function a11yLabel(label) {
   const m = String(label).match(LEADING_EMOJI);
