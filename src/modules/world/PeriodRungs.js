@@ -488,3 +488,19 @@ const SERVICES = {
 // Rendered text has already turned "Fire and Rescue Service" into "Fire Brigade" before 2004 (Eras.js): match that too.
 const withBrigade = (rows) => rows.flatMap((r) => (/Fire and Rescue Service$/.test(r[0]) ? [r, [r[0].replace(/Fire and Rescue Service$/, 'Fire Brigade'), ...r.slice(1)]] : [r]));
 for (const [cc, rows] of Object.entries(SERVICES)) COUNTRY_RUNGS[cc] = [...withBrigade(rows), ...(COUNTRY_RUNGS[cc] ?? [])];
+
+/** The refuse collectors and street cleaners (sanitation, careers-public.js) by their country's names. */
+const REFUSE = {
+  US: [...R('Sanitation Worker', ['Street Cleaner', 1900], ['Sanitationman', 1975]), ...R('Mechanical Broom Operator', ['Street Sweeper', 1915]), ...R('Sanitation Enforcement Agent', ['Sanitation Inspector', 1975])],
+  GB: [
+    ...R('Sanitation Worker', ['Scavenger', 1875], ['Dustman', 1975], ['Refuse Collector', 9999]), ...R('Sanitation Driver', ['Dust-cart Driver', 1950], ['Refuse Vehicle Driver', 9999]),
+    ...R('Mechanical Broom Operator', ['Road Sweeper', 9999]), ...R('Sanitation Enforcement Agent', ['Sanitary Inspector', 1990], ['Litter Enforcement Officer', 9999]),
+    ...R('Sanitation Supervisor', ['Charge Hand', 1975], ['Refuse Supervisor', 9999]), ...R('General Superintendent', ['Cleansing Foreman', 1975], ['Waste Services Team Leader', 9999]),
+    ...R('District Superintendent', ['Cleansing Inspector', 1975], ['Waste Services Manager', 9999]), ...R('Borough Chief', ['Deputy Cleansing Superintendent', 1990], ['Head of Waste Operations', 9999]),
+    ...R('Chief of Operations', ['Cleansing Superintendent', 1990], ['Assistant Director, Environmental Services', 9999]), ...R('Commissioner of Sanitation', ['Cleansing Superintendent', 1974], ['Director of Environmental Services', 9999]),
+  ],
+  DE: A([['Sanitation Worker', 'Müllwerker'], ['Sanitation Driver', 'Müllwagenfahrer'], ['Mechanical Broom Operator', 'Straßenkehrer'], ['Sanitation Enforcement Agent', 'Ordnungsamt-Außendienst (Abfall)'], ['Sanitation Supervisor', 'Kolonnenführer'], ['General Superintendent', 'Betriebshofleiter'], ['Commissioner of Sanitation', 'Leiter der Stadtreinigung']]),
+  FR: A([['Sanitation Worker', 'Éboueur'], ['Sanitation Driver', 'Conducteur de benne'], ['Mechanical Broom Operator', 'Balayeur'], ['Sanitation Enforcement Agent', 'Inspecteur de la propreté'], ['Sanitation Supervisor', 'Chef d\'équipe'], ['General Superintendent', 'Chef de division'], ['Commissioner of Sanitation', 'Directeur de la propreté']]),
+};
+REFUSE.IE = REFUSE.GB; REFUSE.AU = REFUSE.GB; REFUSE.NZ = REFUSE.GB; REFUSE.BE = REFUSE.FR; REFUSE.AT = REFUSE.DE;
+for (const [cc, rows] of Object.entries(REFUSE)) COUNTRY_RUNGS[cc] = [...(COUNTRY_RUNGS[cc] ?? []), ...rows];

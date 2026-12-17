@@ -25,6 +25,7 @@ const T = {
     airforce: [[1949, 'Air Force blue (1949)'], [1993, 'the three-button service dress (1993)']],
     marines: [[1859, 'the Marine frock coat (1859)'], [1912, 'forest-green service dress (1912)'], [1962, 'Service "A" greens (1962)']],
     police: [[1845, 'frock coat and leather helmet'], [1890, 'tunic and custodian helmet (1890s)'], [1925, 'tunic and peaked cap (1920s)'], [1955, 'shirt and tie (1950s)'], [1995, 'the Class B shirt (1990s)']],
+    sanitation: [[1895, 'the White Wings\' white duck suit and helmet (Waring\'s street cleaners, 1895)'], [1930, 'the sanitationman\'s green work clothes (1930s)'], [1980, 'green work uniform with reflective stripes (1980s)'], [2010, 'high-visibility green and safety-yellow (2010s)']],
     fire: [[1840, 'leather helmet and red shirt'], [1900, 'leather helmet and rubber coat (1900s)'], [1965, 'turnout coat and helmet (1960s)'], [1985, 'bunker gear to the NFPA standard (1980s)']],
   },
   GB: {
@@ -155,6 +156,10 @@ const SERIES = {
     [1750, () => 'the merchant officer\'s coat'], [1850, () => 'the merchant navy reefer'], [1900, () => 'the company uniform and cap'], [1930, () => 'the airline officer\'s naval-style uniform'],
     [1960, () => 'the jet-age crew uniform (1960s)'], [1990, () => 'the crew uniform (1990s)'], [2015, () => 'the crew uniform (2010s)'], [2045, () => 'the crew uniform of the 2040s'], [2080, () => 'the crew uniform of the 2080s'],
   ],
+  sanitation: [
+    [1750, () => 'the scavenger\'s smock and cart'], [1850, () => 'the dustman\'s fantail hat and smock'], [1900, () => 'the street sweeper\'s white or drab coat'], [1930, () => 'the refuse collector\'s work jacket and cap'],
+    [1960, () => 'the council overalls (1960s)'], [1985, () => 'overalls with reflective bands (1980s)'], [2000, () => 'high-visibility vest and gloves (2000s)'], [2030, () => 'the high-visibility uniform of the 2030s'], [2070, () => 'the sanitation uniform of the 2070s'],
+  ],
   civil: [
     [1750, () => 'livery'], [1830, () => 'the service coat (1830s)'], [1870, () => 'the service tunic (1870s)'], [1910, () => 'the service uniform (1910s)'],
     [1945, () => 'the post-war service uniform'], [1975, () => 'the service uniform (1970s)'], [2000, () => 'the service uniform (2000s)'], [2030, () => 'the service uniform of the 2030s'], [2065, () => 'the service uniform of the 2060s'], [2100, () => 'the service uniform of 2100'],
@@ -170,6 +175,7 @@ const PROFESSION_KIND = {
   police: 'police', sheriff: 'police', statePolice: 'police', transitPolice: 'police', airportPolice: 'police', universityPolice: 'police', federalPolice: 'police', gendarmerie: 'police', colonialPolice: 'police', privatePolice: 'police', vaticanGendarmerie: 'police', fbi: 'police', usms: 'police', usss: 'police', dea: 'police', atf: 'police',
   fire: 'fire', stateFire: 'fire', airportFire: 'fire', privateFire: 'fire',
   ems: 'ems', privateEms: 'ems',
+  sanitation: 'sanitation',
   corrections: 'prison', jail: 'prison', federalPrisons: 'prison', privatePrisons: 'prison',
   borderPatrol: 'border', customs: 'border', immigration: 'border', tsa: 'border',
   parkService: 'parks', gameWarden: 'parks', forester: 'parks', parksRecreation: 'parks', antarctic: 'parks',
@@ -202,7 +208,7 @@ function filled(table, family, kind) {
   }
   return out;
 }
-const KIND_LABEL = { army: 'service dress', navy: 'navy uniform', airforce: 'air force uniform', marines: 'marine uniform', coastguard: 'coastguard uniform', police: 'police uniform', fire: 'fire kit', ems: 'ambulance uniform', prison: 'prison officer\'s uniform', border: 'border uniform', parks: 'ranger uniform', transit: 'transit uniform', postal: 'postal uniform', nursing: 'nursing uniform', security: 'security uniform', crew: 'crew uniform' };
+const KIND_LABEL = { army: 'service dress', navy: 'navy uniform', airforce: 'air force uniform', marines: 'marine uniform', coastguard: 'coastguard uniform', police: 'police uniform', fire: 'fire kit', ems: 'ambulance uniform', prison: 'prison officer\'s uniform', border: 'border uniform', parks: 'ranger uniform', transit: 'transit uniform', postal: 'postal uniform', nursing: 'nursing uniform', security: 'security uniform', crew: 'crew uniform', sanitation: 'work uniform' };
 
 /** The pattern you wear in year y: "battledress (1937 pattern)"; the last pattern (by 2100) lasts for ever. */
 export function patternOf(cc, kindOrId, y) {

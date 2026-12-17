@@ -60,7 +60,7 @@ export const JOB_FIELDS = {
   personal: { label: 'Personal Care & Childcare', icon: '💇', ids: ['cosmetology', 'fitness', 'caregiving', 'childcare', 'funeral', 'sexWork'] },
   arts: { label: 'Arts, Media & Sport', icon: '🎭', ids: ['acting', 'music', 'athletics', 'design', 'contentCreator', 'journalism', 'interpreter', 'letters', 'fineArt', 'photography', 'negroLeagues'] },
   trades: { label: 'Skilled Trades', icon: '🔧', ids: ['trades', 'plumbing', 'hvac', 'welding', 'carpentry', 'ironworking', 'craneOperator', 'automotive', 'lineworker', 'blacksmith', 'tailoring', 'shoemaking', 'baking', 'handloom'] },
-  industry: { label: 'Factories, Mines & Energy', icon: '🏭', ids: ['manufacturing', 'millWork', 'coalMining', 'oilGas', 'renewableEnergy', 'waterUtility', 'publicWorks', 'lamplighter'] },
+  industry: { label: 'Factories, Mines & Energy', icon: '🏭', ids: ['manufacturing', 'millWork', 'coalMining', 'oilGas', 'renewableEnergy', 'waterUtility', 'publicWorks', 'sanitation', 'lamplighter'] },
   land: { label: 'Farming, Fishing & Forestry', icon: '🌾', ids: ['agriculture', 'plantation', 'fishing', 'whaling', 'forester', 'pastoralism'] },
   transport: { label: 'Driving, Delivery & Transit', icon: '🚚', ids: ['trucking', 'logistics', 'docks', 'coachman', 'carrying', 'transit', 'transitMaintenance', 'schoolBus', 'paratransit'] },
   travel: { label: 'Air, Sea, Rail & Space', icon: '✈️', ids: ['aviation', 'charterAviation', 'flightAttendant', 'airTrafficControl', 'merchantMarine', 'railroad', 'steamRailway', 'pullmanPorter', 'spaceIndustry'] },

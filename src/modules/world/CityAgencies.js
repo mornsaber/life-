@@ -30,6 +30,7 @@
  *   prof    the career it hires for (a template: police, fire, ems, jail, federalPolice…)
  *   into    the agency it was merged into when its last name ended (its people go with it)
  *   titles  its own rank names, by rung (the NYPD's Deputy Inspector, the Capitol Police's Private)
+ *   unit    a unit of a city department politics can close or create ('sanitation.police')
  */
 
 const NYPD_TITLES = {
@@ -75,6 +76,10 @@ const LAFD_TITLES = { recruit: 'Firefighter I (recruit)', firefighter: 'Firefigh
 const BSPP_TITLES = { recruit: 'Sapeur de 2e classe', firefighter: 'Sapeur de 1re classe', engineer: 'Caporal (conducteur)', inspector: 'Caporal-chef (prévention)', investigator: 'Sergent (enquêtes)', lieutenant: 'Sergent-chef', captain: 'Adjudant', battalion: 'Capitaine', deputyChief: 'Commandant', chief_cmd1: 'Lieutenant-colonel', chief_cmd2: 'Colonel', chief_cmd3: 'Général de brigade', chief: 'Général commandant la BSPP' };
 const BMPM_TITLES = { recruit: 'Matelot (élève marin-pompier)', firefighter: 'Matelot', engineer: 'Quartier-maître', inspector: 'Second-maître (prévention)', investigator: 'Maître (enquêtes)', lieutenant: 'Maître', captain: 'Premier maître', battalion: 'Lieutenant de vaisseau', deputyChief: 'Capitaine de corvette', chief_cmd1: 'Capitaine de frégate', chief_cmd2: 'Capitaine de vaisseau', chief_cmd3: 'Contre-amiral', chief: 'Contre-amiral commandant le BMPM' };
 
+const COURT_OFFICER_TITLES = { recruit: 'Court Officer Trainee', officer: 'Court Officer', senior: 'Senior Court Officer', detective: 'Senior Court Officer (Investigations)', sergeant: 'Court Officer-Sergeant', lieutenant: 'Court Officer-Lieutenant', captain: 'Court Officer-Captain', deputyChief: 'Court Officer-Major', chief_cmd1: 'Deputy Chief', chief_cmd2: 'Assistant Chief', chief_cmd3: 'Chief of the Court Officers', chief_cmd4: 'Chief of Public Safety', chief: 'Chief of Public Safety' };
+const PEACE_TITLES = { recruit: 'Special Officer Trainee', officer: 'Special Officer', senior: 'Senior Special Officer', detective: 'Special Officer (Investigations)', sergeant: 'Supervising Special Officer', lieutenant: 'Lieutenant', captain: 'Captain', deputyChief: 'Deputy Chief', chief_cmd1: 'Deputy Chief', chief_cmd2: 'Assistant Chief', chief_cmd3: 'Chief', chief_cmd4: 'Chief', chief: 'Director of Police' };
+const SANPOLICE_TITLES = { ...PEACE_TITLES, recruit: 'Sanitation Police Trainee', officer: 'Sanitation Police Officer', senior: 'Sanitation Police Officer (Senior)', detective: 'Sanitation Police (Illegal Dumping Task Force)', chief: 'Chief of the Sanitation Police' };
+
 const A = (id, prof, names, size, weight, abbr, extra = {}) => ({ id, prof, names, size, weight, abbr, ...extra });
 
 export const CITY_AGENCIES = {
@@ -82,7 +87,7 @@ export const CITY_AGENCIES = {
     A('nypd', 'police', [[1845, 1857, 'New York Municipal Police'], [1857, 1870, 'Metropolitan Police (New York)'], [1870, 9999, 'New York City Police Department']], 'enterprise', 10, 'NYPD', { titles: NYPD_TITLES, union: 'Police Benevolent Association of the City of New York (PBA)', note: 'The biggest police department in America: a city within the city, with its own politics, its own press and a commissioner the mayor appoints.' }),
     A('nychapd', 'police', [[1952, 1995, 'New York City Housing Authority Police Department']], 'large', 2, 'Housing Police', { into: 'nypd' }),
     A('dep', 'police', [[1908, 1983, 'Bureau of Water Supply Police'], [1983, 9999, 'New York City DEP Police']], 'medium', 1, 'DEP Police'),
-    A('pep', 'police', [[1981, 9999, 'NYC Parks Enforcement Patrol']], 'medium', 1, 'Parks Enforcement'),
+    A('pep', 'police', [[1981, 9999, 'NYC Parks Enforcement Patrol']], 'medium', 0.6, 'Parks Enforcement', { unit: 'parks.enforcement' }),
     A('transitNY', 'transitPolice', [[1953, 1995, 'New York City Transit Police Department']], 'large', 4, 'Transit Police', { into: 'nypdTransit' }),
     A('nypdTransit', 'transitPolice', [[1995, 9999, 'NYPD Transit Bureau']], 'enterprise', 4, 'NYPD Transit', { titles: NYPD_TITLES }),
     A('lirr', 'transitPolice', [[1949, 1998, 'Long Island Rail Road Police Department']], 'medium', 1, 'LIRR Police', { into: 'mta' }),
@@ -95,6 +100,15 @@ export const CITY_AGENCIES = {
     A('fdny', 'fire', [[1737, 1865, 'New York Volunteer Fire Department'], [1865, 1898, 'Metropolitan Fire Department'], [1898, 9999, 'Fire Department of the City of New York']], 'enterprise', 1, 'FDNY', { titles: FDNY_TITLES, union: 'Uniformed Firefighters Association', note: 'The Bravest: the biggest fire department in the country.' }),
     A('hhcEms', 'ems', [[1869, 1970, 'Bellevue Hospital Ambulance Service'], [1970, 1996, 'New York City EMS (Health and Hospitals Corporation)']], 'large', 1, 'NYC EMS', { into: 'fdnyEms' }),
     A('fdnyEms', 'ems', [[1996, 9999, 'FDNY Emergency Medical Service']], 'enterprise', 1, 'FDNY EMS', { titles: FDNY_EMS_TITLES }),
+    // The city's other peace-officer forces. The Sanitation Police's founding date is not certain (it
+    // was a small unit of the department by the 1980s); 1980 is used. It can be abolished or grown by
+    // City Hall (unit: see GovDepartments.js), as can the Parks Enforcement Patrol.
+    A('dsnyPolice', 'police', [[1980, 9999, 'DSNY Sanitation Police']], 'medium', 0.4, 'Sanitation Police', { unit: 'sanitation.police', titles: SANPOLICE_TITLES, note: 'Peace officers of the Department of Sanitation: illegal dumping, commercial waste theft, recycling and street-vending violations, and the department\'s own internal investigations.' }),
+    A('hhcPolice', 'police', [[1970, 2015, 'HHC Hospital Police'], [2015, 9999, 'NYC Health + Hospitals Police']], 'large', 0.6, 'Hospital Police', { unit: 'hospitals.police', titles: PEACE_TITLES, note: 'The city hospitals\' own peace officers: Bellevue, Kings County, Elmhurst, the emergency rooms and the prison wards.' }),
+    A('dhsPolice', 'police', [[1993, 9999, 'NYC Department of Homeless Services Police']], 'medium', 0.4, 'DHS Police', { unit: 'homeless.police', titles: PEACE_TITLES, note: 'Peace officers of the city\'s shelter system: the intake centers and the shelters, under a department born in 1993.' }),
+    A('nysCourts', 'police', [[1978, 9999, 'New York State Court Officers (Unified Court System)']], 'large', 1, 'Court Officers', { titles: COURT_OFFICER_TITLES, union: 'New York State Court Officers Association', note: 'The state\'s court police since the Unified Court System of 1978: the courtrooms, the judges and the prisoners in the pens.' }),
+    A('nycDob', 'councilInspector', [[1898, 9999, 'New York City Department of Buildings']], 'large', 6, 'Buildings'),
+    A('tlc', 'councilInspector', [[1971, 9999, 'NYC Taxi and Limousine Commission — Enforcement']], 'medium', 2, 'TLC Enforcement', { note: 'Uniformed inspectors of the yellow cabs, the livery cars and, from the 2010s, the app cars.' }),
     A('cuny', 'universityPolice', [[1970, 9999, 'CUNY Public Safety Department']], 'large', 1, 'CUNY Public Safety'),
     A('papdArff', 'airportFire', [[1948, 9999, 'Port Authority Aircraft Rescue and Firefighting']], 'large', 1, 'PA ARFF'),
     A('usppNY', 'federalPolice', [[1974, 9999, 'U.S. Park Police — New York Field Office']], 'large', 1, 'Park Police', { titles: USPP_TITLES }),
@@ -169,7 +183,9 @@ export const CITY_AGENCIES = {
     A('met', 'police', [[1829, 9999, 'Metropolitan Police Service']], 'enterprise', 10, 'The Met', { union: 'Metropolitan Police Federation', note: 'Britain\'s biggest force: 32 boroughs, Scotland Yard, the Royal and Diplomatic Protection groups.' }),
     A('colp', 'police', [[1839, 9999, 'City of London Police']], 'large', 2, 'City Police', { pay: 1.04, note: 'The Square Mile\'s own force since 1839, and the national lead on fraud. Red-and-white checked bands.' }),
     A('rpc', 'police', [[1872, 2006, 'Royal Parks Constabulary']], 'medium', 1, 'Royal Parks', { into: 'met' }),
-    A('plap', 'police', [[1909, 1992, 'Port of London Authority Police']], 'medium', 1, 'PLA Police'),
+    A('plap', 'police', [[1909, 1992, 'Port of London Authority Police']], 'medium', 1, 'PLA Police', { into: 'tilbury' }),
+    A('tilbury', 'police', [[1992, 9999, 'Port of Tilbury London Police']], 'medium', 1, 'Tilbury Police', { note: 'What was left of the PLA Police when the port was privatized in 1992: a small private force with constables\' powers.' }),
+    A('kew', 'police', [[1847, 9999, 'Royal Botanic Gardens Kew Constabulary']], 'medium', 1, 'Kew Constabulary', { note: 'One of the smallest forces in Britain: a few constables keeping the gardens at Kew.' }),
     A('modp', 'police', [[1949, 1971, 'Admiralty Constabulary'], [1971, 9999, 'Ministry of Defence Police']], 'large', 1, 'MoD Police', { note: 'Armed guards of defence sites, the nuclear deterrent and the dockyards.' }),
     A('cnc', 'police', [[1955, 2005, 'UKAEA Constabulary'], [2005, 9999, 'Civil Nuclear Constabulary']], 'medium', 1, 'Nuclear Constabulary'),
     A('btp', 'transitPolice', [[1949, 9999, 'British Transport Police']], 'large', 3, 'BTP', { note: 'The railways\' and the Underground\'s police, across England, Wales and Scotland.' }),
@@ -311,12 +327,20 @@ const NONE_HERE = {
 };
 
 const BY_ID = Object.fromEntries(Object.values(CITY_AGENCIES).flat().map((a) => [a.id, a]));
-export const agencyById = (id) => BY_ID[id] ?? null;
+/**
+ * Politics can close an agency's unit (a sanitation police abolished) or open one the city never had
+ * (world/GovDepartments.js registers these): allow(regionId, agency, y) and extra(regionId, y).
+ */
+const HOOKS = { allow: null, extra: null, byId: null };
+export const setAgencyHooks = (h) => Object.assign(HOOKS, h);
+export const agencyById = (id) => BY_ID[id] ?? HOOKS.byId?.(id) ?? null;
+/** Every agency of a city in a year, its political units included (whatever the career). */
+export const allCityAgencies = (regionId, y) => [...(CITY_AGENCIES[regionId] ?? []), ...(HOOKS.extra?.(regionId, y) ?? [])].filter((a) => (!HOOKS.allow || HOOKS.allow(regionId, a, y)));
 export const agencyName = (a, y) => a?.names.find(([from, until]) => y >= from && y < until)?.[2] ?? null;
 
 /** The agencies hiring for a career in a city in a year (several, or none). */
 export function cityAgencies(regionId, professionId, y) {
-  return (CITY_AGENCIES[regionId] ?? []).filter((a) => a.prof === professionId && !a.hidden && agencyName(a, y));
+  return allCityAgencies(regionId, y).filter((a) => a.prof === professionId && !a.hidden && agencyName(a, y));
 }
 /** Why a career doesn't exist in this city (or null). */
 export const noneHere = (regionId, professionId) => NONE_HERE[regionId]?.[professionId] ?? null;
@@ -335,6 +359,6 @@ export function pickAgency(rng, list, id = null) {
 /** Where an agency's people went when it ended (following a chain of mergers), in year y. */
 export function successorOf(a, y) {
   let cur = a;
-  for (let i = 0; i < 5 && cur && !agencyName(cur, y); i += 1) cur = cur.into ? BY_ID[cur.into] : null;
+  for (let i = 0; i < 5 && cur && !agencyName(cur, y); i += 1) cur = cur.into ? agencyById(cur.into) : null;
   return cur && agencyName(cur, y) ? cur : null;
 }

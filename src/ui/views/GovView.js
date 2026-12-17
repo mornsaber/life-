@@ -16,7 +16,9 @@ import { transferOptions, patronagePost } from '../../modules/publicservice/Civi
 import { headOf, deptHistory } from '../../modules/publicservice/Departments.js';
 import { intlOrgsCard } from './IntlOrgsView.js';
 import { applicationEligibility } from '../../modules/career/CareerEngine.js';
-import { CITY_AGENCIES, agencyName } from '../../modules/world/CityAgencies.js';
+import { allCityAgencies, agencyName } from '../../modules/world/CityAgencies.js';
+import { cityDepartments, deptChanges, mayorReorgs } from '../../modules/world/GovDepartments.js';
+import { yearlyCount } from '../../core/State.js';
 import { getProfession, SECTOR_LABEL } from '../../modules/career/JobTrees.js';
 import { cityName } from '../../modules/career/Employers.js';
 import { disclosure } from '../Components.js';
@@ -104,7 +106,7 @@ export function agenciesView(state) {
   const y = yearNow(state);
   const region = state.character.regionId;
   const myAgency = state.career.job?.employer?.agencyId;
-  const roster = (CITY_AGENCIES[region] ?? []).filter((a) => !a.hidden && agencyName(a, y));
+  const roster = allCityAgencies(region, y).filter((a) => !a.hidden && agencyName(a, y));
   const byProf = {};
   for (const a of roster) (byProf[a.prof] ??= []).push(a);
   const city = roster.length ? card(`${cityName(region)}: the city's agencies`, `<p class="fine">Separate departments, each with its own patch, ranks, pay and union: apply to one by name on the Jobs tab.</p>${Object.entries(byProf).map(([pid, list]) => `<h4 class="sub">${getProfession(pid)?.icon ?? '🏛️'} ${esc(getProfession(pid)?.name ?? pid)}</h4><ul class="history">${list.map((a) => `<li${a.id === myAgency ? ' class="pos"' : ''}><b>${esc(agencyName(a, y))}</b> <small class="muted">(${esc(a.abbr)})</small>${a.id === myAgency ? ' ⭐ yours' : ''}${a.pay > 1 ? ' <small>· pays above the city scale</small>' : a.pay && a.pay < 1 ? ' <small>· pays below the city scale</small>' : ''}${a.union ? `<br><small>✊ ${esc(a.union)}</small>` : ''}${a.note ? `<br><small class="muted">${esc(a.note)}</small>` : ''}</li>`).join('')}</ul>`).join('')}`, { icon: '🏙️' }) : '';
@@ -122,7 +124,20 @@ export function agenciesView(state) {
   const job = state.career.job;
   const hist = job ? deptHistory(state, job) : [];
   const yours = hist.length ? card('Your Department\'s History', `<ul class="history">${hist.map((r) => `<li>🏢 <b>${r.year}</b> ${esc(r.text)}</li>`).join('')}</ul>`, { icon: '🗂️' }) : '';
-  return `${yours}${city}${card('The Government Here', `<p class="fine">Every public employer you could work for here, by level of government.</p>${levels || empty('No public employers here.')}`, { icon: '🏛️' })}`;
+  return `${yours}${departmentsCard(state)}${city}${card('The Government Here', `<p class="fine">Every public employer you could work for here, by level of government.</p>${levels || empty('No public employers here.')}`, { icon: '🏛️' })}`;
+}
+
+/** The city's departments: their names this year, how they're organized, their uniformed units; the mayor's reorganizations. */
+function departmentsCard(state) {
+  const depts = cityDepartments(state);
+  if (!depts.length) return '';
+  const changes = deptChanges(state);
+  const reorgs = mayorReorgs(state);
+  const used = Boolean(yearlyCount(state, 'govDept.reorg'));
+  const rows = depts.map((d) => `<li>${d.icon} <b>${esc(d.name)}</b>${d.merged ? ' <small class="muted">(inside public works)</small>' : ''}${d.units.length ? `<br><small>🚓 ${d.units.map((u) => esc(u.name)).join(' · ')}</small>` : ''}${d.union ? `<br><small>✊ ${esc(d.union)}</small>` : ''}${d.note ? `<br><small class="muted">${esc(d.note)}</small>` : ''}</li>`).join('');
+  const mayor = reorgs.length ? `<h4 class="sub">🏛️ Reorganize (once a year)</h4><div class="toggle-row">${reorgs.map((o) => button(o.label, 'govDept.reorg', { arg: o.id, variant: 'tiny', disabled: used, hint: o.hint })).join('')}</div>` : '';
+  const hist = changes.length ? disclosure('agencies.deptHistory', `🗂️ Reorganizations (${changes.length})`, `<ul class="history">${changes.map((c) => `<li><b>${c.year}</b> ${esc(c.text)}</li>`).join('')}</ul>`) : '';
+  return card(`${cityName(state.character.regionId)}: the city's departments`, `<p class="fine">What each is called this year and how City Hall has organized it. Councils merge and split them, and create or abolish their uniformed units.</p><ul class="history">${rows}</ul>${mayor}${hist}`, { icon: '🏙️' });
 }
 
 /** Public Service → International: the organisations, their competitions, the Order of Malta. */

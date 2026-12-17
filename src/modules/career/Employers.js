@@ -175,6 +175,10 @@ export function splitAgencySite(profession, name) {
   return { name: profession.name, site };
 }
 
+/** City departments by their name of the year and of the city's politics (world/GovDepartments.js). */
+let deptNamer = null;
+export const setDeptNamer = (fn) => { deptNamer = fn; };
+
 export function createEmployer(rng, state, profession, regionId, { agencyId = null } = {}) {
   // A firm or a ministry no bigger than its country can hold (no 'Major agency' on Pitcairn).
   let size = profession.intl || profession.religiousOrder ? pickSize(rng, profession, regionId) : sizeForPlace(REGIONS[regionId]?.country ?? state.character?.countryId ?? 'US', pickSize(rng, profession, regionId));
@@ -195,11 +199,15 @@ export function createEmployer(rng, state, profession, regionId, { agencyId = nu
   if (profession.campus && campusAt(regionId)) name = campusAt(regionId);
   else if (profession.employerName) name = profession.employerName(cityName(regionId), rng, stateNameOf(regionId), REGIONS[regionId]?.state, regionId, cc);
   else name = localEmployer(profession.id, cc, cityName(regionId), yearNow(state), rng, profession) ?? rng.pick(headquartersHere(periodEmployers(profession.id, profession.employers), regionId));
+  // A city department (sanitation, public works, parks): its name here, this year, as reorganized.
+  const dept = profession.sector === 'municipal' ? deptNamer?.(state, profession, regionId) : null;
+  if (dept) name = dept.name;
   // Cities with many agencies (New York, Washington): one of them, by name of the year (world/CityAgencies.js).
   const agency = pickAgency(rng, cityAgencies(regionId, profession.template ?? profession.id, yearNow(state)), agencyId);
   if (agency) { name = agencyName(agency, yearNow(state)); size = agency.size; }
   // The agency's own union (the PBA, the Police Protective League), where it has one.
   if (agency?.union && union) union.name = agency.union;
+  else if (dept?.union && union) union.name = dept.union;
   // A service the government has merged hires under its new name.
   const merged = state.world?.serviceMergers?.[regionId]?.[profession.id]?.name;
   if (merged) name = merged;
@@ -242,6 +250,7 @@ export function createEmployer(rng, state, profession, regionId, { agencyId = nu
     ...(site ? { site } : {}),
     ...(agency ? { agencyId: agency.id, ...(agency.titles ? { titleMap: { ...agency.titles } } : {}), ...(agency.pay ? { payFactor: agency.pay } : {}) } : {}),
     ...(stateOwned ? { ownership: 'state' } : {}),
+    ...(dept && !merged && !stateOwned ? { dept: dept.key } : {}),
   };
   // Every employer is a department of a persistent organization.
   attachOrg(state, employer, profession, regionId);

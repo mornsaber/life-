@@ -89,7 +89,7 @@ export const CATALOG = {
     options: { contracted: { name: 'the county humane society', profession: null } } },
   publicHealth: { level: 'city', area: 'health', share: 0.75, profession: 'publicHealth', icon: '🩺', label: 'Public health department', popular: 0.5,
     options: { contracted: { name: 'the state health department', profession: 'publicHealth' } } },
-  sanitation: { level: 'city', area: 'works', share: 0.35, profession: 'publicWorks', icon: '🗑️', label: 'Sanitation & street crews', popular: 0.5,
+  sanitation: { level: 'city', area: 'works', share: 0.35, profession: 'sanitation', icon: '🗑️', label: 'Sanitation & street crews', popular: 0.5,
     options: { private: { name: 'a private waste hauler', profession: 'trucking' } } },
   prisons: { level: 'state', area: 'corrections', share: 0.85, profession: 'corrections', icon: '🔒', label: 'Prisons', popular: 0.2,
     options: { private: { name: 'a private prison company', profession: 'privatePrisons', law: ['privatePrisons', 'state'] } } },

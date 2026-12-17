@@ -175,7 +175,7 @@ export const PROFESSION_FROM = {
   moc: 1950, privateSecurity: 1910, bailBonds: 1910, propertyManagement: 1920, gig: 2012,
   athletics: 1869, maritimeFaculty: 1874, forester: 1885, switchboard: 1878, typingPool: 1885, carpentry: 1800,
   welding: 1905, chiropractic: 1897, transitPolice: 1904, logistics: 1950, oilGas: 1860, dot: 1916, planning: 1910, gameWarden: 1880, universityPolice: 1894, stateFire: 1905, probation: 1878,
-  customs: 1789, immigration: 1891, parksRecreation: 1880, centralBank: 1668, legislativeService: 1700, elections: 1890, stateCivilService: 1950,
+  customs: 1789, immigration: 1891, parksRecreation: 1880, centralBank: 1668, legislativeService: 1700, elections: 1890, stateCivilService: 1950, sanitation: 1850,
 };
 /** Work closed to women until about this year (loosely: the first women in, then the doors opening). */
 export const MEN_ONLY_UNTIL = {
@@ -1091,7 +1091,7 @@ const OLD_TITLES = [
   [/\bHeavy Equipment Operator\b/, 'Steam Roller Driver', 1930], [/\bSteam Roller Driver\b/, 'Teamster', 1880], [/\bChief Building Official\b/, 'Building Inspector', 1970],
   [/\bPolice Officer\b/, 'Patrolman', 1975], [/\bPolice Recruit\b/, 'Probationary Patrolman', 1975], [/\bFirefighter\b/, 'Fireman', 1975],
   [/\bFlight Attendant\b/, 'Stewardess', 1975], [/\bCDL Driver Trainee\b/, 'Driver\'s Mate', 1986], [/\bCDL /, '', 1986], [/\bPatrolman\b/, 'Constable', 1890], [/\bProbationary Patrolman\b/, 'Probationary Constable', 1890], [/\bServer\b/, 'Waiter', 1990], [/\bMail Carrier\b/, 'Mailman', 1980], [/\bLetter Carrier\b/, 'Postman', 1980],
-  [/\bChief Executive Officer\b/, 'Managing Director', 1975], [/\bAdministrative Assistant\b/, 'Secretary', 1985], [/\bSanitation Worker\b/, 'Dustman', 1980],
+  [/\bChief Executive Officer\b/, 'Managing Director', 1975], [/\bAdministrative Assistant\b/, 'Secretary', 1985],
   [/\bChairperson\b/, 'Chairman', 1985], [/\bEMT\b/, 'Ambulance Attendant', 1970], [/\bParamedic\b/, 'Ambulance Driver', 1970], [/\bSoftware Engineer\b/, 'Programmer', 1985],
   [/\bHuman Resources\b/, 'Personnel', 1985], [/\bCustodian\b/, 'Janitor', 1990], [/\bNursing Assistant\b/, 'Orderly', 1987],
 ];
@@ -1154,12 +1154,12 @@ let PREFILTER = true;
 export const setRenamePrefilter = (on) => { PREFILTER = on; };
 const rep = (t, re, to) => { const need = PREFILTER ? needOf(re) : null; return need && !t.includes(need) ? t : t.replace(re, to); };
 function countryRungs(t) {
-  for (const [re, old, until] of COUNTRY_RES[getEraState()?.character?.countryId] ?? []) if (until >= 9999) t = rep(t, re, old);
+  for (const [re, old, until] of COUNTRY_RES[getEraState()?.character?.countryId ?? 'US'] ?? []) if (until >= 9999) t = rep(t, re, old);
   return t;
 }
 function periodRungs(t, professionId = null) {
   for (const [re, old, until] of PROF_RES[professionId] ?? []) if (ERA_YEAR < until) t = rep(t, re, old);
-  for (const [re, old, until, from, states] of COUNTRY_RES[getEraState()?.character?.countryId] ?? []) if (ERA_YEAR < until && ERA_YEAR >= from && inStates(states)) t = rep(t, re, old);
+  for (const [re, old, until, from, states] of COUNTRY_RES[getEraState()?.character?.countryId ?? 'US'] ?? []) if (ERA_YEAR < until && ERA_YEAR >= from && inStates(states)) t = rep(t, re, old);
   for (const [re, old, until] of RUNG_RES) if (ERA_YEAR < until) t = rep(t, re, old);
   return t;
 }
@@ -1704,7 +1704,10 @@ export function periodRentName(state, id, name) {
 
 let ERA_STATE = null;
 /** The life being played, so a country's name (Countries.js) reads as it did that year. Set by History. */
-export const setEraState = (state) => { ERA_STATE = state?.era && state.era.start < PRESENT ? state : null; };
+/** The life being played, historical or not (for lookups that need its politics: world/GovDepartments.js). */
+let LIVE_STATE = null;
+export const getLiveState = () => LIVE_STATE;
+export const setEraState = (state) => { LIVE_STATE = state ?? null; ERA_STATE = state?.era && state.era.start < PRESENT ? state : null; };
 /** Whose money a land used in the year being played: a province of an empire used the empire's (roubles in Bessarabia, lei under Romania). */
 export const moneyRulerOf = (cc) => (ERA_STATE && (ERA_STATE.character?.countryId ?? 'US') === cc ? colonyStage(ERA_STATE, cc)?.armyOf ?? null : null);
 /** A country's name in the year being played, or its name today. */

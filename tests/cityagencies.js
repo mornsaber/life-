@@ -37,8 +37,8 @@ const tests = {
     }
   },
   'who hires in which year'() {
-    assert.deepEqual(abbrs('nyc', 'police', 1980), ['NYPD', 'Housing Police', 'DEP Police']);
-    assert.deepEqual(abbrs('nyc', 'police', 2020), ['NYPD', 'DEP Police', 'Parks Enforcement']);
+    assert.deepEqual(abbrs('nyc', 'police', 1980), ['NYPD', 'Housing Police', 'DEP Police', 'Sanitation Police', 'Hospital Police', 'Court Officers']);
+    assert.deepEqual(abbrs('nyc', 'police', 2020), ['NYPD', 'DEP Police', 'Parks Enforcement', 'Sanitation Police', 'Hospital Police', 'DHS Police', 'Court Officers']);
     assert.ok(abbrs('nyc', 'transitPolice', 1990).includes('Transit Police'));
     assert.ok(abbrs('nyc', 'transitPolice', 2020).includes('NYPD Transit') && abbrs('nyc', 'transitPolice', 2020).includes('MTA Police'));
     assert.deepEqual(abbrs('nyc', 'ems', 1990), ['NYC EMS']);

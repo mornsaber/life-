@@ -206,6 +206,29 @@ const careers = {
       ['promotedIas', 'Collector (promoted to the IAS)', 7, { track: 'mgmt', abilities: ['sign', 'supervise', 'hire', 'budget', 'policy'], reports: 1000 }],
     ],
   },
+  // The refuse collectors and street cleaners: the city's sanitation department (or the council's
+  // cleansing department), from the ash carts and street sweepers of the nineteenth century on.
+  sanitation: {
+    id: 'sanitation', name: 'Sanitation & Refuse Collection', icon: '🗑️', sector: 'municipal', payMultiplier: 0.92, minAge: 18, sizes: { medium: 2, large: 2, enterprise: 1 }, background: 'standard', exam: 'municipal',
+    union: { chance: 0.75, name: 'AFSCME', strike: true },
+    benefits: { pension: 'municipal' },
+    // (Named by the city: world/GovDepartments.js.)
+    employerName: (city) => `${city} Department of Sanitation`,
+    entry: { education: { level: 'none' } },
+    valued: ['cdlA', 'oshaSafety'],
+    ladder: [
+      ['worker', 'Sanitation Worker', 1, { entry: true, req: { fitness: 40 } }],
+      ['driver', 'Sanitation Driver', 2, { req: { credentials: ['driverLicense'] } }],
+      ['sweeper', 'Mechanical Broom Operator', 2, { track: 'ic' }],
+      ['enforcement', 'Sanitation Enforcement Agent', 3, { track: 'ic', abilities: ['inspect'] }],
+      ['supervisor', 'Sanitation Supervisor', 3, { track: 'mgmt', abilities: ['supervise'], reports: 15 }],
+      ['generalSup', 'General Superintendent', 4, { track: 'mgmt', abilities: ['supervise', 'hire'], reports: 60 }],
+      ['district', 'District Superintendent', 5, { track: 'mgmt', abilities: ['supervise', 'hire', 'budget'], reports: 250 }],
+      ['boroughChief', 'Borough Chief', 6, { track: 'mgmt', minSize: 'large', abilities: ['supervise', 'hire', 'budget', 'delegate'], reports: 1200 }],
+      ['chief', 'Chief of Operations', 7, { track: 'mgmt', minSize: 'large', abilities: ['supervise', 'hire', 'budget', 'delegate', 'policy'], reports: 5000 }],
+      ['commissioner', 'Commissioner of Sanitation', 8, { track: 'mgmt', minSize: 'enterprise', abilities: ['supervise', 'hire', 'budget', 'delegate', 'exec', 'policy'], reports: 9000 }],
+    ],
+  },
   centralBank: {
     id: 'centralBank', name: 'The Central Bank', icon: '🏦', sector: 'federal', payMultiplier: 1.25, minAge: 21, background: 'strict',
     national: true, sizes: { enterprise: 1 },
