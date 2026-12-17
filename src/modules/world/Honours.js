@@ -278,7 +278,7 @@ export function eminence(state) {
   const p = state.politics ?? {};
   const offices = [...(p.history ?? []).map((h) => OFFICES[h.officeId]), p.office ? OFFICES[p.office.id] : null].filter(Boolean);
   const topOffice = offices.reduce((m, o) => Math.max(m, (o.level ?? 0) * 28 + (o.leader ? (o.level >= 5 ? 110 : o.level >= 4 ? 60 : 0) : 0)), 0);
-  const jobs = [...(state.career.history ?? []).map((h) => ({ grade: h.peakGrade ?? 0, sector: h.sector })), state.career.job ? { grade: state.career.job.peakGrade ?? state.career.job.grade, sector: state.career.job.sector, head: state.career.job.headOf } : null].filter(Boolean);
+  const jobs = [...(state.career.history ?? []).map((h) => ({ grade: h.peakGrade ?? 0, sector: h.sector })), state.career.job ? { grade: state.career.job.peakGrade ?? state.career.job.grade, sector: state.career.job.sector, head: state.career.job.headOf || ((state.career.job.grade ?? 0) >= 9 && Boolean(state.career.job.employer?.firmId)) } : null].filter(Boolean);
   const topJob = jobs.reduce((m, j) => Math.max(m, j.grade >= 7 ? (j.grade - 6) * 22 * (j.sector && j.sector !== 'private' ? 1.25 : 1) + (j.head ? 30 : 0) : 0), 0);
   const mil = [state.military.service, ...(state.military.history ?? [])].filter(Boolean)
     .reduce((m, s) => Math.max(m, s.track === 'officer' && (s.grade ?? Number(s.rankCode?.match(/\d+/)?.[0] ?? 0) - 1) >= 6 ? 50 + 25 * ((s.grade ?? Number(s.rankCode?.match(/\d+/)?.[0] ?? 0) - 1) - 6) : 0), 0);

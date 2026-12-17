@@ -160,6 +160,14 @@ const SERIES = {
     [1750, () => 'the scavenger\'s smock and cart'], [1850, () => 'the dustman\'s fantail hat and smock'], [1900, () => 'the street sweeper\'s white or drab coat'], [1930, () => 'the refuse collector\'s work jacket and cap'],
     [1960, () => 'the council overalls (1960s)'], [1985, () => 'overalls with reflective bands (1980s)'], [2000, () => 'high-visibility vest and gloves (2000s)'], [2030, () => 'the high-visibility uniform of the 2030s'], [2070, () => 'the sanitation uniform of the 2070s'],
   ],
+  shop: [
+    [1800, () => 'the shopman\'s apron and sleeve-protectors'], [1880, () => 'the counter assistant\'s black dress or frock coat'], [1920, () => 'the shopgirl\'s black dress and white collar'],
+    [1950, () => 'the store overall with a name badge (1950s)'], [1975, () => 'the polyester tabard (1970s)'], [1995, () => 'the polo shirt and lanyard (1990s)'], [2015, () => 'the branded T-shirt and headset (2010s)'], [2050, () => 'the shop-floor uniform of the 2050s'],
+  ],
+  hotel: [
+    [1800, () => 'the inn servant\'s apron'], [1850, () => 'the hotel livery: tailcoat and white gloves'], [1900, () => 'the bellboy\'s pillbox cap and brass buttons'], [1935, () => 'the hotel uniform with frogging (1930s)'],
+    [1965, () => 'the hotel blazer (1960s)'], [1990, () => 'the corporate suit and name badge (1990s)'], [2015, () => 'the hotel\'s designer uniform (2010s)'], [2050, () => 'the hospitality uniform of the 2050s'],
+  ],
   civil: [
     [1750, () => 'livery'], [1830, () => 'the service coat (1830s)'], [1870, () => 'the service tunic (1870s)'], [1910, () => 'the service uniform (1910s)'],
     [1945, () => 'the post-war service uniform'], [1975, () => 'the service uniform (1970s)'], [2000, () => 'the service uniform (2000s)'], [2030, () => 'the service uniform of the 2030s'], [2065, () => 'the service uniform of the 2060s'], [2100, () => 'the service uniform of 2100'],
@@ -176,6 +184,7 @@ const PROFESSION_KIND = {
   fire: 'fire', stateFire: 'fire', airportFire: 'fire', privateFire: 'fire',
   ems: 'ems', privateEms: 'ems',
   sanitation: 'sanitation',
+  retail: 'shop', hospitality: 'hotel',
   corrections: 'prison', jail: 'prison', federalPrisons: 'prison', privatePrisons: 'prison',
   borderPatrol: 'border', customs: 'border', immigration: 'border', tsa: 'border',
   parkService: 'parks', gameWarden: 'parks', forester: 'parks', parksRecreation: 'parks', antarctic: 'parks',
@@ -208,7 +217,12 @@ function filled(table, family, kind) {
   }
   return out;
 }
-const KIND_LABEL = { army: 'service dress', navy: 'navy uniform', airforce: 'air force uniform', marines: 'marine uniform', coastguard: 'coastguard uniform', police: 'police uniform', fire: 'fire kit', ems: 'ambulance uniform', prison: 'prison officer\'s uniform', border: 'border uniform', parks: 'ranger uniform', transit: 'transit uniform', postal: 'postal uniform', nursing: 'nursing uniform', security: 'security uniform', crew: 'crew uniform', sanitation: 'work uniform' };
+const KIND_LABEL = { army: 'service dress', navy: 'navy uniform', airforce: 'air force uniform', marines: 'marine uniform', coastguard: 'coastguard uniform', police: 'police uniform', fire: 'fire kit', ems: 'ambulance uniform', prison: 'prison officer\'s uniform', border: 'border uniform', parks: 'ranger uniform', transit: 'transit uniform', postal: 'postal uniform', nursing: 'nursing uniform', security: 'security uniform', crew: 'crew uniform', sanitation: 'work uniform', shop: 'shop uniform', hotel: 'hotel uniform' };
+
+/** A firm's own uniform (world/NamedFirms.js registers it): Braniff's Pucci. */
+let LIVERY = null;
+export const setLiveryHook = (fn) => { LIVERY = fn; };
+export const liveryFor = (job, y) => LIVERY?.(job, y) ?? null;
 
 /** The pattern you wear in year y: "battledress (1937 pattern)"; the last pattern (by 2100) lasts for ever. */
 export function patternOf(cc, kindOrId, y) {

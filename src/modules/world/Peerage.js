@@ -31,6 +31,7 @@
  * state.character.style.peerage = 'Earl of Ashby' (the formal title; the Lords reads it)
  * state.noble = { rank, place, holderId, heir: true|false } — born into a titled family
  */
+import { firmById } from './NamedFirms.js';
 import { eraSum, wageScale } from '../economy/EraEconomy.js';
 import { clamp } from '../../core/Random.js';
 import { yearlyCount, bumpYearly } from '../../core/State.js';
@@ -314,6 +315,9 @@ function notePosts(state) {
   const u = state.unions?.mine;
   if (cc === 'GB' && u?.role === 'general' && u.federation) note('tuc');
   for (const [key, h] of Object.entries(state.world?.viceRegal ?? {})) if (h?.you && /_gg$/.test(key)) note(`gg:${key}`);
+  // The head of a great company or a national charity (world/NamedFirms.js): a captain of industry, a charity's chief.
+  const firm = firmById(job?.employer?.firmId);
+  if (firm && (job.grade ?? 0) >= 9 && job.abilities?.includes('exec')) note(firm.ngo ? 'charity' : 'industry');
 }
 
 /** British subjects only (the dominions' own citizens were barred from titles: Canada's Nickle Resolution, 1919). */
@@ -334,6 +338,9 @@ function postPeerage(state) {
   if (has('permSec')) out.push(lifeEra ? { key: 'permSec', life: true, why: 'your service at the head of the civil service', chance: 0.15 } : { key: 'permSec', rank: 'baron', why: 'your service at the head of the civil service', chance: 0.06 });
   if (has('met') && y >= 1990) out.push({ key: 'met', life: true, why: 'your service as Commissioner of Police of the Metropolis', chance: 0.4 });
   if (has('tuc') && lifeEra) out.push({ key: 'tuc', life: true, why: 'your leadership of the trade union movement', chance: 0.3 });
+  // Industrialists were made barons (Nuffield 1934, Leverhulme 1917) and, after 1958, life peers; charity chiefs life peers.
+  if (has('industry')) out.push(lifeEra ? { key: 'industry', life: true, why: 'your services to industry', chance: 0.06 } : { key: 'industry', rank: 'baron', why: 'your services to industry', chance: 0.06 });
+  if (has('charity') && lifeEra) out.push({ key: 'charity', life: true, why: 'your services to charity', chance: 0.05 });
   if (has('ambassador')) out.push(lifeEra ? { key: 'ambassador', life: true, why: 'your service as ambassador', chance: 0.08 } : { key: 'ambassador', rank: 'baron', why: 'your service as ambassador at a great post', chance: 0.05 });
   return out;
 }

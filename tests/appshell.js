@@ -73,7 +73,7 @@ const tests = {
   },
   'every screen is reachable from a menu'() {
     const reachable = new Set([...Object.values(GROUPS).flatMap((g) => g.items.map((i) => i.tab)), ...YOUR_LIFE.map((i) => i.tab)]);
-    const extra = ['life', 'conditions', 'cover', 'wellbeing', 'chamber', 'party', 'campaign', 'succession', 'household', 'estates', 'cases', 'underworld', 'govexams', 'agencies', 'intlorgs'];
+    const extra = ['life', 'conditions', 'cover', 'wellbeing', 'chamber', 'party', 'campaign', 'succession', 'household', 'estates', 'cases', 'underworld', 'govexams', 'agencies', 'intlorgs', 'charities'];
     for (const id of Object.keys(VIEWS)) assert.ok(reachable.has(id) || extra.includes(id), `${id} is in a menu or a section switcher`);
   },
   'menus are grouped, and a child sees only what a child can do'() {

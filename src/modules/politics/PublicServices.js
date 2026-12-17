@@ -44,6 +44,7 @@ import { lawValue } from './Laws.js';
 import { budgetAt, whereAt, executiveLevel, ARRANGEMENT_COST, setArrangementLookup, jurisdictionName } from './Budgets.js';
 import { executiveOf } from './Legislature.js';
 import { yearNow } from '../world/Eras.js';
+import { firmById, firmName } from '../world/NamedFirms.js';
 
 /** How each arrangement changes a service: what it costs and how much of it there is. */
 export const ARRANGEMENTS = {
@@ -133,7 +134,32 @@ export function providerFor(state, service, arrangement) {
   const opt = CATALOG[service]?.options[arrangement];
   if (!opt) return null;
   if (opt.provider === 'contract') return providerOf(state, service);
-  return { name: opt.name, profession: opt.profession };
+  const firm = arrangement === 'private' ? contractorOf(state, service) : null;
+  return firm ? { name: firm.name, profession: opt.profession, firmId: firm.id } : { name: opt.name, profession: opt.profession };
+}
+
+/**
+ * The real contractors of their day, where we know them (world/NamedFirms.js): Waste Management (1968)
+ * and Biffa for the bins, CCA (1983) and Wackenhut Corrections (1984) for American jails and prisons,
+ * Group 4 for Britain's first private prison (the Wolds, 1992), Rural/Metro (1948) for fire and
+ * ambulance, AMR (1992) for ambulances.
+ */
+const CONTRACTORS = {
+  sanitation: { US: ['wasteMgmt'], GB: ['biffa'] },
+  jail: { US: ['cca', 'geo'], GB: ['group4', 'serco'] },
+  prisons: { US: ['cca', 'geo'], GB: ['group4', 'serco'] },
+  federalPrisons: { US: ['geo', 'cca'], GB: ['group4', 'serco'] },
+  ems: { US: ['amr', 'ruralMetro'] },
+  fire: { US: ['ruralMetro'] },
+};
+function contractorOf(state, service) {
+  const y = yearNow(state);
+  for (const id of CONTRACTORS[service]?.[cc(state)] ?? []) {
+    const f = firmById(id);
+    const name = firmName(f, y);
+    if (name) return { id, name };
+  }
+  return null;
 }
 
 /** Where a service's government is, for someone living here. */
@@ -301,13 +327,14 @@ function matchingLevel(profession, size, grade, stepDown) {
   return [...usable].filter((l) => l.grade <= target).sort((a, b) => b.grade - a.grade)[0] ?? usable[0] ?? levels[0];
 }
 
-function moveTo(ctx, professionId, { gradeShift = 0, why, employerName = null }) {
+function moveTo(ctx, professionId, { gradeShift = 0, why, employerName = null, firmId = null }) {
   const { state, rng } = ctx;
   const old = state.career.job;
   const profession = getProfession(professionId);
   if (!profession) return false;
   const employer = createEmployer(rng, state, profession, state.character.regionId);
   if (employerName) employer.name = employerName;
+  if (firmId) employer.firmId = firmId; else if (employerName) delete employer.firmId;
   const level = matchingLevel(profession, employer.size, old.grade + gradeShift, gradeShift < 0);
   const years = old.yearsAtEmployer ?? 0;
   const salary = old.salary;
@@ -380,7 +407,7 @@ export const PublicServiceResolvers = {
     const p = providerFor(state, data.service, data.to ?? 'contracted');
     if (optionId === 'transfer' && p?.profession) {
       const sameCareer = p.profession === data.service;
-      const moved = moveTo(ctx, p.profession, { gradeShift: ctx.rng.chance(0.5) ? 0 : -1, why: `${CATALOG[data.service]?.label ?? 'Service'} ${data.to === 'abolished' ? 'abolished' : 'handed over'}: transferred to ${p.name}`, employerName: sameCareer && data.service === 'fire' ? `${cityName(data.regionId)} Area Fire Protection District` : null });
+      const moved = moveTo(ctx, p.profession, { gradeShift: ctx.rng.chance(0.5) ? 0 : -1, why: `${CATALOG[data.service]?.label ?? 'Service'} ${data.to === 'abolished' ? 'abolished' : 'handed over'}: transferred to ${p.name}`, employerName: sameCareer && data.service === 'fire' ? `${cityName(data.regionId)} Area Fire Protection District` : p.firmId ? p.name : null, firmId: p.firmId ?? null });
       if (moved) return ctx.log(`You transferred to ${p.name} as ${moved.title}.`, '🔁', 'good');
     }
     const severance = Math.round(job.salary * 0.25);

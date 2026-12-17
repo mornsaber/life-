@@ -42,6 +42,7 @@ import { priceLevel } from '../modules/world/Countries.js';
 import { regionOf } from '../modules/life/Regions.js';
 import { careerView, isPublicProfession } from './views/CareerView.js';
 import { govView, publicJobsView, agenciesView, intlTabView } from './views/GovView.js';
+import { charitiesView } from './views/CharitiesView.js';
 import { licensesView } from './views/LicensesView.js';
 import { schoolView } from './views/SchoolView.js';
 import { businessView } from './views/BusinessView.js';
@@ -123,7 +124,7 @@ import { eraCountryName } from '../modules/world/Eras.js';
 /** Eight sections across the top; related screens sit in a compact sub-tab row. */
 export const SECTIONS = [
   { id: 'life', label: 'Life', icon: '📜', tabs: [{ id: 'life', label: 'Story', icon: '📜' }, { id: 'world', label: 'The World', icon: '🌍' }, { id: 'goals', label: 'Goals', icon: '🎯' }, { id: 'people', label: 'People', icon: '👪' }, { id: 'community', label: 'Community', icon: '🙏' }, { id: 'activities', label: 'Activities', icon: '🏃' }, { id: 'honors', label: 'Honours', icon: '🏅' }, { id: 'achievements', label: 'Achievements', icon: '🏆' }, { id: 'society', label: 'Society', icon: '🥂' }] },
-  { id: 'work', label: 'Work', icon: '💼', tabs: [{ id: 'career', label: 'Career', icon: '💼' }, { id: 'business', label: 'Business', icon: '🏪' }, { id: 'licenses', label: 'Licenses & Certs', icon: '🪪' }, { id: 'resume', label: 'Résumé', icon: '📄' }] },
+  { id: 'work', label: 'Work', icon: '💼', tabs: [{ id: 'career', label: 'Career', icon: '💼' }, { id: 'business', label: 'Business', icon: '🏪' }, { id: 'licenses', label: 'Licenses & Certs', icon: '🪪' }, { id: 'charities', label: 'Charities', icon: '🤲' }, { id: 'resume', label: 'Résumé', icon: '📄' }] },
   { id: 'court', label: 'Court', icon: '👑', when: (st) => hasCourt(st), tabs: [{ id: 'court', label: 'Court', icon: '👑' }, { id: 'succession', label: 'Succession', icon: '🌳' }, { id: 'household', label: 'Household', icon: '🎗️' }, { id: 'estates', label: 'Estates', icon: '🏰' }] },
   { id: 'public', label: 'Public Service', icon: '🏛️', tabs: [{ id: 'gov', label: 'Jobs', icon: '🏛️' }, { id: 'govexams', label: 'Exams & Vetting', icon: '📝' }, { id: 'agencies', label: 'Agencies', icon: '🏢' }, { id: 'intlorgs', label: 'International', icon: '🌐' }] },
   { id: 'politics', label: 'Politics', icon: '🗳️', tabs: [{ id: 'politics', label: 'Office', icon: '🗳️' }, { id: 'chamber', label: 'Chamber', icon: '🏛️' }, { id: 'party', label: 'Party', icon: '🎗️' }, { id: 'campaign', label: 'Campaign', icon: '📣' }] },
@@ -320,6 +321,7 @@ export const VIEWS = {
   govexams: govView,
   agencies: agenciesView,
   intlorgs: intlTabView,
+  charities: charitiesView,
   military: militaryView,
   emergency: emergencyView,
   civic: civicServiceView,

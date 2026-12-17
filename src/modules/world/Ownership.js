@@ -106,7 +106,7 @@ const styleOf = (state, cc) => (SOVIET.includes(cc) ? 'su' : YUGO.includes(cc) ?
 /** The West's nationalised boards. */
 const WEST = {
   GB: { coal: (c, y) => [y < 1987 ? 'the National Coal Board' : 'British Coal'], rail: (c, y) => [y < 1965 ? 'British Railways' : 'British Rail'], power: (c, y) => [y < 1958 ? 'the British Electricity Authority' : 'the Central Electricity Generating Board', 'the area Electricity Board'],
-    telecom: (c, y) => [y < 1969 ? 'the General Post Office (telephones)' : y < 1981 ? 'Post Office Telecommunications' : 'British Telecom'], airline: (c, y) => (y < 1946 ? ['BOAC'] : y < 1974 ? ['BOAC', 'BEA'] : ['British Airways']), banking: () => ['the Bank of England'],
+    telecom: (c, y) => [y < 1969 ? 'the General Post Office (telephones)' : y < 1981 ? 'Post Office Telecommunications' : 'British Telecom'], airline: (c, y) => (y < 1946 ? ['BOAC'] : y < 1974 ? ['BOAC', 'BEA'] : ['British Airways']), banking: (c, y) => (y < 1970 ? ['Barclays (nationalised)', 'Midland Bank (nationalised)', 'Lloyds Bank (nationalised)', 'Westminster Bank (nationalised)'] : ['Barclays (nationalised)', 'Midland Bank (nationalised)', 'Lloyds Bank (nationalised)', 'National Westminster Bank (nationalised)']),
     health: (c) => [`${c} General Hospital (NHS)`, `the ${c} Royal Infirmary (NHS)`] },
   FR: { coal: () => ['Charbonnages de France (Houillères du bassin du Nord)'], rail: () => ['SNCF'], power: () => ['Électricité de France (EDF)'], telecom: (c, y) => [y < 1988 ? 'the PTT (Télécommunications)' : 'France Télécom'], airline: () => ['Air France'],
     banking: (c, y) => (y < 1966 ? ['Crédit Lyonnais', 'Société Générale', 'Comptoir national d\'escompte'] : ['Crédit Lyonnais', 'Société Générale', 'BNP (Banque Nationale de Paris)']) },

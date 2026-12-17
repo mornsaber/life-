@@ -15,7 +15,7 @@ const prof = (s) => s.career?.job?.professionId;
 export const SOCIAL = {
   id: 'social',
   name: 'Social Work & Charities',
-  professions: ['socialWork', 'cps', 'publicHealth', 'nonprofit'],
+  professions: ['socialWork', 'cps', 'publicHealth', 'nonprofit', 'aidWorker'],
   use: [MANAGEMENT, UNION],
   specialtyAt: 3,
   specialties: [

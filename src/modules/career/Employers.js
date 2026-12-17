@@ -178,6 +178,9 @@ export function splitAgencySite(profession, name) {
 /** City departments by their name of the year and of the city's politics (world/GovDepartments.js). */
 let deptNamer = null;
 export const setDeptNamer = (fn) => { deptNamer = fn; };
+/** The big private firms by name (world/NamedFirms.js). */
+let firmNamer = null;
+export const setFirmNamer = (fn) => { firmNamer = fn; };
 
 export function createEmployer(rng, state, profession, regionId, { agencyId = null } = {}) {
   // A firm or a ministry no bigger than its country can hold (no 'Major agency' on Pitcairn).
@@ -214,7 +217,11 @@ export function createEmployer(rng, state, profession, regionId, { agencyId = nu
   // A sector in state hands (or a planned economy): the state enterprise, not a private firm.
   const stateOwned = !merged && stateEmployerFor(state, profession, cc ?? 'US', rng);
   if (stateOwned) name = stateEnterpriseName(state, profession, cc ?? 'US', cityName(regionId), rng) ?? name;
-  else if (!merged && profession.sector === 'private') name = privateEmployerName(state, profession, cc ?? 'US', cityName(regionId), rng) ?? name;
+  const historic = !stateOwned && !merged && profession.sector === 'private' ? privateEmployerName(state, profession, cc ?? 'US', cityName(regionId), rng) : null;
+  if (historic) name = historic;
+  // A big private employer may be a firm of the day by name (Pan Am, Arthur Andersen, Woolworths).
+  const firm = !stateOwned && !merged && !historic && !agency && profession.sector === 'private' ? firmNamer?.(state, profession, cc ?? 'US', size) : null;
+  if (firm?.name) { name = firm.name; size = firm.size ?? size; }
   // A national agency is the employer ("Secret Intelligence Service (MI6)"); what follows the
   // dash in its listing ("Vauxhall Cross", "Heathrow") is the site you work at.
   let site = null;
@@ -251,6 +258,8 @@ export function createEmployer(rng, state, profession, regionId, { agencyId = nu
     ...(agency ? { agencyId: agency.id, ...(agency.titles ? { titleMap: { ...agency.titles } } : {}), ...(agency.pay ? { payFactor: agency.pay } : {}) } : {}),
     ...(stateOwned ? { ownership: 'state' } : {}),
     ...(dept && !merged && !stateOwned ? { dept: dept.key } : {}),
+    ...(firm?.firmId ? { firmId: firm.firmId } : {}),
+    ...(firm?.titles && !agency ? { titleMap: { ...firm.titles } } : {}),
   };
   // Every employer is a department of a persistent organization.
   attachOrg(state, employer, profession, regionId);

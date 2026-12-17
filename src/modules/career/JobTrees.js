@@ -70,7 +70,7 @@ export const JOB_FIELDS = {
   tech: { label: 'Science & Engineering', icon: '🔬', ids: ['research', 'nationalLab', 'engineering', 'structuralEng', 'mechanicalEng', 'electricalEng', 'chemicalEng', 'aerospaceEng', 'petroleumEng', 'nuclearEng', 'architecture', 'surveying', 'environmental', 'meteorology'] },
   health: { label: 'Medicine, Nursing & Ambulance', icon: '🩺', ids: ['medical', 'nursing', 'travelNursing', 'physicianAssistant', 'dentistry', 'pharmacy', 'veterinary', 'ems', 'privateEms', 'midwifery', 'traditionalHealing'] },
   therapy: { label: 'Therapy & Allied Health', icon: '🧠', ids: ['counseling', 'psychology', 'physicalTherapy', 'occupationalTherapy', 'speechPathology', 'respiratoryTherapy', 'imaging', 'dentalHygiene', 'dietitian', 'optometry', 'chiropractic'] },
-  social: { label: 'Social Work & Charities', icon: '🤝', ids: ['socialWork', 'cps', 'publicHealth', 'nonprofit'] },
+  social: { label: 'Social Work & Charities', icon: '🤝', ids: ['socialWork', 'cps', 'publicHealth', 'nonprofit', 'aidWorker'] },
   education: { label: 'Teaching & Libraries', icon: '🍎', ids: ['education', 'university', 'college', 'communityCollege', 'maritimeFaculty', 'library', 'missionTeaching'] },
   safety: { label: 'Police, Fire & Emergency', icon: '🚓', ids: ['police', 'sheriff', 'statePolice', 'gendarmerie', 'transitPolice', 'universityPolice', 'airportPolice', 'privatePolice', 'fire', 'stateFire', 'airportFire', 'privateFire', 'dispatch', 'emergencyManagement', 'policeStaff', 'crimeScene', 'fireCivilian'] },
   security: { label: 'Security, Parks & Wardens', icon: '🛡️', ids: ['tsa', 'privateSecurity', 'privateMilitary', 'gameWarden', 'parkService', 'parksRecreation', 'animalControl'] },

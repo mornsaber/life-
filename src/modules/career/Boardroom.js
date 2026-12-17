@@ -22,6 +22,7 @@ import { localWage } from '../world/Countries.js';
 import { leaveJob } from './CareerEngine.js';
 import { corpOf } from './CompanyLife.js';
 import { reputationOf, addReputation } from './Reputation.js';
+import { FIRMS, firmName } from '../world/NamedFirms.js';
 
 const money = (n) => `$${Math.round(n).toLocaleString()}`;
 const sideRng = (state) => new Random(((state.world?.seed ?? 1) * 1913 + state.character.age * 227 + 0xb0a) >>> 0);
@@ -52,7 +53,11 @@ export function atTheTop(job) {
 function invite(ctx, rng) {
   const { state } = ctx;
   const kind = rng.weighted([{ k: 'company', w: 5 }, { k: 'charity', w: 3 }, { k: 'public', w: 2 }], (x) => x.w).k;
-  const name = kind === 'company' ? `${rng.pick(PREFIX)} ${rng.pick(SUFFIX)}` : kind === 'charity' ? rng.pick(CHARITY) : rng.pick(PUBLIC);
+  // Half the time a board of the day by name: a great company, or a national charity (world/NamedFirms.js).
+  const y = yearNow(state);
+  const cc = state.character.countryId ?? 'US';
+  const real = kind !== 'public' && rng.chance(0.5) ? FIRMS.filter((f) => !f.hidden && Boolean(f.ngo) === (kind === 'charity') && f.cc.includes(cc) && firmName(f, y)) : [];
+  const name = real.length ? firmName(rng.pick(real), y) : kind === 'company' ? `${rng.pick(PREFIX)} ${rng.pick(SUFFIX)}` : kind === 'charity' ? rng.pick(CHARITY) : rng.pick(PUBLIC);
   if (boardsOf(state).some((b) => b.name === name)) return;
   const wage = localWage(state);
   const fee = kind === 'company' ? Math.round(rng.int(30, 120) * 1000 * wage / 1000) * 1000 : kind === 'public' ? Math.round(rng.int(10, 30) * 1000 * wage / 100) * 100 : 0;

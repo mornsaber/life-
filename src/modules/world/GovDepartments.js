@@ -26,8 +26,10 @@ import { getProfession } from '../career/JobTrees.js';
 import { levelById } from '../career/Ladder.js';
 import { applyLevel, hire, leaveJob } from '../career/CareerEngine.js';
 import { yearlyCount, bumpYearly } from '../../core/State.js';
-import { clamp } from '../../core/Random.js';
-import { sideRng } from '../org/Organizations.js';
+import { clamp, Random } from '../../core/Random.js';
+
+/** Its own random stream (so this module's draws never shift anyone else's). */
+const sideRng = (state, salt = 0) => new Random((((state.world?.seed ?? 1) * 2654435761) ^ ((state.character?.age ?? 0) * 7919 + 6007 + salt)) >>> 0);
 
 /** The departments, and the careers they employ. */
 export const DEPTS = {
@@ -267,7 +269,7 @@ function abolishedUnit(ctx) {
   const p = getProfession(job.professionId);
   const levelId = job.levelId;
   leaveJob(ctx, `The ${was} was abolished`, { fired: false });
-  const nj = hire(ctx, { professionId: p.id, levelId, employer: createEmployer(sideRng(state), state, p, regionId) });
+  const nj = hire(ctx, { professionId: p.id, levelId, employer: createEmployer(sideRng(state, 17), state, p, regionId) });
   if (nj) ctx.log(`The ${was} was abolished. You went over to the ${nj.employer.name}.`, '✂️', 'milestone');
 }
 
@@ -291,7 +293,7 @@ function npcReorg(ctx) {
   const y = yearNow(state);
   const regionId = state.character.regionId;
   if (y < 1900 || isMayor(state)) return;
-  const rng = sideRng(state);
+  const rng = sideRng(state, 34);
   const rec = recordOf(state, regionId);
   // Sanitation in and out of public works (a budget crunch merges, a new mayor splits).
   if (deptExists(regionId, 'sanitation', y) && rng.chance(rec?.merged?.sanitation ? 0.02 : 0.004)) return setMerged(ctx, regionId, 'sanitation', !rec?.merged?.sanitation);
@@ -333,7 +335,7 @@ export function cityDepartments(state, regionId = state.character.regionId) {
   const y = yearNow(state);
   return Object.entries(DEPTS).filter(([key]) => deptExists(regionId, key, y)).map(([key, d]) => ({
     key, label: d.label, icon: d.icon, name: deptName(state, regionId, key, y), merged: Boolean(recordOf(state, regionId)?.merged?.[key]),
-    union: deptUnion(regionId, key, y), note: DEPT_NOTES[regionId]?.[key] ?? null,
+    union: deptUnion(regionId, key, y), note: DEPT_NOTES[regionId]?.[key] ?? (key === 'homeless' && y >= 1987 ? 'Most shelters and outreach are run by charities under city contracts, paid for in part by federal money from the McKinney Act of 1987.' : null),
     units: Object.entries(UNITS).filter(([unit, u]) => u.dept === key && unitExists(state, regionId, unit, y)).map(([unit, u]) => {
       const a = staticUnit(regionId, unit) ?? dynamicAgency(state, regionId, unit);
       return { unit, name: (a && agencyName(a, y)) ?? u.label };

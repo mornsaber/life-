@@ -46,7 +46,8 @@ const tests = {
   'negotiating: each ask has odds, and a win changes the offer'() {
     let improved = 0;
     let lost = 0;
-    for (let seed = 1; seed <= 30; seed++) {
+    // Sixty seeds: a loss needs a failed ask and a withdrawal, so thirty can miss it by chance.
+    for (let seed = 1; seed <= 60; seed++) {
       const { engine, state, ctx } = worker('corporate', 'specialist', { seed, size: 'large' });
       const offer = makeOffer(ctx, { headhunter: true });
       const asks = asksFor(state, offer);
