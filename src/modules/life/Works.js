@@ -17,7 +17,8 @@ import { clamp } from '../../core/Random.js';
 import { addHonor, yearlyCount, bumpYearly } from '../../core/State.js';
 import { yearNow } from '../world/Eras.js';
 import { priceLevel } from '../world/Countries.js';
-import { registerFameSource, addBuzz } from './Fame.js';
+import { addBuzz } from './Fame.js';
+import { registerFameSource } from './FameHooks.js';
 import { radioHere, tvHere } from './FameOfTheDay.js';
 
 export const KINDS = {

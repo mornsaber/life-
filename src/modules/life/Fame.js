@@ -24,6 +24,7 @@ import { localWage } from '../world/Countries.js';
 import { yearNow } from '../world/Eras.js';
 import { scandalWeight, pressLawOdds } from './FameUse.js';
 import { brandsNow, scandalsNow, tierLine, showOfTheDay, intrusionOfTheDay, reachOf } from './FameOfTheDay.js';
+import { FAME_SOURCES } from './FameHooks.js';
 
 export const TIERS = [
   [0, 'Unknown', '🙂'], [10, 'Locally known', '🗞️'], [25, 'Well known', '📰'], [45, 'Famous', '⭐'], [70, 'A star', '🌟'], [90, 'An icon', '💫'],
@@ -34,9 +35,8 @@ const fm = (state) => (state.fame ??= { score: 0, peak: 0, buzz: 0, tier: 0, dea
 const OFFICE_FAME = [0, 3, 8, 14, 24, 40, 80];
 const SPORT_FAME = { minor: 6, pro: 18, starter: 30, allStar: 48 };
 
-/** Other systems' contributions to fame: fn(state, add(id, label, value, infamy)). */
-const FAME_SOURCES = [];
-export const registerFameSource = (fn) => FAME_SOURCES.push(fn);
+/** Other systems' contributions to fame live in FameHooks.js (re-exported for older imports). */
+export { registerFameSource } from './FameHooks.js';
 
 /** Everything that makes you known, as { id, label, value, infamy }. */
 export function fameSources(state) {

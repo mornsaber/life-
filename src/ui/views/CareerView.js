@@ -28,7 +28,7 @@ function breastBadgeFigure(job, profession, cc) {
   try { b = serviceBadge(job, profession, cc); } catch { b = null; }
   if (!b) return '';
   const big = b.svg.replace(/width="([\d.]+)" height="([\d.]+)"/, (m, w, h) => `width="${w * 1.5}" height="${h * 1.5}"`);
-  return `<figure class="breast-badge" style="margin:0;text-align:center;max-width:96px;flex:0 0 auto">${big}<figcaption class="fine" style="overflow-wrap:anywhere">${esc(b.label)}</figcaption></figure>`;
+  return `<figure class="breast-badge" style="margin:0;text-align:center;max-width:110px;flex:0 0 auto"${b.note ? ` title="${esc(b.note)}"` : ''}>${big}<figcaption class="fine" style="line-height:1.25">${esc(b.label)}</figcaption></figure>`;
 }
 import { isEmployed } from '../../core/State.js';
 import { branchOf, rankOf } from '../../modules/military/MilitaryEngine.js';

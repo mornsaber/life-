@@ -16,7 +16,8 @@
 import { Random } from '../../core/Random.js';
 import { yearNow } from '../world/Eras.js';
 import { priceLevel } from '../world/Countries.js';
-import { fameScore, registerFameSource, addBuzz } from './Fame.js';
+import { fameScore, addBuzz } from './Fame.js';
+import { registerFameSource } from './FameHooks.js';
 import { reachOf } from './FameOfTheDay.js';
 
 const EU = ['FR', 'DE', 'IT', 'ES', 'NL', 'BE', 'AT', 'SE', 'DK', 'FI', 'IE', 'PT', 'GR', 'PL', 'GB'];

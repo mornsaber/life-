@@ -265,7 +265,7 @@ export function insigniaCodexCard(state) {
     if (!badges.some((x) => x.b) && !sb) return '';
     const items = badges.map(({ l, b }) => row(b, job.titleMap?.[l.id] ?? l.title, l.track === 'mgmt' ? 'command' : '', held.has(l.id), l.id === job.levelId)).join('');
     const none = !badges.some((x) => x.b);
-    return card('Insignia Codex', `${sb ? `<p>${sb.svg} <b>Service badge:</b> ${esc(sb.label)} <small class="muted">(worn at every grade; not a rank)</small></p>` : ''}${none ? '<p class="fine">This service wears no rank insignia: grades show on paper, not on the uniform.</p>' : `<h4 class="sub">Rank insignia</h4><ul class="history">${items}</ul>`}<p class="fine">As worn this year. A dash: no rank insignia at that grade (the plain uniform).</p>`, { icon: '📖', summary: `${levels.length} ranks` });
+    return card('Insignia Codex', `${sb ? `<p>${sb.svg} <b>Service badge:</b> ${esc(sb.label)} <small class="muted">${sb.note ? `${esc(sb.note)} ` : ''}Worn at every grade; not a rank.</small></p>` : ''}${none ? '<p class="fine">This service wears no rank insignia: grades show on paper, not on the uniform.</p>' : `<h4 class="sub">Rank insignia</h4><ul class="history">${items}</ul>`}<p class="fine">As worn this year. A dash: no rank insignia at that grade (the plain uniform).</p>`, { icon: '📖', summary: `${levels.length} ranks` });
   } catch { return ''; }
 }
 

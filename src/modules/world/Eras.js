@@ -1112,7 +1112,9 @@ const rungRe = (modern) => new RegExp(`(?<!\\b(?!(?:Needs|Requires|Entry|Earn|Ho
 const PROF_RES = Object.fromEntries(Object.entries(PROFESSION_RUNGS).map(([id, list]) => [id, list.map(([modern, old, until]) => [rungRe(modern), old, until])]));
 // A country's row may also say from when the old name held ([modern, old, until, from]).
 // …and, as a fifth, the states (Länder) it holds in: the Volkspolizei's ranks only in the East.
-const COUNTRY_RES = Object.fromEntries(Object.entries(COUNTRY_RUNGS).map(([cc, list]) => [cc, list.map(([modern, old, until, from = 0, states = null]) => [rungRe(modern), old, until, from, states])]));
+const COUNTRY_RES = Object.fromEntries(Object.entries(COUNTRY_RUNGS).map(([cc, list]) => [cc, list.map(([modern, old, until, from = 0, states = null, profs = null]) => [rungRe(modern), old, until, from, states, profs])]));
+/** A country's row scoped to some careers holds only for them. */
+const forProf = (profs, professionId) => !profs || profs.includes(String(professionId ?? '').replace(/^[a-z]{2}_/, ''));
 const inStates = (states) => { if (!states) return true; try { return states.includes(stateIdHook.of(getEraState())); } catch { return false; } };
 /** Country names that hold in every year (the present included). */
 /**
@@ -1153,13 +1155,13 @@ let PREFILTER = true;
 /** Tests compare output with the shortcut off. */
 export const setRenamePrefilter = (on) => { PREFILTER = on; };
 const rep = (t, re, to) => { const need = PREFILTER ? needOf(re) : null; return need && !t.includes(need) ? t : t.replace(re, to); };
-function countryRungs(t) {
-  for (const [re, old, until] of COUNTRY_RES[getEraState()?.character?.countryId ?? 'US'] ?? []) if (until >= 9999) t = rep(t, re, old);
+function countryRungs(t, professionId = null) {
+  for (const [re, old, until, , , profs] of COUNTRY_RES[getEraState()?.character?.countryId ?? 'US'] ?? []) if (until >= 9999 && forProf(profs, professionId)) t = rep(t, re, old);
   return t;
 }
 function periodRungs(t, professionId = null) {
   for (const [re, old, until] of PROF_RES[professionId] ?? []) if (ERA_YEAR < until) t = rep(t, re, old);
-  for (const [re, old, until, from, states] of COUNTRY_RES[getEraState()?.character?.countryId ?? 'US'] ?? []) if (ERA_YEAR < until && ERA_YEAR >= from && inStates(states)) t = rep(t, re, old);
+  for (const [re, old, until, from, states, profs] of COUNTRY_RES[getEraState()?.character?.countryId ?? 'US'] ?? []) if (ERA_YEAR < until && ERA_YEAR >= from && inStates(states) && forProf(profs, professionId)) t = rep(t, re, old);
   for (const [re, old, until] of RUNG_RES) if (ERA_YEAR < until) t = rep(t, re, old);
   return t;
 }
@@ -1179,7 +1181,7 @@ export function periodTitle(title, gender = getEraState()?.character?.gender, pr
   if (!title) return title;
   title = genderedTitle(title, gender);
   title = womensPoliceTitle(title, gender, professionId);
-  if (ERA_YEAR >= PRESENT) return countryRungs(title);
+  if (ERA_YEAR >= PRESENT) return countryRungs(title, professionId);
   let t = periodRungs(title, professionId);
   for (const [re, old, until] of OLD_TITLES) if (ERA_YEAR < until) t = rep(t, re, old);
   return t;

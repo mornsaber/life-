@@ -30,7 +30,7 @@ export const SAFETY = {
     { id: 'mounted', name: 'The mounted branch', icon: '🐎', professions: POLICE },
     { id: 'marine', name: 'The marine unit', icon: '🚤', professions: POLICE },
     { id: 'dogs', name: 'The dog section', icon: '🐕', from: 1946, professions: POLICE },
-    { id: 'firearms', name: 'Firearms (armed response)', icon: '🎯', from: 1966, professions: POLICE },
+    { id: 'firearms', name: 'Armed Response', icon: '🎯', from: 1966, professions: POLICE },
     { id: 'publicOrder', name: 'Public order', icon: '🛡️', from: 1970, professions: POLICE },
     { id: 'rescue', name: 'Technical rescue', icon: '🪢', from: 1960, professions: FIRE },
     { id: 'hazmat', name: 'Hazardous materials', icon: '☣️', from: 1970, professions: FIRE },

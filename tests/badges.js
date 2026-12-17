@@ -21,10 +21,10 @@ const badge = (pid, levelId, cc = 'US', y = 1990, extra = {}) => {
 const tests = {
   'police: silver shield for officers, gold for sergeants and detectives, a number that stays'() {
     const off = badge('police', 'officer');
-    assert.match(off.label, /Silver shield No\. \d+/);
+    assert.match(off.label, /Silver shield, No\. \d+/);
     assert.match(off.svg, /POLICE/);
     const det = badge('police', 'detective');
-    assert.match(det.label, /gold shield/i);
+    assert.match(det.label, /^Gold detective's shield/);
     assert.match(badge('police', 'sergeant').svg, /SERGEANT/);
     assert.match(badge('police', 'sergeant').label, /^Gold/);
     assert.equal(badge('police', 'officer').label, badge('police', 'officer', 'US', 1995).label, 'the same number every year');
@@ -32,14 +32,14 @@ const tests = {
     assert.ok(!/No\./.test(badge('police', 'chief').label), 'the chief\'s shield has no number');
   },
   'sheriffs wear the star, firefighters the Maltese cross, EMS the Star of Life'() {
-    assert.match(badge('sheriff', 'deputy').label, /Sheriff's star/);
+    assert.match(badge('sheriff', 'deputy').label, /sheriff's star/i);
     assert.match(badge('fire', 'firefighter').label, /Silver Maltese cross/);
     assert.match(badge('fire', 'captain').label, /Gold Maltese cross/);
     assert.match(badge('ems', 'paramedic').label, /Star of Life/);
     assert.equal(badge('ems', 'paramedic', 'US', 1965), null, 'no Star of Life before 1973');
   },
   'abroad and in the past'() {
-    assert.match(badge('police', 'officer', 'GB').label, /Brunswick star under the crown/);
+    assert.match(badge('police', 'officer', 'GB').label, /Brunswick star and crown/);
     assert.match(badge('police', 'officer', 'IE', 1990).label, /Garda/);
     assert.match(badge('police', 'officer', 'IE', 1910).label, /Brunswick/, 'the RIC before 1922');
     assert.match(badge('police', 'officer', 'DE', 1930).svg, /POLIZEI/, 'the plain police star before the Polizeistern');
@@ -60,7 +60,7 @@ const tests = {
   'continental police: the Polizeistern, the RF wreath, the gendarmes\' grenade, the Italian eagle, each from its year'() {
     assert.match(badge('police', 'officer', 'DE', 1990).label, /Polizeistern/);
     assert.doesNotMatch(badge('police', 'officer', 'DE', 1930).label, /Polizeistern/, 'the star is post-war');
-    assert.match(badge('statePolice', 'trooper', 'FR', 1990).label, /RF in oak and laurel/);
+    assert.match(badge('statePolice', 'trooper', 'FR', 1990).label, /Police nationale/);
     assert.doesNotMatch(badge('statePolice', 'trooper', 'FR', 1950).label, /RF/, 'the Police nationale dates from 1966');
     assert.match(badge('gendarmerie', PROFESSIONS.gendarmerie.levels[0].id, 'FR', 1990).label, /flaming grenade/);
     assert.match(badge('statePolice', 'trooper', 'IT', 1990).label, /Polizia di Stato/);

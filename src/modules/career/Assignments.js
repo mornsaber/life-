@@ -37,11 +37,11 @@ const ENGLISH = ['US', 'GB', 'IE', 'AU', 'NZ', 'CA', 'ZA', 'IN', 'SG', 'JM', 'NG
 /** The postings, by service. title(job, base) gives the posted title, or null to keep the rank's. */
 export const ASSIGNMENTS = {
   police: [
-    { id: 'cid', icon: '🕵️', name: (s) => `Detective work (${CID_NAME[ccOf(s)] ?? CID_NAME['*']})`, from: (s) => CID_FROM[ccOf(s)] ?? CID_FROM['*'], minYears: 2, abilities: ['audit'], pay: 1.04, detective: true,
+    { id: 'cid', icon: '🕵️', name: (s) => CID_NAME[ccOf(s)] ?? CID_NAME['*'], from: (s) => CID_FROM[ccOf(s)] ?? CID_FROM['*'], minYears: 2, abilities: ['audit'], pay: 1.04, detective: true,
       blurb: 'Plain clothes, case files, interviews and informants. Murders, robberies and frauds are yours to solve.' },
     { id: 'traffic', icon: '🏍️', name: (s) => (ccOf(s) === 'GB' && yearNow(s) >= 2000 ? 'Roads Policing' : 'Traffic'), from: () => 1925, minYears: 1, blurb: 'Motor patrols, crashes, drink-drivers and the fast roads.' },
     { id: 'k9', icon: '🐕', name: (s) => (ENGLISH.includes(ccOf(s)) && ccOf(s) !== 'US' ? 'the Dog Section' : 'K-9'), from: () => 1946, minYears: 2, blurb: 'You and your dog: tracking, searches and the fights nobody else can break up.' },
-    { id: 'armed', icon: '🎯', name: (s) => (ccOf(s) === 'US' ? 'SWAT' : ccOf(s) === 'GB' ? 'Firearms (armed response)' : 'the tactical unit'), from: (s) => (ccOf(s) === 'US' ? 1968 : 1966), minYears: 3, pay: 1.03, blurb: 'Armed response, raids and sieges. Long waits, short moments.' },
+    { id: 'armed', icon: '🎯', name: (s) => (ccOf(s) === 'US' ? 'SWAT' : ccOf(s) === 'GB' ? 'the Firearms Unit' : 'the tactical unit'), from: (s) => (ccOf(s) === 'US' ? 1968 : 1966), minYears: 3, pay: 1.03, blurb: 'Armed response, raids and sieges. Long waits, short moments.' },
     { id: 'special', icon: '🗂️', name: (s) => (ccOf(s) === 'GB' || ccOf(s) === 'IE' ? 'Special Branch' : ccOf(s) === 'US' ? 'the Intelligence Division' : 'political intelligence'), from: (s) => (ccOf(s) === 'GB' ? 1883 : 1910), minYears: 4, abilities: ['audit'], detective: true, blurb: 'Anarchists, spies, protection of ministers; files that never see a court.' },
     { id: 'training', icon: '🎓', name: () => 'the training school', from: () => 1890, minYears: 5, blurb: 'Teaching recruits the job you learned the hard way.' },
   ],
@@ -84,10 +84,17 @@ export function assignedTitle(state, job, base = job.baseTitle ?? job.title) {
       return `Detective ${rank}`;
     }
     if (['DE', 'AT', 'CH'].includes(ccOf(state)) && /^Polizei/.test(base)) return base.replace(/^Polizei/, 'Kriminal');
-    return `${base} (${CID_NAME[ccOf(state)] ?? CID_NAME['*']})`;
+    return `${base}, ${unitOf(CID_NAME[ccOf(state)] ?? CID_NAME['*'])}`;
   }
   if (fam === 'fire' && ['investigation', 'prevention'].includes(a.id) && /^(Firefighter|Driver\/Engineer|Fire ?fighter)$/.test(base)) return a.id === 'investigation' ? 'Fire Investigator' : 'Fire Inspector';
-  return `${base} (${a.name(state)})`;
+  return `${base}, ${unitOf(a.name(state))}`;
+}
+/** A posting's name as a title's unit: "the training school" → "Training School", "la police judiciaire" → "Police judiciaire". */
+function unitOf(name) {
+  const english = /^the /.test(name);
+  const bare = name.replace(/^(the|la|le|les|die|der) /, '');
+  if (!english) return bare[0].toUpperCase() + bare.slice(1);
+  return bare.replace(/\b([a-z])([a-z]*)/g, (w, c, r) => (['of', 'and'].includes(w) ? w : c.toUpperCase() + r));
 }
 /** The line ranks that hold detective grades (sergeants and above have their own ranks). */
 const DET_LINE = /^(officer|senior|deputy|trooper|court)$/;

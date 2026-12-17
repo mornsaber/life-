@@ -87,7 +87,7 @@ const mortarboard = () => `<path d="M38 22 L60 14 L82 22 L60 30 Z" fill="#141414
 const gown = (c = '#141414', silk = false) => `<path d="M38 46 L48 44 L46 140 L34 140 Z M82 46 L72 44 L74 140 L86 140 Z" fill="${c}"/>${silk ? `<path d="M47 46 L45 140 M73 46 L75 140" stroke="#2a2a2a" stroke-width="2"/>` : ''}`;
 const nameBadge = (c = WHITE) => `<rect x="66" y="56" width="10" height="4" rx="1" fill="${c}" stroke="#888" stroke-width=".4"/>`;
 const vest = (c) => `<path d="M42 48 L54 46 L57 104 L41 104 Z M78 48 L66 46 L63 104 L79 104 Z" fill="${c}"/>`;
-const letters = (word, c = '#e8c21a') => `<text x="60" y="${word.length > 3 ? 80 : 82}" font-size="${word.length > 3 ? 7 : 9}" font-weight="800" text-anchor="middle" fill="${c}" font-family="sans-serif">${word}</text>`;
+const letters = (word, c = '#e8c21a') => `<text x="60" y="${word.length > 3 ? 80 : 82}" font-size="${word.length > 12 ? 3.4 : word.length > 8 ? 4.4 : word.length > 3 ? 7 : 9}" font-weight="800" text-anchor="middle" fill="${c}" font-family="sans-serif">${word}</text>`;
 const earpiece = () => `<path d="M70 32 Q73 40 70 50" stroke="#c9c9c9" stroke-width=".8" fill="none"/><circle cx="66" cy="54" r="1" fill="${GOLD}"/>`;
 const plateCarrier = () => `<rect x="44" y="52" width="32" height="34" rx="3" fill="#6b6248"/><rect x="47" y="58" width="8" height="10" fill="#5a523c"/><rect x="65" y="58" width="8" height="10" fill="#5a523c"/><rect x="54" y="30" width="12" height="3" rx="1.5" fill="#111"/>`;
 const tabard = (c, cross) => `<path d="M44 48 L76 48 L76 104 L44 104 Z" fill="${c}"/>${cross}`;
@@ -495,9 +495,17 @@ const k9Patch = () => `<rect x="64" y="58" width="12" height="7" rx="1" fill="#1
  * detectives (the badge on the belt), the armed units' tactical kit, traffic's high-visibility jacket,
  * the rescue and hazmat crews' kit, the flight suit of the air ambulance.
  */
-export function assignmentOutfit(assignmentId, { y = 2000, cc = 'US', female = false, coat = NAVY } = {}) {
+export function assignmentOutfit(assignmentId, { y = 2000, cc = 'US', female = false, coat = NAVY, service = 'police' } = {}) {
   const crown = CROWN.includes(cc);
   switch (assignmentId) {
+    // Special Branch, the intelligence division: plain clothes, and nothing on show.
+    case 'special': return { kind: 'uniform', coat: y < 1970 ? '#33302c' : '#2a2d33', legs: y < 1970 ? '#33302c' : '#24272c', hat: y < 1965 && !female ? fedora('#2a2a2e') : '', over: shirtTie(y < 1970 ? '#2a2a2a' : '#3b3f47'), buttons: '#444', rank: null, noBadge: true, skirt: female && y < 1975, note: 'Plain clothes, and nothing on show: Special Branch and the intelligence officers keep their warrant cards in their pockets.' };
+    // The training school: the instructor's campaign hat (American and Canadian academies) or the cap.
+    case 'training': return { kind: 'uniform', coat, legs: coat, hat: service === 'fire' ? peaked(coat, coat, GOLD) : ['US', 'CA'].includes(cc) && y >= 1920 ? flatBrim('#6b5a3a') : peaked(coat, coat, '#c9ced6'), over: letters('INSTRUCTOR', '#f2f2f2') + belt('#1d1d1d'), buttons: '#c9ced6', rank: 'sleeve', note: ['US', 'CA'].includes(cc) && service !== 'fire' ? 'The training school: the instructor\'s campaign hat, and a voice that carries across the drill square.' : 'The training school: the ordinary uniform, marked INSTRUCTOR.' };
+    // Fire prevention: the inspector's light uniform shirt, the badge on the chest.
+    case 'prevention': return { kind: 'uniform', coat: y >= 1960 ? '#e6ecf3' : coat, legs: NAVY, hat: '', over: y >= 1960 ? shirtTie('#1d2540', '#e6ecf3') : '', buttons: '#c9ced6', rank: 'sleeve', note: 'Fire prevention: the inspector\'s uniform shirt, a clipboard and the authority to close the building.' };
+    // Fire investigation: a dark jacket marked for the job.
+    case 'investigation': return { kind: 'uniform', coat: '#22324a', legs: '#22324a', hat: '', over: letters(cc === 'US' ? 'FIRE MARSHAL' : 'FIRE INVESTIGATION', '#e8c21a'), buttons: null, rank: 'sleeve', note: 'Fire investigation: the marked jacket over plain clothes, and boots for the ashes.' };
     case 'cid': return { kind: 'uniform', coat: y < 1970 ? '#4a4540' : '#3d4048', legs: y < 1970 ? '#4a4540' : '#2f3238', hat: y < 1965 && !female ? fedora() : '', over: shirtTie(y < 1970 ? '#6b1f1f' : '#2a4a7a'), buttons: '#555', rank: null, badgeAt: 'belt', skirt: female && y < 1975, note: y < 1965 ? 'Plain clothes: a suit and a hat, the badge clipped to the belt.' : 'Plain clothes: the suit, the badge on the belt beside the gun.' };
     case 'armed': case 'tactical': return y < 1968 ? null : { kind: 'uniform', coat: '#2b2f36', legs: '#2b2f36', hat: tacHelmet(), over: plateCarrier(), buttons: null, rank: 'sleeve', note: 'Tactical dress: the helmet and the plate carrier over the dark uniform.' };
     case 'traffic': return y < 1925 ? null : { kind: 'uniform', coat, legs: coat, hat: crown ? peaked('#f6f6f4', '#1d1d1d', '#c9ced6') : ['US', 'CA'].includes(cc) && y >= 1995 ? '' : peaked(coat, coat, '#c9ced6'), over: y >= 1975 ? hiVis() : belt('#f6f6f4'), buttons: '#c9ced6', rank: 'sleeve', note: y >= 1975 ? 'Traffic: the high-visibility jacket over the uniform.' : crown ? 'Traffic: the white cap of the motor patrols.' : 'Traffic: a white Sam Browne belt for the road.' };

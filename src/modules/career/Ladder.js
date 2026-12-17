@@ -119,6 +119,8 @@ const FIRE = ['fire', 'airportFire', 'stateFire', 'ems'];
 const SCHOOLS = ['education', 'schoolBus'];
 /** The command ranks of particular services, in their own words (a library has no deputy commissioner). */
 const MEGA_BY_ID = {
+  // A city's sanitation department's top floor (New York's titles).
+  sanitation: ['Bureau Chief', 'Assistant Commissioner', 'First Deputy Commissioner'],
   library: ['Principal Librarian', 'Assistant City Librarian', 'Deputy City Librarian'],
   publicWorks: ['Division Engineer', 'Assistant Director of Public Works', 'Deputy Director of Public Works'],
   waterUtility: ['Division Manager', 'Assistant Director of Water Utilities', 'Deputy Director of Water Utilities'],
@@ -140,7 +142,8 @@ const MEGA_BY_ID = {
 export function megaRanks(profession) {
   const id = profession.id;
   if (FEDERAL_LE.includes(id)) return ['Section Chief', 'Deputy Assistant Director', 'Assistant Director'];
-  if (POLICE.includes(id)) return ['Deputy Inspector', 'Inspector', 'Assistant Chief', 'Chief of Department'];
+  // Above the deputy chief, in order (a city's own titles, like the NYPD's inspectors, come from its agency).
+  if (POLICE.includes(id)) return ['Assistant Chief', 'Bureau Chief', 'Chief of Patrol', 'Chief of Department'];
   if (FIRE.includes(id)) return ['Deputy Assistant Chief', 'Assistant Chief', 'Chief of Department'];
   if (CORRECTIONS.includes(id)) return ['Complex Warden', 'Regional Deputy Director', 'Deputy Commissioner of Corrections'];
   if (id === 'education') return ['Network Superintendent', 'Chief Academic Officer'];
@@ -203,6 +206,15 @@ export function addGovernmentTiers(profession) {
     rankPay: Math.round((1 + 0.04 * (i + 1)) * 100) / 100,
   }));
   levels.splice(at, 0, ...added);
+  // The NYPD's inspectors sit between captain and the chiefs: below the highest management rung, not above it.
+  if (POLICE.includes(profession.template ?? profession.id) && !levels.some((l) => /Inspector/.test(l.title))) {
+    const under = ['Deputy Inspector', 'Inspector'].map((title, i) => ({
+      id: `${below.id}_insp${i + 1}`, title, grade: below.grade, track: 'mgmt', years: 3,
+      abilities: [...new Set([...below.abilities, 'supervise'])], minSize: 'mega', reports: below.reports ?? 6,
+      ...(below.req ? { req: below.req } : {}), command: true, rankPay: Math.round((0.92 + 0.04 * i) * 100) / 100,
+    }));
+    levels.splice(levels.indexOf(below), 0, ...under);
+  }
   // At a major agency the head out-earns every command rank under it.
   if (added.length && !hq) top.megaHeadPay = Math.round((1 + 0.04 * (added.length + 1)) * 100) / 100;
 }
