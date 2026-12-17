@@ -264,6 +264,33 @@ export const FIRMS = [
   F('telmex', ['tech', 'lineworker', 'switchboard'], ['MX'], [[1990, 9999, 'Telmex']], { weight: 2 }),
   F('mexicana', AIR, ['MX'], [[1921, 2010, 'Mexicana de Aviación']], { weight: 2, end: 'Mexicana stopped flying in August 2010 and never flew again.' }),
 
+  // South Korea, Turkey, Egypt, Nigeria, Argentina, Indonesia; China and Russia only after their planned years
+  // (the namer names no private firm while the state owns everything).
+  F('samsung', ['tech', 'electricalEng', 'manufacturing', 'corporate'], ['KR'], [[1938, 9999, 'Samsung']], { weight: 4 }),
+  F('hyundai', CAR, ['KR'], [[1947, 9999, 'Hyundai']], { weight: 3 }),
+  F('lg', ['tech', 'electricalEng', 'manufacturing', 'chemicalEng'], ['KR'], [[1947, 1983, 'Lucky Chemical (Lak-Hui)'], [1983, 1995, 'Lucky-Goldstar'], [1995, 9999, 'LG']], { weight: 2 }),
+  F('daewoo', [...CAR, 'tech'], ['KR'], [[1967, 1999, 'Daewoo']], { weight: 2, end: 'Daewoo collapsed in 1999 under $80 billion of debt after the Asian financial crisis — the biggest corporate failure in history to that day.' }),
+  F('koc', ['manufacturing', 'corporate', 'retail'], ['TR'], [[1926, 9999, 'Koç Holding']], { weight: 3 }),
+  F('sabanci', ['manufacturing', 'finance', 'corporate'], ['TR'], [[1967, 9999, 'Sabancı Holding']], { weight: 2 }),
+  F('orascom', ['trades', 'engineering', 'tech'], ['EG'], [[1976, 9999, 'Orascom']], { weight: 2 }),
+  F('firstBank', BANK, ['NG'], [[1894, 1957, 'Bank of British West Africa'], [1957, 1965, 'Bank of West Africa'], [1965, 1979, 'Standard Bank of Nigeria'], [1979, 9999, 'First Bank of Nigeria']], { weight: 3 }),
+  F('uac', ['retail', 'logistics', 'corporate', 'manufacturing'], ['NG', 'GH'], [[1929, 9999, 'United Africa Company (UAC)']], { weight: 3 }),
+  F('dangote', ['manufacturing', 'corporate', 'logistics'], ['NG'], [[1981, 9999, 'Dangote Group']], { weight: 3 }),
+  F('mtnNg', ['tech', 'lineworker', 'sales'], ['NG'], [[2001, 9999, 'MTN Nigeria']], { weight: 2 }),
+  F('arcor', ['manufacturing'], ['AR'], [[1951, 9999, 'Arcor']], { weight: 2 }),
+  F('techint', ['manufacturing', 'engineering', 'ironworking'], ['AR'], [[1945, 9999, 'Techint']], { weight: 2 }),
+  F('astra', CAR, ['ID'], [[1957, 9999, 'Astra International']], { weight: 3 }),
+  F('bca', BANK, ['ID'], [[1957, 9999, 'Bank Central Asia']], { weight: 2 }),
+  F('gudangGaram', ['manufacturing'], ['ID'], [[1958, 9999, 'Gudang Garam']], { weight: 2 }),
+  F('huawei', ['tech', 'electricalEng'], ['CN'], [[1987, 9999, 'Huawei']], { weight: 3 }),
+  F('lenovo', ['tech', 'manufacturing'], ['CN'], [[1984, 2004, 'Legend'], [2004, 9999, 'Lenovo']], { weight: 2 }),
+  F('haier', ['manufacturing', 'electricalEng'], ['CN'], [[1984, 9999, 'Haier']], { weight: 2 }),
+  F('alibaba', ['tech', 'logistics', 'dataScience'], ['CN'], [[1999, 9999, 'Alibaba']], { weight: 3 }),
+  F('tencent', ['tech', 'gameDevelopment', 'dataScience'], ['CN'], [[1998, 9999, 'Tencent']], { weight: 3 }),
+  F('yukos', ['oilGas', 'petroleumEng'], ['RU'], [[1993, 2007, 'Yukos']], { weight: 2, end: 'Yukos was bankrupted in 2006–07 by back-tax claims after its owner, Mikhail Khodorkovsky, was jailed; its oilfields went to the state\'s Rosneft.' }),
+  F('lukoil', ['oilGas', 'petroleumEng'], ['RU'], [[1991, 9999, 'Lukoil']], { weight: 3 }),
+  F('yandex', ['tech', 'dataScience'], ['RU'], [[2000, 9999, 'Yandex']], { weight: 2 }),
+
   // Charities and NGOs (ngo: the relief and development agencies; kind: what they do).
   ...NGO('saveChildren', ['GB', 'US'], [[1919, 9999, 'Save the Children']], { kind: 'children', intl: true, weight: 3 }),
   ...NGO('oxfam', ['GB'], [[1942, 1965, 'Oxford Committee for Famine Relief'], [1965, 9999, 'Oxfam']], { kind: 'relief', intl: true, weight: 3 }),
@@ -296,6 +323,10 @@ export const FIRMS = [
   ...NGO('secoursCath', ['FR'], [[1946, 9999, 'Secours catholique']], { kind: 'faith', profs: ['nonprofit'] }),
   ...NGO('emmaus', ['FR'], [[1949, 9999, 'Emmaüs']], { kind: 'local', profs: ['nonprofit'] }),
   ...NGO('restos', ['FR'], [[1985, 9999, 'Les Restos du Cœur']], { kind: 'local', profs: ['nonprofit'] }),
+  ...NGO('memorial', ['RU'], [[1989, 2022, 'Memorial']], { kind: 'rights', profs: ['nonprofit'], end: 'Russia\'s Supreme Court ordered Memorial dissolved in December 2021; it won the Nobel Peace Prize the following year.' }),
+  ...NGO('kizilay', ['TR'], [[1868, 1877, 'Society for Helping Wounded and Sick Ottoman Soldiers'], [1877, 1923, 'Ottoman Red Crescent Society'], [1923, 1935, 'Turkish Red Crescent Society'], [1935, 9999, 'Kızılay (Turkish Red Crescent)']], { kind: 'relief', profs: ['nonprofit', 'aidWorker'], weight: 2 }),
+  ...NGO('cry', ['IN'], [[1979, 9999, 'CRY (Child Rights and You)']], { kind: 'children', profs: ['nonprofit'] }),
+  ...NGO('egRedCrescent', ['EG'], [[1911, 9999, 'Egyptian Red Crescent']], { kind: 'relief', profs: ['nonprofit', 'aidWorker'] }),
 ];
 const BY_ID = Object.fromEntries(FIRMS.map((f) => [f.id, f]));
 export const firmById = (id) => BY_ID[id] ?? null;

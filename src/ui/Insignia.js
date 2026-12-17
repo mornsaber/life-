@@ -1108,6 +1108,7 @@ const TITLE_RANK = [
 const TITLE_RANK_2 = [[/Deputy Superintendent|Capitaine|Capitano|Captain|Commissario|Duty Manager/, 'capt'], [/Team Leader|Assistant Inspector|Sub-Inspector/, 'lt']];
 /** The Garda's commissioners: the general officers' pattern, with the Garda's emblem. */
 const IE_TOP = [[/^deputy commissioner/i, '3star'], [/^assistant commissioner/i, '2star'], [/^garda commissioner/i, '4star']];
+const POLICE_MIL = [[/lieutenant colonel|lieutenant general|major general|brigadier/i, null], [/sub-?lieutenant/i, 'lt'], [/\blieutenant\b/i, 'lt'], [/\bcaptain\b/i, 'capt'], [/\bmajor\b/i, 'major']];
 const GB_POLICE_TITLE = [[/^chief superintendent/i, 'col'], [/^(assistant chief constable|deputy chief constable|chief constable|commander|commissioner)/i, null], [/^superintendent/i, 'major'], [/^chief inspector/i, 'capt'], [/^inspector/i, 'lt'], [/^(police )?sergeant/i, 'sgt']];
 function titleRank(title) {
   const t = String(title ?? '');
@@ -1318,6 +1319,12 @@ function rawJobInsignia(job, profession, country = 'US') {
     const base = (t) => String(t ?? '').replace(/\s*\(.*\)$/, '');
     const twin = titles && profession?.levels?.find((l) => l.track === 'mgmt' && l.id !== id && base(titles[l.id]) && base(titles[l.id]) === base(titles[id]));
     if (twin) return draw(policeLadder(profession, twin.id, key), country) || null;
+  }
+  // Police with army ranks in their titles ("Police Captain", "Police Major"): the rank the title names.
+  if (POLICE_LIKE.includes(key) && !['US', 'GB', 'IE', 'AU', 'NZ', 'CA'].includes(country)) {
+    const t = String((job?.titleMap ?? job?.employer?.titleMap)?.[id] ?? localAgency(country, key)?.titles?.[id] ?? profession?.levels?.find((l) => l.id === id)?.title ?? '');
+    const r = /^Police /.test(t) ? POLICE_MIL.find(([re]) => re.test(t))?.[1] : null;
+    if (r) return draw(r, country) || null;
   }
   if (POLICE_LIKE.includes(key)) return draw(policeLadder(profession, id, key), country) || null;
   if (FIRE_LIKE.includes(key)) return fireInsignia(id, country, profession);

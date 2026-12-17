@@ -37,6 +37,8 @@ const PARENT_ASSETS = { low: [0, 20000], middle: [60000, 400000], upper: [800000
 const PARENT_INCOME = 20000;
 export const POA_COST = 600;
 export const GUARDIANSHIP_COST = 8000;
+/** Court and lawyers' fees for guardianship, in the country's money and wages of the day. */
+export const guardianshipCost = (state) => Math.round(GUARDIANSHIP_COST * priceLevel(state));
 const RESPITE_COST = 3000;
 
 export const careCases = (state) => Object.entries(state.elderCare?.cases ?? {}).map(([id, c]) => ({ person: byId(state, id), ...c })).filter((c) => c.person?.alive);
@@ -198,7 +200,7 @@ export const ElderCare = {
       const parent = byId(state, id);
       const c = state.elderCare.cases[id];
       if (!parent?.alive || !c?.dementia || hasAuthority(state, id)) return;
-      if (!ctx.spend(GUARDIANSHIP_COST, 'Guardianship petition', { credit: true })) return ctx.toast(`A guardianship case costs about $${GUARDIANSHIP_COST.toLocaleString()} in court and attorney fees.`, 'warn');
+      if (!ctx.spend(guardianshipCost(state), 'Guardianship petition', { credit: true })) return ctx.toast(`A guardianship case costs about $${guardianshipCost(state).toLocaleString()} in court and attorney fees.`, 'warn');
       state.elderCare.guardianship.push(id);
       ctx.log(`After months in probate court, a judge appointed you ${parent.firstName}'s guardian.`, '⚖️');
     },
@@ -239,9 +241,9 @@ function placeIn(ctx, c, parent, arrangement, forced = false) {
     sib.relationship = clampRel(sib.relationship - 5);
   }
   if (['assisted', 'nursing'].includes(arrangement) && c.dementia && !hasAuthority(state, c.personId) && !forced) {
-    ctx.spend(GUARDIANSHIP_COST, 'Guardianship petition', { allowDebt: true });
+    ctx.spend(guardianshipCost(state), 'Guardianship petition', { allowDebt: true });
     state.elderCare.guardianship.push(c.personId);
-    ctx.log(`With no power of attorney, you had to go to court to become ${parent.firstName}'s guardian before you could move them ($${GUARDIANSHIP_COST.toLocaleString()}).`, '⚖️', 'warn');
+    ctx.log(`With no power of attorney, you had to go to court to become ${parent.firstName}'s guardian before you could move them ($${guardianshipCost(state).toLocaleString()}).`, '⚖️', 'warn');
   }
   c.arrangement = arrangement;
   if (['assisted', 'nursing'].includes(arrangement)) parent.relationship = clampRel(parent.relationship - 4);

@@ -28,6 +28,14 @@ const tests = {
     assert.ok(ids(at('US', 2015, 80).state).includes('scam'));
     assert.ok(!ids(at('US', 2015, 30).state).includes('ngLight'));
   },
+  'a choice can come back years later'() {
+    const { engine, state } = at('GB', 1960, 10);
+    state.stages = { seen: {}, later: [{ due: 11, text: 'The neighbour finally worked out whose ball broke the window.', fx: { happiness: -3 } }] };
+    state.character.age = 11;
+    LifeStagesModule.onAgeUp(engine.context());
+    assert.equal(state.stages.later.length, 0);
+    assert.ok(state.log.some((e) => /whose ball/.test(e.text ?? e.message ?? JSON.stringify(e))));
+  },
   'a card is offered once and resolves'() {
     const { engine, state } = at('MX', 1990, 30);
     for (let i = 0; i < 40 && !state.prompts.some((p) => p.type === 'stages.card'); i++) { state.character.age += 1; LifeStagesModule.onAgeUp(engine.context()); }

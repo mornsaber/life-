@@ -60,7 +60,7 @@ function planSection(state) {
     <div class="toggle-row chips-row">${options.map(([id, label]) => button(esc(label), 'estate.beneficiary', { arg: id, variant: current === id ? 'tiny on' : 'tiny' })).join('')}</div>
     ${gifts ? `<h4 class="sub">Lifetime gifts (${money(ex)} per person per year is tax-free)</h4><ul class="history">${gifts}</ul>` : ''}`;
 }
-import { careCases, careBill, arrangementOptions, hasAuthority, ARRANGEMENTS, POA_COST, GUARDIANSHIP_COST } from '../../modules/people/ElderCare.js';
+import { careCases, careBill, arrangementOptions, hasAuthority, ARRANGEMENTS, POA_COST, guardianshipCost } from '../../modules/people/ElderCare.js';
 import { petsOf, SPECIES } from '../../modules/people/Pets.js';
 import { carrierOf, ivfCost, surrogacyLaw, surrogacyCost, ADOPTION } from '../../modules/people/Fertility.js';
 import { toned, personTone } from '../../modules/people/SkinTone.js';
@@ -313,7 +313,7 @@ function elderCareCard(state) {
     const c = cases.find((x) => x.personId === p.id);
     const authority = state.elderCare.poa.includes(p.id) ? '📜 POA on file' : state.elderCare.guardianship.includes(p.id) ? '⚖️ You are guardian' : '';
     const legal = hasAuthority(state, p.id) ? '' : c?.dementia
-      ? button('⚖️ Petition for guardianship', 'elderCare.guardianship', { arg: p.id, variant: 'tiny', hint: money(GUARDIANSHIP_COST) })
+      ? button('⚖️ Petition for guardianship', 'elderCare.guardianship', { arg: p.id, variant: 'tiny', hint: money(guardianshipCost(state)) })
       : button('📜 Power of attorney', 'elderCare.poa', { arg: p.id, variant: 'tiny', hint: `${money(POA_COST)} · while they can still sign` });
     if (!c) return `<li><b>${esc(p.firstName)}</b> (${ageOf(state, p)}) — living independently. ${authority} ${legal}</li>`;
     const bill = c.arrangement ? careBill(state, c) : null;
