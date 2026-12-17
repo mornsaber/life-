@@ -16,6 +16,14 @@ const tests = {
     assert.equal(flagEmojiInPage(`<span>${once}</span>`), `<span>${once}</span>`);
     assert.doesNotMatch(flagEmojiToImg(once).replace(/<[^>]*>/g, ''), /\)\)"/);
   },
+  'a badge names its own service and the title\'s rank'() {
+    const nz = serviceBadge({ professionId: 'gameWarden', levelId: 'warden', title: 'Fishery Officer' }, getProfession('gameWarden'), 'NZ');
+    assert.match(nz.svg, /FISHERY OFFICER/);
+    assert.doesNotMatch(nz.svg, />POLICE</);
+    assert.doesNotMatch(nz.label, /gold/, 'a line officer\'s badge is silver');
+    const batt = serviceBadge({ professionId: 'fire', levelId: 'battalion', title: 'Battalion Chief' }, getProfession('fire'), 'US');
+    assert.match(batt.svg, /BATT\. CHIEF/);
+  },
   'NYC Correction\'s Captain wears a captain\'s gold shield'() {
     const job = { professionId: 'jail', levelId: 'sergeant', title: 'Captain', titleMap: { sergeant: 'Captain' }, employer: { agencyId: 'nycDoc', name: 'New York City Department of Correction', titleMap: { sergeant: 'Captain' } } };
     const b = serviceBadge(job, getProfession('jail'), 'US');

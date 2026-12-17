@@ -3,6 +3,7 @@
  * union, branching ladder), management console (department, delegation,
  * workforce model), job board grouped by sector, and history.
  */
+import { uniformKindOf } from '../UniformPatterns.js';
 import { cityAgencies, agencyName, agencyById } from '../../modules/world/CityAgencies.js';
 import { lateralOptions } from '../../modules/world/CityAgencyYear.js';
 import { weekHours, paidHolidays, saturdayWork } from '../../modules/career/WorkingConditions.js';
@@ -394,13 +395,22 @@ function agencyButtons(state, p, check) {
   return `<div class="toggle-row">${list.map((a) => button(`Apply: ${a.abbr}`, 'career.apply', { arg: `${p.id}@${a.id}`, variant: 'small', title: agencyName(a, y) })).join('')}</div>`;
 }
 
+/** A small mark on a job that wears a uniform, and one that also carries a badge (police, fire, ambulance). */
+const BADGED = /^(police|sheriff|statePolice|transitPolice|airportPolice|universityPolice|federalPolice|gendarmerie|corrections|jail|federalPrisons|borderPatrol|gameWarden|fire|stateFire|airportFire|ems|fbi|usms|usss|dea|atf|customs|probation)$/;
+function uniformChip(p) {
+  const key = p.template ?? p.id;
+  const kind = uniformKindOf(key);
+  if (kind === 'civil' && !BADGED.test(key)) return '';
+  return ` <small class="uniform-chip" title="${BADGED.test(key) ? 'Wears a uniform and carries a badge' : 'Wears a uniform'}">${BADGED.test(key) ? '🛡️ badge' : '🧥 uniform'}</small>`;
+}
+
 function jobRow(state, p, extra = false) {
   const check = applicationEligibility(state, p.id);
   const odds = jobOdds(state, p, check);
   const top = p.levels.reduce((a, l) => (l.grade > a.grade ? l : a));
   return `<li class="job-row ${check.ok ? '' : 'locked'}"${extra ? ' data-extra hidden' : ''}>
       <span class="job-icon" aria-hidden="true">${p.icon}</span>
-      <div class="job-info"><span class="job-title"><b>${esc(p.name)}</b> <small class="muted">· ${SECTOR_LABEL[p.sector]}</small></span><small>${esc(periodTitle(p.levels[0].title, undefined, p.id))} [${gradeTag(p, p.levels[0].grade, { levelId: p.levels[0].id, title: p.levels[0].title, track: p.levels[0].track })}] → ${esc(periodTitle(top.title, undefined, p.id))} [${gradeTag(p, top.grade, { levelId: top.id, title: top.title, track: top.track })}] · ${p.levels.length} levels${p.exam ? ' · civil-service exam' : ''}${p.dutyStation ? ' · rural duty station + housing' : ''}</small>
+      <div class="job-info"><span class="job-title"><b>${esc(p.name)}</b> <small class="muted">· ${SECTOR_LABEL[p.sector]}</small>${uniformChip(p)}</span><small>${esc(periodTitle(p.levels[0].title, undefined, p.id))} [${gradeTag(p, p.levels[0].grade, { levelId: p.levels[0].id, title: p.levels[0].title, track: p.levels[0].track })}] → ${esc(periodTitle(top.title, undefined, p.id))} [${gradeTag(p, top.grade, { levelId: top.id, title: top.title, track: top.track })}] · ${p.levels.length} levels${p.exam ? ' · civil-service exam' : ''}${p.dutyStation ? ' · rural duty station + housing' : ''}</small>
         ${check.ok && (check.commute || check.note) ? `<small class="req">${check.commute ? `🚗 Commute to ${esc(check.commute.to)} · ${check.commute.minutes} min each way` : `📍 ${esc(check.note)}`}</small>` : ''}
         ${check.ok ? `<small class="req">${oddsChip(odds)} Entry: ${esc(periodTitle(check.level.title, undefined, p.id))} [${gradeTag(p, check.level.grade, { levelId: check.level.id, title: check.level.title, track: check.level.track })}]${state.military.history.length || state.military.service ? ((note) => (note ? ` · 🎖️ ${esc(note)}` : ''))(veteranPlacementNote(state, p, p.sector === 'federal' ? 'large' : 'small')) : ''}</small>` : ''}</div>
       ${agencyButtons(state, p, check) || button(check.ok ? 'Apply' : '🔒', 'career.apply', { arg: p.id, disabled: !check.ok, variant: 'small', title: check.reason ?? '' })}

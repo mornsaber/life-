@@ -1539,6 +1539,21 @@ export const COMMONWEALTH_FORCES = COMMONWEALTH;
  * Returns { svg, label } or null.
  */
 
+/**
+ * What a badge says for a service that isn't the police: the service's own name (a New Zealand
+ * Fishery Officer's badge says FISHERY OFFICER, not POLICE). null: a police force, so the police word.
+ */
+function serviceWordOf(job, key, country) {
+  if (/^(police|statePolice|transitPolice|airportPolice|universityPolice|privatePolice|federalPolice|sheriff|gendarmerie)$/.test(key)) return null;
+  const name = String(localAgency(country, key)?.name ?? '');
+  const fixed = { gameWarden: 'WILDLIFE OFFICER', borderPatrol: 'BORDER GUARD', probation: 'PROBATION', customs: 'CUSTOMS' }[key] ?? null;
+  if (!name) return fixed;
+  const head = name.split(/\s+(?:&|and)\s+/)[0].replace(/\bOfficers\b/, 'Officer').replace(/\bWardens\b/, 'Warden').replace(/\bRangers\b/, 'Ranger');
+  // "Fisheries" alone names the service: say what the officer is.
+  const word = /Officer|Warden|Ranger|Guard|Service|Police/.test(head) ? head : `${head.replace(/ies$/, 'y')} Officer`;
+  return word.length > 20 ? fixed ?? word.split(/\s+/)[0] : word.toUpperCase();
+}
+
 /* --- Breast badges (ui/Badges.js): the shield, the star, the Maltese cross --------------- */
 const SERVICE_WORD = { police: 'POLICE', transitPolice: 'TRANSIT', universityPolice: 'CAMPUS', airportPolice: 'AIRPORT', privatePolice: 'SPECIAL', corrections: 'CORRECTION', jail: 'CORRECTION', federalPrisons: 'CORRECTION', privatePrisons: 'CORRECTION', gameWarden: 'WARDEN', borderPatrol: 'BORDER PATROL', probation: 'PROBATION', statePolice: 'STATE POLICE' };
 const POLICE_WORD = { DE: 'POLIZEI', AT: 'POLIZEI', CH: 'POLIZEI', FR: 'POLICE', BE: 'POLICE', IT: 'POLIZIA', ES: 'POLICÍA', PT: 'POLÍCIA', BR: 'POLÍCIA', NL: 'POLITIE', MX: 'POLICÍA', AR: 'POLICÍA' };
@@ -1550,8 +1565,10 @@ function breastBadge(job, key, id, country, y, us) {
   const fire = FIRE_LIKE.includes(key);
   const ems = key === 'ems' || key === 'privateEms';
   if (!police && !fire && !ems) return undefined;
-  const gold = GOLD_RANKS.test(id) || job?.track === 'mgmt' || titledRank(job)?.tier === 'command';
-  const top = TOP_RANK.test(id);
+  // (A game warden's "warden" is the line rank, not a prison's governor.)
+  const lineWarden = key === 'gameWarden' && id === 'warden';
+  const gold = (GOLD_RANKS.test(id) && !lineWarden) || job?.track === 'mgmt' || titledRank(job)?.tier === 'command';
+  const top = TOP_RANK.test(id) && !lineWarden;
   const metal = gold ? 'gold' : 'silver';
   // Prison officers and customs officers abroad wear their own service's cap badge, not the police star.
   if (police && !us && ['corrections', 'jail', 'federalPrisons', 'privatePrisons'].includes(key)) {
@@ -1563,6 +1580,9 @@ function breastBadge(job, key, id, country, y, us) {
     return { svg: capStar({ gold, word }), label: `Cap badge: ${word === 'BORDER FORCE' ? 'Border Force' : 'the customs service'}${gold ? ', in gold for an officer' : ''}` };
   }
   if (police && !us) {
+    // A service that isn't the police (fishery officers, wildlife rangers, probation): its own cap badge.
+    const own = serviceWordOf(job, key, country);
+    if (own) return { svg: capStar({ gold, word: own }), label: `Cap badge: ${own.charAt(0)}${own.slice(1).toLowerCase()}${gold ? ', in gold for a senior officer' : ''}` };
     if (BRITISH_POLICE.includes(country)) {
       if (y < 1870) return { svg: collarNumber(badgeNumber(job, 21, 499)), label: 'Collar number' };
       // An Garda Síochána (1923): its own cap badge, no crown.
@@ -1581,7 +1601,7 @@ function breastBadge(job, key, id, country, y, us) {
     if (key === 'gendarmerie' && ['FR', 'BE', 'LU', 'IT', 'ES', 'PT', 'NL'].includes(country)) return { svg: flamingGrenade({ gold, mark: country === 'IT' ? 'RI' : '' }), label: `Cap badge: the flaming grenade of the ${country === 'IT' ? 'Carabinieri' : 'gendarmerie'}` };
     if (country === 'FR' && y >= 1966) return { svg: rfWreath({ gold }), label: `Cap badge of the Police nationale: RF in oak and laurel${gold ? ', in gold for an officer' : ''}` };
     if (country === 'IT' && y >= 1981) return { svg: itEagle({ gold: true }), label: 'Cap badge of the Polizia di Stato: the eagle and the RI shield' };
-    const word = POLICE_WORD[country] ?? 'POLICE';
+    const word = serviceWordOf(job, key, country) ?? POLICE_WORD[country] ?? 'POLICE';
     return { svg: capStar({ gold, word }), label: `Cap badge: the ${word.toLowerCase()} star${gold ? ', in gold for an officer' : ''}` };
   }
   if (!us) return undefined;
@@ -1612,17 +1632,18 @@ function breastBadge(job, key, id, country, y, us) {
  */
 const TITLED = [
   [/assistant deputy warden/i, 'A.D.W.', 'leaf1'], [/deputy warden/i, 'DEP. WARDEN', 'leaf1'], [/\bwarden\b/i, 'WARDEN', 'star1'],
+  [/battalion chief/i, 'BATT. CHIEF', 'leaf1'], [/chief deputy/i, 'CHIEF DEPUTY', 'star1'], [/lieutenant colonel/i, 'LT. COLONEL', 'leaf1'], [/\bcolonel\b/i, 'COLONEL', null],
   [/commissioner/i, 'COMMISSIONER', 'star4'], [/assistant chief/i, 'ASST. CHIEF', 'star2'], [/deputy chief/i, 'DEP. CHIEF', 'star1'], [/bureau chief|division chief/i, 'CHIEF', 'star3'],
   [/chief/i, 'CHIEF', 'star4'], [/deputy inspector/i, 'DEP. INSPECTOR', 'leaf1'], [/inspector\b(?!.*(building|fire protection))/i, 'INSPECTOR', 'leaf1'], [/major/i, 'MAJOR', 'leaf1'],
   [/captain/i, 'CAPTAIN', 'bar2'], [/lieutenant/i, 'LIEUTENANT', 'bar1'], [/sergeant/i, 'SERGEANT', 'chev3'], [/detective/i, 'DETECTIVE', null],
 ];
 function titledRank(job) {
-  if (!job?.titleMap && !job?.employer?.titleMap) return null;
+  if (!job?.title && !job?.titleMap && !job?.employer?.titleMap) return null;
   const t = String((job.acting?.levelId && (job.titleMap ?? job.employer?.titleMap)?.[job.acting.levelId]) || job.title || '');
   const hit = TITLED.find(([re]) => re.test(t));
   if (!hit) return null;
   const [, word, device] = hit;
-  return { word, device, tier: device === 'chev3' ? 'supervisor' : device ? 'command' : 'line' };
+  return { word, device, tier: device === 'chev3' ? 'supervisor' : device || word === 'COLONEL' ? 'command' : 'line' };
 }
 export function serviceBadge(job, profession, country = 'US') {
   country = insigniaNation(country, { police: true }) ?? 'US';

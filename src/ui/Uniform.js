@@ -547,10 +547,29 @@ export function skirtWorn(cc, service, y, dress = false) {
  * Hair worn to regulation under the cap: pinned up off the collar in a bun (or a roll before the
  * 1960s) by women in uniform, whatever the decade; let down only in plain clothes.
  */
-function hairUnderCap(y, colour = '#4a3020') {
-  const sides = `<path d="M48.6 31 Q48 21 60 19.6 Q72 21 71.4 31 L70 34 Q69.6 26 60 25.2 Q50.4 26 50 34 Z" fill="${colour}"/>`;
-  const knot = y < 1960 ? `<ellipse cx="60" cy="40.6" rx="6" ry="2.4" fill="${colour}"/>` : `<circle cx="70.6" cy="35" r="3.4" fill="${colour}"/>`;
-  return `${knot}${sides}`;
+/**
+ * Hair: what shows behind the head (a woman's bun at the nape before 1960, a ponytail after; a
+ * man's hair is short) and the hairline in front, under any cap. Drawn behind the face, so a bun
+ * never sits on the chin.
+ */
+function hairBack(female, y, colour) {
+  if (!female) return '';
+  return y < 1960
+    ? `<ellipse cx="60" cy="33" rx="12.6" ry="7.5" fill="${colour}"/>`
+    : `<path d="M68 24 Q77 27 74 41 Q71 35 67.5 31 Z" fill="${colour}"/>`;
+}
+function hairFront(female, colour) {
+  return female
+    ? `<path d="M48.6 31 Q48 21 60 19.6 Q72 21 71.4 31 L70 34 Q69.6 26 60 25.2 Q50.4 26 50 34 Z" fill="${colour}"/>`
+    : `<path d="M49.2 29.5 Q48.6 20.4 60 19.4 Q71.4 20.4 70.8 29.5 L69.6 27.6 Q68.8 23.4 60 23 Q51.2 23.4 50.4 27.6 Z" fill="${colour}"/>`;
+}
+/** A person's hair colour, steady through a life, greying after fifty-five. */
+const HAIR = ['#2a1d14', '#3b2a1e', '#4a3020', '#6b4a2b', '#8a6236', '#b8863b', '#1a1a1a'];
+function hairColour(state) {
+  const seed = [...String(state.character.firstName ?? '') + String(state.character.birthYear ?? '')].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
+  const base = HAIR[seed % HAIR.length];
+  const age = state.character.age ?? 30;
+  return age >= 70 ? '#d9d9d9' : age >= 55 ? '#9a9a9a' : base;
 }
 
 /** The kind of uniformed service a job is (police, fire, ambulance), or null. Civilian staff wear none. */
@@ -601,6 +620,7 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   const bareheaded = civil === 'police' && !dress && ['US', 'CA'].includes(cc) && y >= 1995;
   const female = state.character.gender === 'female';
   const skin = SKIN[skinToneOf(state)] ?? SKIN[2];
+  const hc = hairColour(state);
   let c = work ? { coat: work.coat, legs: work.legs } : dress ? dressCloth(cc, branch, y, civil, officer) : cloth(cc, branch, y, look);
   // The Border Patrol's green.
   if (pid === 'borderPatrol' && !dress && cc === 'US') c = { coat: '#46603f', legs: '#46603f' };
@@ -672,7 +692,7 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
     <rect x="28" y="48" width="12" height="44" rx="5" fill="${c.coat}"/><rect x="80" y="48" width="12" height="44" rx="5" fill="${c.coat}"/>
     <circle cx="34" cy="96" r="5" fill="${skin}"/><circle cx="86" cy="96" r="5" fill="${skin}"/>
     ${(work && !work.buttons) || field ? '' : [60, 70, 80, 90].map((yy) => `<circle cx="60" cy="${yy}" r="1.4" fill="${work?.buttons ?? GOLD}"/>`).join('')}${dress && !work ? dressExtras(state, officer, c, civil) : ''}
-    <rect x="54" y="36" width="12" height="8" fill="${skin}"/>${work ? (dress && work.gala ? work.gala.over : work.over) : ''}<circle cx="60" cy="30" r="11" fill="${skin}"/>${female ? hairUnderCap(y) : ''}<circle cx="56" cy="31" r="1.1" fill="#2a1d14"/><circle cx="64" cy="31" r="1.1" fill="#2a1d14"/><path d="M57 35.5 Q60 37.3 63 35.5" stroke="#7a3f2c" stroke-width=".9" fill="none" stroke-linecap="round"/>
+    <rect x="54" y="36" width="12" height="8" fill="${skin}"/>${work ? (dress && work.gala ? work.gala.over : work.over) : ''}${hairBack(female, y, hc)}<circle cx="60" cy="30" r="11" fill="${skin}"/>${hairFront(female, hc)}<circle cx="56" cy="31" r="1.1" fill="#2a1d14"/><circle cx="64" cy="31" r="1.1" fill="#2a1d14"/><path d="M57 35.5 Q60 37.3 63 35.5" stroke="#7a3f2c" stroke-width=".9" fill="none" stroke-linecap="round"/>
     <g transform="translate(0 -9)">${work ? (dress && work.gala ? work.gala.hat : work.hat) : (bareheaded ? '' : field ? fieldCap(cc, branch, y) : `${seniorCap(headdress(cc, branch, y, civil === 'fire' && ['GB', 'IE', 'AU', 'NZ'].includes(cc) && /^(lieutenant|captain)$/.test(job?.acting?.levelId ?? job?.levelId ?? '') ? false : officer, look, female), senior, redTabs)}${last ? `<g transform="translate(0 9)">${capBadge(cc, branch, y, officer, corps)}</g>` : ''}`)}</g>${redTabs && !field ? '<rect x="52" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/><rect x="63" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/>' : ''}
     ${ribbons}${work ? '' : quals}
     ${corps && !field && PIPED.includes(cc) && y >= 1902 ? (() => { const pc = armColour(cc, armOf(last), y)?.hex ?? corps.colour; return `<path d="M41 47 L53 44" stroke="${pc}" stroke-width="1.2"/><path d="M79 47 L67 44" stroke="${pc}" stroke-width="1.2"/>`; })() : ''}

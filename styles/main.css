@@ -863,6 +863,7 @@ select:focus { border-color: var(--cyan); }
 }
 .job-title { display: block; }
 .job-title small { white-space: nowrap; }
+.uniform-chip { display: inline-block; margin-left: .35rem; padding: 0 .35rem; border-radius: .6rem; font-size: .72em; background: var(--chip-bg, rgba(127, 127, 127, .14)); white-space: nowrap; }
 
 /* ---------- Folding cards ---------- */
 .card-fold > summary { list-style: none; cursor: pointer; user-select: none; }
