@@ -17,7 +17,7 @@ import { headOf, deptHistory } from '../../modules/publicservice/Departments.js'
 import { intlOrgsCard } from './IntlOrgsView.js';
 import { applicationEligibility } from '../../modules/career/CareerEngine.js';
 import { allCityAgencies, agencyName } from '../../modules/world/CityAgencies.js';
-import { cityDepartments, deptChanges, mayorReorgs } from '../../modules/world/GovDepartments.js';
+import { cityDepartments, deptChanges, mayorReorgs, machineryChoices } from '../../modules/world/GovDepartments.js';
 import { yearlyCount } from '../../core/State.js';
 import { getProfession, SECTOR_LABEL } from '../../modules/career/JobTrees.js';
 import { cityName } from '../../modules/career/Employers.js';
@@ -135,9 +135,11 @@ function departmentsCard(state) {
   const reorgs = mayorReorgs(state);
   const used = Boolean(yearlyCount(state, 'govDept.reorg'));
   const rows = depts.map((d) => `<li>${d.icon} <b>${esc(d.name)}</b>${d.merged ? ' <small class="muted">(inside public works)</small>' : ''}${d.units.length ? `<br><small>🚓 ${d.units.map((u) => esc(u.name)).join(' · ')}</small>` : ''}${d.union ? `<br><small>✊ ${esc(d.union)}</small>` : ''}${d.note ? `<br><small class="muted">${esc(d.note)}</small>` : ''}</li>`).join('');
+  const mach = machineryChoices(state);
+  const machinery = mach.length ? `<h4 class="sub">🏛️ Machinery of government (once a year)</h4><div class="toggle-row">${mach.map((o) => button(o.label, 'govDept.machinery', { arg: o.id, variant: 'tiny', disabled: Boolean(yearlyCount(state, 'govDept.machinery')), hint: o.name })).join('')}</div>` : '';
   const mayor = reorgs.length ? `<h4 class="sub">🏛️ Reorganize (once a year)</h4><div class="toggle-row">${reorgs.map((o) => button(o.label, 'govDept.reorg', { arg: o.id, variant: 'tiny', disabled: used, hint: o.hint })).join('')}</div>` : '';
   const hist = changes.length ? disclosure('agencies.deptHistory', `🗂️ Reorganizations (${changes.length})`, `<ul class="history">${changes.map((c) => `<li><b>${c.year}</b> ${esc(c.text)}</li>`).join('')}</ul>`) : '';
-  return card(`${cityName(state.character.regionId)}: the city's departments`, `<p class="fine">What each is called this year and how City Hall has organized it. Councils merge and split them, and create or abolish their uniformed units.</p><ul class="history">${rows}</ul>${mayor}${hist}`, { icon: '🏙️' });
+  return card(`${cityName(state.character.regionId)}: the city's departments`, `<p class="fine">What each is called this year and how City Hall has organized it. Councils merge and split them, and create or abolish their uniformed units.</p><ul class="history">${rows}</ul>${mayor}${machinery}${hist}`, { icon: '🏙️' });
 }
 
 /** Public Service → International: the organisations, their competitions, the Order of Malta. */

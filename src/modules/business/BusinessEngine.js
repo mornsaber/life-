@@ -11,6 +11,7 @@
  * Runs after the career module (order 31) so a year's work is in the ledger
  * before Finances settles taxes.
  */
+import { greatBuyer } from '../world/FirmHooks.js';
 import { wageScale } from '../economy/EraEconomy.js';
 import { failureLine } from './FirmLife.js';
 import { OrgDesignActions } from './OrgDesign.js';
@@ -26,7 +27,7 @@ import { yearlyCount, bumpYearly, canAfford, currentYear, addRecord } from '../.
 import { setWorkforce, WORKFORCE_MODES } from '../career/ContractingSystem.js';
 import { DUTIES } from '../career/ManagementEngine.js';
 import { BUSINESS_TYPES, ENTITIES, ROUNDS, SBA, MARKETING, SIZE_OPTIONS, startupCostFor, entityAllowed, entityName } from './BusinessTypes.js';
-import { fitsEra, businessInEra } from '../world/Eras.js';
+import { fitsEra, businessInEra, yearNow } from '../world/Eras.js';
 
 /** The form a new business takes: the one asked for, or the nearest one that exists here. */
 const localEntity = (state, entity) => (ENTITIES[entity] && entityAllowed(state, entity) ? entity : entityAllowed(state, 'llc') ? 'llc' : entity === 'sole' ? 'sole' : 'ccorp');
@@ -504,6 +505,13 @@ function offerTick(ctx, biz) {
   if (price <= 0) return;
   const who = rng.pick(['A private-equity firm', 'A larger competitor', 'A strategic buyer', 'A family office']);
   const rival = who === 'A larger competitor' ? competitorsOf(state, biz).sort((a, b) => b.business.staff - a.business.staff)[0] : null;
+  // A strategic buyer may be a great firm of the day in your line (world/NamedFirms.js): no extra dice.
+  const y = yearNow(state);
+  const great = who === 'A strategic buyer' ? greatBuyer(type.professions ?? [], state.character.countryId ?? 'US', y, biz.years ?? 0) : null;
+  if (great && !rival) {
+    ctx.prompt({ type: 'business.offer', icon: '🤝', title: `${biz.name}: Acquisition Offer`, text: `${great} offered ${money(price)} for the whole business. Your share: ${money(price * biz.ownerPct)}.`, options: [{ id: 'accept', label: '✍️ Sell' }, { id: 'decline', label: '🙅 Not for sale' }], data: { price, buyer: great } });
+    return;
+  }
   ctx.prompt({ type: 'business.offer', icon: '🤝', title: `${biz.name}: Acquisition Offer`, text: `${rival ? rival.name : who} offered ${money(price)} for the whole business. Your share: ${money(price * biz.ownerPct)}.`, options: [{ id: 'accept', label: '✍️ Sell' }, { id: 'decline', label: '🙅 Not for sale' }], data: { price, buyer: rival?.name ?? null } });
 }
 

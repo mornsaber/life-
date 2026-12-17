@@ -21,6 +21,7 @@ import { lawValue } from '../politics/Laws.js';
 import { unionLaw } from './BargainingUnits.js';
 import { regionsInState, regionsIn } from '../life/Regions.js';
 import { localUnionName } from '../world/CountryLaw.js';
+import { unionNameIn } from './UnionLife.js';
 import { PENSION_PLANS, localPlanId } from '../retirement/PensionPlans.js';
 import { isNationalService } from '../world/LocalAgencies.js';
 import { UNIVERSITIES } from '../education/Universities.js';
@@ -203,7 +204,7 @@ export function createEmployer(rng, state, profession, regionId, { agencyId = nu
   else if (profession.employerName) name = profession.employerName(cityName(regionId), rng, stateNameOf(regionId), REGIONS[regionId]?.state, regionId, cc);
   else name = localEmployer(profession.id, cc, cityName(regionId), yearNow(state), rng, profession) ?? rng.pick(headquartersHere(periodEmployers(profession.id, profession.employers), regionId));
   // A city department (sanitation, public works, parks): its name here, this year, as reorganized.
-  const dept = profession.sector === 'municipal' ? deptNamer?.(state, profession, regionId) : null;
+  const dept = profession.sector !== 'private' ? deptNamer?.(state, profession, regionId) : null;
   if (dept) name = dept.name;
   // Cities with many agencies (New York, Washington): one of them, by name of the year (world/CityAgencies.js).
   const agency = pickAgency(rng, cityAgencies(regionId, profession.template ?? profession.id, yearNow(state)), agencyId);
@@ -211,6 +212,8 @@ export function createEmployer(rng, state, profession, regionId, { agencyId = nu
   // The agency's own union (the PBA, the Police Protective League), where it has one.
   if (agency?.union && union) union.name = agency.union;
   else if (dept?.union && union) union.name = dept.union;
+  // The union as it was called in the year (NALGO before Unison, ÖTV before ver.di, no AFSCME before 1936).
+  if (union) { union.modern = union.name; union.name = unionNameIn(union.name, yearNow(state)); }
   // A service the government has merged hires under its new name.
   const merged = state.world?.serviceMergers?.[regionId]?.[profession.id]?.name;
   if (merged) name = merged;
@@ -257,7 +260,7 @@ export function createEmployer(rng, state, profession, regionId, { agencyId = nu
     ...(site ? { site } : {}),
     ...(agency ? { agencyId: agency.id, ...(agency.titles ? { titleMap: { ...agency.titles } } : {}), ...(agency.pay ? { payFactor: agency.pay } : {}) } : {}),
     ...(stateOwned ? { ownership: 'state' } : {}),
-    ...(dept && !merged && !stateOwned ? { dept: dept.key } : {}),
+    ...(dept?.key && !merged && !stateOwned ? { dept: dept.key } : {}),
     ...(firm?.firmId ? { firmId: firm.firmId } : {}),
     ...(firm?.titles && !agency ? { titleMap: { ...firm.titles } } : {}),
   };

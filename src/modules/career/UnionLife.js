@@ -25,7 +25,6 @@ import { myUnion, roleTitle, UNION_ROLES } from './LaborUnions.js';
 
 /** Today's union name → its old names: [until, name], earliest first. */
 const UNION_PAST = {
-  Unison: [[1993, 'NALGO']],
   // America's federal unions: the Treasury's was the National Association of Internal Revenue Employees (1938) until 1973.
   'National Treasury Employees Union': [[1973, 'National Association of Internal Revenue Employees']],
   'Unison (ambulance)': [[1993, 'NUPE (ambulance)']],
@@ -41,7 +40,6 @@ const UNION_PAST = {
   Prospect: [[1989, 'Institution of Professional Civil Servants'], [2001, 'IPMS']],
   Usdaw: [[1947, 'National Union of Distributive and Allied Workers']],
   'Fire Brigades Union': [[1930, 'Firemen\'s Trade Union']],
-  'ver.di': [[2001, 'ÖTV']],
   'ver.di Verkehr': [[2001, 'ÖTV']],
   'ver.di Gesundheit': [[2001, 'ÖTV']],
   'ver.di Rettungsdienst': [[2001, 'ÖTV']],
@@ -53,7 +51,27 @@ const UNION_PAST = {
   'Unifor (transportation)': [[2013, 'Canadian Auto Workers']],
   'Community and Public Sector Union': [[1994, 'Public Sector Union']],
   'Australian Nursing and Midwifery Federation': [[2013, 'Australian Nursing Federation']],
+  Unison: [[1905, 'a municipal officers\' guild'], [1993, 'NALGO']],
+  'ver.di': [[1949, 'a public services union'], [2001, 'ÖTV']],
+  // America's unions before their founding or their present names (each row: [until, name]).
+  AFSCME: [[1936, 'a city employees\' association']],
+  'American Federation of Government Employees': [[1932, 'a federal employees\' association']],
+  'UNITE HERE': [[1891, 'a waiters\' union'], [2004, 'Hotel Employees and Restaurant Employees Union (HERE)']],
+  Teamsters: [[1903, 'a team drivers\' union']],
+  'Amalgamated Transit Union': [[1892, 'a street-railway men\'s union'], [1964, 'Amalgamated Association of Street, Electric Railway and Motor Coach Employees']],
+  'United Auto Workers (UAW)': [[1935, 'an auto workers\' federal labor union']],
+  UFCW: [[1890, 'a retail clerks\' protective association'], [1979, 'Retail Clerks International Union']],
+  'Transport Workers Union': [[1934, 'a transit workers\' union']],
+  SEIU: [[1921, 'a building workers\' local'], [1968, 'Building Service Employees International Union']],
+  'SMART Transportation Division': [[1883, 'a railway brotherhood'], [1969, 'Brotherhood of Railroad Trainmen'], [2014, 'United Transportation Union']],
+  'Seafarers International Union': [[1892, 'a sailors\' union'], [1938, 'International Seamen\'s Union']],
+  'the ILWU': [[1937, 'the International Longshoremen\'s Association']],
+  'Fraternal Order of Police': [[1915, 'a police benevolent association']],
+  'International Association of Fire Fighters': [[1918, 'a firemen\'s benevolent association']],
+  'American Federation of Teachers': [[1916, 'a teachers\' association']],
+  CUPE: [[1963, 'a civic employees\' union']],
 };
+
 /** What a merger year says, for the unions whose merger made news. */
 const MERGERS = {
   Unison: 'NALGO, NUPE and COHSE merged into Unison, the biggest union in Britain.',
@@ -70,9 +88,13 @@ const MERGERS = {
 };
 /** A union's name in a year (null-safe: unknown names are their own). */
 export function unionNameIn(modern, y) {
-  const row = (UNION_PAST[modern] ?? []).find(([until]) => y < until);
+  if (!modern) return modern;
+  // "AFSCME Local 1001", "Teamsters Local 831", "SEIU State Workers": the union's history by its stem.
+  const key = UNION_PAST[modern] ? modern : PAST_KEYS.find((k) => modern.startsWith(`${k} `) || modern.startsWith(`${k},`));
+  const row = (UNION_PAST[key] ?? []).find(([until]) => y < until);
   return row ? row[1] : modern;
 }
+const PAST_KEYS = Object.keys(UNION_PAST).sort((a, b) => b.length - a.length);
 
 /** The national trade-union centre and what its council is called, by year (null: none free). */
 export function federationOf(cc, y) {

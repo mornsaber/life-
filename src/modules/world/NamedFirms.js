@@ -26,6 +26,7 @@ import { getProfession } from '../career/JobTrees.js';
 import { leaveJob } from '../career/CareerEngine.js';
 import { regimeHere } from './Regimes.js';
 import { setLiveryHook } from '../../ui/UniformPatterns.js';
+import { setGreatBuyer, setFirmLookup } from './FirmHooks.js';
 import { clamp, Random } from '../../core/Random.js';
 
 /** Its own random stream (so this module's draws never shift anyone else's). */
@@ -220,6 +221,49 @@ export const FIRMS = [
   F('lloydsLondon', ['insurance', 'actuary'], GB, [[1871, 9999, 'Lloyd\'s of London']], { weight: 2 }),
   F('allianz', ['insurance', 'actuary'], ['DE'], [[1890, 9999, 'Allianz']], { weight: 2 }),
 
+  // Canada, Australia, India, Italy, Spain, Brazil, Mexico.
+  F('cpr', ['railroad', 'steamRailway'], ['CA'], [[1881, 9999, 'Canadian Pacific Railway']], { weight: 3 }),
+  F('rbc', BANK, ['CA'], [[1901, 9999, 'Royal Bank of Canada']], { weight: 3 }),
+  F('bmo', BANK, ['CA'], [[1817, 9999, 'Bank of Montreal']], { weight: 2 }),
+  F('td', BANK, ['CA'], [[1955, 9999, 'Toronto-Dominion Bank']], { weight: 2 }),
+  F('hbc', ['retail'], ['CA'], [[1670, 9999, 'Hudson\'s Bay Company']], { weight: 2 }),
+  F('bellCanada', ['tech', 'switchboard', 'lineworker'], ['CA'], [[1880, 9999, 'Bell Canada']], { weight: 3 }),
+  F('bombardier', ['manufacturing', 'aerospaceEng', 'mechanicalEng'], ['CA'], [[1942, 9999, 'Bombardier']], { weight: 2 }),
+  F('bhp', ['oilGas', 'manufacturing', 'coalMining', 'petroleumEng'], ['AU'], [[1885, 2001, 'BHP'], [2001, 2018, 'BHP Billiton'], [2018, 9999, 'BHP']], { weight: 3 }),
+  F('holden', CAR, ['AU'], [[1931, 1998, 'General Motors-Holden\'s'], [1998, 2017, 'Holden']], { weight: 2, end: 'Holden closed its Elizabeth plant in October 2017, and with it the last car-making in Australia.' }),
+  F('westpac', BANK, ['AU'], [[1817, 1982, 'Bank of New South Wales'], [1982, 9999, 'Westpac']], { weight: 3 }),
+  F('qantasPrivate', AIR, ['AU'], [[1995, 9999, 'Qantas']], { weight: 3 }),
+  F('woolworthsAu', ['retail'], ['AU'], [[1924, 9999, 'Woolworths']], { weight: 3 }),
+  F('coles', ['retail'], ['AU'], [[1914, 9999, 'Coles']], { weight: 2 }),
+  F('tataSteel', ['manufacturing', 'ironworking', 'welding'], ['IN'], [[1907, 2005, 'Tata Iron and Steel Company (TISCO)'], [2005, 9999, 'Tata Steel']], { weight: 3 }),
+  F('tataMotors', CAR, ['IN'], [[1945, 2003, 'Tata Engineering and Locomotive Company (TELCO)'], [2003, 9999, 'Tata Motors']], { weight: 2 }),
+  F('tcs', ['tech', 'corporate', 'dataScience'], ['IN'], [[1968, 9999, 'Tata Consultancy Services']], { weight: 3 }),
+  F('infosys', ['tech', 'corporate'], ['IN'], [[1981, 9999, 'Infosys']], { weight: 3 }),
+  F('reliance', ['oilGas', 'manufacturing', 'chemicalEng', 'petroleumEng'], ['IN'], [[1973, 9999, 'Reliance Industries']], { weight: 2 }),
+  F('icici', BANK, ['IN'], [[1994, 9999, 'ICICI Bank']], { weight: 2 }),
+  F('hdfc', BANK, ['IN'], [[1994, 9999, 'HDFC Bank']], { weight: 2 }),
+  F('jet', AIR, ['IN'], [[1993, 2019, 'Jet Airways']], { weight: 2, end: 'Jet Airways stopped flying in April 2019, unable to pay for fuel; 16,000 people were left unpaid.', noSeverance: true }),
+  F('kingfisher', AIR, ['IN'], [[2005, 2012, 'Kingfisher Airlines']], { end: 'Kingfisher Airlines was grounded in October 2012 with months of salaries unpaid.', noSeverance: true }),
+  F('indigo', AIR, ['IN'], [[2006, 9999, 'IndiGo']], { weight: 3 }),
+  F('fiat', CAR, ['IT'], [[1899, 2014, 'Fiat'], [2014, 2021, 'Fiat Chrysler Automobiles'], [2021, 9999, 'Stellantis']], { weight: 3 }),
+  F('olivetti', ['tech', 'manufacturing', 'design'], ['IT'], [[1908, 9999, 'Olivetti']], { weight: 2 }),
+  F('pirelli', ['manufacturing', 'chemicalEng'], ['IT'], [[1872, 9999, 'Pirelli']]),
+  F('parmalat', ['manufacturing', 'finance', 'accounting'], ['IT'], [[1961, 2003, 'Parmalat']], { end: 'Parmalat collapsed in December 2003 with a €14 billion hole in its accounts — a Cayman Islands bank account that did not exist.' }),
+  F('generali', ['insurance', 'actuary'], ['IT'], [[1831, 9999, 'Assicurazioni Generali']], { weight: 2 }),
+  F('santander', BANK, ['ES'], [[1857, 9999, 'Banco Santander']], { weight: 3 }),
+  F('bbva', BANK, ['ES'], [[1857, 1988, 'Banco de Bilbao'], [1988, 1999, 'Banco Bilbao Vizcaya (BBV)'], [1999, 9999, 'BBVA']], { weight: 2 }),
+  F('inditex', ['retail', 'design', 'logistics'], ['ES'], [[1975, 1985, 'Zara'], [1985, 9999, 'Inditex (Zara)']], { weight: 2 }),
+  F('corteIngles', ['retail'], ['ES'], [[1940, 9999, 'El Corte Inglés']], { weight: 2 }),
+  F('vale', ['manufacturing', 'coalMining', 'oilGas'], ['BR'], [[1997, 2007, 'Companhia Vale do Rio Doce'], [2007, 9999, 'Vale']], { weight: 2 }),
+  F('bradesco', BANK, ['BR'], [[1943, 9999, 'Bradesco']], { weight: 3 }),
+  F('varig', AIR, ['BR'], [[1927, 2006, 'Varig']], { weight: 2, end: 'Varig, Brazil\'s flag carrier, stopped most of its flights in 2006 and was sold off in pieces.' }),
+  F('embraer', ['aerospaceEng', 'manufacturing'], ['BR'], [[1994, 9999, 'Embraer']], { weight: 2 }),
+  F('cemex', ['manufacturing', 'trades'], ['MX'], [[1931, 9999, 'Cemex']], { weight: 2 }),
+  F('modelo', ['manufacturing'], ['MX'], [[1925, 9999, 'Grupo Modelo']]),
+  F('bimbo', ['manufacturing', 'logistics'], ['MX'], [[1945, 9999, 'Grupo Bimbo']], { weight: 2 }),
+  F('telmex', ['tech', 'lineworker', 'switchboard'], ['MX'], [[1990, 9999, 'Telmex']], { weight: 2 }),
+  F('mexicana', AIR, ['MX'], [[1921, 2010, 'Mexicana de Aviación']], { weight: 2, end: 'Mexicana stopped flying in August 2010 and never flew again.' }),
+
   // Charities and NGOs (ngo: the relief and development agencies; kind: what they do).
   ...NGO('saveChildren', ['GB', 'US'], [[1919, 9999, 'Save the Children']], { kind: 'children', intl: true, weight: 3 }),
   ...NGO('oxfam', ['GB'], [[1942, 1965, 'Oxford Committee for Famine Relief'], [1965, 9999, 'Oxfam']], { kind: 'relief', intl: true, weight: 3 }),
@@ -302,6 +346,17 @@ setFirmNamer((state, profession, cc, size) => {
   // The Big Eight's associates were "staff accountants" before the 1980s.
   const titles = f.titles === BIG_N && y < 1980 ? null : f.titles ?? (cc === 'JP' && profession.id === 'corporate' ? JP_CORPORATE : null);
   return { name: firmName(f, y), firmId: f.id, titles };
+});
+
+setFirmLookup({
+  byId: (id) => BY_ID[id] ?? null,
+  nameOf: (id, y) => firmName(BY_ID[id], y),
+  boards: (cc, y, ngo) => FIRMS.filter((f) => !f.hidden && Boolean(f.ngo) === Boolean(ngo) && f.cc.includes(cc) && firmName(f, y)).map((f) => firmName(f, y)),
+});
+// The great firms of the day buy businesses in their line (business/BusinessEngine.js).
+setGreatBuyer((professions, cc, y, i) => {
+  const list = [...new Set(professions.flatMap((pid) => firmsFor(pid, cc, y)))].filter((f) => !f.ngo);
+  return list.length ? firmName(list[i % list.length], y) : null;
 });
 
 /** The company uniform of the firm, if it is known (Braniff's Pucci). */

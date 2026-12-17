@@ -18,7 +18,7 @@
  */
 import { yearNow } from './Eras.js';
 import { regimeHere } from './Regimes.js';
-import { firmById } from './NamedFirms.js';
+import { firmInfo as firmById } from './FirmHooks.js';
 import { getProfession } from '../career/JobTrees.js';
 import { leaveJob, hire } from '../career/CareerEngine.js';
 import { createEmployer } from '../career/Employers.js';

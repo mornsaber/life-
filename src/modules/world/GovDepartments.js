@@ -21,6 +21,8 @@ import { yearNow, getLiveState } from './Eras.js';
 import { setAgencyHooks, CITY_AGENCIES, agencyName, agencyById } from './CityAgencies.js';
 import { PLANNED } from './OwnershipHistory.js';
 import { REGIONS } from '../life/Regions.js';
+import { STATES } from '../life/States.js';
+import { executiveLevel, whereAt } from '../politics/Budgets.js';
 import { cityName, createEmployer, setDeptNamer } from '../career/Employers.js';
 import { getProfession } from '../career/JobTrees.js';
 import { levelById } from '../career/Ladder.js';
@@ -160,8 +162,54 @@ export function deptName(state, regionId, key, y = yearNow(state)) {
 
 export const deptUnion = (regionId, key, y = 9999) => { const u = DEPT_UNIONS[regionId]?.[key]; return u && y >= u[0] ? u[1] : null; };
 
+/**
+ * The machinery of government above the city: services a governor or a national government can fold
+ * into one body, and split again. Some did, in their year — Texas's Department of Public Safety (1935)
+ * took in the Highway Patrol and the Rangers; Canada's Border Services Agency (2003), Australia's
+ * Border Force (2015) and Britain's UK Border Agency (2008) joined customs and immigration — and any
+ * government here can do it, or undo it.
+ */
+export const MACHINERY = {
+  border: { level: 'national', label: 'A single border agency (customs and immigration)', profs: ['customs', 'immigration', 'borderPatrol'], from: 1945,
+    name: (cc) => ({ GB: 'UK Border Agency', CA: 'Canada Border Services Agency', AU: 'Australian Border Force', NZ: 'New Zealand Customs and Immigration Service', US: 'U.S. Customs and Border Protection' }[cc] ?? 'the National Border Agency') },
+  publicSafety: { level: 'state', label: 'A Department of Public Safety (state police, game wardens, state fire)', profs: ['statePolice', 'gameWarden', 'stateFire'], from: 1930,
+    name: (cc, stateName) => `${stateName ?? 'State'} Department of Public Safety` },
+};
+const machKey = (level, where) => `${level}:${where}`;
+/** Is this machinery merge in force where you live? */
+export function machineryOn(state, id) {
+  const m = MACHINERY[id];
+  const where = whereAt(state, m.level);
+  return Boolean(state.world?.machinery?.[machKey(m.level, where)]?.[id]);
+}
+function machineryName(state, id) {
+  const m = MACHINERY[id];
+  const cc = state.character.countryId ?? 'US';
+  return m.name(cc, STATES[whereAt(state, 'state')]?.name);
+}
+export function setMachinery(ctx, id, on) {
+  const { state } = ctx;
+  const m = MACHINERY[id];
+  const key = machKey(m.level, whereAt(state, m.level));
+  state.world.machinery ??= {};
+  state.world.machinery[key] = { ...(state.world.machinery[key] ?? {}), [id]: on ? yearNow(state) : null };
+  const name = machineryName(state, id);
+  const who = m.level === 'state' ? STATES[whereAt(state, 'state')]?.name ?? 'The state' : 'The government';
+  note(ctx, state.character.regionId, on ? `${who} merged its services into one body: the ${name}.` : `${who} broke up the ${name}; its services went back to their own departments.`, on ? '🧩' : '🪓');
+  // Staff of the services go with it.
+  const job = state.career?.job;
+  if (job && m.profs.includes(job.professionId) && job.sector !== 'private') {
+    if (on) { job.employer.preMerge ??= job.employer.name; job.employer.name = name; }
+    else if (job.employer.preMerge) { job.employer.name = job.employer.preMerge; delete job.employer.preMerge; }
+  }
+}
+
 /** For createEmployer: the department a municipal career works for here. */
 setDeptNamer((state, profession, regionId) => {
+  // A state or national service folded into a merged body hires under its name.
+  const mach = Object.entries(MACHINERY).find(([id, m]) => m.profs.includes(profession.id) && state?.character && machineryOn(state, id));
+  if (mach) return { key: null, name: machineryName(state, mach[0]) };
+  if (profession.sector !== 'municipal') return null;
   const key = PROF_DEPT[profession.id];
   if (!key || !state?.character) return null;
   const y = yearNow(state);
@@ -288,6 +336,18 @@ function renamed(ctx) {
 }
 
 /** Other cities' councils (and yours, when you aren't mayor) reorganize now and then. */
+function npcMachinery(ctx) {
+  const { state } = ctx;
+  const y = yearNow(state);
+  const mine = executiveLevel(state.politics?.office?.id);
+  const rng = sideRng(state, 77);
+  for (const [id, m] of Object.entries(MACHINERY)) {
+    if (y < m.from || m.level === mine || (m.level === 'state' && (state.character.countryId ?? 'US') !== 'US')) continue;
+    const on = machineryOn(state, id);
+    if (rng.chance(on ? 0.01 : 0.003)) return setMachinery(ctx, id, !on);
+  }
+  return undefined;
+}
 function npcReorg(ctx) {
   const { state } = ctx;
   const y = yearNow(state);
@@ -350,6 +410,7 @@ export const GovDepartmentsModule = {
   order: 30.4,
   onAgeUp(ctx) {
     npcReorg(ctx);
+    npcMachinery(ctx);
     abolishedUnit(ctx);
     renamed(ctx);
   },
@@ -378,3 +439,19 @@ export const GovDepartmentsModule = {
   },
   resolvers: {},
 };
+/** A governor or national leader reorganizes: 'border' or 'publicSafety' (merge, or split if merged). */
+GovDepartmentsModule.actions.machinery = (ctx, id) => {
+  const { state } = ctx;
+  const m = MACHINERY[id];
+  if (!m || executiveLevel(state.politics?.office?.id) !== m.level) return ctx.toast(`Only the ${m?.level === 'state' ? 'governor' : 'head of government'} can do that`, 'warn');
+  if (yearNow(state) < m.from) return ctx.toast('Not in this era', 'warn');
+  if (yearlyCount(state, 'govDept.machinery')) return ctx.toast('One reorganization a year', 'warn');
+  bumpYearly(state, 'govDept.machinery');
+  return setMachinery(ctx, id, !machineryOn(state, id));
+};
+/** What an executive at your level could merge or split this year. */
+export function machineryChoices(state) {
+  const level = executiveLevel(state.politics?.office?.id);
+  const y = yearNow(state);
+  return Object.entries(MACHINERY).filter(([, m]) => m.level === level && y >= m.from).map(([id, m]) => ({ id, label: `${machineryOn(state, id) ? '🪓 Break up' : '🧩 Create'}: ${m.label}`, on: machineryOn(state, id), name: machineryName(state, id) }));
+}

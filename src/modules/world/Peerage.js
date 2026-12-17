@@ -31,7 +31,7 @@
  * state.character.style.peerage = 'Earl of Ashby' (the formal title; the Lords reads it)
  * state.noble = { rank, place, holderId, heir: true|false } — born into a titled family
  */
-import { firmById } from './NamedFirms.js';
+import { firmInfo } from './FirmHooks.js';
 import { eraSum, wageScale } from '../economy/EraEconomy.js';
 import { clamp } from '../../core/Random.js';
 import { yearlyCount, bumpYearly } from '../../core/State.js';
@@ -316,7 +316,7 @@ function notePosts(state) {
   if (cc === 'GB' && u?.role === 'general' && u.federation) note('tuc');
   for (const [key, h] of Object.entries(state.world?.viceRegal ?? {})) if (h?.you && /_gg$/.test(key)) note(`gg:${key}`);
   // The head of a great company or a national charity (world/NamedFirms.js): a captain of industry, a charity's chief.
-  const firm = firmById(job?.employer?.firmId);
+  const firm = firmInfo(job?.employer?.firmId);
   if (firm && (job.grade ?? 0) >= 9 && job.abilities?.includes('exec')) note(firm.ngo ? 'charity' : 'industry');
 }
 

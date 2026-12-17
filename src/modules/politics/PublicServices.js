@@ -44,7 +44,7 @@ import { lawValue } from './Laws.js';
 import { budgetAt, whereAt, executiveLevel, ARRANGEMENT_COST, setArrangementLookup, jurisdictionName } from './Budgets.js';
 import { executiveOf } from './Legislature.js';
 import { yearNow } from '../world/Eras.js';
-import { firmById, firmName } from '../world/NamedFirms.js';
+import { firmNameAt } from '../world/FirmHooks.js';
 
 /** How each arrangement changes a service: what it costs and how much of it there is. */
 export const ARRANGEMENTS = {
@@ -155,8 +155,7 @@ const CONTRACTORS = {
 function contractorOf(state, service) {
   const y = yearNow(state);
   for (const id of CONTRACTORS[service]?.[cc(state)] ?? []) {
-    const f = firmById(id);
-    const name = firmName(f, y);
+    const name = firmNameAt(id, y);
     if (name) return { id, name };
   }
   return null;

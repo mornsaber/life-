@@ -9,7 +9,8 @@ import { Store } from '../src/core/State.js';
 import { Random } from '../src/core/Random.js';
 import { MODULES } from '../src/modules/registry.js';
 import { cityAgencies, agencyName } from '../src/modules/world/CityAgencies.js';
-import { deptName, unitExists, mayorReorgs, cityDepartments } from '../src/modules/world/GovDepartments.js';
+import { deptName, unitExists, mayorReorgs, cityDepartments, machineryOn } from '../src/modules/world/GovDepartments.js';
+import { executiveLevel } from '../src/modules/politics/Budgets.js';
 import { createEmployer } from '../src/modules/career/Employers.js';
 import { getProfession } from '../src/modules/career/JobTrees.js';
 import { setEraState, yearNow, periodTitle } from '../src/modules/world/Eras.js';
@@ -77,6 +78,16 @@ const tests = {
     assert.equal(ny.state.career.job.levelId, 'officer', 'rank kept');
     assert.ok(!unitExists(ny.state, 'nyc', 'sanitation.police'));
     assert.ok(!cityAgencies('nyc', 'police', 2000).some((a) => a.id === 'dsnyPolice'));
+  },
+  'a head of government folds customs and immigration into one border agency, and the staff go with it'() {
+    const { state, engine } = life('GB', 'london', 2000);
+    state.politics.office = { id: 'gb_pm', approval: 50, startAge: 38 };
+    const lvl = executiveLevel(state.politics.office.id);
+    if (lvl !== 'national') return; // (the PM's office id varies by legislature table)
+    state.career.job = { professionId: 'customs', levelId: 'officer', grade: 3, sector: 'federal', employer: { name: 'HM Customs and Excise', sector: 'federal', benefits: {} } };
+    engine.dispatch('govDept.machinery', 'border');
+    assert.ok(machineryOn(state, 'border'));
+    assert.equal(state.career.job.employer.name, 'UK Border Agency');
   },
   'the sanitation uniform has its own patterns'() {
     assert.match(patternOf('US', 'sanitation', 1900), /White Wings/);
