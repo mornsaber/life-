@@ -1106,6 +1106,9 @@ const TITLE_RANK = [
 ];
 /** Ranks for titles the list above leaves to a second look (company officers below the field ranks). */
 const TITLE_RANK_2 = [[/Deputy Superintendent|Capitaine|Capitano|Captain|Commissario|Duty Manager/, 'capt'], [/Team Leader|Assistant Inspector|Sub-Inspector/, 'lt']];
+/** The Garda's commissioners: the general officers' pattern, with the Garda's emblem. */
+const IE_TOP = [[/^deputy commissioner/i, '3star'], [/^assistant commissioner/i, '2star'], [/^garda commissioner/i, '4star']];
+const GB_POLICE_TITLE = [[/^chief superintendent/i, 'col'], [/^(assistant chief constable|deputy chief constable|chief constable|commander|commissioner)/i, null], [/^superintendent/i, 'major'], [/^chief inspector/i, 'capt'], [/^inspector/i, 'lt'], [/^(police )?sergeant/i, 'sgt']];
 function titleRank(title) {
   const t = String(title ?? '');
   for (const [re, rank] of TITLE_RANK) if (re.test(t)) return rank ?? TITLE_RANK_2.find(([r]) => r.test(t))?.[1] ?? null;
@@ -1238,7 +1241,7 @@ export function jobInsignia(job, profession, country = 'US') {
   if (!raw || !levels || SAME_BY_DESIGN.test(key ?? '') || job?.acting) return raw;
   const me = levels.find((l) => l.id === job.levelId);
   if (!me) return raw;
-  const ck = `${profession.id}|${country}|${eraYear()}`;
+  const ck = `${profession.id}|${country}|${eraYear()}|${job?.employer?.agencyId ?? ''}|${Object.values(job?.titleMap ?? job?.employer?.titleMap ?? {}).join(',').length}`;
   let all = RAWS.get(ck);
   if (!all) { all = {}; for (const l of levels) all[l.id] = rawJobInsignia({ ...job, levelId: l.id, acting: null }, profession, country) ?? ''; RAWS.set(ck, all); if (RAWS.size > 400) RAWS.clear(); }
   const base = (x) => x.replace(/^det([A-Z])/, (q, c) => c.toLowerCase());
@@ -1284,6 +1287,12 @@ function rawJobInsignia(job, profession, country = 'US') {
   // Badges of their day (civilian services changed theirs too).
   const old = periodCivilBadge(key, id, country);
   if (old !== undefined) return old;
+  // British and Irish police: the rank the title says (BTP's Chief Inspector on a command rung, the Garda's Superintendent).
+  if (POLICE_LIKE.includes(key) && ['GB', 'IE'].includes(country)) {
+    const t = String((job?.titleMap ?? job?.employer?.titleMap)?.[id] ?? localAgency(country, key)?.titles?.[id] ?? profession?.levels?.find((l) => l.id === id)?.title ?? '');
+    const r = (country === 'IE' ? IE_TOP.find(([re]) => re.test(t))?.[1] : null) ?? GB_POLICE_TITLE.find(([re]) => re.test(t))?.[1];
+    if (r) return draw(r, country) || null;
+  }
   if (POLICE_LIKE.includes(key) && country === 'GB') return GB_POLICE[id]?.() ?? (draw(policeLadder(profession, id, key), country) || null);
   if (POLICE_LIKE.includes(key) && ['DE', 'AT'].includes(country)) return DE_POLICE[id]?.() ?? (draw(policeLadder(profession, id, key), country) || null);
   // Brazil's Civil Police (the detective rungs) wear no military rank; India's inspectors wear stars.
