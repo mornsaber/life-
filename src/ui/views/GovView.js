@@ -116,8 +116,11 @@ export function agenciesView(state) {
     if (!list.length) return '';
     const rows = list.map((p) => {
       const ok = applicationEligibility(state, p.id).ok;
-      const names = (p.employers ?? []).slice(0, 3);
-      return `<li>${p.icon ?? '🏛️'} <b>${esc(p.name)}</b> ${ok ? chip('Hiring you', 'good') : ''}${names.length ? `<br><small class="muted">${names.map(esc).join(' · ')}</small>` : ''}</li>`;
+      // (International bodies' seats abroad are on the International tab.)
+      const names = p.intl ? [] : (p.employers ?? []).slice(0, 3);
+      // The Holy See's services are the Vatican's, wherever you apply from: its flag says so.
+      const flag = ['swissGuard', 'vaticanGendarmerie', 'holySeeDiplomacy', 'romanCuria'].includes(p.id) ? '🇻🇦 ' : '';
+      return `<li>${p.icon ?? '🏛️'} ${flag}<b>${esc(p.name)}</b> ${ok ? chip('Hiring you', 'good') : ''}${names.length ? `<br><small class="muted">${names.map(esc).join(' · ')}</small>` : ''}</li>`;
     }).join('');
     return disclosure(`agencies.${id}`, label, `<ul class="history">${rows}</ul>`, { count: list.length, open: id === 'federal' && !roster.length });
   }).join('');

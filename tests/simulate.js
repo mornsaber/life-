@@ -116,7 +116,8 @@ function checkInvariants(state) {
   if (job) {
     const level = levelById(getProfession(job.professionId), job.levelId);
     assert.ok(level, `level exists ${job.professionId}/${job.levelId}`);
-    assert.ok(job.grade >= 1 && job.grade <= 10, 'grade');
+    // Command rungs run above 10 (an ambassador 12, a federal agency's director 14): the career's own top is the ceiling.
+    assert.ok(job.grade >= 1 && job.grade <= Math.max(10, ...getProfession(job.professionId).levels.map((l) => l.grade)), `grade ${job.professionId}/${job.levelId} g=${job.grade}`);
     assert.ok(job.step >= 1 && job.step <= 10, 'step');
     assert.ok(job.salary > 0 && Number.isFinite(job.salary), 'salary');
     assert.ok(job.performance >= 0 && job.performance <= 100, 'perf');

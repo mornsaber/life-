@@ -13,6 +13,8 @@ const prof = (s) => s.career?.job?.professionId;
 const ENGINEERS = ['engineering', 'structuralEng', 'mechanicalEng', 'electricalEng', 'chemicalEng', 'aerospaceEng', 'petroleumEng', 'nuclearEng', 'surveying'];
 const SCIENTISTS = ['research', 'nationalLab', 'environmental', 'meteorology'];
 /** The engineering institution for each branch. */
+/** The architects' own institute where a country has one (Britain and the rest keep RIBA). */
+const ARCH_INSTITUTE = { IE: 'the Royal Institute of the Architects of Ireland', CA: 'the Royal Architectural Institute of Canada', AU: 'the Australian Institute of Architects', NZ: 'the New Zealand Institute of Architects', IN: 'the Indian Institute of Architects', ZA: 'the South African Institute of Architects' };
 const INSTITUTION = { engineering: 'the Institution of Civil Engineers', structuralEng: 'the Institution of Structural Engineers', mechanicalEng: 'the Institution of Mechanical Engineers', electricalEng: 'the Institution of Electrical Engineers', chemicalEng: 'the Institution of Chemical Engineers', aerospaceEng: 'the Royal Aeronautical Society', petroleumEng: 'the Energy Institute', nuclearEng: 'the Nuclear Institute', surveying: 'the Royal Institution of Chartered Surveyors', architecture: 'the Royal Institute of British Architects' };
 
 export const SCIENCE = {
@@ -32,7 +34,7 @@ export const SCIENCE = {
   ],
   courses: [
     { id: 'chartered', name: (s) => (COMMONWEALTH.includes(cc(s)) ? `chartered membership of ${INSTITUTION[prof(s)] ?? 'your engineering institution'}` : 'the Professional Engineer licence examination'), icon: '📜', from: 1880, professions: ENGINEERS, minGrade: 4, minYears: 4, cost: 1500, passRate: 0.65, perf: 4, gateGrade: 8, when: (s) => COMMONWEALTH.includes(cc(s)) || y(s) >= 1907 },
-    { id: 'riba', name: (s) => (COMMONWEALTH.includes(cc(s)) ? 'membership of the Royal Institute of British Architects' : 'the architect registration examination'), icon: '🏛️', from: 1834, professions: ['architecture'], minGrade: 4, cost: 2000, passRate: 0.6, perf: 4 },
+    { id: 'riba', name: (s) => (ARCH_INSTITUTE[cc(s)] ? `membership of ${ARCH_INSTITUTE[cc(s)]}` : COMMONWEALTH.includes(cc(s)) ? 'membership of the Royal Institute of British Architects' : 'the architect registration examination'), icon: '🏛️', from: 1834, professions: ['architecture'], minGrade: 4, cost: 2000, passRate: 0.6, perf: 4 },
     { id: 'phd', name: (s) => (y(s) < 1920 ? 'a doctorate abroad (in Germany, where science is)' : 'a doctorate'), icon: '🎓', professions: SCIENTISTS, minGrade: 4, cost: 0, years: 3, perf: 7 },
     { id: 'safetyCase', name: 'a nuclear safety case course', icon: '☢️', from: 1957, professions: ['nuclearEng'], minGrade: 4, cost: 4000, perf: 3, gateMgmt: true },
     { id: 'projectMgmt', name: (s) => (y(s) < 1990 ? 'a project management course' : 'a project management qualification'), icon: '📊', from: 1960, professions: [...ENGINEERS, 'architecture'], minGrade: 4, cost: 2500, perf: 3 },

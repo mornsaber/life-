@@ -12,7 +12,7 @@
  *
  * state.publicService.heads[key] = { name, since }; state.publicService.deptLog = [{ year, text }].
  */
-import { yearNow, getEraState } from '../world/Eras.js';
+import { yearNow, getEraState, getLiveState } from '../world/Eras.js';
 import { getProfession } from '../career/JobTrees.js';
 import { agencyById } from '../world/CityAgencies.js';
 import { sideRng } from '../org/Organizations.js';
@@ -77,9 +77,16 @@ export function headTitle(job) {
   const t = templateOf(getProfession(job.professionId));
   // A council's head: the town clerk, then (from the 1974 reorganisation) a chief executive; America's city manager.
   if (['municipalAdmin', 'planning', 'library', 'publicWorks', 'parksRecreation', 'councilInspector', 'elections', 'waterUtility'].includes(t)) {
-    const cc = getEraState()?.character?.countryId ?? 'US';
-    if (['GB', 'IE', 'AU', 'NZ'].includes(cc)) return yearNow(getEraState()) >= 1974 ? 'Chief Executive' : 'Town Clerk';
+    const st = getLiveState() ?? getEraState();
+    const cc = st?.character?.countryId ?? 'US';
+    if (['GB', 'IE', 'AU', 'NZ'].includes(cc)) return !st || yearNow(st) >= 1974 ? 'Chief Executive' : 'Town Clerk';
     if (t === 'municipalAdmin') return 'City Manager';
+  }
+  // "Postmaster General" is America's (and Britain's until the Post Office became a corporation in 1969).
+  if (t === 'postal') {
+    const st = getLiveState() ?? getEraState();
+    const cc = st?.character?.countryId ?? 'US';
+    if (cc !== 'US' && !(cc === 'GB' && st && yearNow(st) < 1969)) return 'Chief Executive';
   }
   return HEAD_TITLE[t] ?? 'Director';
 }

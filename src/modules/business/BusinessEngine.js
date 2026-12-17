@@ -105,7 +105,7 @@ function startupGrowth(ctx, biz) {
     return;
   }
   const scaleDrag = biz.arr > 20000000 ? 0.25 : biz.arr > 5000000 ? 0.1 : 0;
-  const g = clamp(-0.45 + ((biz.fit ?? 1) - 1) * 0.8 + biz.quality / 65 + Math.min(biz.staff.headcount, 60) * 0.012 + (biz.marketing - 1) * 0.12 + (PHASE_STARTUP[state.economy.phase] ?? 0) + rng.float(-0.55, 0.6) - scaleDrag, -0.6, 3);
+  const g = clamp(-0.45 + ((biz.fit ?? 1) - 1) * 0.8 + biz.quality / 65 + Math.min(biz.staff.headcount, 60) * 0.012 + (biz.marketing - 1) * 0.12 + (PHASE_STARTUP[state.economy.phase] ?? 0) + rng.float(-0.575, 0.575) - scaleDrag, -0.6, 3);
   biz.arr = Math.max(0, Math.round(biz.arr * (1 + g)));
   biz.growth = Math.round(g * 100) / 100;
 }
