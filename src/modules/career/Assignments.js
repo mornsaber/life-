@@ -74,16 +74,29 @@ export function assignedTitle(state, job, base = job.baseTitle ?? job.title) {
     const prof = getProfession(job.professionId);
     const det = (DET_OF[job.levelId] ?? []).find((id) => job.titleMap?.[id] || prof.levels.some((l) => l.id === id));
     const local = det && (job.titleMap?.[det] ?? prof.levels.find((l) => l.id === det)?.title);
+    // A line detective's grade within the bureau (NYPD Third, Second, First Grade; LAPD Detective I–III).
+    const g = DET_LINE.test(job.levelId) ? job.assignment?.grade ?? 0 : 0;
+    if (g && local) return gradedTitle(local, g, job.titleMap?.seniorDetective ?? prof.levels.find((l) => l.id === 'seniorDetective')?.title);
     if (local && !/Senior|Major Case|\(/.test(local)) return local;
     if (ENGLISH.includes(ccOf(state))) {
       const rank = base.replace(/^(Police|Senior Patrol|Patrol|Sheriff's|State)\s+/, '');
-      return /^(Officer|Deputy Sheriff|Deputy|Trooper|State Trooper)$/.test(rank) ? 'Detective' : `Detective ${rank}`;
+      if (/^(Officer|Deputy Sheriff|Deputy|Trooper|State Trooper)$/.test(rank)) return g ? gradedTitle('Detective', g, 'Senior Detective') : 'Detective';
+      return `Detective ${rank}`;
     }
     if (['DE', 'AT', 'CH'].includes(ccOf(state)) && /^Polizei/.test(base)) return base.replace(/^Polizei/, 'Kriminal');
     return `${base} (${CID_NAME[ccOf(state)] ?? CID_NAME['*']})`;
   }
   if (fam === 'fire' && ['investigation', 'prevention'].includes(a.id) && /^(Firefighter|Driver\/Engineer|Fire ?fighter)$/.test(base)) return a.id === 'investigation' ? 'Fire Investigator' : 'Fire Inspector';
   return `${base} (${a.name(state)})`;
+}
+/** The line ranks that hold detective grades (sergeants and above have their own ranks). */
+const DET_LINE = /^(officer|senior|deputy|trooper|court)$/;
+/** A detective's title one or two grades up: Third → Second → First Grade; I → II → III; else Senior. */
+function gradedTitle(base, g, top) {
+  if (/Third Grade/.test(base)) return base.replace('Third Grade', g >= 2 ? 'First Grade' : 'Second Grade');
+  if (/Detective I$/.test(base)) return base.replace(/I$/, g >= 2 ? 'III' : 'II');
+  if (g >= 2 && top && top !== base) return top;
+  return g >= 2 ? `Senior ${base}` : `${base} II`;
 }
 const defOf = (job) => {
   const fam = familyOf(getProfession(job.professionId));
@@ -119,7 +132,9 @@ export function applyAssignment(state, job) {
   if (!a) { delete job.assignment; if (job.baseTitle) job.title = job.baseTitle; delete job.baseTitle; delete job.assignmentPay; return; }
   job.baseTitle ??= job.title;
   job.title = assignedTitle(state, job, job.baseTitle);
-  if (a.pay) job.assignmentPay = a.pay; else delete job.assignmentPay;
+  // Each detective grade up pays more (in New York a first-grade detective earns about a lieutenant's pay).
+  const g = a.id === 'cid' && DET_LINE.test(job.levelId) ? job.assignment.grade ?? 0 : 0;
+  if (a.pay || g) job.assignmentPay = Math.round((a.pay ?? 1) * (1 + 0.07 * g) * 1000) / 1000; else delete job.assignmentPay;
   for (const ab of a.abilities ?? []) if (!job.abilities.includes(ab)) job.abilities.push(ab);
 }
 
@@ -180,6 +195,18 @@ export const AssignmentsModule = {
     const job = ctx.state.career?.job;
     if (!job) return;
     migrateAssignmentLevel(ctx.state, job, applyLevelRef);
+    // Detective grades: years in the bureau and a good record bring Second Grade, then First.
+    const a = job.assignment;
+    if (a?.id === 'cid' && DET_LINE.test(job.levelId) && (a.grade ?? 0) < 2) {
+      const years = ctx.state.character.age - (a.since ?? ctx.state.character.age);
+      const need = (a.grade ?? 0) === 0 ? 4 : 8;
+      if (years >= need && (job.performance ?? 55) >= 65 && ctx.rng.chance(0.5)) {
+        a.grade = (a.grade ?? 0) + 1;
+        applyAssignment(ctx.state, job);
+        ctx.log(`You were promoted to ${job.title}: more pay, and the cases nobody else can close.`, '🕵️', 'milestone');
+        return;
+      }
+    }
     if (job.assignment) applyAssignment(ctx.state, job);
   },
 };

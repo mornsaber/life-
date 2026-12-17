@@ -12,7 +12,7 @@ import { MODULES } from '../src/modules/registry.js';
 import { hire, applyLevel } from '../src/modules/career/CareerEngine.js';
 import { getProfession, PROFESSION_LIST } from '../src/modules/career/JobTrees.js';
 import { ladderFor, levelById } from '../src/modules/career/Ladder.js';
-import { assignmentsFor, migrateAssignmentLevel } from '../src/modules/career/Assignments.js';
+import { assignmentsFor, migrateAssignmentLevel, assignedTitle, applyAssignment } from '../src/modules/career/Assignments.js';
 import { createEmployer } from '../src/modules/career/Employers.js';
 import { jobInsignia } from '../src/ui/Insignia.js';
 import { VIEWS } from '../src/ui/Renderer.js';
@@ -37,6 +37,20 @@ function cop(countryId = 'US', levelId = 'officer', year = 1990, pid = 'police')
 const post = (engine, state, id) => { for (let i = 0; i < 30 && state.career.job.assignment?.id !== id; i++) { state.yearly = {}; engine.dispatch('assignments.request', id); } };
 
 const tests = {
+  'a detective rises through the grades: NYPD Third, Second and First Grade, LAPD I to III, each paying more'() {
+    const st = { character: { countryId: 'US' } };
+    const nypd = { detective: 'Detective Third Grade', seniorDetective: 'Detective First Grade' };
+    const t = (g, tm = nypd, base = 'Police Officer') => assignedTitle(st, { professionId: 'police', levelId: 'officer', titleMap: tm, assignment: { id: 'cid', since: 20, grade: g } }, base);
+    assert.deepEqual([0, 1, 2].map((g) => t(g)), ['Detective Third Grade', 'Detective Second Grade', 'Detective First Grade']);
+    assert.deepEqual([0, 1, 2].map((g) => t(g, { detective: 'Detective I', seniorDetective: 'Detective III' }, 'Police Officer II')), ['Detective I', 'Detective II', 'Detective III']);
+    const job = { professionId: 'police', levelId: 'officer', title: 'Police Officer', titleMap: nypd, abilities: [], assignment: { id: 'cid', since: 20, grade: 0 } };
+    applyAssignment(st, job);
+    const pay0 = job.assignmentPay;
+    job.assignment.grade = 2;
+    applyAssignment(st, job);
+    assert.ok(job.assignmentPay > pay0, 'first grade pays more than third');
+    assert.equal(job.title, 'Detective First Grade');
+  },
   'no one is promoted onto a separate detective ladder'() {
     const ladder = ladderFor(getProfession('police'), 'enterprise').map((l) => l.id);
     for (const id of ['detective', 'seniorDetective', 'detSergeant', 'detLieutenant', 'detCaptain']) assert.ok(!ladder.includes(id), id);
