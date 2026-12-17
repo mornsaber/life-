@@ -1213,7 +1213,25 @@ function withBars(badge, n) {
 export const SAME_BY_DESIGN = /^(clergy|catholicClergy|anglicanClergy|jesuits|aviation|charterAviation|merchantMarine|maritimeFaculty|cruise|flightAttendant|spaceIndustry|railroad|tsa)$/;
 const RAWS = new Map();
 /** Insignia for a job, if its people wear rank (null otherwise). */
+/**
+ * Agencies whose titles don't sit on the generic ladder's ranks (world/CityAgencies.js). New York's
+ * Department of Correction has no sergeants or lieutenants: an officer's next rank is Captain (two
+ * bars), then the wardens (Assistant Deputy Warden a gold leaf, Deputy Warden a silver leaf, Warden
+ * an eagle) and the chiefs' stars; the Commissioner is a civilian appointee. (The chiefs' star counts
+ * are our best reading, not certain.) The LAFD has no lieutenants: Captain I and II both wear a
+ * captain's bugles.
+ */
+const AGENCY_RANKS = {
+  nycDoc: {
+    trainee: null, officer: null, senior: null, classification: null, reentry: null,
+    sergeant: () => bars(2, GOLD), lieutenant: () => leaf(GOLD), commander: () => leaf(SILVER),
+    administrator_cmd1: () => eagle(), administrator_cmd2: () => stars(2, GOLD), administrator_cmd3: () => stars(4, GOLD), administrator: null,
+  },
+  lafd: { lieutenant: () => FIRE_DRAW.f2() },
+};
 export function jobInsignia(job, profession, country = 'US') {
+  const own = AGENCY_RANKS[job?.employer?.agencyId];
+  if (own && job?.levelId in own) return own[job.levelId]?.() ?? null;
   const raw = rawJobInsignia(job, profession, country);
   const levels = profession?.levels;
   const key = profession?.template ?? profession?.id;

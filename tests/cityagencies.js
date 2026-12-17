@@ -12,6 +12,7 @@ import { createEmployer } from '../src/modules/career/Employers.js';
 import { hire, applicationEligibility } from '../src/modules/career/CareerEngine.js';
 import { lateralOptions, CityAgencyModule } from '../src/modules/world/CityAgencyYear.js';
 import { CITY_AGENCIES, cityAgencies, agencyById, successorOf } from '../src/modules/world/CityAgencies.js';
+import { jobInsignia } from '../src/ui/Insignia.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 const life = (region, y, gender = 'male') => {
@@ -23,6 +24,17 @@ const life = (region, y, gender = 'male') => {
 const abbrs = (region, pid, y) => cityAgencies(region, pid, y).map((a) => a.abbr);
 
 const tests = {
+  'New York correction ranks wear their own insignia: no chevrons, captain\'s bars, leaves, an eagle'() {
+    const p = getProfession('jail');
+    const ins = (levelId) => jobInsignia({ levelId, employer: { agencyId: 'nycDoc' } }, p, 'US') ?? '';
+    for (const id of ['officer', 'senior']) assert.equal(ins(id), '', `${id} wears no rank`);
+    assert.equal((ins('sergeant').match(/<rect x="\d+" y="5"/g) ?? []).length, 2, 'Captain: two bars');
+    assert.match(ins('lieutenant'), /<path/, 'Assistant Deputy Warden: a leaf');
+    assert.notEqual(ins('lieutenant'), ins('commander'), 'gold leaf and silver leaf differ');
+    assert.match(ins('administrator_cmd1'), /🦅/, 'Warden: the eagle');
+    const lafd = jobInsignia({ levelId: 'lieutenant', employer: { agencyId: 'lafd' } }, getProfession('fire'), 'US');
+    assert.equal(lafd, jobInsignia({ levelId: 'captain', employer: { agencyId: 'lafd' } }, getProfession('fire'), 'US'), 'LAFD Captain I and II wear the same bugles');
+  },
   'the roster is sound: names in order, careers real, mergers lead somewhere'() {
     for (const list of Object.values(CITY_AGENCIES)) {
       for (const a of list) {
