@@ -172,6 +172,28 @@ for (const [cc, table] of Object.entries(LOCAL_AGENCIES)) {
     };
   }
 }
+// The command ranks inserted for big agencies (Ladder.js megaRanks: "Assistant Chief", "Chief of
+// Department") are American names. Abroad, a service takes the country's own fire-service command
+// titles by position (an airport or state fire service, and the ambulance service in countries where
+// the fire brigade runs it); a command rung with no local name is dropped rather than shown in English.
+const CMD = /_cmd(\d)$/;
+for (const [cc, table] of Object.entries(LOCAL_AGENCIES)) {
+  if (cc === 'US') continue;
+  const fireTitles = table.fire?.titles ?? {};
+  for (const id of ['fire', 'airportFire', 'stateFire', 'ems', 'police', 'statePolice', 'transitPolice', 'airportPolice', 'universityPolice']) {
+    const t = PROFESSIONS[id];
+    if (!t || !t.levels.some((l) => CMD.test(l.id))) continue;
+    const prior = LOCAL_VARIANTS[id]?.[cc];
+    if (prior?.ownRanks) continue;
+    const own = table[id]?.titles ?? {};
+    // Only services the country titles at all (its own entry, or a fire-service sibling borrowing the brigade's names).
+    const borrow = ['airportFire', 'stateFire', 'ems'].includes(id) && Object.keys(fireTitles).some((k) => CMD.test(k));
+    if (!prior && !borrow) continue;
+    const named = (l) => own[l.id] ?? (borrow ? fireTitles[`chief_cmd${CMD.exec(l.id)[1]}`] : null);
+    const base = prior ?? { ...t, localCountry: cc };
+    (LOCAL_VARIANTS[id] ??= {})[cc] = { ...base, levels: base.levels.filter((l) => !CMD.test(l.id) || named(l) || (prior && !own[l.id] && base.levels.find((x) => x.id === l.id)?.title !== t.levels.find((x) => x.id === l.id)?.title)).map((l) => (CMD.test(l.id) && named(l) ? { ...l, title: named(l) } : l)) };
+  }
+}
 // Private employers abroad use the country's own corporate titles.
 for (const [cc, map] of Object.entries(PRIVATE_TITLES)) {
   for (const t of PROFESSION_LIST) {

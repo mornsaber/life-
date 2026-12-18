@@ -15,6 +15,7 @@ const AUDITS = [
   ['Modern things on period screens', 'card-inventory.mjs', ['--terms', '--strict']],
   ['Rank badges against titles', 'insignia-audit.mjs', []],
   ['Ranks skipped on the way up', 'rank-skip-audit.mjs', ['--strict']],
+  ['Rank ladders as each country sees them', 'ladder-audit.mjs', ['--strict']],
   ['Degree gates before 1900', 'degree-gates.mjs', ['--strict']],
   ['Systems in step with the industry model', 'sync-audit.mjs', quick ? ['--quick', '--strict'] : ['--strict']],
   ['Pay priced for its era and country', 'pay-audit.mjs', quick ? ['--quick', '--strict'] : ['--strict']],

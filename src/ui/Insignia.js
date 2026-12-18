@@ -1253,6 +1253,9 @@ const AGENCY_RANKS = {
 export function jobInsignia(job, profession, country = 'US') {
   // The elected Sheriff outranks everyone in the office: five stars (sheriffs choose their own; five is common).
   if (job?.elected && (profession?.template ?? profession?.id) === 'sheriff') return draw('5star', country) || null;
+  // The NYPD's inspectors, between captain and the chiefs: a Deputy Inspector's oak leaf, an Inspector's eagle.
+  if (country === 'US' && /_insp1$/.test(job?.levelId ?? '')) return draw('major', country) || null;
+  if (country === 'US' && /_insp2$/.test(job?.levelId ?? '')) return draw('col', country) || null;
   const own = AGENCY_RANKS[job?.employer?.agencyId];
   if (own && job?.levelId in own) return own[job.levelId]?.() ?? null;
   const raw = rawJobInsignia(job, profession, country);

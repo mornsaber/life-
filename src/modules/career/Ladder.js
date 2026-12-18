@@ -229,7 +229,7 @@ export function addGovernmentTiers(profession) {
   }
   levels.splice(at, 0, ...added);
   // The NYPD's inspectors sit between captain and the chiefs: below the highest management rung, not above it.
-  if (['police', 'transitPolice'].includes(profession.template ?? profession.id) && !levels.some((l) => /Inspector/.test(l.title))) {
+  if ((profession.template ?? profession.id) === 'police' && !levels.some((l) => /Inspector/.test(l.title))) {
     const under = ['Deputy Inspector', 'Inspector'].map((title, i) => ({
       id: `${below.id}_insp${i + 1}`, title, grade: below.grade, track: 'mgmt', years: 3, onlyIn: ['US'],
       abilities: [...new Set([...below.abilities, 'supervise'])], minSize: 'mega', reports: below.reports ?? 6,
