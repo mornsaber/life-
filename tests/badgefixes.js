@@ -4,13 +4,37 @@
  * the breast badge (NYC Correction's Captain reads CAPTAIN, not SERGEANT).
  */
 import assert from 'node:assert/strict';
-import { dutyJob } from '../src/ui/Uniform.js';
+import { dutyJob, uniformSvg } from '../src/ui/Uniform.js';
+import { Engine } from '../src/core/Engine.js';
+import { Store } from '../src/core/State.js';
+import { Random } from '../src/core/Random.js';
+import { MODULES } from '../src/modules/registry.js';
+import { hire } from '../src/modules/career/CareerEngine.js';
+import { createEmployer } from '../src/modules/career/Employers.js';
+import { professionsFor } from '../src/modules/career/JobTrees.js';
+import { setEraYear, setEraState } from '../src/modules/world/Eras.js';
+const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 import '../src/modules/registry.js';
 import { flagEmojiToImg, flagEmojiInPage } from '../src/ui/Components.js';
 import { serviceBadge, jobInsignia } from '../src/ui/Insignia.js';
 import { getProfession } from '../src/modules/career/JobTrees.js';
 
 const tests = {
+  'rank goes where it is worn: chevrons on the sleeve, bars and slides on the shoulder, cap badges on the cap'() {
+    const dress = (pid, levelId, cc = 'US') => {
+      const engine = new Engine({ store: new Store(memory()), rng: new Random(3), modules: MODULES });
+      const state = engine.newLife({ countryId: cc, startYear: 1965, gender: 'male' });
+      state.character.age = 40; state.prompts = []; setEraYear(2005); setEraState(state);
+      const prof = professionsFor(state).find((p) => (p.template ?? p.id) === pid);
+      hire(engine.context(), { professionId: prof.id, levelId, employer: createEmployer(new Random(4), state, prof, state.character.regionId) });
+      return uniformSvg(state);
+    };
+    // A sleeve placement sits low on the upper arm (x under 40, y 55–70).
+    const onSleeve = (svg) => [...svg.matchAll(/translate\(([\d.]+) ([\d.]+)\)/g)].some(([, x, y]) => Number(x) < 40 && Number(y) >= 55 && Number(y) < 70);
+    assert.ok(!onSleeve(dress('gameWarden', 'captain')), 'a warden captain\'s bars are not on the sleeve');
+    assert.ok(!onSleeve(dress('privateEms', 'fto')), 'slide-on epaulettes sit on the shoulder');
+    assert.ok(onSleeve(dress('jail', 'sergeant')), 'a sergeant\'s chevrons stay on the sleeve');
+  },
   'the elected Sheriff wears the uniform, five stars and the star that says SHERIFF'() {
     const state = { character: { countryId: 'US', age: 50, gender: 'male' }, career: { job: null, history: [] }, politics: { office: { id: 'sheriff', startAge: 48 } } };
     const j = dutyJob(state);

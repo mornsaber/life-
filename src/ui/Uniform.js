@@ -32,6 +32,10 @@ import { skinToneOf } from '../modules/people/SkinTone.js';
  * county Sheriff resigns their deputy's job to take office, but wears the uniform and the star).
  * The office's stand-in job draws the uniform only: no pay, no ladder.
  */
+/** Chevrons (an NCO's stripes) go on the sleeve; bars, pips, stars and slides on the shoulder or collar. */
+/** Badges worn on the cap or helmet, not the breast: plates, cap badges and stars, cockades, the Polizeistern, the grenade. */
+const CAP_BADGE = /plate|cap badge|cap star|cockade|Polizeistern|grenade|Volkspolizei star/i;
+const CHEVRON = /M4 \d+(\.\d+)? L17 \d+(\.\d+)? L30/;
 const OFFICE_DUTY = new WeakMap();
 export function dutyJob(state) {
   const job = state?.career?.job;
@@ -667,11 +671,11 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   if (wrns && badge) badge = badge.replace(/#d4a017/gi, '#7fb2e0');
   // Officers wear rank on shoulder straps (drawn on both shoulders); the ranks below on both upper sleeves.
   const straps = officer && !field ? `<path d="M41 47 L53 44 L54 49 L42 52 Z" fill="${c.coat}" stroke="rgba(0,0,0,.35)" stroke-width=".5"/><path d="M79 47 L67 44 L66 49 L78 52 Z" fill="${c.coat}" stroke="rgba(0,0,0,.35)" stroke-width=".5"/>` : '';
-  const rankOn = (b) => (fieldAt === 'chest' ? fitInto(b, 54.5, 52, 11, 11) : fieldAt === 'collar' ? `${fitInto(b, 50, 42, 7, 5)}${fitInto(b, 63, 42, 7, 5)}` : work?.rank === 'cuff' ? `${fitInto(b, 28.4, 82, 11.2, 7)}${fitInto(b, 80.4, 82, 11.2, 7)}` : work?.rank === 'cap' ? fitInto(b, 50, 20, 20, 5) : work && !work.rank ? '' : officer ? `${fitInto(b, 42.5, 43.6, 11, 7.2)}${fitInto(b, 66.5, 43.6, 11, 7.2)}` : `${fitInto(b, 28.6, 56, 10.8, 13)}${fitInto(b, 80.6, 56, 10.8, 13)}`);
+  const rankOn = (b) => (fieldAt === 'chest' ? fitInto(b, 54.5, 52, 11, 11) : fieldAt === 'collar' ? `${fitInto(b, 50, 42, 7, 5)}${fitInto(b, 63, 42, 7, 5)}` : work?.rank === 'cuff' ? `${fitInto(b, 28.4, 82, 11.2, 7)}${fitInto(b, 80.4, 82, 11.2, 7)}` : work?.rank === 'cap' ? fitInto(b, 50, 20, 20, 5) : work && !work.rank ? '' : officer || (!last && !CHEVRON.test(b)) ? `${fitInto(b, 42.5, 43.6, 11, 7.2)}${fitInto(b, 66.5, 43.6, 11, 7.2)}` : `${fitInto(b, 28.6, 56, 10.8, 13)}${fitInto(b, 80.6, 56, 10.8, 13)}`);
   // The service badge (not rank) on the breast, or the cap plate on the cap.
   let sb = null;
   try { sb = !last && job ? serviceBadge(job, getProfession(job.professionId), state.character.countryId ?? 'US') : null; } catch { sb = null; }
-  const sbSvg = sb && !work?.noBadge ? (work?.badgeAt === 'belt' ? `<rect x="40" y="88" width="42" height="3.5" fill="#1d1d1d"/>${fitInto(sb.svg, 46, 84, 8, 10)}` : /plate/i.test(sb.label) ? fitInto(sb.svg, 51, 20, 18, 5) : /badge-svg/.test(sb.svg) ? fitInto(sb.svg, 42.5, 51, 11, 13) : fitInto(sb.svg, 44, 53, 9, 10)) : '';
+  const sbSvg = sb && !work?.noBadge ? (work?.badgeAt === 'belt' ? `<rect x="40" y="88" width="42" height="3.5" fill="#1d1d1d"/>${fitInto(sb.svg, 46, 84, 8, 10)}` : CAP_BADGE.test(sb.label) ? (work && !work.hat ? '' : fitInto(sb.svg, 51, 20, 18, 5)) : /badge-svg/.test(sb.svg) ? fitInto(sb.svg, 42.5, 51, 11, 13) : fitInto(sb.svg, 44, 53, 9, 10)) : '';
   // Long-service stripes on the left cuff: one for every five years in a police or fire department
   // (gold from sergeant up), and the US enlisted services' hash marks, one for every three years.
   const usEnlisted = last && last === svc && cc === 'US' && svc.track === 'enlisted';
