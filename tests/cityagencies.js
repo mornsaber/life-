@@ -10,7 +10,7 @@ import { MODULES } from '../src/modules/registry.js';
 import { getProfession } from '../src/modules/career/JobTrees.js';
 import { createEmployer } from '../src/modules/career/Employers.js';
 import { hire, applicationEligibility } from '../src/modules/career/CareerEngine.js';
-import { lateralOptions, CityAgencyModule } from '../src/modules/world/CityAgencyYear.js';
+import { lateralOptions, CityAgencyModule, syncAgencySize } from '../src/modules/world/CityAgencyYear.js';
 import { CITY_AGENCIES, cityAgencies, agencyById, successorOf } from '../src/modules/world/CityAgencies.js';
 import { jobInsignia } from '../src/ui/Insignia.js';
 import { ladderFor } from '../src/modules/career/Ladder.js';
@@ -51,6 +51,9 @@ const tests = {
     assert.equal(btp.size, 'large');
     for (const t of ['Chief Inspector', 'Superintendent', 'Chief Superintendent', 'Assistant Chief Constable']) assert.ok(btp.titles.includes(t), `${t} at BTP: ${btp.titles.join(' > ')}`);
     assert.equal(titlesAt('btp', 'transitPolice', 1955).name, 'British Transport Commission Police');
+    // A save from before the fix (BTP sized medium) takes the agency's size when it loads.
+    const old = { career: { job: { employer: { agencyId: 'btp', size: 'medium' } } } };
+    assert.ok(syncAgencySize(old) && old.career.job.employer.size === 'large', 'old BTP saves regain the command ranks');
   },
   'New York correction ranks wear their own insignia: no chevrons, captain\'s bars, leaves, an eagle'() {
     const p = getProfession('jail');

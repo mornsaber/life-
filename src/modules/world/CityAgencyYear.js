@@ -121,11 +121,26 @@ function scandals(ctx) {
   }
 }
 
+/**
+ * A named agency's employer takes the agency's size (saves made when the size came from elsewhere,
+ * or before a correction: BTP was once "medium" and its command ranks went missing). The great
+ * city forces keep the department tier they were given.
+ */
+export function syncAgencySize(state) {
+  const e = state?.career?.job?.employer;
+  const a = e?.agencyId ? agencyById(e.agencyId) : null;
+  if (!a || a.size === 'enterprise' || e.size === a.size) return false;
+  e.size = a.size;
+  return true;
+}
+
 export const CityAgencyModule = {
   id: 'cityAgency',
   // After the career's year (30).
   order: 30.3,
+  init(state) { syncAgencySize(state); },
   onAgeUp(ctx) {
+    syncAgencySize(ctx.state);
     agencyYear(ctx);
     scandals(ctx);
     bigDays(ctx);

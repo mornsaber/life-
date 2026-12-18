@@ -27,6 +27,18 @@ function heirOf(job, { childAge = 35, countryId = 'US', edu = 'bachelor', seed =
 }
 
 const tests = {
+  'a child with a career the game tracked carries on in it, at the same rank'() {
+    const engine = new Engine({ store: new Store(memory()), rng: new Random(7), modules: MODULES });
+    const state = engine.newLife({ countryId: 'GB' });
+    state.character.age = 70; state.legal.record = []; state.prompts = [];
+    state.people.list.push({ id: 'kid', firstName: 'Sam', lastName: state.character.lastName, gender: 'male', relation: 'child', ageOffset: 38 - 70, alive: true, relationship: 80, income: 40000,
+      job: 'Police Sergeant', career: { professionId: 'police', levelId: 'sergeant', years: 14, inField: 14, awards: [], postings: [], record: [] } });
+    engine.context().die('Old age');
+    const heir = engine.continueAsChild('kid');
+    assert.ok(heir.career.job, 'the heir is not unemployed');
+    assert.match(heir.career.job.professionId, /police/);
+    assert.equal(heir.career.job.levelId, 'sergeant', 'the same rank');
+  },
   'every family job title maps to a real profession'() {
     for (const [title] of NPC_JOBS) {
       assert.ok(NPC_CAREERS[title], `no mapping for ${title}`);

@@ -7,6 +7,8 @@
  * A job that doesn't exist where they live is left as experience on the record.
  */
 import { getProfession, professionsFor } from '../career/JobTrees.js';
+import { ladderFor } from '../career/Ladder.js';
+import { meetsEducation } from '../../core/State.js';
 import { createEmployer } from '../career/Employers.js';
 import { hire } from '../career/CareerEngine.js';
 import { grantCredential } from '../credentials/LicensingEngine.js';
@@ -38,6 +40,8 @@ const START_AGE = { none: 18, highschool: 18, trade: 20, associate: 20, bachelor
 export function heirWork(p, rng) {
   if (!p) return null;
   const edu = p.life?.edu ?? (p.degree ? 'bachelor' : 'highschool');
+  // A career the game modelled for them (people/NpcCareers.js): that profession and rank, exactly.
+  if (p.career?.professionId && !p.career.lostAt && !p.retired) return { job: p.job ?? null, edu, income: p.careerIncome ?? p.income ?? 0, employer: p.life?.employer ?? null, career: { professionId: p.career.professionId, levelId: p.career.levelId, years: p.career.years ?? 0 } };
   if (p.job && !/family business|^Owner, |part-time/.test(p.job)) return { job: p.job, edu, income: p.careerIncome ?? p.income ?? 0, employer: p.life?.employer ?? null };
   // Between jobs, but of working age and out of school: the work their schooling fits.
   if (rng && !p.life?.studying && !p.retired && p.ageNow >= 22 && p.ageNow < 65) return { job: jobFor(rng, edu, p.traits?.smarts)[0], edu, income: 0, employer: null, between: true };
@@ -56,14 +60,57 @@ function ensureDegrees(state, map, edu) {
 }
 
 /**
+ * The heir had a career the game tracked (profession, rank, years): the same one, at the same rank
+ * where this ladder has it (else the highest rung at or below it), at an employer here.
+ */
+function resumeModelledCareer(ctx, work) {
+  const { state, rng } = ctx;
+  const here = new Set(professionsFor(state).map((p) => p.id));
+  const cc = (state.character.countryId ?? 'US').toLowerCase();
+  const base = work.career.professionId.replace(/^[a-z]{2}_/, '');
+  const id = [work.career.professionId, base, `${cc}_${base}`, ...(ALTERNATES[base] ?? [])].find((x) => here.has(x));
+  const profession = id ? getProfession(id) : null;
+  if (!profession) return null;
+  const employer = createEmployer(rng, state, profession, state.character.regionId);
+  const ladder = ladderFor(profession, employer.size);
+  const want = profession.levels.find((l) => l.id === work.career.levelId);
+  const level = ladder.find((l) => l.id === work.career.levelId)
+    ?? [...ladder].filter((l) => !want || l.grade <= want.grade).sort((a, b) => b.grade - a.grade)[0] ?? ladder[0];
+  if (!level) return null;
+  for (const l of ladder.slice(0, ladder.indexOf(level) + 1)) for (const c of l.req?.credentials ?? []) if (!state.credentials.held[c]) { try { grantCredential(ctx, c, { silent: true }); } catch { /* a licence that can't be granted here */ } }
+  // The degree the rank needs: they had it, or they couldn't hold the job.
+  const ed = level.req?.education ?? profession.entry?.education;
+  const need = ed?.anyOf ? ed.anyOf[0] : ed;
+  if (need && !meetsEducation(state, need)) {
+    const type = need.program ? ({ phd: 'doctorate', md: 'professional', jd: 'professional' }[need.program] ?? 'master') : need.level;
+    if (type && type !== 'none') state.education.degrees.push({ type, programId: need.program ?? type, major: need.majors?.[0] ?? null, schoolId: 'state', gpa: 3.2, year: Math.min(state.character.age, 22) });
+  }
+  const job = hire(ctx, { professionId: profession.id, levelId: level.id, employer });
+  if (!job) return null;
+  job.yearsAtEmployer = Math.max(0, Math.min(work.career.years ?? 0, state.character.age - 18));
+  const a = /^[AEIOU]/i.test(job.title) ? 'an' : 'a';
+  ctx.log(`You carry on as ${a} ${job.title} at ${employer.name}, the job you already had.`, '💼', 'milestone');
+  return job;
+}
+
+/**
  * Hire the heir into the career they had. Returns the job, or null (no job, no match, or the
  * profession doesn't exist here).
  */
 export function resumeHeirCareer(ctx, work) {
   const { state, rng } = ctx;
   if (!work || state.character.age < 18 || state.career.job) return null;
+  if (work.career) {
+    const job = resumeModelledCareer(ctx, work);
+    if (job || !NPC_CAREERS[work.job]) return job;
+  }
+  // A title we don't map (a director of some firm): work their schooling fits, rather than none.
+  if (!NPC_CAREERS[work.job]) {
+    const alt = jobFor(rng, work.edu)[0];
+    if (!NPC_CAREERS[alt]) return null;
+    work = { ...work, job: alt, between: true };
+  }
   const map = NPC_CAREERS[work.job];
-  if (!map) return null;
   // The same work where they live: the national service (the Deutsche Post, a Land police force) if the US-style one isn't there.
   const here = new Set(professionsFor(state).map((p) => p.id));
   const cc = (state.character.countryId ?? 'US').toLowerCase();
