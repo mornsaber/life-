@@ -135,6 +135,8 @@ const SCHOOLS = ['education', 'schoolBus'];
 const MEGA_BY_ID = {
   // A city's sanitation department's top floor (New York's titles).
   sanitation: ['Bureau Chief', 'Assistant Commissioner', 'First Deputy Commissioner'],
+  // Community officers answer to the force's own chain of command: no command ranks of their own above the manager.
+  communityOfficer: [],
   library: ['Principal Librarian', 'Assistant City Librarian', 'Deputy City Librarian'],
   publicWorks: ['Division Engineer', 'Assistant Director of Public Works', 'Deputy Director of Public Works'],
   waterUtility: ['Division Manager', 'Assistant Director of Water Utilities', 'Deputy Director of Water Utilities'],

@@ -72,7 +72,7 @@ export const JOB_FIELDS = {
   therapy: { label: 'Therapy & Allied Health', icon: '🧠', ids: ['counseling', 'psychology', 'physicalTherapy', 'occupationalTherapy', 'speechPathology', 'respiratoryTherapy', 'imaging', 'dentalHygiene', 'dietitian', 'optometry', 'chiropractic'] },
   social: { label: 'Social Work & Charities', icon: '🤝', ids: ['socialWork', 'cps', 'publicHealth', 'nonprofit', 'aidWorker'] },
   education: { label: 'Teaching & Libraries', icon: '🍎', ids: ['education', 'university', 'college', 'communityCollege', 'maritimeFaculty', 'library', 'missionTeaching'] },
-  safety: { label: 'Police, Fire & Emergency', icon: '🚓', ids: ['police', 'sheriff', 'statePolice', 'gendarmerie', 'transitPolice', 'universityPolice', 'airportPolice', 'privatePolice', 'fire', 'stateFire', 'airportFire', 'privateFire', 'dispatch', 'emergencyManagement', 'policeStaff', 'crimeScene', 'fireCivilian'] },
+  safety: { label: 'Police, Fire & Emergency', icon: '🚓', ids: ['police', 'sheriff', 'statePolice', 'gendarmerie', 'transitPolice', 'universityPolice', 'airportPolice', 'privatePolice', 'fire', 'stateFire', 'airportFire', 'privateFire', 'dispatch', 'emergencyManagement', 'policeStaff', 'communityOfficer', 'crimeScene', 'fireCivilian'] },
   security: { label: 'Security, Parks & Wardens', icon: '🛡️', ids: ['tsa', 'privateSecurity', 'privateMilitary', 'gameWarden', 'parkService', 'parksRecreation', 'animalControl'] },
   corrections: { label: 'Prisons & Investigations', icon: '🔐', ids: ['corrections', 'jail', 'federalPrisons', 'privatePrisons', 'probation', 'forensics', 'privateInvestigator', 'bailBonds'] },
   law: { label: 'Law & the Courts', icon: '⚖️', ids: ['legalSupport', 'law', 'courts', 'prosecution', 'publicDefender', 'oig'] },

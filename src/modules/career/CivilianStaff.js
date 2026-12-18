@@ -32,10 +32,10 @@
  *
  * state.career.job.protectedPay = { salary, until }; state.civilianLaws = { [statute]: yearSeen }
  */
-import { hire, leaveJob } from './CareerEngine.js';
-import { getProfession, PROFESSIONS } from './JobTrees.js';
+import { hire, leaveJob, applyLevel } from './CareerEngine.js';
+import { getProfession, PROFESSIONS, professionsFor } from './JobTrees.js';
 import { createEmployer } from './Employers.js';
-import { eraWorkBlock, eraHidden, getEraState, yearNow } from '../world/Eras.js';
+import { eraWorkBlock, eraHidden, getEraState, yearNow, addEraWorkRule } from '../world/Eras.js';
 import { statuteIn, STATUTES } from '../politics/StatuteBook.js';
 import { LEVEL_SKIPS } from './Ladder.js';
 import { budgetOf } from '../publicsafety/ServiceBudget.js';
@@ -45,8 +45,8 @@ import { Random } from '../../core/Random.js';
 /** The sworn careers and the civilian posts in the same agency. */
 const POLICE = ['police', 'sheriff', 'statePolice', 'transitPolice', 'universityPolice', 'airportPolice', 'gendarmerie', 'colonialPolice'];
 const FIRE = ['fire', 'stateFire', 'airportFire'];
-export const CIVILIAN_FOR = Object.fromEntries([...POLICE.map((id) => [id, ['policeStaff', 'crimeScene']]), ...FIRE.map((id) => [id, ['fireCivilian']])]);
-export const SWORN_FOR = { policeStaff: 'police', crimeScene: 'police', fireCivilian: 'fire' };
+export const CIVILIAN_FOR = Object.fromEntries([...POLICE.map((id) => [id, ['policeStaff', 'communityOfficer', 'crimeScene']]), ...FIRE.map((id) => [id, ['fireCivilian']])]);
+export const SWORN_FOR = { policeStaff: 'police', communityOfficer: 'police', crimeScene: 'police', fireCivilian: 'fire' };
 
 const safeProf = (id) => { try { return getProfession(id); } catch { return null; } };
 const base = (job) => { const p = safeProf(job?.professionId); return p?.template ?? p?.id ?? job?.professionId; };
@@ -211,11 +211,25 @@ function politics(ctx, job, rng) {
     return void ctx.log(rng.pick(lines), '🦺', 'info');
   }
 }
-const isCivilian = (id) => ['policeStaff', 'crimeScene', 'fireCivilian', 'defenseCivilian'].includes(id);
+const isCivilian = (id) => ['policeStaff', 'communityOfficer', 'crimeScene', 'fireCivilian', 'defenseCivilian'].includes(id);
+
+// Community service / support officers exist only where their law does (England and Wales 2002).
+addEraWorkRule((state, profession) => ((profession?.template ?? profession?.id) === 'communityOfficer' && !statuteIn(state, 'communitySupportOfficers') ? 'No community support officers here yet: the law hasn\'t created them' : null));
+
+/** A save from when the community officer was a Police Staff rung: that officer joins their own grades. */
+function migrateCso(state) {
+  const job = state?.career?.job;
+  if (!job || job.levelId !== 'cso' || (getProfession(job.professionId)?.template ?? job.professionId) !== 'policeStaff') return;
+  const local = professionsFor(state).find((p) => (p.template ?? p.id) === 'communityOfficer') ?? getProfession('communityOfficer');
+  delete job.titleMap;
+  job.professionId = local.id;
+  applyLevel(job, local.levels.find((l) => l.id === 'officer'));
+}
 
 export const CivilianStaffModule = {
   id: 'civilianStaff',
   order: 41,
+  init(state) { migrateCso(state); },
   setup(engine) {
     // The rungs a law hasn't opened are passed over on the way up (once, however many engines).
     if (!wired) { wired = true; LEVEL_SKIPS.push((profession, level) => closedByLaw(getEraState(), level)); }

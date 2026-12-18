@@ -258,6 +258,16 @@ export function workOutfit(state, job) {
       if (is(job, 'executive', 'lossPrevention', 'director', 'cso')) return null;
       return y < 2000 ? { kind: 'uniform', coat: '#5a6270', legs: '#2a2f3a', hat: peaked('#2a2f3a', '#2a2f3a', SILVER_BTN), over: shirtTie('#1d1d1d', '#5a6270'), buttons: SILVER_BTN, rank: 'shoulder', note: 'The security officer\'s shirt and cap.' } : { kind: 'uniform', coat: '#1d1d1d', legs: '#1d1d1d', hat: '', over: '<rect x="66" y="52" width="10" height="4" fill="#ddd"/>' + belt('#111'), buttons: null, rank: 'shoulder', note: 'Security black.' };
     }
+    case 'communityOfficer': {
+      if (crown) {
+        // The PCSO: the police uniform with a blue hat band (not the chequered one) and the
+        // high-visibility jacket with its PCSO panel.
+        const blue = '#2f6fb3';
+        return { kind: 'uniform', coat: '#14161c', legs: '#14161c', hat: female ? `${bowler('#14161c')}<rect x="43" y="27" width="34" height="3" fill="${blue}"/>` : peaked('#14161c', blue, SILVER_BTN), over: hiVis() + `<rect x="47" y="58" width="26" height="6" fill="#1d2540"/><text x="60" y="62.4" font-size="3.6" font-weight="800" text-anchor="middle" fill="#cfe3f7" font-family="sans-serif">PCSO</text>`, buttons: SILVER_BTN, rank: 'shoulder', note: 'The PCSO\'s uniform: like a constable\'s, but with a blue hat band and "Police Community Support Officer" on the jacket.' };
+      }
+      // America's community service officers: a light shirt, navy trousers and the department's patch, no gun.
+      return { kind: 'uniform', coat: '#b9c9dc', legs: NAVY, hat: '', over: shirtTie(NAVY, '#b9c9dc') + belt('#1d1d1d'), buttons: '#c9ced6', rank: 'shoulder', note: 'The community service officer\'s light shirt and patch: a police uniform without the gun.' };
+    }
     case 'tsa': {
       if (y < 2002 || is(job, 'airMarshal')) return null;
       const shirt = y < 2008 ? '#f2f2f2' : '#3a5aa8';

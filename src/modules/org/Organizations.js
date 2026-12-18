@@ -397,7 +397,7 @@ function buildOrg(state, rng, typeId, key, regionId, stateId, { size, name, prof
     const range = HEADCOUNT[org.size];
     // A department is named for its own service (an emergency service's operations, for its service).
     // …and its support staff for that service: a fire service's back office isn't "Police Staff".
-    const staffOf = (sid) => (/fire/i.test(sid) ? ['fireCivilian'] : /police|sheriff|gendarm/i.test(sid) ? ['policeStaff', 'crimeScene'] : null);
+    const staffOf = (sid) => (/fire/i.test(sid) ? ['fireCivilian'] : /police|sheriff|gendarm/i.test(sid) ? ['policeStaff', 'communityOfficer', 'crimeScene'] : null);
     const occs = org.serviceId && d.id === 'operations' ? [org.serviceId] : org.serviceId && d.id === 'staff' ? staffOf(org.serviceId) ?? d.occupations : d.occupations;
     const local = t.sector !== 'private' ? localLabels(state, occs) : null;
     const dept = { id: d.id, name: local?.name ?? d.name, head: null, headcount: Math.round(rng.int(range[0], range[1]) / Math.max(1, t.departments.length)), seats: {} };

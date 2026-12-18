@@ -31,8 +31,8 @@ export const ORG_TYPES = {
     name: (c) => `City of ${city(c)}`, scope: 'region', sector: 'municipal',
     head: { title: 'City Manager', selection: 'appointed', appointedBy: 'the city council', office: 'cityManager' },
     departments: [
-      { id: 'publicSafety', name: 'Department of Public Safety', occupations: ['police', 'fire', 'ems', 'dispatch', 'policeStaff', 'crimeScene', 'fireCivilian'], usOnly: true, head: { title: 'Public Safety Commissioner', selection: 'appointed', appointedBy: 'the mayor' },
-        divisions: { police: 'Police Division', fire: 'Fire Division', ems: 'Emergency Medical Services', dispatch: 'Emergency Communications', policeStaff: 'Police Division — Civilian Support Services', crimeScene: 'Police Division — Crime Scene Unit', fireCivilian: 'Fire Division — Fire Prevention & Administration' } },
+      { id: 'publicSafety', name: 'Department of Public Safety', occupations: ['police', 'fire', 'ems', 'dispatch', 'policeStaff', 'communityOfficer', 'crimeScene', 'fireCivilian'], usOnly: true, head: { title: 'Public Safety Commissioner', selection: 'appointed', appointedBy: 'the mayor' },
+        divisions: { police: 'Police Division', fire: 'Fire Division', ems: 'Emergency Medical Services', dispatch: 'Emergency Communications', policeStaff: 'Police Division — Civilian Support Services', communityOfficer: 'Police Division — Community Service Officers', crimeScene: 'Police Division — Crime Scene Unit', fireCivilian: 'Fire Division — Fire Prevention & Administration' } },
       { id: 'publicWorks', name: 'Department of Public Works', occupations: ['publicWorks'], head: { title: 'Director of Public Works', selection: 'appointed', appointedBy: 'the city manager' } },
       { id: 'planning', name: 'Department of Planning & Development', occupations: ['planning'], head: { title: 'Planning Director', selection: 'appointed', appointedBy: 'the city manager' } },
       { id: 'inspections', name: 'Code Enforcement & Inspections', occupations: ['councilInspector'], head: { title: 'Building Official', selection: 'appointed', appointedBy: 'the city manager', occupation: 'councilInspector', levelId: 'buildingOfficial' } },
@@ -55,7 +55,7 @@ export const ORG_TYPES = {
     name: null, solo: true, scope: 'named', sector: 'municipal', abroadOnly: true,
     head: { title: 'Chief', selection: 'appointed', appointedBy: 'the local authority' },
     departments: [
-      { id: 'operations', name: 'Operations', occupations: ['police', 'fire', 'ems', 'dispatch'], head: { title: 'Head of Operations', selection: 'internal' } },
+      { id: 'operations', name: 'Operations', occupations: ['police', 'communityOfficer', 'fire', 'ems', 'dispatch'], head: { title: 'Head of Operations', selection: 'internal' } },
       // The staff who aren't sworn or in uniform: support, analysis, scenes of crime, fire safety, the back office.
       { id: 'staff', name: 'Corporate & Support Services', occupations: ['policeStaff', 'crimeScene', 'fireCivilian'], head: { title: 'Director of Corporate Services', selection: 'internal' } },
     ],

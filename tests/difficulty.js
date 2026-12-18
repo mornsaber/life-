@@ -94,7 +94,8 @@ const tests = {
   'over many lives, Brutal is measurably harder than Story'() {
     const wealth = (difficulty) => {
       const out = [];
-      for (let seed = 1; seed <= 6; seed++) {
+      // Ten lives each: six left the comparison at the mercy of one lucky or unlucky career.
+      for (let seed = 1; seed <= 10; seed++) {
         const { engine, state } = life(difficulty, seed);
         for (let i = 0; i < 45 && state.character.alive; i++) {
           state.prompts = [];

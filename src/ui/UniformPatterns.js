@@ -191,7 +191,7 @@ const PROFESSION_KIND = {
   transit: 'transit', transitMaintenance: 'transit', railroad: 'transit', steamRailway: 'transit', paratransit: 'transit', schoolBus: 'transit', pullmanPorter: 'transit',
   postal: 'postal', milkRound: 'postal', telegraph: 'postal',
   nursing: 'nursing', travelNursing: 'nursing', midwifery: 'nursing',
-  privateSecurity: 'security', swissGuard: 'army', colonialTroops: 'army', gurkhaContingent: 'army', privateMilitary: 'army',
+  privateSecurity: 'security', communityOfficer: 'security', swissGuard: 'army', colonialTroops: 'army', gurkhaContingent: 'army', privateMilitary: 'army',
   aviation: 'crew', charterAviation: 'crew', flightAttendant: 'crew', merchantMarine: 'crew', cruise: 'crew',
 };
 /** The kind of uniform for a military branch or a profession's template id. */

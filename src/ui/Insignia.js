@@ -1019,6 +1019,10 @@ const OWN = {
   gurkhaContingent: { corporal: () => chevrons(2, 0, '', SILVER), sergeant: () => chevrons(3, 0, '', SILVER), staffSergeant: () => chevrons(3, 0, 'star', SILVER), seniorStaffSergeant: () => chevrons(3, 1, 'star', SILVER), stationInspector: () => pips(2, false, SILVER), asp: () => pips(3, false, SILVER), dsp: () => pips(0, true, SILVER) },
   // Contract guard forces: a lead officer's two chevrons, a supervisor's three, then officers' bars.
   // Airport security: bars on slide-on epaulettes, gold for the federal security directors.
+  // Community service / support officers: in Britain the PCSO epaulette (blue lettering, the collar
+  // number below), bars for the senior grades and supervisors (forces' own marks varied); in America a
+  // CSO's slide-on epaulettes.
+  communityOfficer: { trainee: () => csoEp(0), officer: () => csoEp(0), senior: () => csoEp(1), supervisor: () => csoEp(2), coordinator: () => csoEp(3) },
   tsa: { lead: () => epaulette(1), bdo: () => epaulette(1), inspector: () => epaulette(2), airMarshal: () => epaulette(2), supervisor: () => epaulette(2), manager: () => epaulette(3), fsd_cmd1: () => epaulette(1, GOLD), fsd_cmd2: () => epaulette(2, GOLD), fsd_cmd3: () => epaulette(3, GOLD), fsd: () => epaulette(4, GOLD) },
   // Private companies use their own system: slide-on epaulettes with bars.
   privateSecurity: { lead: () => epaulette(1), supervisor: () => epaulette(2), shiftLieutenant: () => epaulette(3), siteManager: () => epaulette(4), director: () => epaulette(4, GOLD) },
@@ -1455,6 +1459,7 @@ const FIRE_IDS = ['recruit', 'firefighter', 'engineer', null, 'lieutenant', 'cap
 const FIRE_IDS_LONG = ['recruit', 'firefighter', 'engineer', 'lieutenant', 'captain', 'battalion', 'deputyChief'];
 /** A vest or helmet role tab (no rank: what the team leader wears so others can find them). */
 const roleTab = (word, color, text = '#111') => svg(46, `<rect x="2" y="10" width="42" height="14" rx="2" fill="${color}"/><text x="23" y="19.6" font-size="${word.length > 8 ? 5 : 6}" font-weight="700" text-anchor="middle" fill="${text}" font-family="sans-serif">${word}</text>`);
+const csoEp = (n) => (['GB', 'IE'].includes(getEraState()?.character?.countryId) ? bandEp(n, '#1d2540', '#8fc0ee', 'PCSO') : epaulette(n));
 const bandEp = (n, base, bar = SILVER, mark = '') => svg(26, `<rect x="5" y="2" width="16" height="32" rx="3" fill="${base}" stroke="#666"/>${mark ? `<text x="13" y="11" font-size="5.5" font-weight="700" text-anchor="middle" fill="${bar}" font-family="sans-serif">${mark}</text>` : ''}${Array.from({ length: n }, (_, i) => `<rect x="7" y="${28 - i * 5}" width="12" height="3" fill="${bar}"/>`).join('')}`, 36);
 const thw = (bars, stars = 0) => svg(26, `<rect x="5" y="2" width="16" height="32" rx="3" fill="#1d3a8b"/>${Array.from({ length: bars }, (_, i) => `<rect x="7" y="${28 - i * 4.5}" width="12" height="2.4" fill="${SILVER}"/>`).join('')}${Array.from({ length: stars }, (_, i) => `<text x="13" y="${12 + i * 7}" font-size="7" text-anchor="middle" fill="${SILVER}">✶</text>`).join('')}`, 36);
 const helmetTop = (color, stripe = null) => svg(36, `<path d="M4 26 Q4 8 18 7 Q32 8 32 26 Z" fill="${color}" stroke="#333" stroke-width=".8"/><rect x="2" y="25" width="32" height="4" rx="1.5" fill="${color}" stroke="#333" stroke-width=".8"/>${stripe ? `<path d="M5 20 H31" stroke="${stripe}" stroke-width="2.6"/>` : ''}`, 32);

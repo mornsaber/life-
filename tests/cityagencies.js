@@ -14,7 +14,9 @@ import { lateralOptions, CityAgencyModule, syncAgencySize } from '../src/modules
 import { CITY_AGENCIES, cityAgencies, agencyById, successorOf } from '../src/modules/world/CityAgencies.js';
 import { jobInsignia } from '../src/ui/Insignia.js';
 import { ladderFor } from '../src/modules/career/Ladder.js';
-import { setEraYear } from '../src/modules/world/Eras.js';
+import { setEraYear, setEraState, eraWorkBlock } from '../src/modules/world/Eras.js';
+import { uniformSvg } from '../src/ui/Uniform.js';
+import { professionsFor } from '../src/modules/career/JobTrees.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 const life = (region, y, gender = 'male') => {
@@ -26,6 +28,26 @@ const life = (region, y, gender = 'male') => {
 const abbrs = (region, pid, y) => cityAgencies(region, pid, y).map((a) => a.abbr);
 
 const tests = {
+  'PCSOs: their own grades, insignia and uniform, from 2002'() {
+    const pcso = (y, levelId = 'officer') => {
+      const engine = new Engine({ store: new Store(memory()), rng: new Random(3), modules: MODULES });
+      const state = engine.newLife({ countryId: 'GB', startYear: y - 30 });
+      state.character.birthYear = y - 30; state.character.age = 30; state.character.regionId = 'london'; state.prompts = [];
+      setEraYear(y); setEraState(state);
+      const prof = professionsFor(state).find((p) => (p.template ?? p.id) === 'communityOfficer');
+      return { state, engine, prof };
+    };
+    const old = pcso(1995);
+    assert.ok(eraWorkBlock(old.state, old.prof), 'no PCSOs before the 2002 act');
+    const { state, engine, prof } = pcso(2010);
+    assert.equal(eraWorkBlock(state, prof), null, 'PCSOs from 2002');
+    const e = createEmployer(new Random(4), state, prof, 'london');
+    const titles = ladderFor(prof, e.size).map((l) => l.title);
+    assert.deepEqual(titles, ['Trainee PCSO', 'Police Community Support Officer', 'Senior PCSO', 'PCSO Supervisor', 'PCSO Manager'], titles.join(' > '));
+    hire(engine.context(), { professionId: prof.id, levelId: 'officer', employer: e });
+    assert.match(jobInsignia(state.career.job, prof, 'GB') ?? '', /PCSO/, 'the PCSO epaulette');
+    assert.match(uniformSvg(state), /PCSO/, 'the PCSO uniform');
+  },
   'London\'s forces: the right size and the right ranks, from Kew\'s handful to the Met'() {
     const titlesAt = (agencyId, pid, y) => {
       const engine = new Engine({ store: new Store(memory()), rng: new Random(3), modules: MODULES });

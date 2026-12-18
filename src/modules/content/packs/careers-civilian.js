@@ -36,13 +36,31 @@ const careers = {
     entry: { education: { level: 'highschool' } },
     ladder: [
       ['clerk', 'Police Records Clerk', 2],
-      ['cso', 'Community Service Officer', 3, { years: 1, entry: true, statute: 'communitySupportOfficers' }],
       ['senior', 'Senior Records Specialist', 4],
       ['analyst', 'Crime Analyst', 5, { track: 'ic', minSize: 'medium', statute: 'policeCivilians' }],
       ['seniorAnalyst', 'Senior Crime Analyst', 6, { track: 'ic', minSize: 'large', statute: 'policeCivilians' }],
       ['supervisor', 'Records & Support Supervisor', 5, { track: 'mgmt', abilities: ['supervise'], reports: 12 }],
       ['manager', 'Civilian Services Manager', 6, { track: 'mgmt', minSize: 'medium', abilities: ['supervise', 'budget'], reports: 40, statute: 'policeCivilians' }],
       ['director', 'Director of Administrative Services', 8, { track: 'mgmt', minSize: 'large', abilities: ['supervise', 'hire', 'budget', 'delegate', 'policy'], reports: 200, statute: 'policeCivilians' }],
+    ],
+  },
+
+  // Uniformed civilian patrol: America's community service officers (after the 1967 President's
+  // Commission) and England and Wales's police community support officers (2002), on the beat
+  // without a constable's powers. Their own grades; abroad the names come from world/LocalAgencies.js.
+  communityOfficer: {
+    ...LOCAL,
+    id: 'communityOfficer', name: 'Community Service Officer', icon: '🦺', payMultiplier: 0.78, minAge: 18,
+    union: { chance: 0.55, name: 'Police Civilian Employees Association', strike: false },
+    benefits: { pension: 'municipal' },
+    employerName: (city) => `${city} Police Department`,
+    entry: { education: { level: 'highschool' } },
+    ladder: [
+      ['trainee', 'Community Service Officer Trainee', 2],
+      ['officer', 'Community Service Officer', 3, { years: 1 }],
+      ['senior', 'Senior Community Service Officer', 4, { years: 4 }],
+      ['supervisor', 'Community Service Officer Supervisor', 5, { track: 'mgmt', abilities: ['supervise'], reports: 12 }],
+      ['coordinator', 'Community Services Coordinator', 6, { track: 'mgmt', minSize: 'medium', abilities: ['supervise', 'budget'], reports: 40 }],
     ],
   },
 

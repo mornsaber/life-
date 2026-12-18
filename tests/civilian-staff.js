@@ -14,7 +14,7 @@ import { PROFESSIONS, getProfession } from '../src/modules/career/JobTrees.js';
 import { createEmployer } from '../src/modules/career/Employers.js';
 import { hire } from '../src/modules/career/CareerEngine.js';
 import { crossings } from '../src/modules/career/CivilianStaff.js';
-import { eraHidden } from '../src/modules/world/Eras.js';
+import { eraHidden, eraWorkBlock } from '../src/modules/world/Eras.js';
 import { nextLevels } from '../src/modules/career/Ladder.js';
 import { civilianLaws } from '../src/modules/career/CivilianStaff.js';
 import { uniformCard } from '../src/ui/Uniform.js';
@@ -39,7 +39,7 @@ const tests = {
     const { e, st } = worker('police', 3);
     const employer = st.career.job.employer.name;
     const opts = crossings(st);
-    assert.deepEqual(opts.map((o) => o.to).sort(), ['crimeScene', 'policeStaff']);
+    assert.deepEqual(opts.map((o) => o.to).sort(), ['communityOfficer', 'crimeScene', 'policeStaff']);
     e.dispatch('civilianStaff.cross', 'policeStaff');
     assert.equal(st.career.job.professionId, 'policeStaff');
     assert.equal(st.career.job.employer.name, employer, 'same department');
@@ -81,10 +81,11 @@ const tests = {
   'the law decides the rungs: civilianisation, community support officers, and a bill can undo them'() {
     const ids = (st, pid, from) => nextLevels(getProfession(pid), st.career.job.employer.size, from).map((l) => l.id);
     // England in 1990: civilianised (Police Act 1964), but no PCSOs until 2002.
+    // PCSOs are a career of their own, open only once the Police Reform Act 2002 has created them.
     const gb = worker('policeStaff', 0, { cc: 'GB', year: 1990 }).st;
-    assert.ok(!ids(gb, 'policeStaff', 'clerk').includes('cso'), 'no PCSOs before the Police Reform Act');
+    assert.ok(eraWorkBlock(gb, getProfession('communityOfficer')), 'no PCSOs before the Police Reform Act');
     const gb2 = worker('policeStaff', 0, { cc: 'GB', year: 2008 }).st;
-    assert.ok(ids(gb2, 'policeStaff', 'clerk').includes('cso'), 'PCSOs after 2002');
+    assert.equal(eraWorkBlock(gb2, getProfession('communityOfficer')), null, 'PCSOs after 2002');
     // Ireland before the Garda Síochána Act 2005: civilian crime scene work stops at the technician.
     const ie = worker('crimeScene', 1, { cc: 'IE', year: 1995 }).st;
     assert.deepEqual(ids(ie, 'crimeScene', 'tech'), [], 'no civilian CSIs yet');
