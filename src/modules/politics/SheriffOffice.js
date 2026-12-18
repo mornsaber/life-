@@ -20,48 +20,61 @@ import { hire, applyLevel, leaveJob } from '../career/CareerEngine.js';
 import { createEmployer } from '../career/Employers.js';
 
 const rngOf = (state, salt = 0) => new Random((((state.world?.seed ?? 1) * 2654435761) ^ ((state.character?.age ?? 0) * 7919 + 0x54e7 + salt)) >>> 0);
-const isSheriffProf = (id) => (getProfession(id)?.template ?? id) === 'sheriff';
 
-/** The Sheriff's job (sworn, at the head of the office), or null. */
-export const sheriffJob = (state) => (state.career?.job?.electedOffice === 'sheriff' ? state.career.job : null);
-/** Holding the elected office. */
-const inOffice = (state) => state.politics?.office?.id === 'sheriff';
+/**
+ * Elected (or appointed) offices that are the head of a career: holding the office is holding that
+ * job. office id → the career (template), the rung (the top, unless named), the title, the oath.
+ */
+export const POSTS = {
+  sheriff: { template: 'sheriff', title: 'Sheriff', icon: '⭐', oath: (j) => `You took the oath as Sheriff of ${j.employer?.name?.replace(/ Sheriff's Office$/, '') ?? 'the county'}: the star, the keys to the jail, and every deputy in the county answering to you.`, farewell: 'You handed the star to your successor and cleared out the Sheriff\'s office.' },
+  districtAttorney: { template: 'prosecution', title: 'District Attorney', icon: '⚖️', oath: (j) => `You were sworn in as District Attorney: ${j.employer?.name ?? 'the office'}, its assistant DAs and every charging decision in the county are yours.`, farewell: 'You cleared your desk at the District Attorney\'s office and handed over the open cases.' },
+  cityManager: { template: 'municipalAdmin', levelId: 'cityManager', title: 'City Manager', icon: '🏢', oath: (j) => `The council appointed you City Manager of ${j.employer?.name?.replace(/^City of /, '') ?? 'the city'}: every department head reports to you.`, farewell: 'Your contract as City Manager ended; the council thanked you at its last meeting.' },
+};
+const postOf = (state) => POSTS[state.politics?.office?.id] ? state.politics.office.id : null;
+const isTemplate = (id, template) => { try { return (getProfession(id).template ?? id) === template; } catch { return false; } };
 
-/** Swear in: the deputy you were, promoted to the head; or the county's office from outside. */
-export function swearIn(ctx) {
+/** The job an office holds (sworn in, at its head), or null. */
+export const officeJob = (state, officeId = null) => { const j = state.career?.job; return j?.electedOffice && (!officeId || j.electedOffice === officeId) ? j : null; };
+export const sheriffJob = (state) => officeJob(state, 'sheriff');
+
+/** Swear in: the career you were in, promoted to its head; or that career's office from outside. */
+export function swearIn(ctx, officeId = 'sheriff') {
   const { state } = ctx;
-  if (sheriffJob(state)) return sheriffJob(state);
-  const prof = professionsFor(state).find((p) => (p.template ?? p.id) === 'sheriff') ?? getProfession('sheriff');
+  const post = POSTS[officeId];
+  if (!post) return null;
+  if (officeJob(state, officeId)) return officeJob(state, officeId);
+  const prof = professionsFor(state).find((p) => (p.template ?? p.id) === post.template) ?? getProfession(post.template);
+  const topOf = (pr, size) => (post.levelId && ladderFor(pr, size).find((l) => l.id === post.levelId)) || ladderFor(pr, size).at(-1);
   let job = state.career.job;
-  if (!job || !isSheriffProf(job.professionId)) {
-    if (job) leaveJob(ctx, 'Took office as Sheriff');
+  if (!job || !isTemplate(job.professionId, post.template)) {
+    if (job) leaveJob(ctx, `Took office as ${post.title}`);
     const employer = createEmployer(ctx.rng, state, prof, state.character.regionId);
     if (employer.size === 'micro' || employer.size === 'small') employer.size = 'medium';
-    const top = ladderFor(prof, employer.size).at(-1);
-    job = hire(ctx, { professionId: prof.id, levelId: top.id, employer, title: 'Sheriff' });
+    job = hire(ctx, { professionId: prof.id, levelId: topOf(prof, employer.size).id, employer, title: post.title });
     if (!job) return null;
   } else {
-    const top = ladderFor(getProfession(job.professionId), job.employer.size).at(-1) ?? ladderFor(getProfession(job.professionId), 'medium').at(-1);
     if (job.employer.size === 'micro' || job.employer.size === 'small') job.employer.size = 'medium';
+    const top = topOf(getProfession(job.professionId), job.employer.size);
     applyLevel(job, top);
-    job.titleMap = { ...(job.titleMap ?? {}), [top.id]: 'Sheriff' };
-    job.title = 'Sheriff';
-    job.appointedTitle = 'Sheriff';
+    job.titleMap = { ...(job.titleMap ?? {}), [top.id]: post.title };
+    job.title = post.title;
+    job.appointedTitle = post.title;
   }
-  job.electedOffice = 'sheriff';
+  job.electedOffice = officeId;
   job.elected = true;
-  state.sheriffOffice = { morale: 60, decided: -9, since: state.character.age };
-  ctx.log(`You took the oath as Sheriff of ${job.employer?.name?.replace(/ Sheriff's Office$/, '') ?? 'the county'}: the star, the keys to the jail, and every deputy in the county answering to you.`, '⭐', 'milestone');
+  state.sheriffOffice = { morale: 60, decided: -9, since: state.character.age, office: officeId };
+  ctx.log(post.oath(job), post.icon, 'milestone');
   return job;
 }
 
 /** The term over: the office's job goes with it. */
 function leaveOffice(ctx) {
-  const job = sheriffJob(ctx.state);
+  const job = officeJob(ctx.state);
   if (!job) return;
-  leaveJob(ctx, 'Left office as Sheriff');
+  const post = POSTS[job.electedOffice];
+  leaveJob(ctx, `Left office as ${post?.title ?? 'office-holder'}`);
   delete ctx.state.sheriffOffice;
-  ctx.log('You handed the star to your successor and cleared out the Sheriff\'s office.', '⭐');
+  if (post) ctx.log(post.farewell, post.icon);
 }
 
 const approval = (state, d) => { const o = state.politics?.office; if (o) o.approval = Math.round(clamp((o.approval ?? 55) + d, 0, 100)); };
@@ -69,7 +82,7 @@ const morale = (state, d) => { const s = state.sheriffOffice; if (s) s.morale = 
 const perf = (state, d) => { const job = state.career?.job; if (job) job.performance = Math.round(clamp((job.performance ?? 60) + d, 0, 100)); };
 
 /** The Sheriff's calls: { id, when(state, y), title, icon, text, options: [{ id, label, hint, fx: { approval, morale, perf, happy }, log, risk? }] }. */
-const CALLS = [
+const SHERIFF_CALLS = [
   { id: 'jail', when: () => true, title: 'The County Jail', icon: '🔒',
     text: 'The jail is at 140% of capacity. A man died of an untreated infection in his cell last month; his family has a lawyer.',
     options: [
@@ -114,21 +127,87 @@ const CALLS = [
     ] },
 ];
 
+/** The District Attorney's calls. */
+const DA_CALLS = [
+  { id: 'plea', when: () => true, title: 'The Plea Offer', icon: '🤝',
+    text: 'A man who shot a shopkeeper offers to plead to manslaughter. A trial might get murder; it might get nothing, and the widow would have to testify.',
+    options: [
+      { id: 'take', label: '🤝 Take the plea', fx: { approval: -1, perf: 2 }, log: 'He pleaded. The widow was spared the stand; the papers called it a bargain.' },
+      { id: 'trial', label: '⚖️ Try him for murder', fx: { approval: 2, perf: 1 }, log: 'You tried him for murder.', risk: { chance: 0.3, fx: { approval: -8 }, log: 'The jury acquitted. He walked out of the courthouse past the widow.' } },
+    ] },
+  { id: 'officer', when: (s, y) => y >= 1970, title: 'The Officer Who Fired', icon: '🚔',
+    text: 'A police officer shot an unarmed man. The union says it was by the book; the video says otherwise to some, not to others.',
+    options: [
+      { id: 'charge', label: '📜 Take it to a grand jury and charge him', fx: { approval: 1, perf: 2 }, log: 'You charged him. The police union endorsed your opponent the same week.' },
+      { id: 'decline', label: '🚫 Decline to prosecute', fx: { approval: -2 }, log: 'You declined. There were marches outside your office for a month.' },
+    ] },
+  { id: 'death', when: (s, y) => y >= 1977 && (s.character.countryId ?? 'US') === 'US', title: 'Life or Death', icon: '⚰️',
+    text: 'A double murder with no doubt about who did it. The victims\' families are split on whether you should seek the death penalty.',
+    options: [
+      { id: 'seek', label: '⚰️ Seek death', fx: { approval: 2, happy: -3 }, log: 'You sought death. The appeals will outlast your time in office.' },
+      { id: 'life', label: '🔒 Seek life without parole', fx: { approval: -1, happy: 2 }, log: 'You sought life without parole. Half the families thanked you; the other half didn\'t speak to you again.' },
+    ] },
+  { id: 'bail', when: (s, y) => y >= 2015, title: 'Cash Bail', icon: '💵',
+    text: 'Hundreds are held in the county jail on low-level charges because they can\'t post a few hundred dollars.',
+    options: [
+      { id: 'end', label: '🔓 Stop asking for cash bail on low-level charges', fx: { approval: -1, perf: 2 }, log: 'You stopped asking for cash bail on minor charges. The jail emptied by a fifth.', risk: { chance: 0.25, fx: { approval: -10 }, log: 'A man released under your policy was arrested for a shooting. Every station led with it.' } },
+      { id: 'keep', label: '🔒 Keep the old practice', fx: { approval: 1 }, log: 'You kept the practice. Reformers launched a campaign against you.' },
+    ] },
+  { id: 'innocence', when: (s, y) => y >= 1995, title: 'The Old Conviction', icon: '🧬',
+    text: 'New DNA results cast doubt on a murder conviction your office won twenty years ago. The prosecutor who won it now runs your homicide unit.',
+    options: [
+      { id: 'reopen', label: '🔍 Reopen it', fx: { approval: 1, perf: 3, happy: 2 }, log: 'You reopened the case. A man who had spent twenty years inside walked free.' },
+      { id: 'defend', label: '🛡️ Defend the conviction', fx: { approval: -1, perf: -2 }, log: 'You defended the conviction.', risk: { chance: 0.35, fx: { approval: -12 }, log: 'A judge freed him anyway, and called your office\'s conduct a disgrace.' } },
+    ] },
+];
+
+/** The City Manager's calls. */
+const CITY_MANAGER_CALLS = [
+  { id: 'deficit', when: () => true, title: 'The Deficit', icon: '📉',
+    text: 'Sales tax came in under forecast. The budget is short, and the council wants your plan by Friday.',
+    options: [
+      { id: 'cut', label: '✂️ Cut library hours and the parks crews', fx: { approval: -2, perf: 2 }, log: 'You closed the branch libraries on Mondays. The budget balanced.' },
+      { id: 'fees', label: '🧾 Raise fees and draw on the reserves', fx: { approval: 1, perf: -2 }, log: 'You raised fees and drew down the reserves. The rating agency took note.' },
+    ] },
+  { id: 'stadium', when: (s, y) => y >= 1960, title: 'The Stadium', icon: '🏟️',
+    text: 'The team will leave town unless the city builds it a new stadium. The owner wants a public subsidy.',
+    options: [
+      { id: 'build', label: '🏗️ Negotiate the subsidy', fx: { approval: 3, perf: -2 }, log: 'The city financed the stadium. The team stayed; the bonds will be paid for thirty years.' },
+      { id: 'refuse', label: '🚫 Refuse public money', fx: { approval: -3, perf: 2 }, log: 'You refused. The team left for the suburbs.' },
+    ] },
+  { id: 'chief', when: () => true, title: 'The Police Chief', icon: '🚓',
+    text: 'The police chief you appointed is at the centre of a scandal over doctored crime statistics.',
+    options: [
+      { id: 'fire', label: '📨 Ask for his resignation', fx: { approval: 2, perf: 2 }, log: 'The chief resigned. The union was furious; the council relieved.' },
+      { id: 'back', label: '🛡️ Back him pending an inquiry', fx: { approval: -2 }, log: 'You backed him.', risk: { chance: 0.35, fx: { approval: -10 }, log: 'The inquiry found worse than the papers had. The council asked why you had waited.' } },
+    ] },
+  { id: 'water', when: () => true, title: 'The Water Mains', icon: '🚰',
+    text: 'The water mains are a century old. A break flooded downtown last spring. Replacing them means a bond and higher bills.',
+    options: [
+      { id: 'bond', label: '🏦 Put the bond to the voters', fx: { approval: -1, perf: 3 }, log: 'The bond passed narrowly. The digging began the next summer.' },
+      { id: 'patch', label: '🩹 Patch them for now', fx: { approval: 1, perf: -2 }, log: 'You patched the worst stretches.', risk: { chance: 0.3, fx: { approval: -8 }, log: 'A main burst under the hospital. The council asked what you had known.' } },
+    ] },
+];
+const CALLS_BY = { sheriff: SHERIFF_CALLS, districtAttorney: DA_CALLS, cityManager: CITY_MANAGER_CALLS };
+
 function year(ctx) {
   const { state } = ctx;
-  if (inOffice(state) && !sheriffJob(state)) swearIn(ctx);
-  if (!inOffice(state) && sheriffJob(state)) return leaveOffice(ctx);
-  if (!sheriffJob(state) || state.prompts.some((p) => p.type === 'sheriffOffice.call')) return;
-  const s = state.sheriffOffice ??= { morale: 60, decided: -9, since: state.character.age };
+  const officeId = postOf(state);
+  if (officeId && !officeJob(state, officeId)) swearIn(ctx, officeId);
+  if (!officeId && officeJob(state)) return leaveOffice(ctx);
+  const job = officeJob(state);
+  if (!job || state.prompts.some((p) => p.type === 'sheriffOffice.call')) return;
+  const s = state.sheriffOffice ??= { morale: 60, decided: -9, since: state.character.age, office: job.electedOffice };
   const rng = rngOf(state);
-  // A department that doesn't trust its Sheriff shows it: sick-outs, leaks, a rival's campaign.
+  // A department that doesn't trust its head shows it: sick-outs, leaks, a rival's campaign.
   if (s.morale < 30) approval(state, -2);
   if (state.character.age - s.decided < 1 || !rng.chance(0.55)) return;
   const y = yearNow(state);
-  const pool = CALLS.filter((c) => c.when(state, y));
+  const pool = (CALLS_BY[job.electedOffice] ?? []).filter((c) => c.when(state, y));
+  if (!pool.length) return;
   const c = rng.pick(pool);
   s.decided = state.character.age;
-  ctx.prompt({ type: 'sheriffOffice.call', icon: c.icon, title: c.title, text: c.text, data: { id: c.id }, options: c.options.map((o) => ({ id: o.id, label: o.label })) });
+  ctx.prompt({ type: 'sheriffOffice.call', icon: c.icon, title: c.title, text: c.text, data: { id: c.id, office: job.electedOffice }, options: c.options.map((o) => ({ id: o.id, label: o.label })) });
 }
 
 export const SheriffOfficeModule = {
@@ -137,15 +216,15 @@ export const SheriffOfficeModule = {
   setup(engine) {
     engine.bus.on('politics:officeChanged', ({ ctx, officeId }) => {
       if (!ctx) return;
-      if (officeId === 'sheriff') swearIn(ctx);
-      else if (sheriffJob(ctx.state)) leaveOffice(ctx);
+      if (POSTS[officeId]) swearIn(ctx, officeId);
+      else if (officeJob(ctx.state)) leaveOffice(ctx);
     });
   },
   onAgeUp(ctx) { year(ctx); },
   resolvers: {
     call(ctx, data, optionId) {
       const { state } = ctx;
-      const c = CALLS.find((x) => x.id === data?.id);
+      const c = (CALLS_BY[data?.office ?? 'sheriff'] ?? []).find((x) => x.id === data?.id);
       const o = c?.options.find((x) => x.id === optionId);
       if (!o) return;
       const fx = o.fx ?? {};

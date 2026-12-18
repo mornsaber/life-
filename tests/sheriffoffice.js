@@ -66,6 +66,18 @@ const tests = {
     }
     assert.ok(seen.includes('sheriffOffice.call'), `the Sheriff's calls: ${seen.join(', ')}`);
   },
+  'a District Attorney runs the prosecutors\' office; a City Manager the city\'s'() {
+    for (const [office, pid, level, title, pattern] of [['districtAttorney', 'prosecution', 'ada', 'District Attorney', /prosecution/], ['cityManager', 'municipalAdmin', 'manager', 'City Manager', /municipalAdmin/]]) {
+      const { engine, state } = life(pid, level);
+      state.politics.office = { id: office, termYearsLeft: 4, terms: 1, approval: 60, startAge: 45, fullTime: true };
+      engine.bus.emit('politics:officeChanged', { ctx: engine.context(), officeId: office });
+      assert.equal(state.career.job?.title, title);
+      assert.match(state.career.job.professionId, pattern);
+      const seen = [];
+      for (let i = 0; i < 6; i += 1) { state.prompts = []; state.stats.health = 95; engine.ageUp(); for (const q of state.prompts) seen.push(`${q.type}:${q.data?.office ?? ''}`); state.politics.office.termYearsLeft = 4; }
+      assert.ok(seen.includes(`sheriffOffice.call:${office}`), `${office}'s calls: ${seen.join(', ')}`);
+    }
+  },
   'the job goes with the office'() {
     const { engine, state } = life();
     elect(engine, state);

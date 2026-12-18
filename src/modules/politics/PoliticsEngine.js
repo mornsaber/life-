@@ -35,8 +35,8 @@ function takeOffice(ctx, officeId, { appointed = false } = {}) {
   // A prime minister (or premier) leads from their seat in the house and keeps it.
   const seatOffice = office.leader && office.requires?.includes(p.office?.id) ? p.office.id : null;
   if (p.office) leaveOffice(ctx, `Sworn in as ${office.name}`, { keepSeat: Boolean(seatOffice) });
-  // The Sheriff stays a sworn officer: politics/SheriffOffice.js makes them the head of the office instead.
-  if (office.fullTime && state.career.job && office.kind !== 'sheriff') ctx.emit('career:resign', { reason: `Took office as ${office.name}` });
+  // A Sheriff, District Attorney or City Manager holds the job the office is (politics/SheriffOffice.js).
+  if (office.fullTime && state.career.job && !['sheriff', 'districtAttorney', 'cityManager'].includes(officeId)) ctx.emit('career:resign', { reason: `Took office as ${office.name}` });
   p.office = { id: officeId, termYearsLeft: office.term, terms: 1, approval: appointed ? 55 : 60, startAge: state.character.age, fullTime: office.fullTime, ...(seatOffice ? { seatOffice } : {}) };
   p.recognition = Math.min(100, p.recognition + office.level * 6);
   const country = COUNTRIES[state.character.countryId ?? 'US']?.name ?? 'the United States';
@@ -247,8 +247,8 @@ export const PoliticsEngine = {
     const o = p.office;
     if (o) {
       const office = OFFICES[o.id];
-      // A Sheriff is paid (and pensioned) through the sworn job they hold, not twice.
-      const viaJob = office.kind === 'sheriff' && state.career.job?.electedOffice === 'sheriff';
+      // An office that is a job (Sheriff, DA, City Manager) is paid and pensioned through the job, not twice.
+      const viaJob = state.career.job?.electedOffice === o.id;
       const pay = viaJob ? 0 : officePay(state, o.id, o.salary ?? office.salary);
       if (pay) ctx.earn(pay, `${office.name} salary`, { wage: true });
       if (office.pension && !viaJob) ctx.emit('retirement:accrue', { planId: office.pension, salary: officeSalary(state, o.salary ?? office.salary), employer: office.name });
