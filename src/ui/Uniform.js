@@ -27,6 +27,24 @@ import { emergent, techKnown, namedWars } from '../modules/industry/IndustryEngi
 import { COMMONWEALTH_FORCES } from './Insignia.js';
 import { skinToneOf } from '../modules/people/SkinTone.js';
 
+/**
+ * The job you dress for: your career's, or an elected office that is itself a uniformed post (the
+ * county Sheriff resigns their deputy's job to take office, but wears the uniform and the star).
+ * The office's stand-in job draws the uniform only: no pay, no ladder.
+ */
+const OFFICE_DUTY = new WeakMap();
+export function dutyJob(state) {
+  const job = state?.career?.job;
+  if (job) return job;
+  const o = state?.politics?.office;
+  if (o?.id !== 'sheriff') return null;
+  const cached = OFFICE_DUTY.get(o);
+  if (cached) return cached;
+  const duty = { professionId: 'sheriff', levelId: 'undersheriff', title: 'Sheriff', baseTitle: 'Sheriff', track: 'mgmt', grade: 9, employer: { name: 'County Sheriff\'s Office', size: 'large' }, yearsAtEmployer: Math.max(0, (state.character.age ?? 0) - (o.startAge ?? state.character.age)), startAge: o.startAge, elected: true, virtual: true };
+  OFFICE_DUTY.set(o, duty);
+  return duty;
+}
+
 /** Face and hands in the wearer's tone (the five emoji tones). */
 const SKIN = ['', '#f3d4b5', '#e8c39e', '#c99a6e', '#9c6b45', '#6b4428'];
 
@@ -119,7 +137,7 @@ export function serviceMarks(state) {
     if (tours > 0) out.push({ label: `Overseas bars (${tours})`, svg: markSvg(30, Array.from({ length: Math.min(4, tours) }, (_, i) => `<rect x="3" y="${4 + i * 5}" width="24" height="3" fill="${GOLD}"/>`).join('')) });
     if (yos >= 15) out.push({ label: 'Long-service badge', svg: markSvg(26, `<circle cx="13" cy="13" r="10" fill="none" stroke="${SILVER}" stroke-width="2"/><text x="13" y="17" font-size="10" text-anchor="middle" fill="${SILVER}">${Math.floor(yos / 5) * 5}</text>`) });
   }
-  const job = state.career?.job;
+  const job = dutyJob(state);
   if (job && serviceLike(job) && (job.yearsAtEmployer ?? 0) >= 5) {
     const n = Math.min(6, Math.floor(job.yearsAtEmployer / 5));
     out.push({ label: `Service bars: ${n * 5} years`, svg: markSvg(30, Array.from({ length: n }, (_, i) => `<rect x="3" y="${3 + i * 4}" width="24" height="2.4" fill="${GOLD}"/>`).join('')) });
@@ -148,7 +166,7 @@ export function ranksHeld(state) {
         rows.push({ year, title: r.title, badge: r.code ? militaryInsignia(r.code, r.nation ?? t.nation ?? null, { branch: r.branch ?? t.branch, title: r.title }) : '', where });
       }
     }
-    const jobs = [...(state.career?.history ?? []), ...(state.career?.job ? [state.career.job] : [])];
+    const jobs = [...(state.career?.history ?? []), ...(dutyJob(state) ? [dutyJob(state)] : [])];
     for (const j of jobs) {
       const profession = getProfession(j.professionId);
       for (const r of j.rungs ?? []) {
@@ -175,7 +193,7 @@ export function peakBadge(state) {
 /** The shield (or star, or fire badge) for the gravestone: the one you wore last, with how you were known. */
 export function shieldOnStone(state) {
   try {
-    const job = state.career?.job;
+    const job = dutyJob(state);
     let a = null;
     try { a = job ? addressOf(state, job) : null; } catch { a = null; }
     if (job && a) { const b = serviceBadge(job, getProfession(job.professionId), state.character.countryId ?? 'US'); return b?.svg ? { svg: b.svg, label: a } : null; }
@@ -213,7 +231,7 @@ export function unitFlashes(state) {
 /** Promotion exams passed (the sergeants' and inspectors' exams, the lists, the concours). */
 function examsPassed(state) {
   const out = [];
-  const jobs = [...(state.career?.history ?? []), ...(state.career?.job ? [state.career.job] : [])];
+  const jobs = [...(state.career?.history ?? []), ...(dutyJob(state) ? [dutyJob(state)] : [])];
   const y0 = state.character.birthYear;
   for (const j of jobs) {
     const p = getProfession(j.professionId);
@@ -230,7 +248,7 @@ export function insigniaHistoryCard(state) {
   const quals = qualBadges(state);
   const marks = serviceMarks(state);
   let sb = null;
-  try { const j = state.career?.job; if (j && !state.military?.service) sb = serviceBadge(j, getProfession(j.professionId), state.character.countryId ?? 'US'); } catch { sb = null; }
+  try { const j = dutyJob(state); if (j && !state.military?.service) sb = serviceBadge(j, getProfession(j.professionId), state.character.countryId ?? 'US'); } catch { sb = null; }
   const flashes = unitFlashes(state);
   const exams = examsPassed(state);
   if (!rows.length && !quals.length && !marks.length && !sb && !flashes.length && !exams.length) return '';
@@ -575,7 +593,7 @@ function hairColour(state) {
 /** The kind of uniformed service a job is (police, fire, ambulance), or null. Civilian staff wear none. */
 const civilOf = (pid) => (!pid || /Civilian|policeStaff|crimeScene/.test(pid) ? null : /police|sheriff|trooper|marshal|corrections|jail|prison|gendarm|borderPatrol/i.test(pid) ? 'police' : /fire/i.test(pid) ? 'fire' : /^ems$|privateEms/i.test(pid) ? 'ems' : null);
 /** Whether the day job has a uniform or work clothes of its own. */
-export const jobHasUniform = (state) => { const job = state.career?.job; if (!job) return false; const pid = getProfession(job.professionId)?.template ?? job.professionId; return Boolean(civilOf(pid) || workOutfit(state, job)); };
+export const jobHasUniform = (state) => { const job = dutyJob(state); if (!job) return false; const pid = getProfession(job.professionId)?.template ?? job.professionId; return Boolean(civilOf(pid) || workOutfit(state, job)); };
 /**
  * Which uniform to draw: a volunteer service's (\`volunteer\`), the services' (\`mode: 'military'\`), the day
  * job's (\`mode: 'job'\`), or by default the one you wear now: full-time service first, then a job with a
@@ -586,7 +604,7 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   const vol = volunteer;
   const svc = vol || mode === 'job' ? null : state.military?.service ?? null;
   const fullTime = svc?.component === 'active';
-  const job0 = vol || mode === 'military' ? null : state.career?.job;
+  const job0 = vol || mode === 'military' ? null : dutyJob(state);
   const jobDressed = Boolean(job0 && (mode === 'job' || !fullTime) && jobHasUniform(state));
   const last = vol || mode === 'job' || (jobDressed && mode !== 'military') ? null : svc ?? (state.military?.history ?? []).at(-1) ?? null;
   const job = last && !jobDressed ? null : job0;
@@ -720,7 +738,7 @@ export function uniformPortrait(state, { past = false } = {}) {
  * services), drawn as it was worn. '' for a life never in uniform.
  */
 export function lifePortrait(state) {
-  const job = state.career?.job;
+  const job = dutyJob(state);
   const jobs = [...(state.career?.history ?? []), ...(job ? [job] : [])].sort((a, b) => (b.peakGrade ?? b.grade ?? 0) - (a.peakGrade ?? a.grade ?? 0));
   const alive = { ...state.character, alive: true };
   const legal = { ...(state.legal ?? {}), incarceration: null };
@@ -758,7 +776,7 @@ function otherUniforms(state, jobDressed) {
 
 export function uniformCard(state) {
   const svcNow = state.military?.service ?? null;
-  const job0 = state.career?.job ?? null;
+  const job0 = dutyJob(state) ?? null;
   // The uniform you wear now: full-time service first, then a job with a uniform of its own, then the one you last wore.
   const jobDressed = Boolean(job0 && svcNow?.component !== 'active' && jobHasUniform(state));
   const svg = uniformSvg(state);

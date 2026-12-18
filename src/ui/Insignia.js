@@ -1239,6 +1239,8 @@ const AGENCY_RANKS = {
   lafd: { lieutenant: () => FIRE_DRAW.f2() },
 };
 export function jobInsignia(job, profession, country = 'US') {
+  // The elected Sheriff outranks everyone in the office: five stars (sheriffs choose their own; five is common).
+  if (job?.elected && (profession?.template ?? profession?.id) === 'sheriff') return draw('5star', country) || null;
   const own = AGENCY_RANKS[job?.employer?.agencyId];
   if (own && job?.levelId in own) return own[job.levelId]?.() ?? null;
   const raw = rawJobInsignia(job, profession, country);
@@ -1642,6 +1644,7 @@ function breastBadge(job, key, id, country, y, us) {
  * generic rungs: { word, device, tier } (null: no agency titles, or a title with no rank in it).
  */
 const TITLED = [
+  [/^(county |high )?sheriff$/i, 'SHERIFF', 'star4'], [/^undersheriff$/i, 'UNDERSHERIFF', 'star4'],
   [/assistant deputy warden/i, 'A.D.W.', 'leaf1'], [/deputy warden/i, 'DEP. WARDEN', 'leaf1'], [/\bwarden\b/i, 'WARDEN', 'star1'],
   [/battalion chief/i, 'BATT. CHIEF', 'leaf1'], [/chief deputy/i, 'CHIEF DEPUTY', 'star1'], [/lieutenant colonel/i, 'LT. COLONEL', 'leaf1'], [/\bcolonel\b/i, 'COLONEL', null],
   [/commissioner/i, 'COMMISSIONER', 'star4'], [/assistant chief/i, 'ASST. CHIEF', 'star2'], [/deputy chief/i, 'DEP. CHIEF', 'star1'], [/bureau chief|division chief/i, 'CHIEF', 'star3'],

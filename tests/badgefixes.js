@@ -4,12 +4,22 @@
  * the breast badge (NYC Correction's Captain reads CAPTAIN, not SERGEANT).
  */
 import assert from 'node:assert/strict';
+import { dutyJob } from '../src/ui/Uniform.js';
 import '../src/modules/registry.js';
 import { flagEmojiToImg, flagEmojiInPage } from '../src/ui/Components.js';
-import { serviceBadge } from '../src/ui/Insignia.js';
+import { serviceBadge, jobInsignia } from '../src/ui/Insignia.js';
 import { getProfession } from '../src/modules/career/JobTrees.js';
 
 const tests = {
+  'the elected Sheriff wears the uniform, five stars and the star that says SHERIFF'() {
+    const state = { character: { countryId: 'US', age: 50, gender: 'male' }, career: { job: null, history: [] }, politics: { office: { id: 'sheriff', startAge: 48 } } };
+    const j = dutyJob(state);
+    assert.ok(j?.elected, 'the office stands in for the job');
+    const b = serviceBadge(j, getProfession('sheriff'), 'US');
+    assert.match(b.label, /^Gold sheriff's star/);
+    assert.equal((b.svg.match(/SHERIFF/g) ?? []).length, 1, 'SHERIFF once');
+    assert.equal((jobInsignia(j, getProfession('sheriff'), 'US').match(/<path|<polygon/g) ?? []).length >= 5, true, 'five stars');
+  },
   'a flag image is not rewritten a second time'() {
     const once = flagEmojiToImg('🇺🇸 American');
     assert.equal(flagEmojiToImg(once), once);

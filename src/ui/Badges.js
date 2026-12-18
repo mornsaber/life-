@@ -67,6 +67,8 @@ export function policeShield({ gold = false, rank = 'POLICE', number = null, wor
 /** The sheriff's seven-pointed star, ball-tipped. */
 export function sheriffStar({ gold = false, rank = 'DEPUTY', word = 'SHERIFF', number = null, device = null } = {}) {
   const m = gold ? GOLD : SILVER;
+  // The Sheriff's own star says SHERIFF once, with the county beneath (not SHERIFF twice).
+  if (rank === word && number == null) word = 'COUNTY';
   const pts = []; const tips = [];
   for (let i = 0; i < 14; i++) {
     const a = -Math.PI / 2 + (i * Math.PI) / 7;
