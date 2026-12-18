@@ -19,7 +19,7 @@ import { jobInsignia } from '../src/ui/Insignia.js';
 const args = process.argv.slice(2);
 const strict = args.includes('--strict');
 const places = args.filter((a) => /^[A-Z]{2}:\d{4}$/.test(a));
-const PLACES = places.length ? places : ['US:2005', 'US:1960', 'GB:2005', 'GB:1960', 'IE:2005', 'CA:2005', 'AU:2005', 'NZ:2005', 'DE:2005', 'FR:2005', 'JP:2005', 'IN:2005'];
+const PLACES = places.length ? places : ['US:2005', 'US:1960', 'GB:2005', 'GB:1960', 'IE:2005', 'CA:2005', 'AU:2005', 'NZ:2005', 'DE:2005', 'FR:2005', 'JP:2005', 'IN:2005', 'MX:2005', 'BR:2005', 'AR:2005', 'CL:2005', 'CO:2005', 'PE:2005', 'VE:2005', 'CU:1990'];
 const SIZES = ['micro', 'medium', 'large', 'enterprise', 'mega'];
 /** The ranked services, by template: police, fire, sheriffs, corrections, border and wardens. */
 const RANKED = /^(police|sheriff|statePolice|transitPolice|airportPolice|universityPolice|fire|stateFire|airportFire|ems|corrections|jail|borderPatrol|gameWarden|communityOfficer)$/;
@@ -27,7 +27,11 @@ const RANKED = /^(police|sheriff|statePolice|transitPolice|airportPolice|univers
 const WEARS_RANK = /^(police|statePolice|transitPolice|airportPolice|universityPolice|sheriff|fire|stateFire|airportFire)$/;
 /** American command titles that shouldn't reach a country with its own. */
 const AMERICAN = /^(Bureau Chief|Chief of Patrol|Chief of Department|Assistant Chief|Deputy Assistant Chief|Deputy Inspector)$/;
-const OWN_TITLES = ['GB', 'IE', 'AU', 'NZ', 'IN', 'DE', 'FR', 'JP'];
+const OWN_TITLES = ['GB', 'IE', 'AU', 'NZ', 'IN', 'DE', 'FR', 'JP', 'MX', 'BR', 'AR', 'CL', 'CO', 'PE', 'VE', 'CU'];
+/** Spanish- and Portuguese-speaking countries, whose uniformed ranks are in their own language. */
+const IBERO = ['MX', 'BR', 'AR', 'CL', 'CO', 'PE', 'VE', 'CU', 'ES', 'PT'];
+/** English rank words that betray a template rung left untranslated. */
+const ENGLISH = /\b(Firefighter|Sub-Officer|Station Officer|Divisional Officer|Chief Fire Officer|Leading Firefighter|Fire Safety Inspector|Fire Investigator|Assistant Director|Director-General)\b/;
 
 const mem = () => { const m = new Map(); return new Store({ getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }); };
 const flags = [];
@@ -51,6 +55,7 @@ for (const place of PLACES) {
       const head = [...ladder].sort((a, b) => b.grade - a.grade)[0];
       if (p.sector !== 'private' && ladder.at(-1) !== head && head.grade > ladder.at(-1).grade) flags.push(`${place} ${p.id}@${size} head: ${head.id} (${head.title}) isn't the last rung (${ladder.at(-1).id})`);
       if (OWN_TITLES.includes(cc)) titles.forEach((t, i) => { if (AMERICAN.test(t)) flags.push(`${place} ${p.id}@${size} american: ${ladder[i].id} "${t}"`); });
+      if (IBERO.includes(cc) && /^(police|fire)$/.test(key)) titles.forEach((t, i) => { if (ENGLISH.test(t)) flags.push(`${place} ${p.id}@${size} english: ${ladder[i].id} "${t}"`); });
       if (WEARS_RANK.test(key) && y >= 1950) {
         for (const l of ladder) {
           if (l.track !== 'mgmt') continue;

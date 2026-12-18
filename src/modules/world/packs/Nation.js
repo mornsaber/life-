@@ -46,6 +46,29 @@ const POLICE_RANKS = ['Police Recruit', 'Police Constable', 'Senior Constable', 
 
 const SIZE_POP = { mega: 'enterprise', enterprise: 'enterprise', large: 'large', medium: 'medium', small: 'small' };
 
+/**
+ * Fire ranks in the country's own language: `fireRanks` in the spec (recruit, firefighter, driver,
+ * inspector, investigator, first officer, station officer, senior officer, deputy chief, the command
+ * rank above, the head), else the brigades' usual ranks for a Spanish- or French-speaking country,
+ * else the English ones.
+ */
+const FIRE_RANKS = {
+  Spanish: ['Bombero aspirante', 'Bombero', 'Bombero maquinista', 'Inspector de prevención', 'Perito en incendios', 'Teniente', 'Capitán', 'Mayor', 'Subcomandante', 'Comandante', 'Comandante General'],
+  French: ['Sapeur-pompier stagiaire', 'Sapeur-pompier', 'Caporal (conducteur)', 'Préventionniste', 'Enquêteur incendie', 'Lieutenant', 'Capitaine', 'Commandant', 'Lieutenant-colonel', 'Colonel', 'Directeur des sapeurs-pompiers'],
+};
+const ENGLISH_FIRE = ['Firefighter (recruit)', 'Firefighter', 'Leading Firefighter (driver)', 'Fire Safety Inspector', 'Fire Investigator', 'Sub-Officer', 'Station Officer', 'Divisional Officer', 'Deputy Chief Fire Officer', 'Assistant Director', null];
+const tongue = (s) => (s.languages ?? []).find((l) => FIRE_RANKS[l]) ?? null;
+function fireTitles(s) {
+  const r = s.fireRanks ?? FIRE_RANKS[tongue(s)] ?? ENGLISH_FIRE;
+  const head = s.fireHead ?? r[10] ?? `Director-General of the ${s.fire ?? 'Fire Service'}`;
+  return { recruit: r[0], firefighter: r[1], engineer: r[2], inspector: r[3], investigator: r[4], lieutenant: r[5], captain: r[6], battalion: r[7], deputyChief: r[8], chief_cmd1: r[9], chief: head };
+}
+/** Ambulance titles: Spanish where the country speaks it, else English. */
+function emsTitles(s) {
+  if (tongue(s) === 'Spanish') return { emt: 'Técnico en Urgencias Médicas', paramedic: 'Paramédico', criticalCare: 'Paramédico de cuidados críticos', flight: 'Paramédico de vuelo', fto: 'Instructor de urgencias', supervisor: 'Supervisor de turno', captain: 'Coordinador de base', deputy: 'Subdirector', chief_cmd1: 'Director de Servicios de Ambulancia', chief: 'Director General de Emergencias Médicas' };
+  return { emt: 'Emergency Medical Technician', paramedic: 'Paramedic', criticalCare: 'Critical Care Paramedic', flight: 'Flight paramedic', fto: 'EMS Trainer', supervisor: 'Shift Supervisor', captain: 'Station Coordinator', deputy: 'Deputy Director', chief_cmd1: 'Director of Ambulance Services', chief: 'Director-General of Emergency Medical Services' };
+}
+
 export function nation(s) {
   const P = (local) => Math.round(local / s.ppp);
   const id = s.id;
@@ -249,11 +272,11 @@ export function nation(s) {
       },
       fire: {
         name: s.fire ?? (s.civilDefence ? `${s.civilDefence}` : `${s.name} Fire Service`), employer: (c) => `${s.fire ?? s.civilDefence ?? 'Fire Service'} — ${town(c)} station`,
-        titles: { recruit: 'Firefighter (recruit)', firefighter: 'Firefighter', engineer: 'Leading Firefighter (driver)', inspector: 'Fire Safety Inspector', investigator: 'Fire Investigator', lieutenant: 'Sub-Officer', captain: 'Station Officer', battalion: 'Divisional Officer', deputyChief: 'Deputy Chief Fire Officer', ...cmd('chief', ['Assistant Director'], s.fireHead ?? 'Director-General of the Fire Service') },
+        titles: fireTitles(s),
       },
       ems: {
         name: s.ems ?? 'Emergency Medical Services', employer: (c) => `${s.ems ?? 'Emergency Medical Services'} — ${town(c)}`,
-        titles: { emt: 'Emergency Medical Technician', paramedic: 'Paramedic', criticalCare: 'Critical Care Paramedic', flight: 'Flight paramedic', fto: 'EMS Trainer', supervisor: 'Shift Supervisor', captain: 'Station Coordinator', deputy: 'Deputy Director', ...cmd('chief', ['Director of Ambulance Services'], 'Director-General of Emergency Medical Services') },
+        titles: emsTitles(s),
       },
       dispatch: { name: `${s.emergency ?? '112'} Emergency Call Centre`, employer: (c) => `Emergency Call Centre — ${town(c)}`, titles: { trainee: 'Call handler (trainee)', telecommunicator: 'Emergency Call Handler', senior: 'Senior Call Handler', training: 'Trainer', supervisor: 'Duty Officer', ...cmd('director', ['Centre Manager'], 'Head of the Emergency Call Service') } },
       prosecution: { name: s.prosecution ?? 'Public Prosecution Service', employer: (c) => `${s.prosecution ?? 'Public Prosecution Service'} — ${town(c)}`, titles: { clerk: 'Legal Clerk', ada: 'Prosecutor', senior: 'Senior Prosecutor', trial: 'Chief Prosecutor', chiefDeputy: 'Deputy Prosecutor-General', ...cmd('first', ['Assistant Prosecutor-General'], s.prosecutor ?? 'Prosecutor-General') } },

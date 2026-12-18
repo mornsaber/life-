@@ -15,6 +15,7 @@
  *            Caribbean, South and Southeast Asia, the Pacific, the Nordics and the Low Countries.
  */
 import { groupHere } from './Standing.js';
+import { LATAM_EPISODES } from './LatinAmericaEpisodes.js';
 
 const cc = (s) => s.character.countryId ?? 'US';
 const age = (s) => s.character.age;
@@ -1124,6 +1125,8 @@ export const REGIONAL_EPISODES = [
       { id: 'mu', label: '🇲🇺 Go to Mauritius', effect: L('You were put ashore at Port Louis with nothing. The Chagossians never stopped fighting to go home.', '🇲🇺', { stats: { stress: 20, happiness: -15 }, emigrate: 'MU' }) },
       { id: 'sc', label: '🇸🇨 Go to the Seychelles', effect: L('You were taken to the Seychelles, to a prison cell first.', '🇸🇨', { stats: { stress: 20, happiness: -15 }, emigrate: 'SC' }) },
     ] },
+  // ---- Latin America, lived (world/LatinAmericaEpisodes.js) ----
+  ...LATAM_EPISODES,
 ];
 
 /** When colonies became countries, for the independence-day moment. */
