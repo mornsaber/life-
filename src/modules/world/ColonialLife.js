@@ -30,7 +30,7 @@ const colonialJob = (state) => {
   return job && PROFESSIONS[job.professionId]?.colonial && !job.nationalized ? job : null;
 };
 /** Where you serve: the colony you're posted to, or your own. */
-function servingIn(state) {
+export function servingIn(state) {
   const p = postingOf(state);
   if (p?.kind === 'colonial' && p.colony && colonyStage(state, p.colony)) return { cc: p.colony, expat: true, ruler: colonyStage(state, p.colony).ruler };
   const st = colonialHere(state);
@@ -38,7 +38,7 @@ function servingIn(state) {
   return null;
 }
 const ensure = (state) => (state.colonial ??= { standing: 50, inquiries: 0, leaveTaken: {} });
-const recOf = (state, cc) => (state.era.colonies[cc] ??= { done: [], pressure: 0 });
+export const recOf = (state, cc) => (state.era.colonies[cc] ??= { done: [], pressure: 0 });
 const stand = (state, d) => { const c = ensure(state); c.standing = clamp(c.standing + d, 0, 100); };
 const perf = (state, d) => { const job = state.career.job; if (job) job.performance = Math.round(clamp((job.performance ?? 50) + d, 0, 100)); };
 
@@ -104,6 +104,8 @@ const EVENTS = [
 function yearEvent(ctx) {
   const { state, rng } = ctx;
   if (!state.era || !colonialJob(state) || state.prompts.some((q) => q.type?.startsWith('colonialLife.'))) return;
+  // The Governor's year is the colony's, not a district's (world/ColonialGovernor.js).
+  if (colonialJob(state)?.levelId === 'governor') return;
   const where = servingIn(state);
   if (!where || !rng.chance(0.45)) return;
   const c = ensure(state);

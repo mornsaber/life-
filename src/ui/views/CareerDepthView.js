@@ -2,8 +2,9 @@
  * Career depth (career/CompanyLife.js and friends): the company you work for, your shares,
  * head office.
  */
-import { button, card, esc, meter, kv } from '../Components.js';
+import { button, card, esc, meter, kv, chip } from '../Components.js';
 import { assignmentsFor } from '../../modules/career/Assignments.js';
+import { governorSummary } from '../../modules/world/ColonialGovernor.js';
 import { isCop } from '../../modules/publicsafety/PoliceLife.js';
 import { isFirefighter } from '../../modules/publicsafety/FireLife.js';
 import { EMS_PROFESSIONS } from '../../modules/ems/EmsLife.js';
@@ -190,6 +191,17 @@ export function postingsCard(state) {
   const { any, current, rows } = postingParts(state);
   if (!any) return '';
   return card('Postings', `${current || '<p class="fine">A posting changes the work, and sometimes the title, not your rank.</p>'}<ul class="history">${rows}</ul>`, { icon: '🗂️' });
+}
+
+/** Government House: the colony a Governor runs (world/ColonialGovernor.js). */
+export function governorCard(state) {
+  const g = governorSummary(state);
+  if (!g) return '';
+  const bar = (label, v, good) => `<div class="stat-line"><span>${label}</span>${meter(v, { tone: (good ? v >= 55 : v < 45) ? 'good' : (good ? v >= 30 : v < 70) ? 'warn' : 'bad' })}</div>`;
+  return card('Government House', `<p class="fine">${esc(g.colony)}, under the ${esc(g.ruler)} crown${g.years ? `, ${g.years} year${g.years === 1 ? '' : 's'} in post` : ''}. You answer to ${esc(g.ministry)}; lose its confidence and you will be recalled.</p>
+    ${bar(`🏛️ ${esc(g.ministry.replace(/^the /, '').replace(/^./, (c) => c.toUpperCase()))}'s confidence`, g.confidence, true)}${bar('🔥 Unrest in the colony', g.unrest, false)}${bar('🧑🏾‍🤝‍🧑🏻 The people\'s view of you', g.standing, true)}
+    <div class="chip-row">${chip(`🗳️ ${g.reforms} reform${g.reforms === 1 ? '' : 's'}`)}${g.emergency ? chip('🚨 State of emergency') : ''}${g.inquiries ? chip(`📰 ${g.inquiries} inquir${g.inquiries === 1 ? 'y' : 'ies'}`) : ''}</div>
+    <p class="fine muted">Each reform brings the colony nearer self-government; force buys quiet and costs you later.</p>`, { icon: '🏰' });
 }
 
 /** Board seats and invitations (career/Boardroom.js), for the Part-time Work tab. */
