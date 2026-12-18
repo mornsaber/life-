@@ -35,7 +35,8 @@ function takeOffice(ctx, officeId, { appointed = false } = {}) {
   // A prime minister (or premier) leads from their seat in the house and keeps it.
   const seatOffice = office.leader && office.requires?.includes(p.office?.id) ? p.office.id : null;
   if (p.office) leaveOffice(ctx, `Sworn in as ${office.name}`, { keepSeat: Boolean(seatOffice) });
-  if (office.fullTime && state.career.job) ctx.emit('career:resign', { reason: `Took office as ${office.name}` });
+  // The Sheriff stays a sworn officer: politics/SheriffOffice.js makes them the head of the office instead.
+  if (office.fullTime && state.career.job && office.kind !== 'sheriff') ctx.emit('career:resign', { reason: `Took office as ${office.name}` });
   p.office = { id: officeId, termYearsLeft: office.term, terms: 1, approval: appointed ? 55 : 60, startAge: state.character.age, fullTime: office.fullTime, ...(seatOffice ? { seatOffice } : {}) };
   p.recognition = Math.min(100, p.recognition + office.level * 6);
   const country = COUNTRIES[state.character.countryId ?? 'US']?.name ?? 'the United States';
@@ -246,9 +247,11 @@ export const PoliticsEngine = {
     const o = p.office;
     if (o) {
       const office = OFFICES[o.id];
-      const pay = officePay(state, o.id, o.salary ?? office.salary);
+      // A Sheriff is paid (and pensioned) through the sworn job they hold, not twice.
+      const viaJob = office.kind === 'sheriff' && state.career.job?.electedOffice === 'sheriff';
+      const pay = viaJob ? 0 : officePay(state, o.id, o.salary ?? office.salary);
       if (pay) ctx.earn(pay, `${office.name} salary`, { wage: true });
-      if (office.pension) ctx.emit('retirement:accrue', { planId: office.pension, salary: officeSalary(state, o.salary ?? office.salary), employer: office.name });
+      if (office.pension && !viaJob) ctx.emit('retirement:accrue', { planId: office.pension, salary: officeSalary(state, o.salary ?? office.salary), employer: office.name });
       p.recognition = Math.min(100, p.recognition + 3);
       ctx.stat('stress', office.fullTime ? 6 : 3);
       o.termYearsLeft -= 1;
