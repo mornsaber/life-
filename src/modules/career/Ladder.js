@@ -98,9 +98,18 @@ export function ladderFor(profession, size) {
     return cache.get(k);
   });
 }
+/** The country whose ladder is being read (set by world/Eras.js from the life being played). */
+let ladderCountry = () => 'US';
+export const setLadderCountry = (fn) => { ladderCountry = fn; };
+/** A rung's minimum agency size here: some countries' forces have ranks smaller American ones don't. */
+const minSizeHere = (l, cc) => l.sizeIn?.[cc] ?? l.minSize;
+
 function rawLadder(profession, size) {
+  const cc = ladderCountry() ?? 'US';
   // Owning the firm isn't a promotion: you found or buy a business for that (Business).
-  const levels = profession.levels.filter((l) => !l.founder && !isAssignmentLevel(profession, l));
+  // Some rungs are one country's own (the NYPD's inspectors), or never another's.
+  const levels = profession.levels.filter((l) => !l.founder && !isAssignmentLevel(profession, l) && (!l.onlyIn || l.onlyIn.includes(cc)) && !l.notIn?.includes(cc))
+    .map((l) => (l.sizeIn?.[cc] ? { ...l, minSize: minSizeHere(l, cc) } : l));
   // A tiny agency has no middle ranks: the core jobs, a first-line supervisor and the head.
   if (size === 'micro') return levels.filter((l) => !l.minSize && !l.microDrop);
   // A national agency is one employer, field office to headquarters: its whole chain of command is
@@ -210,11 +219,17 @@ export function addGovernmentTiers(profession) {
     // Ranks that share a grade still pay more the higher they sit.
     rankPay: Math.round((1 + 0.04 * (i + 1)) * 100) / 100,
   }));
+  // Britain: every territorial force, a thousand officers or thirty thousand, has its Chief
+  // Superintendents, Assistant and Deputy Chief Constables; BTP's chain runs from Chief Inspector.
+  if (POLICE.includes(profession.id)) {
+    const btp = profession.id === 'transitPolice';
+    added.forEach((r, i) => { if (i < 3 || btp) r.sizeIn = { GB: 'large' }; else r.notIn = ['GB']; });
+  }
   levels.splice(at, 0, ...added);
   // The NYPD's inspectors sit between captain and the chiefs: below the highest management rung, not above it.
   if (['police', 'transitPolice'].includes(profession.template ?? profession.id) && !levels.some((l) => /Inspector/.test(l.title))) {
     const under = ['Deputy Inspector', 'Inspector'].map((title, i) => ({
-      id: `${below.id}_insp${i + 1}`, title, grade: below.grade, track: 'mgmt', years: 3,
+      id: `${below.id}_insp${i + 1}`, title, grade: below.grade, track: 'mgmt', years: 3, onlyIn: ['US'],
       abilities: [...new Set([...below.abilities, 'supervise'])], minSize: 'mega', reports: below.reports ?? 6,
       ...(below.req ? { req: below.req } : {}), command: true, rankPay: Math.round((0.92 + 0.04 * i) * 100) / 100,
     }));

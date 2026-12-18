@@ -179,15 +179,24 @@ function teacherGrade(cc, y, levelId) {
   return row?.[y < 1971 ? 0 : y < 1987 ? 1 : y < 2000 ? 2 : 3] ?? null;
 }
 
-/** Britain's police pay: the Desborough scales (1919), the Police Negotiating Board's (1980) and the pay points of 2014. */
+/**
+ * Britain's police pay: the Desborough scales (1919), the Police Negotiating Board's (1980) and the
+ * pay points of 2014. A constable climbs the points (0 to 7) a year at a time, so the point is your
+ * years in the job, not your rung; the other ranks show their scale (we don't model their points).
+ */
 function gbPolice(y, levelId) {
   if (y < 1919) return null;
   const pp = y >= 2014;
+  const job = getEraState()?.career?.job;
+  const constable = ['recruit', 'officer', 'senior', 'detective', 'seniorDetective'].includes(levelId);
+  if (constable) {
+    if (!pp) return levelId === 'recruit' ? 'Constable scale (probationer)' : 'Constable scale';
+    // Your own point where this is your job; otherwise (someone else on the rung) the scale.
+    return job?.levelId === levelId ? `PC pay point ${Math.min(7, Math.max(0, job.yearsAtEmployer ?? 0))}` : 'PC pay scale';
+  }
   return {
-    recruit: pp ? 'PC pay point 0' : 'Constable scale (probationer)', officer: pp ? 'PC pay point 3' : 'Constable scale', senior: pp ? 'PC pay point 7' : 'Constable scale (top)',
-    detective: pp ? 'PC pay point 4' : 'Constable scale', seniorDetective: pp ? 'PC pay point 7' : 'Constable scale (top)',
-    sergeant: pp ? 'Sergeant pay point 2' : 'Sergeant scale', detSergeant: pp ? 'Sergeant pay point 2' : 'Sergeant scale',
-    lieutenant: pp ? 'Inspector pay point 1' : 'Inspector scale', detLieutenant: pp ? 'Inspector pay point 1' : 'Inspector scale',
+    sergeant: 'Sergeant scale', detSergeant: 'Sergeant scale',
+    lieutenant: 'Inspector scale', detLieutenant: 'Inspector scale',
     captain: 'Chief inspector scale', detCaptain: 'Chief inspector scale', deputyChief: 'Superintendent scale',
   }[levelId] ?? (y >= 1980 ? 'Chief officer (PNB)' : 'Chief officer');
 }

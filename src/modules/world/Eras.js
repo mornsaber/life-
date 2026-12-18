@@ -17,6 +17,7 @@ import { historyYear } from './NewStates.js';
 import { PERIOD_RUNGS, COUNTRY_RUNGS, PROFESSION_RUNGS } from './PeriodRungs.js';
 import { currentYear } from '../../core/State.js';
 import { stateIdHook } from '../life/StateIdHook.js';
+import { setLadderCountry } from '../career/Ladder.js';
 import { sovereignIn } from './HistoricalData.js';
 import { dataRegime, regionStateAt, eraMortality, presentGap, periodCurrency as dataCurrency, DATA_COUNTRIES, setDataYear } from './HistoricalData.js';
 import { PACKS } from './packs/index.js';
@@ -1067,6 +1068,8 @@ export const eraYear = () => ERA_YEAR;
 
 /** Job titles as they were: [pattern, replacement, until]. */
 const OLD_TITLES = [
+  // British police recruits were probationer constables until the student-officer scheme of the mid-2000s.
+  [/^Student (Officer|Police Constable)$/, 'Probationer Constable', 2006],
   [/\bAccountant\b/, 'Bookkeeper', 1880], [/\bPharmacist\b/, 'Apothecary', 1870], [/\bReal Estate Agent\b/, 'Land Agent', 1900], [/\bVeterinarian\b/, 'Horse Doctor', 1880],
   [/\bPsychiatrist\b/, 'Alienist', 1920], [/\bSocial Worker\b/, 'Almoner', 1930], [/\bChef\b(?! de)/, 'Cook', 1900], [/\bTruck Driver\b/, 'Carter', 1920], [/\bBus Driver\b/, 'Omnibus Driver', 1930],
   [/\bSales Associate\b/, 'Shop Assistant', 1980], [/\bCashier\b/, 'Shop Clerk', 1920], [/\bPhotographer\b/, 'Daguerreotypist', 1860], [/\bNurse Practitioner\b/, 'Nurse', 1970],
@@ -1715,6 +1718,8 @@ export const moneyRulerOf = (cc) => (ERA_STATE && (ERA_STATE.character?.countryI
 /** A country's name in the year being played, or its name today. */
 export const eraCountryName = (cc, base) => (ERA_STATE ? periodCountryName(ERA_STATE, cc, base) : base);
 export const getEraState = () => ERA_STATE;
+// Rank ladders read the country of the life being played (Britain's forces have ranks America's don't).
+setLadderCountry(() => ERA_STATE?.character?.countryId ?? 'US');
 export const eraCountryFlag = (cc, base) => (ERA_STATE ? periodFlagEmoji(ERA_STATE, cc) : base);
 
 /** A two-letter code as its flag emoji. */

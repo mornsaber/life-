@@ -84,10 +84,11 @@ export const LOCAL_AGENCIES = {
       titles: {
         recruit: 'Student Police Constable', officer: 'Police Constable', senior: 'Police Constable (Tutor)', detective: 'Detective Constable', seniorDetective: 'Detective Constable (Major Investigation Team)', detSergeant: 'Detective Sergeant', detLieutenant: 'Detective Inspector', detCaptain: 'Detective Chief Inspector',
         sergeant: 'Sergeant', lieutenant: 'Inspector', captain: 'Chief Inspector', deputyChief: 'Superintendent',
-        ...cmd('chief', ['Chief Superintendent', 'Commander', 'Assistant Chief Constable', 'Deputy Chief Constable'], 'Chief Constable'),
+        // Commander is the Met's and the City of London's rank (their own titles in world/CityAgencies.js), not a county force's.
+        ...cmd('chief', ['Chief Superintendent', 'Assistant Chief Constable', 'Deputy Chief Constable'], 'Chief Constable'),
       },
     },
-    transitPolice: { name: 'British Transport Police', employer: () => 'British Transport Police', titles: { recruit: 'Student Officer', officer: 'Police Constable', senior: 'Police Constable (Tutor)', detective: 'Detective Constable', detSergeant: 'Detective Sergeant', detLieutenant: 'Detective Inspector', sergeant: 'Sergeant', lieutenant: 'Inspector', ...cmd('chief', ['Chief Inspector', 'Superintendent', 'Chief Superintendent', 'Deputy Chief Constable'], 'Chief Constable') } },
+    transitPolice: { name: 'British Transport Police', employer: () => 'British Transport Police', titles: { recruit: 'Student Officer', officer: 'Police Constable', senior: 'Police Constable (Tutor)', detective: 'Detective Constable', detSergeant: 'Detective Sergeant', detLieutenant: 'Detective Inspector', sergeant: 'Sergeant', lieutenant: 'Inspector', ...cmd('chief', ['Chief Inspector', 'Superintendent', 'Chief Superintendent', 'Assistant Chief Constable'], 'Chief Constable') } },
     fire: {
       name: 'Fire and Rescue Service', employer: (city, s) => (s === 'GB-SCT' ? 'Scottish Fire and Rescue Service' : s === 'GB-NIR' ? 'Northern Ireland Fire & Rescue Service' : gbArea(city, 'fire')),
       titles: { recruit: 'Trainee Firefighter', firefighter: 'Firefighter', engineer: 'Firefighter (Driver)', inspector: 'Fire Safety Inspecting Officer', investigator: 'Fire Investigation Officer', lieutenant: 'Crew Manager', captain: 'Watch Manager', battalion: 'Station Manager', deputyChief: 'Group Manager', ...cmd('chief', ['Area Manager', 'Assistant Chief Fire Officer', 'Deputy Chief Fire Officer'], 'Chief Fire Officer') },

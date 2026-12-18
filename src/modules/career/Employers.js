@@ -275,7 +275,9 @@ export function createEmployer(rng, state, profession, regionId, { agencyId = nu
     if (!employer.division && body.name === employer.name) employer.division = `${cityName(regionId)} ${profession.id === 'police' ? 'District' : profession.id === 'ems' ? 'Ambulance Station' : 'District'}`;
   }
   // Government agencies: their size — and so their rank structure — follows the department's real headcount.
-  const tier = governmentTier(state, employer, profession);
+  // A named agency's own size stands (Kew's dozen constables are not a department's worth); only the
+  // great city forces take the department's tier, which can make them bigger still.
+  const tier = agency && agency.size !== 'enterprise' ? null : governmentTier(state, employer, profession);
   if (tier) {
     employer.size = tier;
     employer.agencyStaff = orgOf(state, employer)?.departments?.[employer.deptId]?.headcount ?? null;

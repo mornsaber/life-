@@ -13,6 +13,8 @@ import { hire, applicationEligibility } from '../src/modules/career/CareerEngine
 import { lateralOptions, CityAgencyModule } from '../src/modules/world/CityAgencyYear.js';
 import { CITY_AGENCIES, cityAgencies, agencyById, successorOf } from '../src/modules/world/CityAgencies.js';
 import { jobInsignia } from '../src/ui/Insignia.js';
+import { ladderFor } from '../src/modules/career/Ladder.js';
+import { setEraYear } from '../src/modules/world/Eras.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 const life = (region, y, gender = 'male') => {
@@ -24,6 +26,32 @@ const life = (region, y, gender = 'male') => {
 const abbrs = (region, pid, y) => cityAgencies(region, pid, y).map((a) => a.abbr);
 
 const tests = {
+  'London\'s forces: the right size and the right ranks, from Kew\'s handful to the Met'() {
+    const titlesAt = (agencyId, pid, y) => {
+      const engine = new Engine({ store: new Store(memory()), rng: new Random(3), modules: MODULES });
+      const state = engine.newLife({ countryId: 'GB', startYear: y - 30 });
+      state.character.birthYear = y - 30; state.character.age = 30; state.character.regionId = 'london'; state.prompts = [];
+      setEraYear(y);
+      const prof = getProfession(pid);
+      const e = createEmployer(new Random(4), state, prof, 'london', { agencyId });
+      hire(engine.context(), { professionId: pid, levelId: ladderFor(prof, e.size)[0].id, employer: e });
+      return { size: e.size, name: e.name, titles: ladderFor(prof, e.size).map((l) => e.titleMap?.[l.id] ?? state.career.job.titleMap?.[l.id] ?? l.title) };
+    };
+    const kew = titlesAt('kew', 'police', 2010);
+    assert.equal(kew.size, 'micro', 'Kew Constabulary is a handful of constables');
+    assert.ok(kew.titles.length <= 5 && !kew.titles.includes('Chief Constable'), kew.titles.join(' > '));
+    const met = titlesAt('met', 'police', 2010);
+    assert.ok(!met.titles.includes('Deputy Inspector'), `no American inspectors at the Met: ${met.titles.join(' > ')}`);
+    assert.equal(met.titles.at(-1), 'Commissioner');
+    assert.ok(met.titles.includes('Commander') && met.titles.includes('Assistant Commissioner') && !met.titles.includes('Chief Constable'), met.titles.join(' > '));
+    const mod = titlesAt('modp', 'police', 2010);
+    for (const t of ['Chief Superintendent', 'Assistant Chief Constable', 'Deputy Chief Constable']) assert.ok(mod.titles.includes(t), `${t} at the MoD Police: ${mod.titles.join(' > ')}`);
+    assert.ok(!mod.titles.includes('Commander'), 'Commander is a London rank');
+    const btp = titlesAt('btp', 'transitPolice', 2010);
+    assert.equal(btp.size, 'large');
+    for (const t of ['Chief Inspector', 'Superintendent', 'Chief Superintendent', 'Assistant Chief Constable']) assert.ok(btp.titles.includes(t), `${t} at BTP: ${btp.titles.join(' > ')}`);
+    assert.equal(titlesAt('btp', 'transitPolice', 1955).name, 'British Transport Commission Police');
+  },
   'New York correction ranks wear their own insignia: no chevrons, captain\'s bars, leaves, an eagle'() {
     const p = getProfession('jail');
     const ins = (levelId) => jobInsignia({ levelId, employer: { agencyId: 'nycDoc' } }, p, 'US') ?? '';

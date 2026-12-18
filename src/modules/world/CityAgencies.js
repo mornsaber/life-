@@ -80,6 +80,10 @@ const COURT_OFFICER_TITLES = { recruit: 'Court Officer Trainee', officer: 'Court
 const PEACE_TITLES = { recruit: 'Special Officer Trainee', officer: 'Special Officer', senior: 'Senior Special Officer', detective: 'Special Officer (Investigations)', sergeant: 'Supervising Special Officer', lieutenant: 'Lieutenant', captain: 'Captain', deputyChief: 'Deputy Chief', chief_cmd1: 'Deputy Chief', chief_cmd2: 'Assistant Chief', chief_cmd3: 'Chief', chief_cmd4: 'Chief', chief: 'Director of Police' };
 const SANPOLICE_TITLES = { ...PEACE_TITLES, recruit: 'Sanitation Police Trainee', officer: 'Sanitation Police Officer', senior: 'Sanitation Police Officer (Senior)', detective: 'Sanitation Police (Illegal Dumping Task Force)', chief: 'Chief of the Sanitation Police' };
 
+/** London's two forces are led by Commissioners, with Commanders and Assistant Commissioners below (not Chief Constables). */
+const LONDON_TOP = { chief_cmd1: 'Chief Superintendent', chief_cmd2: 'Commander', chief_cmd3: 'Assistant Commissioner', chief: 'Commissioner' };
+/** A handful of constables: a chief officer at the head, not a Chief Constable (a generic title; the forces' own varied). */
+const SMALL_FORCE = { chief: 'Chief Officer' };
 const A = (id, prof, names, size, weight, abbr, extra = {}) => ({ id, prof, names, size, weight, abbr, ...extra });
 
 export const CITY_AGENCIES = {
@@ -180,15 +184,15 @@ export const CITY_AGENCIES = {
     A('fpsPhl', 'federalPolice', [[1971, 9999, 'Federal Protective Service — Philadelphia']], 'large', 1, 'FPS'),
   ],
   london: [
-    A('met', 'police', [[1829, 9999, 'Metropolitan Police Service']], 'enterprise', 10, 'The Met', { union: 'Metropolitan Police Federation', note: 'Britain\'s biggest force: 32 boroughs, Scotland Yard, the Royal and Diplomatic Protection groups.' }),
-    A('colp', 'police', [[1839, 9999, 'City of London Police']], 'large', 2, 'City Police', { pay: 1.04, note: 'The Square Mile\'s own force since 1839, and the national lead on fraud. Red-and-white checked bands.' }),
+    A('met', 'police', [[1829, 9999, 'Metropolitan Police Service']], 'enterprise', 10, 'The Met', { titles: LONDON_TOP, union: 'Metropolitan Police Federation', note: 'Britain\'s biggest force: 32 boroughs, Scotland Yard, the Royal and Diplomatic Protection groups.' }),
+    A('colp', 'police', [[1839, 9999, 'City of London Police']], 'large', 2, 'City Police', { titles: LONDON_TOP, pay: 1.04, note: 'The Square Mile\'s own force since 1839, and the national lead on fraud. Red-and-white checked bands.' }),
     A('rpc', 'police', [[1872, 2006, 'Royal Parks Constabulary']], 'medium', 1, 'Royal Parks', { into: 'met' }),
     A('plap', 'police', [[1909, 1992, 'Port of London Authority Police']], 'medium', 1, 'PLA Police', { into: 'tilbury' }),
-    A('tilbury', 'police', [[1992, 9999, 'Port of Tilbury London Police']], 'medium', 1, 'Tilbury Police', { note: 'What was left of the PLA Police when the port was privatized in 1992: a small private force with constables\' powers.' }),
-    A('kew', 'police', [[1847, 9999, 'Royal Botanic Gardens Kew Constabulary']], 'medium', 1, 'Kew Constabulary', { note: 'One of the smallest forces in Britain: a few constables keeping the gardens at Kew.' }),
+    A('tilbury', 'police', [[1992, 9999, 'Port of Tilbury London Police']], 'small', 1, 'Tilbury Police', { titles: SMALL_FORCE, note: 'What was left of the PLA Police when the port was privatized in 1992: a small private force with constables\' powers.' }),
+    A('kew', 'police', [[1847, 9999, 'Royal Botanic Gardens Kew Constabulary']], 'micro', 1, 'Kew Constabulary', { titles: SMALL_FORCE, note: 'One of the smallest forces in Britain: a few constables keeping the gardens at Kew.' }),
     A('modp', 'police', [[1949, 1971, 'Admiralty Constabulary'], [1971, 9999, 'Ministry of Defence Police']], 'large', 1, 'MoD Police', { note: 'Armed guards of defence sites, the nuclear deterrent and the dockyards.' }),
-    A('cnc', 'police', [[1955, 2005, 'UKAEA Constabulary'], [2005, 9999, 'Civil Nuclear Constabulary']], 'medium', 1, 'Nuclear Constabulary'),
-    A('btp', 'transitPolice', [[1949, 9999, 'British Transport Police']], 'large', 3, 'BTP', { note: 'The railways\' and the Underground\'s police, across England, Wales and Scotland.' }),
+    A('cnc', 'police', [[1955, 2005, 'UKAEA Constabulary'], [2005, 9999, 'Civil Nuclear Constabulary']], 'large', 1, 'Nuclear Constabulary'),
+    A('btp', 'transitPolice', [[1949, 1962, 'British Transport Commission Police'], [1962, 9999, 'British Transport Police']], 'large', 3, 'BTP', { note: 'The railways\' and the Underground\'s police, across England, Wales and Scotland.' }),
     A('lfb', 'fire', [[1833, 1866, 'London Fire Engine Establishment'], [1866, 1904, 'Metropolitan Fire Brigade'], [1904, 9999, 'London Fire Brigade']], 'enterprise', 1, 'LFB'),
     A('las', 'ems', [[1930, 1965, 'London County Council Ambulance Service'], [1965, 9999, 'London Ambulance Service']], 'enterprise', 1, 'LAS'),
   ],
@@ -206,7 +210,7 @@ export const CITY_AGENCIES = {
   ],
   tokyo: [
     A('mpdTokyo', 'statePolice', [[1874, 9999, 'Tokyo Metropolitan Police Department (Keishichō)']], 'enterprise', 10, 'Keishichō'),
-    A('kogu', 'statePolice', [[1886, 9999, 'Imperial Guard Police (Kōgū Keisatsu)']], 'medium', 1, 'Imperial Guard Police', { note: 'The palace\'s own police: the Imperial family, the palaces and the imperial villas.' }),
+    A('kogu', 'statePolice', [[1886, 9999, 'Imperial Guard Police (Kōgū Keisatsu)']], 'large', 1, 'Imperial Guard Police', { note: 'The palace\'s own police: the Imperial family, the palaces and the imperial villas.' }),
     A('tfd', 'fire', [[1881, 1948, 'Metropolitan Police Fire Brigade (Keishichō Shōbōbu)'], [1948, 9999, 'Tokyo Fire Department']], 'enterprise', 1, 'Tokyo Fire'),
   ],
   toronto: [

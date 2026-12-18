@@ -39,7 +39,8 @@ const tests = {
     assert.equal(grade('education', 'teacher', 'GB', 1980), 'Burnham Scale 1');
     assert.equal(grade('education', 'teacher', 'GB', 2010), 'Main Pay Range');
     assert.equal(grade('education', 'teacher', 'US', 1910), null, 'no single salary schedule before 1921');
-    assert.equal(grade('police', 'officer', 'GB', 2020), 'PC pay point 3');
+    assert.match(grade('police', 'officer', 'GB', 2020), /^PC pay (point \d|scale)$/, 'a constable is on the PC points');
+    assert.equal(grade('police', 'lieutenant', 'GB', 2020), 'Inspector scale', 'no fixed point pinned to a rank');
     assert.equal(grade('statePolice', 'trooper', 'DE', 2000), 'A 7');
     assert.equal(grade('cn_ministry', 'chief', 'CN', 2000), 'Deputy bureau level (fujuji)');
     assert.equal(grade('cn_ministry', 'chief', 'CN', 1980), 'Admin. Grade 13');
