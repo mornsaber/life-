@@ -137,6 +137,25 @@ for (const [cc, agencies] of Object.entries(AGENCIES)) {
  * the local agency's name, employer and ranks. PROFESSIONS[id] resolves to the version
  * for the country the life is played in.
  */
+/**
+ * A country's own rank chain (world/LocalAgencies.js `ladder`), in place of the US template's ranks and
+ * the command ranks inserted for big agencies. Each rung is [id, title, grade, minSize?, like?]: a rung
+ * with the template's id keeps its abilities and requirements; a new one borrows them from `like`.
+ * The template's posting rungs (detectives) stay, retitled by `titles`, for postings to take.
+ */
+function ownLadder(t, spec, titles = {}) {
+  const byId = Object.fromEntries(t.levels.map((l) => [l.id, l]));
+  const own = spec.map(([id, title, grade, minSize = null, like = null]) => {
+    const base = byId[id] ?? byId[like] ?? {};
+    const { minSize: _m, gradeBySize: _g, microDrop: _d, command: _c, rankPay: _r, megaHeadPay: _h, ...keep } = base;
+    return { ...L(id, title, grade, { track: keep.track ?? 'mgmt', abilities: [...(keep.abilities ?? [])] }), ...keep, id, title, grade, ...(minSize ? { minSize } : {}) };
+  });
+  const ids = new Set(own.map((l) => l.id));
+  const postings = t.levels.filter((l) => !ids.has(l.id) && l.track === 'ic' && /^(detective|seniorDetective|investigator|majorCrimes|det[A-Z])/.test(l.id)).map((l) => (titles[l.id] ? { ...l, title: titles[l.id] } : l));
+  // Postings sit among the line ranks (the head of the service stays the last rung, as everywhere else).
+  const at = Math.max(0, own.findIndex((l) => l.track === 'mgmt'));
+  return [...own.slice(0, at), ...postings, ...own.slice(at)];
+}
 const LOCAL_VARIANTS = {};
 for (const [cc, table] of Object.entries(LOCAL_AGENCIES)) {
   for (const [id, a] of Object.entries(table)) {
@@ -148,7 +167,8 @@ for (const [cc, table] of Object.entries(LOCAL_AGENCIES)) {
       localCountry: cc,
       ...(a.citizensOnly ? { citizensOnly: true } : {}),
       ...(a.employer ? { employerName: (city, _rng, stateName, stateId) => a.employer(city, stateId, stateName) } : {}),
-      levels: t.levels.map((l) => (a.titles?.[l.id] ? { ...l, title: a.titles[l.id] } : l)),
+      levels: a.ladder ? ownLadder(t, a.ladder, a.titles) : t.levels.map((l) => (a.titles?.[l.id] ? { ...l, title: a.titles[l.id] } : l)),
+      ...(a.ladder ? { ownRanks: true } : {}), ...(a.maxSize ? { maxSize: a.maxSize } : {}),
     };
   }
 }

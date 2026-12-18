@@ -26,6 +26,21 @@ const CONSTABLE_POLICE = {
   ...cmd('chief', ['Chief Superintendent', 'Staff Superintendent', 'Deputy Chief', 'Deputy Chief (Operations)'], 'Chief of Police'),
 };
 
+/**
+ * Britain's police ranks, in order (the Police Act's ranks; chief officers in every force big enough).
+ * [id, title, grade, minSize, like]. Ids the US template shares keep its abilities; the new ranks borrow
+ * from `like`. The Met and City of London rename the top three (Commander, Assistant Commissioner,
+ * Commissioner); the Met's Deputy Assistant Commissioner and Deputy Commissioner exist at its size only.
+ */
+const GB_POLICE_LADDER = [
+  ['recruit', 'Student Police Constable', 3], ['officer', 'Police Constable', 4], ['senior', 'Police Constable (Tutor)', 5],
+  ['sergeant', 'Sergeant', 5], ['lieutenant', 'Inspector', 6, 'small'], ['captain', 'Chief Inspector', 7, 'medium'],
+  ['deputyChief', 'Superintendent', 8, 'medium'], ['chiefSupt', 'Chief Superintendent', 9, 'large', 'deputyChief'],
+  ['acc', 'Assistant Chief Constable', 10, 'large', 'deputyChief'], ['dac', 'Deputy Assistant Commissioner', 11, 'mega', 'deputyChief'],
+  ['dcc', 'Deputy Chief Constable', 12, 'large', 'deputyChief'], ['depCom', 'Deputy Commissioner', 13, 'mega', 'deputyChief'],
+  ['chief', 'Chief Constable', 14],
+];
+
 /** England and Wales police, fire and ambulance by area (territorial forces cover counties, not cities). */
 const GB_AREA = {
   London: { police: 'Metropolitan Police Service', fire: 'London Fire Brigade', ems: 'London Ambulance Service NHS Trust' },
@@ -83,12 +98,16 @@ export const LOCAL_AGENCIES = {
       employer: (city, s) => (s === 'GB-SCT' ? 'Police Scotland' : s === 'GB-NIR' ? 'Police Service of Northern Ireland' : gbArea(city, 'police')),
       titles: {
         recruit: 'Student Police Constable', officer: 'Police Constable', senior: 'Police Constable (Tutor)', detective: 'Detective Constable', seniorDetective: 'Detective Constable (Major Investigation Team)', detSergeant: 'Detective Sergeant', detLieutenant: 'Detective Inspector', detCaptain: 'Detective Chief Inspector',
-        sergeant: 'Sergeant', lieutenant: 'Inspector', captain: 'Chief Inspector', deputyChief: 'Superintendent',
-        // Commander is the Met's and the City of London's rank (their own titles in world/CityAgencies.js), not a county force's.
-        ...cmd('chief', ['Chief Superintendent', 'Assistant Chief Constable', 'Deputy Chief Constable'], 'Chief Constable'),
       },
+      // The rank chain of the Police Act: every force has it, whatever its size; the smallest stop at
+      // inspector. Chief officers (ACC, DCC) from forces of a thousand up. Commander and Commissioner are
+      // London's (their titles in world/CityAgencies.js); the Met's extra ranks need a force its size.
+      ladder: GB_POLICE_LADDER,
+      // Only the Met is big enough for its own extra ranks (an agency marked `mega` in world/CityAgencies.js).
+      maxSize: 'enterprise',
     },
-    transitPolice: { name: 'British Transport Police', employer: () => 'British Transport Police', titles: { recruit: 'Student Officer', officer: 'Police Constable', senior: 'Police Constable (Tutor)', detective: 'Detective Constable', detSergeant: 'Detective Sergeant', detLieutenant: 'Detective Inspector', sergeant: 'Sergeant', lieutenant: 'Inspector', ...cmd('chief', ['Chief Inspector', 'Superintendent', 'Chief Superintendent', 'Assistant Chief Constable'], 'Chief Constable') } },
+    transitPolice: { name: 'British Transport Police', employer: () => 'British Transport Police', titles: { detective: 'Detective Constable', detSergeant: 'Detective Sergeant', detLieutenant: 'Detective Inspector' },
+      ladder: [['recruit', 'Student Officer', 3], ...GB_POLICE_LADDER.slice(1)] },
     fire: {
       name: 'Fire and Rescue Service', employer: (city, s) => (s === 'GB-SCT' ? 'Scottish Fire and Rescue Service' : s === 'GB-NIR' ? 'Northern Ireland Fire & Rescue Service' : gbArea(city, 'fire')),
       titles: { recruit: 'Trainee Firefighter', firefighter: 'Firefighter', engineer: 'Firefighter (Driver)', inspector: 'Fire Safety Inspecting Officer', investigator: 'Fire Investigation Officer', lieutenant: 'Crew Manager', captain: 'Watch Manager', battalion: 'Station Manager', deputyChief: 'Group Manager', ...cmd('chief', ['Area Manager', 'Assistant Chief Fire Officer', 'Deputy Chief Fire Officer'], 'Chief Fire Officer') },

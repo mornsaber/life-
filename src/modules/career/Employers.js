@@ -285,6 +285,10 @@ export function createEmployer(rng, state, profession, regionId, { agencyId = nu
   // A national force or agency has the whole national rank structure, wherever you're posted
   // (your posting's headcount still sizes the unit you command).
   if (nationalBody(state, employer, profession)) employer.size = 'mega';
+  // A country's own ladder can stop short of the biggest agencies' ranks: Police Scotland is large, but
+  // the Met's Deputy Assistant Commissioners are the Met's (an agency marked \`mega\` keeps its size).
+  const SIZES = ['micro', 'small', 'medium', 'large', 'enterprise', 'mega'];
+  if (profession.maxSize && !agency?.mega && SIZES.indexOf(employer.size) > SIZES.indexOf(profession.maxSize)) employer.size = profession.maxSize;
   return employer;
 }
 

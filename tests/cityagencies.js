@@ -10,12 +10,13 @@ import { MODULES } from '../src/modules/registry.js';
 import { getProfession } from '../src/modules/career/JobTrees.js';
 import { createEmployer } from '../src/modules/career/Employers.js';
 import { hire, applicationEligibility } from '../src/modules/career/CareerEngine.js';
-import { lateralOptions, CityAgencyModule, syncAgencySize } from '../src/modules/world/CityAgencyYear.js';
+import { lateralOptions, CityAgencyModule, syncAgencySize, remapLevel } from '../src/modules/world/CityAgencyYear.js';
 import { CITY_AGENCIES, cityAgencies, agencyById, successorOf } from '../src/modules/world/CityAgencies.js';
 import { jobInsignia } from '../src/ui/Insignia.js';
 import { ladderFor } from '../src/modules/career/Ladder.js';
 import { setEraYear, setEraState, eraWorkBlock } from '../src/modules/world/Eras.js';
 import { uniformSvg } from '../src/ui/Uniform.js';
+import { setCurrentCountry } from '../src/core/Locale.js';
 import { professionsFor } from '../src/modules/career/JobTrees.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
@@ -33,7 +34,7 @@ const tests = {
       const engine = new Engine({ store: new Store(memory()), rng: new Random(3), modules: MODULES });
       const state = engine.newLife({ countryId: 'GB', startYear: y - 30 });
       state.character.birthYear = y - 30; state.character.age = 30; state.character.regionId = 'london'; state.prompts = [];
-      setEraYear(y); setEraState(state);
+      setEraYear(y); setEraState(state); setEraState(state);
       const prof = professionsFor(state).find((p) => (p.template ?? p.id) === 'communityOfficer');
       return { state, engine, prof };
     };
@@ -47,15 +48,16 @@ const tests = {
     hire(engine.context(), { professionId: prof.id, levelId: 'officer', employer: e });
     assert.match(jobInsignia(state.career.job, prof, 'GB') ?? '', /PCSO/, 'the PCSO epaulette');
     assert.match(uniformSvg(state), /PCSO/, 'the PCSO uniform');
+    setCurrentCountry('US');
   },
   'London\'s forces: the right size and the right ranks, from Kew\'s handful to the Met'() {
     const titlesAt = (agencyId, pid, y) => {
       const engine = new Engine({ store: new Store(memory()), rng: new Random(3), modules: MODULES });
       const state = engine.newLife({ countryId: 'GB', startYear: y - 30 });
-      state.character.birthYear = y - 30; state.character.age = 30; state.character.regionId = 'london'; state.prompts = [];
-      setEraYear(y);
+      state.character.birthYear = y - 30; state.character.age = 30; state.character.regionId = agencyId ? 'london' : 'glasgow'; state.prompts = [];
+      setEraYear(y); setEraState(state);
       const prof = getProfession(pid);
-      const e = createEmployer(new Random(4), state, prof, 'london', { agencyId });
+      const e = createEmployer(new Random(4), state, prof, agencyId ? 'london' : 'glasgow', agencyId ? { agencyId } : {});
       hire(engine.context(), { professionId: pid, levelId: ladderFor(prof, e.size)[0].id, employer: e });
       return { size: e.size, name: e.name, titles: ladderFor(prof, e.size).map((l) => e.titleMap?.[l.id] ?? state.career.job.titleMap?.[l.id] ?? l.title) };
     };
@@ -74,6 +76,15 @@ const tests = {
     for (const t of ['Chief Inspector', 'Superintendent', 'Chief Superintendent', 'Assistant Chief Constable']) assert.ok(btp.titles.includes(t), `${t} at BTP: ${btp.titles.join(' > ')}`);
     assert.equal(titlesAt('btp', 'transitPolice', 1955).name, 'British Transport Commission Police');
     // A save from before the fix (BTP sized medium) takes the agency's size when it loads.
+    // Britain's own ladder: the chief officer ranks in every big force, the Met's extra ranks at the Met only.
+    const scot = titlesAt(null, 'police', 2010);
+    assert.ok(!scot.titles.includes('Deputy Assistant Commissioner') || scot.name === 'Metropolitan Police Service', `only the Met: ${scot.name}`);
+    assert.ok(met.titles.includes('Deputy Assistant Commissioner') && met.titles.includes('Deputy Commissioner'), met.titles.join(' > '));
+    assert.ok(btp.titles.includes('Deputy Chief Constable'), btp.titles.join(' > '));
+    // A save on a rung the ladder no longer has moves to the rung of the same title.
+    const moved = { character: { countryId: 'GB' }, career: { job: { professionId: 'police', levelId: 'chief_cmd1', title: 'Chief Superintendent', grade: 9, employer: { size: 'large' }, abilities: [] } } };
+    assert.ok(remapLevel(moved) && moved.career.job.levelId === 'chiefSupt', moved.career.job.levelId);
+    setCurrentCountry('US');
     const old = { career: { job: { employer: { agencyId: 'btp', size: 'medium' } } } };
     assert.ok(syncAgencySize(old) && old.career.job.employer.size === 'large', 'old BTP saves regain the command ranks');
   },
@@ -96,7 +107,8 @@ const tests = {
         if (a.into) assert.ok(agencyById(a.into), `${a.id} → ${a.into}`);
         // (A shared rank list, like the NYPD's for its Transit Bureau, may name a rung that career lacks.)
         const keys = Object.keys(a.titles ?? {});
-        const hit = keys.filter((id) => getProfession(a.prof).levels.some((l) => l.id === id)).length;
+        // Against the career as its own country runs it (London's ranks are on Britain's ladder).
+        const hit = Math.max(...['US', 'GB', 'FR', 'JP', 'CA', 'AU', 'DE', 'IN'].map((cc) => { setCurrentCountry(cc); const n = keys.filter((id) => getProfession(a.prof).levels.some((l) => l.id === id)).length; setCurrentCountry('US'); return n; }));
         assert.ok(!keys.length || hit / keys.length >= 0.7, `${a.id}: ranks don't fit ${a.prof}`);
       }
     }

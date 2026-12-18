@@ -5,6 +5,7 @@
  *   node tests/insignia.js
  */
 import assert from 'node:assert/strict';
+import { setCurrentCountry } from '../src/core/Locale.js';
 import '../src/modules/registry.js';
 import { militaryInsignia, syncCrown, jobInsignia, serviceBadge, volunteerInsignia, SAME_BY_DESIGN } from '../src/ui/Insignia.js';
 import { SERVICES } from '../src/modules/emergency/EmergencyEngine.js';
@@ -143,6 +144,7 @@ const tests = {
     assert.ok(!/M8 28 L30 6/.test(gen), 'not two plain lines');
   },
   'big forces keep their command ranks: no jump from captain straight to chief'() {
+    setCurrentCountry('US'); // the American ladders (Britain's declares its own chief officer ranks)
     for (const id of ['police', 'sheriff', 'airportPolice', 'probation', 'dispatch', 'fire']) {
       const p = getProfession(id);
       for (const size of ['enterprise', 'mega']) {

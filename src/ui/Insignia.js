@@ -1076,7 +1076,19 @@ const GB_POLICE = {
   chief_cmd2: () => tipstaves(), chief_cmd3: () => tipstaves(), superintendent_cmd2: () => tipstaves(), superintendent_cmd3: () => tipstaves(),
   chief_cmd4: () => tipstaves('✦'), superintendent_cmd4: () => tipstaves('✦'),
   chief: () => tipstaves('♛'), superintendent: () => tipstaves('♛'),
+  // Britain's own ladder (world/LocalAgencies.js): the chief officer ranks by name.
+  chiefSupt: () => pips(1, true, SILVER), acc: () => tipstaves(), dac: () => tipstaves('✦'), dcc: () => tipstaves('✦'), depCom: () => tipstaves('♛✦'),
 };
+/**
+ * British chief officers by title: an Assistant Chief Constable or Commander the plain tipstaves and
+ * wreath; a pip above for a Deputy Chief Constable or Deputy Assistant Commissioner; the crown for a
+ * Chief Constable or Assistant Commissioner; crown and pip for the Met's Deputy Commissioner, crown and
+ * two pips for its Commissioner.
+ */
+const GB_CHIEF_OFFICERS = [
+  [/^deputy assistant commissioner/i, '✦'], [/^deputy commissioner/i, '♛✦'], [/^assistant commissioner/i, '♛'], [/^commissioner/i, '♛✦✦'],
+  [/^assistant chief constable/i, ''], [/^deputy chief constable/i, '✦'], [/^chief constable/i, '♛'], [/^commander/i, ''],
+];
 
 /** German police: blue stars for the middle grades, silver for the upper (gehobener Dienst), gold for the senior (höherer Dienst). */
 const DE_POLICE = {
@@ -1300,6 +1312,9 @@ function rawJobInsignia(job, profession, country = 'US') {
     const t = String((job?.titleMap ?? job?.employer?.titleMap)?.[id] ?? localAgency(country, key)?.titles?.[id] ?? profession?.levels?.find((l) => l.id === id)?.title ?? '');
     const r = (country === 'IE' ? IE_TOP.find(([re]) => re.test(t))?.[1] : null) ?? GB_POLICE_TITLE.find(([re]) => re.test(t))?.[1];
     if (r) return draw(r, country) || null;
+    // Chief officers wear crossed tipstaves in a wreath, read off the title (the Met's names differ from the counties').
+    const chiefOfficer = GB_CHIEF_OFFICERS.find(([re]) => re.test(t));
+    if (chiefOfficer) return tipstaves(chiefOfficer[1]);
   }
   if (POLICE_LIKE.includes(key) && country === 'GB') return GB_POLICE[id]?.() ?? (draw(policeLadder(profession, id, key), country) || null);
   if (POLICE_LIKE.includes(key) && ['DE', 'AT'].includes(country)) return DE_POLICE[id]?.() ?? (draw(policeLadder(profession, id, key), country) || null);

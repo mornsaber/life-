@@ -81,7 +81,7 @@ const PEACE_TITLES = { recruit: 'Special Officer Trainee', officer: 'Special Off
 const SANPOLICE_TITLES = { ...PEACE_TITLES, recruit: 'Sanitation Police Trainee', officer: 'Sanitation Police Officer', senior: 'Sanitation Police Officer (Senior)', detective: 'Sanitation Police (Illegal Dumping Task Force)', chief: 'Chief of the Sanitation Police' };
 
 /** London's two forces are led by Commissioners, with Commanders and Assistant Commissioners below (not Chief Constables). */
-const LONDON_TOP = { chief_cmd1: 'Chief Superintendent', chief_cmd2: 'Commander', chief_cmd3: 'Assistant Commissioner', chief: 'Commissioner' };
+const LONDON_TOP = { acc: 'Commander', dcc: 'Assistant Commissioner', chief: 'Commissioner' };
 /** A handful of constables: a chief officer at the head, not a Chief Constable (a generic title; the forces' own varied). */
 const SMALL_FORCE = { chief: 'Chief Officer' };
 const A = (id, prof, names, size, weight, abbr, extra = {}) => ({ id, prof, names, size, weight, abbr, ...extra });
@@ -184,7 +184,7 @@ export const CITY_AGENCIES = {
     A('fpsPhl', 'federalPolice', [[1971, 9999, 'Federal Protective Service — Philadelphia']], 'large', 1, 'FPS'),
   ],
   london: [
-    A('met', 'police', [[1829, 9999, 'Metropolitan Police Service']], 'enterprise', 10, 'The Met', { titles: LONDON_TOP, union: 'Metropolitan Police Federation', note: 'Britain\'s biggest force: 32 boroughs, Scotland Yard, the Royal and Diplomatic Protection groups.' }),
+    A('met', 'police', [[1829, 9999, 'Metropolitan Police Service']], 'enterprise', 10, 'The Met', { titles: LONDON_TOP, mega: true, union: 'Metropolitan Police Federation', note: 'Britain\'s biggest force: 32 boroughs, Scotland Yard, the Royal and Diplomatic Protection groups.' }),
     A('colp', 'police', [[1839, 9999, 'City of London Police']], 'large', 2, 'City Police', { titles: LONDON_TOP, pay: 1.04, note: 'The Square Mile\'s own force since 1839, and the national lead on fraud. Red-and-white checked bands.' }),
     A('rpc', 'police', [[1872, 2006, 'Royal Parks Constabulary']], 'medium', 1, 'Royal Parks', { into: 'met' }),
     A('plap', 'police', [[1909, 1992, 'Port of London Authority Police']], 'medium', 1, 'PLA Police', { into: 'tilbury' }),

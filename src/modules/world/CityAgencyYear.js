@@ -15,7 +15,7 @@ import { addEraWorkRule, yearNow } from './Eras.js';
 import { agencyById, agencyName, successorOf, noneHere, cityAgencies } from './CityAgencies.js';
 import { BIG_DAYS, SCANDALS } from './CityScandals.js';
 import { getProfession } from '../career/JobTrees.js';
-import { levelById } from '../career/Ladder.js';
+import { levelById, ladderFor } from '../career/Ladder.js';
 import { applyLevel, hire, leaveJob } from '../career/CareerEngine.js';
 import { createEmployer } from '../career/Employers.js';
 import { recalcSalary } from '../career/Compensation.js';
@@ -134,11 +134,31 @@ export function syncAgencySize(state) {
   return true;
 }
 
+/**
+ * A rung a save stood on that the career's ladder no longer has (a country's own ranks replaced the
+ * inserted command ranks: Britain's "chief_cmd1" is now its Chief Superintendent): the rung of the same
+ * title, else the highest one at or below the old grade.
+ */
+export function remapLevel(state) {
+  const job = state?.career?.job;
+  if (!job?.professionId) return false;
+  let prof;
+  try { prof = getProfession(job.professionId); } catch { return false; }
+  if (prof.levels.some((l) => l.id === job.levelId)) return false;
+  const title = job.baseTitle ?? job.title;
+  const ladder = ladderFor(prof, job.employer?.size ?? 'large');
+  const to = ladder.find((l) => l.title === title) ?? [...ladder].filter((l) => l.grade <= (job.grade ?? 0)).sort((a, b) => b.grade - a.grade)[0] ?? ladder.at(-1);
+  if (!to) return false;
+  if (job.titleMap) delete job.titleMap[job.levelId];
+  applyLevel(job, to);
+  return true;
+}
+
 export const CityAgencyModule = {
   id: 'cityAgency',
   // After the career's year (30).
   order: 30.3,
-  init(state) { syncAgencySize(state); },
+  init(state) { syncAgencySize(state); remapLevel(state); },
   onAgeUp(ctx) {
     syncAgencySize(ctx.state);
     agencyYear(ctx);
