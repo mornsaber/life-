@@ -136,7 +136,22 @@ export function departmentPatch(name, service = 'police') {
   const h = hashOf(n);
   const [bg, fg] = PATCH_COLOURS[h % PATCH_COLOURS.length];
   const shape = (h >>> 4) % 4;
-  const place = n.replace(/\b(Police|Fire|Rescue|Department|Dept\.?|Service|Services|Brigade|Constabulary|County|Sheriff'?s|Office|Ambulance|EMS|Bureau|Corrections|Correctional|Prisons?|Patrol|Border|National|Park|Forest|Wildlife|Fish|Game|of|the|and|&|—|-)\b/gi, ' ').replace(/[—–-]/g, ' ').trim().split(/\s+/).filter(Boolean).slice(0, 2).join(' ').toUpperCase() || 'CITY';
+  // The place the patch names: what follows "City of" / "de" / "do" ("the City of New York", "de
+  // Guadalajara"), else the name with its service words taken out (English, Spanish, Portuguese).
+  // Articles and connectors stay inside a place (Los Angeles, Rio de Janeiro), trimmed only at the ends.
+  const SERVICE = /^(Police|Policía|Policia|Polícia|Fire|Rescue|Department|Dept\.?|Service|Services|Brigade|Constabulary|County|Sheriff'?s|Office|Ambulance|EMS|Bureau|Corrections?|Correctional|Prisons?|Patrol|Border|National|Nacional|Park|Parks|Forest|Wildlife|Fish|Game|Royal|Botanic|Gardens|Heroico|Cuerpo|Bomberos|Bombeiros|Corpo|Militar|Municipal|Guarda|Civil|Metropolitana|Metropolitan|Oficial|Voluntarios|&)$/i;
+  const LINK = /^(of|the|and|de|del|do|da|dos|das|des|du|y|e)$/i;
+  const base = n.replace(/\s*[—–].*$/, '').replace(/\([^)]*\)/g, ' ').trim();
+  const placeWords = (t) => {
+    const w = t.split(/\s+/).filter((x) => x && !SERVICE.test(x));
+    while (w.length && LINK.test(w[0])) w.shift();
+    while (w.length && LINK.test(w.at(-1))) w.pop();
+    return w;
+  };
+  const after = /\b(?:City of|Town of|County of|de|del|do|da)\s+(?:the\s+|la\s+|el\s+)?(?:City of\s+|Ciudad de\s+|Cidade de\s+|Ciudad Autónoma de\s+)?(.+)$/i.exec(base)?.[1];
+  const named = after ? placeWords(after) : [];
+  // (A name that is all service words — the Metropolitan Police — keeps its own first words.)
+  const place = (named.length ? named : placeWords(base).length ? placeWords(base) : base.split(/\s+/).slice(0, 1)).slice(0, 3).join(' ').toUpperCase() || 'CITY';
   const word = { fire: 'FIRE', ems: 'EMS', sheriff: 'SHERIFF', corrections: 'CORRECTIONS', border: 'BORDER PATROL', ranger: 'PARK RANGER', warden: 'GAME WARDEN', forester: 'FOREST SERVICE' }[service] ?? 'POLICE';
   const outline = [
     'M3 4 H33 V26 Q33 36 18 42 Q3 36 3 26 Z',
@@ -151,10 +166,23 @@ export function departmentPatch(name, service = 'police') {
     : service === 'ems'
       ? [0, 60, 120].map((r) => `<rect x="17" y="18" width="2" height="14" fill="${fg}" transform="rotate(${r} 18 25)"/>`).join('')
       : `<path d="M18 18 L19.8 23 L25 23 L20.8 26 L22.4 31 L18 28 L13.6 31 L15.2 26 L11 23 L16.2 23 Z" fill="${fg}"/>`;
-  const size = Math.min(4.6, (26 / Math.max(1, place.length)) * 1.7).toFixed(2);
+  // Text fitted to the width each shape has at that height (bold capitals run about 0.72 em wide):
+  // a long place name goes on two lines, and anything still too wide is squeezed to fit, never cut off.
+  const TOP_W = [29, 27, 30, 28][shape];
+  const [botY, BOT_W] = [[35, 17], [38, 28], [36.5, 22], [37, 24]][shape];
+  const fit = (t, x, y, w, max) => {
+    const sz = Math.min(max, w / Math.max(1, t.length * 0.72));
+    const wide = t.length * 0.72 * sz > w;
+    return `<text x="${x}" y="${y}" font-size="${sz.toFixed(2)}" font-weight="800" text-anchor="middle" fill="${fg}" font-family="Arial, sans-serif"${wide ? ` textLength="${w}" lengthAdjust="spacingAndGlyphs"` : ''}>${t}</text>`;
+  };
+  const words = place.split(' ');
+  const split = place.length > 11 && words.length > 1
+    ? (() => { let best = 1, gap = Infinity; for (let i = 1; i < words.length; i++) { const d = Math.abs(words.slice(0, i).join(' ').length - words.slice(i).join(' ').length); if (d < gap) { gap = d; best = i; } } return [words.slice(0, best).join(' '), words.slice(best).join(' ')]; })()
+    : null;
+  const placeSvg = split ? `${fit(split[0], 18, 10.2, TOP_W - 2, 3.8)}${fit(split[1], 18, 14.6, TOP_W, 3.8)}` : fit(place, 18, 13.5, TOP_W, 4.6);
   return `<svg class="insignia-svg patch-svg" viewBox="0 0 36 44" width="36" height="44" aria-hidden="true"><path d="${outline}" fill="${bg}" stroke="${fg}" stroke-width="1.6"/>
-    <text x="18" y="13.5" font-size="${size}" font-weight="800" text-anchor="middle" fill="${fg}" font-family="Arial, sans-serif">${place}</text>${emblem}
-    <text x="18" y="38" font-size="${word.length > 10 ? 2.6 : 3.6}" font-weight="800" text-anchor="middle" fill="${fg}" font-family="Arial, sans-serif">${word}</text></svg>`;
+    ${placeSvg}${emblem}
+    ${fit(word, 18, botY, BOT_W, 3.6)}</svg>`;
 }
 
 /* ---- Continental police badges ------------------------------------------------------- */

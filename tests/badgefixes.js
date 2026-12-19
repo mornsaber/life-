@@ -17,9 +17,24 @@ const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ??
 import '../src/modules/registry.js';
 import { flagEmojiToImg, flagEmojiInPage } from '../src/ui/Components.js';
 import { serviceBadge, jobInsignia } from '../src/ui/Insignia.js';
+import { departmentPatch } from '../src/ui/Badges.js';
 import { getProfession } from '../src/modules/career/JobTrees.js';
 
 const tests = {
+  'agency patches name the place and fit it: no text cut off'() {
+    const words = (n, svc) => [...departmentPatch(n, svc).matchAll(/>([^<]+)<\/text>/g)].map((m) => m[1]);
+    assert.deepEqual(words('Fire Department of the City of New York', 'fire').slice(0, -1), ['NEW YORK']);
+    assert.deepEqual(words('Los Angeles Police Department').slice(0, -1), ['LOS ANGELES']);
+    assert.deepEqual(words('Heroico Cuerpo de Bomberos de Guadalajara', 'fire').slice(0, -1), ['GUADALAJARA']);
+    assert.deepEqual(words('Royal Botanic Gardens Kew Constabulary').slice(0, -1), ['KEW']);
+    // Every line fits its width: a font size small enough, or squeezed to the width given.
+    for (const n of ['San Bernardino County Sheriff\'s Department', 'Corpo de Bombeiros Militar de Rio de Janeiro', 'Department of Correction']) {
+      for (const [, size, rest, t] of departmentPatch(n, 'corrections').matchAll(/font-size="([\d.]+)"([^>]*)>([^<]+)</g)) {
+        const fits = t.length * 0.72 * Number(size) <= 30.5 || /textLength/.test(rest);
+        assert.ok(fits, `${n}: "${t}" fits`);
+      }
+    }
+  },
   'rank goes where it is worn: chevrons on the sleeve, bars and slides on the shoulder, cap badges on the cap'() {
     const dress = (pid, levelId, cc = 'US') => {
       const engine = new Engine({ store: new Store(memory()), rng: new Random(3), modules: MODULES });
