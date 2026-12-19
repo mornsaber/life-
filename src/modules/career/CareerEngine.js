@@ -347,9 +347,13 @@ export function refreshPeriodTitle(job) {
   const p = job?.levelId && !job.gradeSynced ? getProfession(job.professionId) : null;
   const level = p && levelById(p, job.levelId);
   if (job && !job.gradeSynced) { job.gradeSynced = true; if (level) { const g = gradeAt(level, job.employer?.size); if (g > job.grade) { job.grade = g; job.peakGrade = Math.max(job.peakGrade ?? 0, g); } } }
+  // A head post's name moves with the years too, and stays the name the job goes by.
+  const h = job?.headOf;
+  if (h && !h.mapped && h.titleRaw && job.title === h.title) { job.title = h.title = periodTitle(h.titleRaw, undefined, job.professionId); return; }
   if (!job?.titleRaw || job.title !== job.titleShown) return;
   const t = periodTitle(job.titleRaw, undefined, job.professionId);
   if (t !== job.title) job.title = job.titleShown = t;
+  if (h?.mapped) h.title = job.title;
 }
 
 /**

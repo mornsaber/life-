@@ -30,9 +30,9 @@ import { REGIONS } from '../life/Regions.js';
 import { getProfession, professionsFor } from '../career/JobTrees.js';
 import { ladderFor, levelById } from '../career/Ladder.js';
 import { ORG_TYPES } from './OrgTypes.js';
-import { orgOf, orgType, sideRng, personOf, supervises, ensureOrgOfType, ensureHeads, localizePost, ORG_TYPE_FROM } from './Organizations.js';
+import { orgOf, orgType, sideRng, personOf, supervises, ensureOrgOfType, ensureHeads, localizePost, deptCeiling, ORG_TYPE_FROM } from './Organizations.js';
 import { recalcSalary as priceJob } from '../career/Compensation.js';
-import { eraYear, yearlyPay } from '../world/Eras.js';
+import { eraYear, yearlyPay, periodTitle } from '../world/Eras.js';
 import { departure } from './Vacancies.js';
 import { rememberDeparture } from './Churn.js';
 
@@ -123,9 +123,11 @@ export function takePost(ctx, job, org, deptId, { how = 'promoted' } = {}) {
   else org.playerHead = true;
   const t = orgType(org.typeId);
   const mapped = levelMatchesPost(def, job, deptId ? t.departments.find((d) => d.id === deptId)?.occupations : null);
-  job.headOf = { orgId: org.id, deptId: deptId ?? null, title: def.title, selection: def.selection, appointedBy: def.appointedBy ?? null, since: state.character.age, mapped, prev: mapped ? null : { title: job.title, payAdjust: job.payAdjust ?? 1, abilities: [...job.abilities] } };
+  // One name for the post: the rung's own (in the words of the day) when the rung is the post, else the post's.
+  const title = mapped ? job.title : periodTitle(def.title, undefined, job.professionId);
+  job.headOf = { orgId: org.id, deptId: deptId ?? null, title, titleRaw: def.title, selection: def.selection, appointedBy: def.appointedBy ?? null, since: state.character.age, mapped, prev: mapped ? null : { title: job.title, payAdjust: job.payAdjust ?? 1, abilities: [...job.abilities] } };
   if (!mapped) {
-    job.title = def.title;
+    job.title = title;
     job.payAdjust = (job.payAdjust ?? 1) * HEAD_PAY[deptId ? 'dept' : 'org'];
     job.abilities = [...new Set([...job.abilities, 'supervise', 'hire', 'budget', 'delegate', 'policy', ...(deptId ? [] : ['exec'])])];
   }
@@ -284,14 +286,27 @@ export function executiveEligibility(state, listing) {
 }
 
 /** The ladder level a head hire sits on: the mapped level, or the top executive level of the field. */
-function levelForPost(def, professionId, size) {
+function levelForPost(def, professionId, size, org = null, deptId = null) {
   if (def.occupation === professionId && def.levelId) return def.levelId;
-  const ladder = ladderFor(getProfession(professionId), size);
+  const profession = getProfession(professionId);
+  let ladder = ladderFor(profession, size);
+  // A department's head sits below the organisation's own head: never on the CEO's or General Manager's rung.
+  if (org && deptId) {
+    const { orgTop } = deptCeiling(org, deptId, profession, size);
+    if (orgTop > 0 && orgTop < ladder.length) ladder = ladder.slice(0, orgTop);
+  }
   // A rung that *is* the post (the head's own title, even an appointed one): that rung, not the one below it.
   const named = ladder.find((l) => norm(l.title) === norm(def.title));
   if (named) return named.id;
   const top = [...ladder].reverse().find((l) => !l.appointed && (l.abilities.includes('exec') || supervises(l)));
   return (top ?? ladder.at(-1)).id;
+}
+
+/** The post's name as the job will carry it: the rung's own name in its day when the rung is the post. */
+function postTitle(def, { professionId, levelId }, occupations) {
+  const level = levelById(getProfession(professionId), levelId);
+  if (level && levelMatchesPost(def, { professionId, levelId }, occupations)) return periodTitle(level.title, undefined, professionId);
+  return periodTitle(def.title, undefined, professionId);
 }
 
 /** This year's executive openings near you (state.career.execSearch, refreshed yearly on the side stream). */
@@ -323,8 +338,9 @@ export function refreshExecutiveSearch(state) {
     if (!getProfession(professionId)) continue;
     const id = `${org.id}|${deptPick?.id ?? '-'}`;
     if (listings.some((l) => l.id === id)) continue;
-    listings.push({ id, orgId: org.id, orgName: org.name, deptId: deptPick?.id ?? null, deptName: deptPick ? org.departments[deptPick.id]?.name ?? deptPick.name : null, title: def.title, selection: def.selection, appointedBy: def.appointedBy ?? null, sector: t.sector, occupations, professionId, levelId: levelForPost(def, professionId, 'large') });
+    listings.push({ id, orgId: org.id, orgName: org.name, deptId: deptPick?.id ?? null, deptName: deptPick ? org.departments[deptPick.id]?.name ?? deptPick.name : null, title: def.title, selection: def.selection, appointedBy: def.appointedBy ?? null, sector: t.sector, occupations, professionId, levelId: levelForPost(def, professionId, 'large', org, deptPick?.id ?? null) });
     const posted = listings.at(-1);
+    posted.title = postTitle(def, posted, deptPick ? occupations : null);
     posted.salary = postPay(state, { professionId: posted.professionId, levelId: posted.levelId, orgId: org.id, deptId: posted.deptId, occupations: posted.deptId ? posted.occupations : null }) ?? null;
   }
   state.career.execSearch = { age: state.character.age, listings };
@@ -367,7 +383,7 @@ export const ExecutiveActions = {
 };
 
 /** Resolvers need the career engine (hire); BusinessEngine-style late binding keeps imports acyclic. */
-export function executiveResolvers({ hire, recalcSalary, employerAt, ensureDepartment }) {
+export function executiveResolvers({ hire, recalcSalary, employerAt, ensureDepartment, governmentTier = () => null }) {
   return {
     postOffer(ctx, data, optionId) {
       const { state } = ctx;
@@ -393,11 +409,16 @@ export function executiveResolvers({ hire, recalcSalary, employerAt, ensureDepar
       if (!org || !profession) return;
       if (org.regionId && org.regionId !== state.character.regionId && REGIONS[org.regionId]) ctx.emit('region:relocate', { regionId: org.regionId, reason: `You moved to take the job as ${l.title}.` });
       const employer = employerAt(ctx, org.id, profession);
-      employer.size = 'large';
       if (l.deptId) Object.assign(employer, { deptId: l.deptId, deptName: org.departments[l.deptId]?.name ?? l.deptName });
-      const job = hire(ctx, { professionId: profession.id, levelId: l.levelId, employer });
+      // A public body is the size its headcount makes it (or its ranks shift under you next year); a firm hiring at the top is large.
+      employer.size = governmentTier(state, employer, profession) ?? 'large';
+      const def = postDef(org, l.deptId ?? null);
+      const levelId = ladderFor(profession, employer.size).some((x) => x.id === l.levelId) ? l.levelId : levelForPost(def, profession.id, employer.size, org, l.deptId ?? null);
+      const job = hire(ctx, { professionId: profession.id, levelId, employer });
       if (!job) return;
       job.probationLeft = 0;
+      // Hired into the post offered, not whichever head the rung happens to map to.
+      if (job.headOf && (job.headOf.orgId !== org.id || (job.headOf.deptId ?? null) !== (l.deptId ?? null))) leavePost(state, job, { quiet: true });
       if (!job.headOf) takePost(ctx, job, org, l.deptId, { how: 'external' });
       ensureDepartment(job, { abilities: job.abilities, reports: l.deptId ? 12 : 25 });
       recalcSalary(state, job);

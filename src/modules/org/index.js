@@ -12,6 +12,7 @@ import { GovernmentActions, politicalTurnover, oversightTick } from './Governmen
 import { npcBusinessesTick } from './Businesses.js';
 import { ExecutiveActions, executiveResolvers, refreshExecutiveSearch } from './Executives.js';
 import { hire } from '../career/CareerEngine.js';
+import { governmentTier } from '../career/Employers.js';
 import { recalcSalary } from '../career/Compensation.js';
 import { ensureDepartment } from '../career/ManagementEngine.js';
 import { employerAt } from './Reentry.js';
@@ -39,7 +40,7 @@ export const OrgModule = {
     // …and after every decision, before it is saved.
     engine.bus.on('beforeCommit', (state) => clearDepartedHeads(state));
   },
-  resolvers: { ...ReentryResolvers, ...executiveResolvers({ hire, recalcSalary, employerAt, ensureDepartment }) },
+  resolvers: { ...ReentryResolvers, ...executiveResolvers({ hire, recalcSalary, employerAt, ensureDepartment, governmentTier }) },
 
   onAgeUp(ctx) {
     // Elections and new administrations reach into the agency you work for; your own appointees shape your approval.

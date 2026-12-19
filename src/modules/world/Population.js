@@ -93,6 +93,8 @@ function retier(ctx) {
     const salary = job.salary;
     const level = [...ladder].filter((l) => l.grade <= job.grade && !l.appointed).sort((a, b) => b.grade - a.grade)[0] ?? ladder[0];
     Object.assign(job, { levelId: level.id, title: job.titleMap?.[level.id] ?? level.title, grade: level.grade, abilities: [...level.abilities], track: level.track });
+    // A head post above the ladder keeps its name (the rung beneath it is what was folded).
+    if (job.headOf && !job.headOf.mapped) job.title = job.headOf.title;
     recalcSalary(state, job);
     job.salary = Math.max(job.salary, salary);
     ctx.log(`${name} shrank below its old size: your rank was folded into ${job.title}, with your pay protected.`, '📉', 'warn');

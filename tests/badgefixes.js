@@ -19,7 +19,7 @@ import { flagEmojiToImg, flagEmojiInPage } from '../src/ui/Components.js';
 import { serviceBadge, jobInsignia } from '../src/ui/Insignia.js';
 import { departmentPatch } from '../src/ui/Badges.js';
 import { ORG_TYPES } from '../src/modules/org/OrgTypes.js';
-import { levelMatchesPost } from '../src/modules/org/Executives.js';
+import { levelMatchesPost, refreshExecutiveSearch } from '../src/modules/org/Executives.js';
 import { getProfession } from '../src/modules/career/JobTrees.js';
 
 const tests = {
@@ -29,6 +29,37 @@ const tests = {
     assert.equal(top?.title, 'Commissioner of Revenue', 'the career\'s top rung is the post');
     assert.ok(levelMatchesPost(def, { professionId: 'revenue', levelId: 'commissioner' }), 'holding the top rung is holding the post');
     assert.ok(!levelMatchesPost(def, { professionId: 'revenue', levelId: 'deputy' }), 'the deputy is not the head');
+  },
+  'every executive opening hires you into the post offered, under the title offered'() {
+    const life = (seed, regionId) => {
+      const engine = new Engine({ store: new Store(memory()), rng: new Random(seed), modules: MODULES });
+      const state = engine.newLife({ countryId: 'US', startYear: 1960 });
+      state.character.age = 49; state.prompts = []; if (regionId) state.character.regionId = regionId;
+      Object.assign(state.stats, { smarts: 90, health: 95 });
+      engine.ageUp(); state.prompts = [];
+      return { engine, state };
+    };
+    let checked = 0;
+    for (const regionId of [null, 'nyc', 'chicago', 'houston']) for (let seed = 1; seed <= 3; seed++) {
+      const { state } = life(seed, regionId);
+      refreshExecutiveSearch(state);
+      for (const l of state.career.execSearch?.listings ?? []) {
+        const { engine, state: s } = life(seed, regionId);
+        refreshExecutiveSearch(s);
+        s.prompts.push({ id: 'pX', type: 'orgs.execOffer', title: 'x', options: [{ id: 'accept', label: 'a' }], data: { listing: l } });
+        engine.resolvePrompt('pX', 'accept');
+        const job = s.career.job;
+        assert.ok(job?.headOf, `${l.title}: holds the post`);
+        assert.equal(job.headOf.deptId ?? null, l.deptId ?? null, `${l.title}: the post offered, not another`);
+        assert.equal(job.title, l.title, `${l.title} at ${l.orgName}: the title offered`);
+        assert.equal(job.headOf.title, job.title, `${l.title}: one name for the post`);
+        engine.ageUp();
+        const after = s.career.job;
+        if (after?.headOf) assert.equal(after.title, after.headOf.title, `${l.title}: still the post's name a year on`);
+        checked += 1;
+      }
+    }
+    assert.ok(checked >= 10, `checked ${checked} openings`);
   },
   'agency patches name the place and fit it: no text cut off'() {
     const words = (n, svc) => [...departmentPatch(n, svc).matchAll(/>([^<]+)<\/text>/g)].map((m) => m[1]);
