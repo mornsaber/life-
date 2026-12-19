@@ -50,7 +50,8 @@ import { upOrOut, mandatoryRetirementAge } from '../src/modules/military/Separat
 import { serviceWar, serviceWarFactor } from '../src/modules/world/War.js';
 import { honoursList, eminence, styledName, localMedal } from '../src/modules/world/Honours.js';
 import { examStatus } from '../src/modules/publicservice/PublicServiceEngine.js';
-import { ExpatModule, gapYearCheck, transferAbroadCheck } from '../src/modules/world/Expat.js';
+import { ExpatModule, gapYearCheck, transferAbroadCheck, transferDestinations } from '../src/modules/world/Expat.js';
+import { officesOf } from '../src/modules/world/CompanyOffices.js';
 import { newbornCitizenships, childDualChoices } from '../src/modules/world/Nationality.js';
 import { partyName, ballotSwing } from '../src/modules/politics/Parties.js';
 import { familyAbroad, parentVisaCheck } from '../src/modules/people/FamilyAbroad.js';
@@ -455,6 +456,15 @@ const tests = {
     state.career.job.yearsAtEmployer = 3;
     state.career.job.performance = 95;
     assert.ok(visaEligibility(state, 'GB', 'transfer').ok, 'the biggest firms sponsor transfers too');
+    // Only where the company has offices: home first, a fixed set abroad.
+    const offices = officesOf(state, state.career.job, 2000);
+    assert.equal(offices[0], 'US');
+    assert.ok(offices.length >= 6 && offices.length <= 12, `a multinational's offices: ${offices}`);
+    assert.deepEqual(officesOf(state, state.career.job, 2010), offices, 'the same offices next year');
+    const elsewhere = Object.keys(COUNTRIES).find((c) => c !== 'US' && !offices.includes(c));
+    assert.match(transferAbroadCheck(state, elsewhere).reason ?? '', /no office/);
+    assert.ok(transferDestinations(state).every((d) => offices.includes(d.cc)), 'the list is the offices');
+    state.career.job.employer.offices = ['US', 'GB', 'DE'];
     const chance = engine.rng.chance;
     engine.rng.chance = () => true;
     try {

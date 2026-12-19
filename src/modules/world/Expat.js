@@ -16,6 +16,8 @@ import { COUNTRIES } from './Countries.js';
 import { IMMIGRATION, localLanguage, speaks, LANGUAGE_FLUENT, nativeLanguages, birthCountryOf, TRANSFER_SIZES } from './Immigration.js';
 import { arrive, departureBlock, ensureMigration, routesTo } from './Migration.js';
 import { yearlyCount, bumpYearly } from '../../core/State.js';
+import { officesOf } from './CompanyOffices.js';
+import { yearNow } from './Eras.js';
 import { REGIONS, regionsIn } from '../life/Regions.js';
 import { severancePay, unemploymentBenefit } from './CountryLaw.js';
 import { warIn } from './War.js';
@@ -61,6 +63,7 @@ export function transferAbroadCheck(state, to) {
   if ((job.yearsAtEmployer ?? 0) < 1) return { ok: false, reason: 'A year with your employer first' };
   if (bodyOfJob(job)) return { ok: false, reason: 'Your church posts you itself' };
   if (!COUNTRIES[to] || to === here(state)) return { ok: false, reason: 'Pick another country' };
+  if (!officesOf(state, job, yearNow(state)).includes(to)) return { ok: false, reason: `${job.employer.name} has no office in ${withThe(COUNTRIES[to].name)}` };
   if (!settleIn(to)) return { ok: false, reason: 'Nobody settles there' };
   if (warIn(state, to)?.homeFront >= 0.2) return { ok: false, reason: 'The office there is closed by the war' };
   const block = departureBlock(state);
@@ -77,8 +80,8 @@ export function transferAbroadCheck(state, to) {
 /** Countries your employer could send you to (where the move is possible at all). */
 export function transferDestinations(state) {
   const job = state.career.job;
-  const within = job ? bodyOfJob(job)?.countries : null;
-  return Object.keys(COUNTRIES).filter((c) => c !== here(state) && (!within || within.includes(c)) && settleIn(c)).map((cc) => ({ cc, ...transferAbroadCheck(state, cc) }));
+  if (!job) return [];
+  return officesOf(state, job, yearNow(state)).filter((c) => c !== here(state) && COUNTRIES[c]).map((cc) => ({ cc, ...transferAbroadCheck(state, cc) }));
 }
 
 function offerAssignment(ctx) {
@@ -89,8 +92,9 @@ function offerAssignment(ctx) {
   if ((job.yearsAtEmployer ?? 0) < 2 || (job.grade ?? 0) < 4 || onAssignment(state) || departureBlock(state)) return;
   if (state.character.age < 25 || state.character.age > 58 || !rng.chance(0.07)) return;
   // Somewhere the company has an office and that isn't at war.
-  const within = bodyOfJob(job)?.countries;
-  const options = Object.keys(COUNTRIES).filter((c) => c !== cc && settleIn(c) && IMMIGRATION[c].visas.transfer && !(warIn(state, c)?.homeFront >= 0.2) && (!within || within.includes(c)));
+  // A church sends you where it has dioceses; a company where it has offices.
+  const within = bodyOfJob(job)?.countries ?? officesOf(state, job, yearNow(state), { keep: true });
+  const options = Object.keys(COUNTRIES).filter((c) => c !== cc && settleIn(c) && IMMIGRATION[c].visas.transfer && !(warIn(state, c)?.homeFront >= 0.2) && within.includes(c));
   const to = rng.pick(options);
   if (!to) return;
   // A priest serves abroad in the diocese there, lent by the home bishop — not in a branch office.
@@ -155,7 +159,8 @@ function forcedRelocation(ctx) {
   if (state.prompts.some((p) => p.type === 'expat.relocation') || !rng.chance(job.employer.size === 'mega' ? 0.05 : 0.03)) return;
   // A third of the moves cross a border.
   const abroad = rng.chance(0.33) && !departureBlock(state);
-  const to = abroad ? rng.pick(Object.keys(COUNTRIES).filter((c) => c !== cc && settleIn(c) && IMMIGRATION[c].visas.transfer && !(warIn(state, c)?.homeFront >= 0.2))) : cc;
+  const offices = officesOf(state, job, yearNow(state), { keep: abroad });
+  const to = abroad ? rng.pick(Object.keys(COUNTRIES).filter((c) => c !== cc && offices.includes(c) && settleIn(c) && IMMIGRATION[c].visas.transfer && !(warIn(state, c)?.homeFront >= 0.2))) ?? cc : cc;
   const city = rng.pick(regionsIn(to).filter((r) => r.id !== state.character.regionId));
   if (!city) return;
   const severance = severancePay(state.character.countryId, job.salary, job.yearsAtEmployer ?? 1);
@@ -191,6 +196,7 @@ export const ExpatModule = {
       if (!check.ok) return ctx.toast(check.reason, 'warn');
       if (yearlyCount(state, 'expat.transferAbroad')) return ctx.toast('One transfer request a year.', 'warn');
       bumpYearly(state, 'expat.transferAbroad');
+      officesOf(state, job, yearNow(state), { keep: true });
       // Good people get moved; a weak year makes the case harder.
       const odds = Math.max(0.1, Math.min(0.9, check.odds + ((job.performance ?? 50) - 60) / 100));
       if (!rng.chance(odds)) return ctx.log(`${job.employer.name} turned down your request to move to its office in ${withThe(COUNTRIES[to].name)}: no opening there this year.`, '🌐', 'warn');

@@ -688,8 +688,8 @@ function transferAbroadRow(state, job) {
   if (!all.length) return '';
   const open = all.filter((d) => d.ok).sort((a, b) => COUNTRIES[a.cc].name.localeCompare(COUNTRIES[b.cc].name));
   const used = Boolean(state.yearly['expat.transferAbroad']);
-  const why = open.length ? '' : all.find((d) => !d.ok)?.reason ?? '';
-  return `<div class="row-end"><span class="transfer" data-collect-root>${open.length ? `<select data-part="country" aria-label="Country to transfer to">${open.map((d) => `<option value="${d.cc}">${COUNTRIES[d.cc].flag} ${esc(COUNTRIES[d.cc].name)}${d.visa === 'transfer' ? '' : ' (no visa needed)'}</option>`).join('')}</select>` : ''}${button('🌐 Request transfer abroad', 'expat.transferAbroad', { variant: 'small', collect: true, disabled: !open.length || used, hint: used ? 'One request a year' : why || 'Keep your job; the company sponsors the visa and pays the move' })}</span></div>`;
+  const why = open.length ? `Offices in ${all.length} other countr${all.length === 1 ? 'y' : 'ies'}; keep your job, the company sponsors the visa` : all.find((d) => !d.ok)?.reason ?? '';
+  return `<div class="row-end"><span class="transfer" data-collect-root>${open.length ? `<select data-part="country" aria-label="Country to transfer to">${open.map((d) => `<option value="${d.cc}">${COUNTRIES[d.cc].flag} ${esc(COUNTRIES[d.cc].name)}${d.visa === 'transfer' ? '' : ' (no visa needed)'}</option>`).join('')}</select>` : ''}${button('🌐 Request transfer abroad', 'expat.transferAbroad', { variant: 'small', collect: true, disabled: !open.length || used, hint: used ? 'One request a year' : why })}</span></div>`;
 }
 
 /** Senior routes to a new employer: outside chief searches, federal transfers, executive recruiters. */
