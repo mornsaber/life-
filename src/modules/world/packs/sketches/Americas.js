@@ -54,8 +54,17 @@ export const CU = C('CU', 'Cuba', 'Cuban', 'Havana', ['CUP', '$'], 3, 'latin', {
   tax: { brackets: [[Infinity, 0.15]], vat: 0.1, corporate: 0.35 }, religion: { catholic: 55, evangelical: 10, none: 35 }, informality: 0.4,
   ruled: [['ES', 'the Captaincy General of Cuba (Spanish)', 1898, { war: true, leader: 'the Captain General' }], ['US', 'Cuba under American military government', 1902, { noMovement: true, leader: 'the Military Governor' }]],
   regimes: [[1902, 'pres', 0, 0], [1933, 'mil', 0, 0], [1940, 'pres', 1, 0], [1952, 'pers', 0, 0], [1959, 'oneparty', 0, 0]],
-  forces: { army: 'Revolutionary Armed Forces (FAR)', conscription: { kind: 'universal', age: 17, months: 24, branch: 'army', genders: ['male'], name: 'Servicio Militar Activo', text: 'Young men serve two years in the Revolutionary Armed Forces.' } },
-  police: { name: 'Revolutionary National Police (PNR)' },
+  forces: { army: 'Revolutionary Armed Forces (FAR)', navy: 'Revolutionary Navy', air: 'Revolutionary Air and Air Defence Force', reserve: 'Territorial Troops Militia (MTT)', academy: 'the Antonio Maceo Military Academy',
+    conscription: { kind: 'universal', age: 17, months: 24, branch: 'army', genders: ['male'], name: 'Servicio Militar Activo', text: 'Young men serve two years in the Revolutionary Armed Forces.' } },
+  // The interior ministry's police wear the armed forces' rank names.
+  police: { name: 'Revolutionary National Police (PNR)', academy: 'the MININT police academy', head: 'Chief of the Revolutionary National Police', ranks: ['Policía en formación', 'Policía', 'Cabo', 'Sargento', 'Suboficial', 'Subteniente', 'Teniente', 'Primer teniente', 'Capitán', 'Mayor'] },
+  fire: 'Cuerpo de Bomberos de Cuba', ems: 'SIUM (Sistema Integrado de Urgencias Médicas)',
+  prosecution: 'Fiscalía General de la República', prosecutor: 'Fiscal General de la República', intel: 'Dirección de Inteligencia (MININT)', foreign: 'Ministry of Foreign Affairs (MINREX)',
+  courts: { top: 'Tribunal Supremo Popular', high: 'Tribunal Provincial Popular', appeal: 'Tribunal Provincial Popular (appeals)', magistrate: 'Tribunal Municipal Popular', appointedBy: 'the National Assembly of People\'s Power' },
+  edu: { exam: 'pruebas de ingreso (university entrance exams)', state: 'University of Havana', private: 'University of Havana', elite: 'Technological University of Havana (CUJAE)', tvet: 'politécnico' },
+  pension: { name: 'state social security pension', short: 'social security', rate: 0.5 }, health: { name: 'the public health service (free)', short: 'the polyclinic', coinsurance: 0, oopMax: 0, wait: 6 },
+  unions: 'Central de Trabajadores de Cuba (CTC)', lender: 'Banco Popular de Ahorro',
+  orders: [['', 'Order of Playa Girón'], ['', 'Order of Carlos Manuel de Céspedes'], ['', 'Order of José Martí']],
 });
 
 export const DM = C('DM', 'Dominica', 'Dominican', 'Roseau', XCD, 2.0, 'caribbean', {
