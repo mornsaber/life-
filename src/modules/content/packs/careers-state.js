@@ -69,7 +69,7 @@ const careers = {
       ['specialist', 'Senior Tax Policy Specialist', 7, { track: 'ic', req: { credentials: ['cpa'] }, abilities: ['audit', 'policy'] }],
       ['supervisor', 'Audit Supervisor', 6, { track: 'mgmt', abilities: ['audit', 'supervise'], reports: 12 }],
       ['deputy', 'Deputy Commissioner', 8, { track: 'mgmt', abilities: ['supervise', 'budget', 'delegate', 'policy'], reports: 400 }],
-      ['commissioner', 'Revenue Commissioner', 9, { track: 'mgmt', appointed: true, abilities: ['supervise', 'budget', 'delegate', 'exec', 'policy'], reports: 2000 }],
+      ['commissioner', 'Commissioner of Revenue', 9, { track: 'mgmt', appointed: true, abilities: ['supervise', 'budget', 'delegate', 'exec', 'policy'], reports: 2000 }],
     ],
   },
   cps: {

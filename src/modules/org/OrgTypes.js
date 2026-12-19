@@ -127,7 +127,7 @@ export const ORG_TYPES = {
       { id: 'publicDefender', name: 'Office of the Public Defender', occupations: ['publicDefender'], head: { title: 'State Public Defender', selection: 'appointed', appointedBy: 'the governor' } },
     ],
   },
-  stateRevenue: { name: (c) => `${c.state} Department of Revenue`, scope: 'state', sector: 'state', head: { title: 'Commissioner of Revenue', selection: 'appointed', appointedBy: 'the governor' },
+  stateRevenue: { name: (c) => `${c.state} Department of Revenue`, scope: 'state', sector: 'state', head: { title: 'Commissioner of Revenue', occupation: 'revenue', levelId: 'commissioner', selection: 'appointed', appointedBy: 'the governor' },
     departments: [{ id: 'revenue', name: 'Tax Administration', occupations: ['revenue'], head: { title: 'Director of Tax Administration', selection: 'internal' } }] },
   stateSocialServices: { name: (c) => `${c.state} Department of Social Services`, scope: 'state', sector: 'state', head: { title: 'Secretary of Social Services', selection: 'appointed', appointedBy: 'the governor' },
     departments: [{ id: 'cps', name: 'Child Protective Services', occupations: ['cps'], head: { title: 'Director of Child Welfare', selection: 'internal' } }] },

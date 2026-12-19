@@ -287,6 +287,9 @@ export function executiveEligibility(state, listing) {
 function levelForPost(def, professionId, size) {
   if (def.occupation === professionId && def.levelId) return def.levelId;
   const ladder = ladderFor(getProfession(professionId), size);
+  // A rung that *is* the post (the head's own title, even an appointed one): that rung, not the one below it.
+  const named = ladder.find((l) => norm(l.title) === norm(def.title));
+  if (named) return named.id;
   const top = [...ladder].reverse().find((l) => !l.appointed && (l.abilities.includes('exec') || supervises(l)));
   return (top ?? ladder.at(-1)).id;
 }

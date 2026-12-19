@@ -18,9 +18,18 @@ import '../src/modules/registry.js';
 import { flagEmojiToImg, flagEmojiInPage } from '../src/ui/Components.js';
 import { serviceBadge, jobInsignia } from '../src/ui/Insignia.js';
 import { departmentPatch } from '../src/ui/Badges.js';
+import { ORG_TYPES } from '../src/modules/org/OrgTypes.js';
+import { levelMatchesPost } from '../src/modules/org/Executives.js';
 import { getProfession } from '../src/modules/career/JobTrees.js';
 
 const tests = {
+  'a Commissioner of Revenue is hired as the Commissioner, not the deputy'() {
+    const def = ORG_TYPES.stateRevenue.head;
+    const top = getProfession('revenue').levels.find((l) => l.id === def.levelId);
+    assert.equal(top?.title, 'Commissioner of Revenue', 'the career\'s top rung is the post');
+    assert.ok(levelMatchesPost(def, { professionId: 'revenue', levelId: 'commissioner' }), 'holding the top rung is holding the post');
+    assert.ok(!levelMatchesPost(def, { professionId: 'revenue', levelId: 'deputy' }), 'the deputy is not the head');
+  },
   'agency patches name the place and fit it: no text cut off'() {
     const words = (n, svc) => [...departmentPatch(n, svc).matchAll(/>([^<]+)<\/text>/g)].map((m) => m[1]);
     assert.deepEqual(words('Fire Department of the City of New York', 'fire').slice(0, -1), ['NEW YORK']);
