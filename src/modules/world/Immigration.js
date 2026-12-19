@@ -427,6 +427,9 @@ const hasDegree = (state) => state.education.degrees.some((d) => ['bachelor', 'm
 const hasLicense = (state) => Object.entries(state.credentials.held).some(([id, h]) => h.status === 'active' && REGULATED.includes(id));
 const liquid = (state) => state.finances.cash + investmentsValue(state);
 
+/** Employers big enough to have offices abroad and move their own staff between them. */
+export const TRANSFER_SIZES = ['large', 'enterprise', 'mega'];
+
 /** Can you apply for this visa to move to `to`, and what are the odds? */
 export function visaEligibility(state, to, kind) {
   const rule = IMMIGRATION[to]?.visas?.[kind];
@@ -440,7 +443,7 @@ export function visaEligibility(state, to, kind) {
     if (rule.degree && !hasDegree(state) && !hasLicense(state)) return { ok: false, reason: 'Needs a bachelor\'s degree or professional license' };
   }
   if (kind === 'transfer') {
-    if (!job || job.remote || job.sector !== 'private' || !['large', 'enterprise'].includes(job.employer?.size)) return { ok: false, reason: 'Needs a job at a large private employer' };
+    if (!job || job.remote || job.sector !== 'private' || !TRANSFER_SIZES.includes(job.employer?.size)) return { ok: false, reason: 'Needs a job at a large private employer' };
     if ((job.yearsAtEmployer ?? 0) < 1) return { ok: false, reason: 'A year with your employer first' };
   }
   if (kind === 'student') {

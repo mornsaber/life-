@@ -14,6 +14,7 @@ import { lateralLevel, levelById, TRACK_LABEL } from './Ladder.js';
 import { MAX_STEP, onBands, BAND_MAX } from './PayGrades.js';
 import { promotionStatus, openPromotionReview, promote, leaveJob, levelCheck, recalcSalary, hire, stepForAtLeast, PLATEAU_AFTER, PLATEAU_YEARS, PROMO_FACTORS } from './CareerEngine.js';
 import { regionsHere } from '../life/Regions.js';
+import { TRANSFER_SIZES } from '../world/Immigration.js';
 import { knob } from '../../core/Difficulty.js';
 
 const DIMINISH = [1, 0.6, 0.3, 0];
@@ -237,7 +238,7 @@ export const WorkplaceActions = {
         return lateralTransfer(ctx, job, profession, regionId);
       }
       if (job.sector === 'state' && !job.remote && target.state !== job.employer.stateId) return ctx.toast(`${job.employer.name} only operates in ${STATES[job.employer.stateId].name}. Apply to ${STATES[target.state].name}'s agency instead.`, 'warn');
-      if (!(job.remote || job.sector === 'federal' || job.sector === 'state' || ['large', 'enterprise'].includes(job.employer.size))) return ctx.toast(`${job.employer.name} has no office there.`, 'warn');
+      if (!(job.remote || job.sector === 'federal' || job.sector === 'state' || TRANSFER_SIZES.includes(job.employer.size))) return ctx.toast(`${job.employer.name} has no office there.`, 'warn');
       if (yearlyCount(state, 'career.transfer')) return ctx.toast('One transfer request per year.', 'warn');
       bumpYearly(state, 'career.transfer');
       ctx.state.career.relocating = true;

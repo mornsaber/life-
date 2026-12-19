@@ -72,6 +72,9 @@ import { WORKFORCE_MODES } from '../../modules/career/ContractingSystem.js';
 import { PENSION_PLANS } from '../../modules/retirement/PensionPlans.js';
 import { REGIONS } from '../../modules/life/Regions.js';
 import { WORK_MODES, workModeOf } from '../../modules/career/JobMarket.js';
+import { transferDestinations } from '../../modules/world/Expat.js';
+import { TRANSFER_SIZES } from '../../modules/world/Immigration.js';
+import { COUNTRIES } from '../../modules/world/Countries.js';
 import { chiefSearchEligibility, execRecruiterEligibility, federalTransfers, RANK_SECTORS, CHIEF_GRADE } from '../../modules/career/SeniorMoves.js';
 import { lawValue } from '../../modules/politics/Laws.js';
 import { GIGS, HOURS, gigEligibility } from '../../modules/career/GigWork.js';
@@ -220,7 +223,7 @@ function currentJob(state) {
   const size = job.employer.size;
   const lateral = lateralLevel(profession, size, job.levelId);
   const b = job.employer.benefits;
-  const relocatable = job.remote || job.sector === 'federal' || ['large', 'enterprise'].includes(size);
+  const relocatable = job.remote || job.sector === 'federal' || TRANSFER_SIZES.includes(size);
   const nextHint = status.eligible
     ? `🌟 Eligible for ${status.options.map((o) => `${esc(o.title)} [${gradeTag(job, o.grade, { levelId: o.id, title: o.title, track: o.track })}]`).join(' or ')} — reviews trigger at 75%+ performance`
     : `🪜 Next: ${esc(status.reason)}`;
@@ -273,6 +276,7 @@ function currentJob(state) {
       ${relocatable && !profession.dutyStation ? `<span class="transfer" data-collect-root>${regionsHere(state).filter((r) => r.id !== state.character.regionId).length ? `<select data-part="region">${regionsHere(state).filter((r) => r.id !== state.character.regionId).map((r) => `<option value="${r.id}">${r.icon} ${esc(r.name)}</option>`).join('')}</select>` : ''}${button('📍 Request transfer', 'career.transfer', { variant: 'small', collect: true })}</span>` : ''}
       ${button('🚪 Quit', 'career.quit', { variant: 'danger small' })}
     </div>
+    ${transferAbroadRow(state, job)}
     <p class="fine">Applications this year: ${state.yearly['career.apply'] ?? 0}/${APPLICATIONS_PER_YEAR}</p>`, { icon: profession.icon, accent: 'cyan' });
 }
 
@@ -675,6 +679,17 @@ function progression(state, job, profession, size) {
   }).join('');
   return `${html}<div class="tracks"><div class="track-row"><span class="track-label">🏛️ Leadership</span><ol class="ladder compact">${items}</ol></div></div>
     <p class="fine">${posts.map((p) => `${esc(p.def.title)} (${esc(p.scope)}): ${esc(how(p.def))}`).join(' · ')}. Reach the top of the ladder and you're in line when the post opens.</p>`;
+}
+
+/** An intra-company transfer to the firm's office in another country (you keep the job). */
+function transferAbroadRow(state, job) {
+  if (job.sector !== 'private' || job.remote || !TRANSFER_SIZES.includes(job.employer?.size)) return '';
+  const all = transferDestinations(state);
+  if (!all.length) return '';
+  const open = all.filter((d) => d.ok).sort((a, b) => COUNTRIES[a.cc].name.localeCompare(COUNTRIES[b.cc].name));
+  const used = Boolean(state.yearly['expat.transferAbroad']);
+  const why = open.length ? '' : all.find((d) => !d.ok)?.reason ?? '';
+  return `<div class="row-end"><span class="transfer" data-collect-root>${open.length ? `<select data-part="country" aria-label="Country to transfer to">${open.map((d) => `<option value="${d.cc}">${COUNTRIES[d.cc].flag} ${esc(COUNTRIES[d.cc].name)}${d.visa === 'transfer' ? '' : ' (no visa needed)'}</option>`).join('')}</select>` : ''}${button('🌐 Request transfer abroad', 'expat.transferAbroad', { variant: 'small', collect: true, disabled: !open.length || used, hint: used ? 'One request a year' : why || 'Keep your job; the company sponsors the visa and pays the move' })}</span></div>`;
 }
 
 /** Senior routes to a new employer: outside chief searches, federal transfers, executive recruiters. */

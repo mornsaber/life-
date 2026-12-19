@@ -50,7 +50,7 @@ import { upOrOut, mandatoryRetirementAge } from '../src/modules/military/Separat
 import { serviceWar, serviceWarFactor } from '../src/modules/world/War.js';
 import { honoursList, eminence, styledName, localMedal } from '../src/modules/world/Honours.js';
 import { examStatus } from '../src/modules/publicservice/PublicServiceEngine.js';
-import { ExpatModule, gapYearCheck } from '../src/modules/world/Expat.js';
+import { ExpatModule, gapYearCheck, transferAbroadCheck } from '../src/modules/world/Expat.js';
 import { newbornCitizenships, childDualChoices } from '../src/modules/world/Nationality.js';
 import { partyName, ballotSwing } from '../src/modules/politics/Parties.js';
 import { familyAbroad, parentVisaCheck } from '../src/modules/people/FamilyAbroad.js';
@@ -446,6 +446,32 @@ const tests = {
         assert.equal((e.state.character.countryId ?? 'US'), p.data.to);
       } else assert.equal(e.state.career.job, null, 'left with the package');
     }
+  },
+  'an intra-company transfer abroad can be asked for, and keeps the job — home again too'() {
+    const t = employed('US', 5);
+    const { state, engine } = t;
+    state.finances.cash = 100000;
+    Object.assign(state.career.job.employer, { size: 'mega' });
+    state.career.job.yearsAtEmployer = 3;
+    state.career.job.performance = 95;
+    assert.ok(visaEligibility(state, 'GB', 'transfer').ok, 'the biggest firms sponsor transfers too');
+    const chance = engine.rng.chance;
+    engine.rng.chance = () => true;
+    try {
+      const job = state.career.job;
+      engine.dispatch('expat.transferAbroad', 'GB');
+      assert.equal(state.character.countryId, 'GB', 'moved to the London office');
+      assert.equal(state.career.job, job, 'same job');
+      assert.equal(residencyOf(state)?.visa, 'transfer');
+      assert.equal(transferAbroadCheck(state, 'US').ok, true, 'and can ask to go home');
+      assert.equal(transferAbroadCheck(state, 'US').visa, null, 'a citizen needs no visa');
+      state.yearly = {};
+      engine.dispatch('expat.transferAbroad', 'US');
+      assert.equal(state.character.countryId ?? 'US', 'US', 'home again');
+      assert.equal(state.career.job, job, 'still the same job');
+    } finally { engine.rng.chance = chance; }
+    const small = employed('US', 6);
+    assert.equal(transferAbroadCheck(small.state, 'GB').ok, false, 'a small firm has no office abroad');
   },
   'family abroad: they stay behind, you send money and visit, and can sponsor a parent'() {
     const t = born('IN', 23, 30);
