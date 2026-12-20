@@ -124,7 +124,7 @@ function rawLadder(profession, size) {
 
 export const GOV_SECTORS = ['municipal', 'state', 'federal', 'public'];
 /** Careers whose ladders aren't agency rank structures (universities, labs, courts' judges). */
-const TIER_EXEMPT = ['college', 'university', 'nationalLab', 'research', 'courts', 'colonialService', 'colonialPolice', 'colonialTroops', 'colonialMedical', 'gendarmerie', 'ministry'];
+const TIER_EXEMPT = ['college', 'university', 'nationalLab', 'research', 'courts', 'colonialService', 'colonialPolice', 'colonialTroops', 'colonialMedical', 'gendarmerie', 'ministry', 'judiciary', 'coroner', 'constable', 'countyClerk', 'countyTreasurer'];
 
 const POLICE = ['police', 'sheriff', 'statePolice', 'transitPolice', 'universityPolice', 'airportPolice', 'privatePolice'];
 const CORRECTIONS = ['jail', 'corrections', 'federalPrisons'];

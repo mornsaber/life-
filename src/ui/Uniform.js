@@ -689,7 +689,7 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   const dutyBelt = (civil === 'police' && !work && !dress && y >= 1900) || (ranger && pid !== 'forester' && !dress && y >= 1976) ? `<rect x="40" y="88" width="42" height="3.6" fill="#141414"/>${jailer ? '<rect x="74" y="88" width="3" height="5" rx="1" fill="#2a2a2a"/><circle cx="78" cy="92" r="1.6" fill="none" stroke="#b8b8b8" stroke-width=".7"/>' : holster}<rect x="42" y="88" width="4" height="7" rx="1" fill="#2a2a2a"/>` : '';
   // The department's shoulder patch (American and Canadian forces from the 1950s, most others from the 1990s).
   const patchOn = (civil || ranger) && job && (!work || work.rank) && (['US', 'CA'].includes(state.character.countryId ?? 'US') ? y >= 1955 : y >= 1995);
-  const patchKind = pid === 'sheriff' ? 'sheriff' : jailer ? 'corrections' : pid === 'borderPatrol' ? 'border' : pid === 'parkService' ? 'ranger' : pid === 'gameWarden' ? 'warden' : pid === 'forester' ? 'forester' : civil;
+  const patchKind = pid === 'sheriff' || pid === 'constable' ? 'sheriff' : jailer ? 'corrections' : pid === 'borderPatrol' ? 'border' : pid === 'parkService' ? 'ranger' : pid === 'gameWarden' ? 'warden' : pid === 'forester' ? 'forester' : civil;
   const patch = patchOn ? departmentPatch(job.employer?.name, patchKind) : '';
   const patches = patch ? `${fitInto(patch, 29, 46.5, 10, 9.5)}${fitInto(patch, 81, 46.5, 10, 9.5)}` : '';
   // Ribbons on the left breast, three to a row.

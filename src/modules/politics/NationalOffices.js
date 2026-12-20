@@ -27,6 +27,12 @@ export const NATIONAL_OFFICES = {
   gb_ms: { country: 'GB', provinces: ['GB-WLS'], name: 'Member of the Senedd', icon: '🐉', level: 3, term: 5, termLimit: 0, salary: 106000, minAge: 18, residency: 0, cost: 60000, ...legislative },
   gb_mla: { country: 'GB', provinces: ['GB-NIR'], name: 'Member of the Legislative Assembly (Stormont)', icon: '🏛️', level: 3, term: 5, termLimit: 0, salary: 80000, minAge: 18, residency: 0, cost: 50000, ...legislative },
   gb_firstMinister: { country: 'GB', provinces: ['GB-SCT', 'GB-WLS', 'GB-NIR'], name: 'First Minister', icon: '⭐', level: 4, term: 5, termLimit: 0, salary: 241000, minAge: 18, residency: 0, cost: 200000, requires: ['gb_msp', 'gb_ms', 'gb_mla'], leader: true, ...executive },
+  // Police and Crime Commissioners (from November 2012), one per force area in England and Wales. London's
+  // policing answers to the Mayor (MOPAC); Greater Manchester's PCC powers passed to its Mayor in 2017, the
+  // West Midlands' in 2024. A serving police officer can't stand.
+  gb_pcc: { country: 'GB', provinces: ['GB-ENG', 'GB-WLS'], name: 'Police and Crime Commissioner', icon: '🚓', level: 2, term: 4, termLimit: 0, salary: 100000, minAge: 18, residency: 0, cost: 40000, fullTime: true, pension: 'electedOfficials', kind: 'executive',
+    from: 2012, notInRegion: { london: 0, manchester: 2017, birmingham: 2024 }, notInRegionWhy: 'Policing here is overseen by the elected Mayor, not a commissioner',
+    notWhile: ['police', 'communityOfficer', 'statePolice', 'federalPolice'], notWhileWhy: 'A serving police officer can\'t stand: resign first' },
   gb_mp: { country: 'GB', name: 'Member of Parliament (House of Commons)', icon: '🏛️', level: 4, term: 5, termLimit: 0, salary: 138000, minAge: 18, residency: 0, cost: 90000, ...legislative },
   gb_pm: { country: 'GB', name: 'Prime Minister of the United Kingdom', icon: '🇬🇧', level: 5, term: 5, termLimit: 0, salary: 253000, minAge: 18, residency: 0, cost: 1500000, requires: ['gb_mp'], leader: true, statewide: true, ...executive },
   // Germany

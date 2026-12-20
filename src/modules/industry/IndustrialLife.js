@@ -82,7 +82,8 @@ export const IndustrialLifeModule = {
     }
     // New machines: the trade keeps its output and loses its people.
     const machines = (me.I.automates ?? []).length && me.jobs < -0.3 && me.jobs < (state.industry.c[cc(state)].health?.[0] ?? 0) + 0.5;
-    if (machines && (il.machines ?? -99) < y - 8 && rng.chance(0.3)) {
+    // Voluntary redundancy is offered to established hands; apprentices and new starters are simply last in, first out.
+    if (machines && (il.machines ?? -99) < y - 8 && (state.career.job?.yearsAtEmployer ?? 0) >= 2 && rng.chance(0.3)) {
       il.machines = y;
       return void ctx.prompt({ type: 'industrialLife.machines', icon: '🤖', title: 'The New Machines', text: `New machinery is going in at ${me.place}. It does the work of ten; the company wants volunteers for redundancy.`, options: [
         { id: 'take', label: '💵 Take the redundancy money', hint: 'Half a year\'s pay; out of work' },

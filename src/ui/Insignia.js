@@ -922,7 +922,7 @@ const draw = (rank, cc) => {
   return (table[rank] ?? (rank === '5star' && table !== US_DRAW ? table['4star'] : null) ?? US_DRAW[rank])?.(cc) ?? '';
 };
 
-const POLICE_LIKE = ['police', 'federalPolice', 'sheriff', 'statePolice', 'transitPolice', 'airportPolice', 'universityPolice', 'privatePolice', 'borderPatrol', 'corrections', 'jail', 'federalPrisons', 'privatePrisons', 'gameWarden'];
+const POLICE_LIKE = ['police', 'federalPolice', 'sheriff', 'constable', 'statePolice', 'transitPolice', 'airportPolice', 'universityPolice', 'privatePolice', 'borderPatrol', 'corrections', 'jail', 'federalPrisons', 'privatePrisons', 'gameWarden'];
 const FIRE_LIKE = ['fire', 'airportFire', 'stateFire', 'privateFire'];
 const EMS_LIKE = ['ems'];
 /** Officers' stripes at sea and in the air (deck and engine; first officers and captains). */
@@ -1582,7 +1582,7 @@ function serviceWordOf(job, key, country) {
 }
 
 /* --- Breast badges (ui/Badges.js): the shield, the star, the Maltese cross --------------- */
-const SERVICE_WORD = { police: 'POLICE', transitPolice: 'TRANSIT', universityPolice: 'CAMPUS', airportPolice: 'AIRPORT', privatePolice: 'SPECIAL', corrections: 'CORRECTION', jail: 'CORRECTION', federalPrisons: 'CORRECTION', privatePrisons: 'CORRECTION', gameWarden: 'WARDEN', borderPatrol: 'BORDER PATROL', probation: 'PROBATION', statePolice: 'STATE POLICE' };
+const SERVICE_WORD = { police: 'POLICE', transitPolice: 'TRANSIT', universityPolice: 'CAMPUS', airportPolice: 'AIRPORT', privatePolice: 'SPECIAL', corrections: 'CORRECTION', jail: 'CORRECTION', federalPrisons: 'CORRECTION', privatePrisons: 'CORRECTION', gameWarden: 'WARDEN', borderPatrol: 'BORDER PATROL', probation: 'PROBATION', statePolice: 'STATE POLICE', constable: 'CONSTABLE' };
 const POLICE_WORD = { DE: 'POLIZEI', AT: 'POLIZEI', CH: 'POLIZEI', FR: 'POLICE', BE: 'POLICE', IT: 'POLIZIA', ES: 'POLICÍA', PT: 'POLÍCIA', BR: 'POLÍCIA', NL: 'POLITIE', MX: 'POLICÍA', AR: 'POLICÍA' };
 const GOLD_RANKS = /sergeant|Sergeant|lieutenant|Lieutenant|captain|Captain|chief|Chief|major|super|warden|undersheriff|commander|administrator|detective|Detective|investigator|majorCrimes|supervis|watch|pail|regional|battalion|deputy(?!$)|director/;
 const TOP_RANK = /chief|superintendent|undersheriff|^warden|director|administrator|regional|chiefPatrol/;
@@ -1645,6 +1645,8 @@ function breastBadge(job, key, id, country, y, us) {
   const numberNote = number != null ? `, No. ${number}` : '';
   const seniority = number != null ? { note: tier === 'supervisor' ? `${SENIORITY_NOTE} Sergeants are numbered among themselves.` : SENIORITY_NOTE } : {};
   if (key === 'sheriff') return { svg: sheriffStar({ gold, rank: titled?.word ?? rankWord(id, 'DEPUTY'), number, device }), label: `${metal[0].toUpperCase()}${metal.slice(1)} sheriff's star${numberNote}`, ...seniority };
+  // Texas and Arizona constables wear a star too, lettered for the precinct.
+  if (key === 'constable') return { svg: sheriffStar({ gold, rank: id === 'constable' ? 'CONSTABLE' : titled?.word ?? rankWord(id, 'DEPUTY'), number, device }), label: `${metal[0].toUpperCase()}${metal.slice(1)} constable's star${numberNote}`, ...seniority };
   if (police) {
     if (y < 1900 && !gold) return { svg: patrolStar(), label: 'Patrolman\'s star' };
     const rank = titled?.word ?? rankWord(id, ['officer', 'senior', 'agent'].includes(id) && key !== 'police' ? (key.includes('Prison') || key === 'corrections' || key === 'jail' ? 'OFFICER' : word) : word);

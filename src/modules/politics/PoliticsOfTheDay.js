@@ -82,12 +82,12 @@ export const STATEHOOD = {
 /** Offices a state's own government never had: Alaska has no counties (boroughs, from 1961), no
  * sheriffs (the State Troopers police it) and no elected district attorneys (the attorney general appoints them). */
 const NO_SUCH_OFFICE = {
-  AK: { countyCommissioner: 'Alaska has no counties: it is divided into boroughs (from 1961), governed by assemblies', sheriff: 'Alaska has no sheriffs: the State Troopers police it', districtAttorney: 'Alaska\'s district attorneys are appointed by the attorney general, not elected' },
-  CT: { countyCommissioner: ['Connecticut abolished county government in 1960', 1960] },
+  AK: { countyCommissioner: 'Alaska has no counties: it is divided into boroughs (from 1961), governed by assemblies', countyClerk: 'Alaska has no counties (boroughs keep their own clerks, appointed)', countyTreasurer: 'Alaska has no counties', coroner: 'Alaska has no county coroners: the State Medical Examiner investigates deaths', sheriff: 'Alaska has no sheriffs: the State Troopers police it', districtAttorney: 'Alaska\'s district attorneys are appointed by the attorney general, not elected' },
+  CT: { countyCommissioner: ['Connecticut abolished county government in 1960', 1960], countyClerk: ['Connecticut abolished county government in 1960: town clerks keep the records', 1960], countyTreasurer: ['Connecticut abolished county government in 1960', 1960] },
   RI: { countyCommissioner: 'Rhode Island has no county government', sheriff: 'Rhode Island\'s sheriffs are appointed by the state' },
   HI: { sheriff: 'Hawaii has no county sheriffs' },
 };
-const LOCAL = new Set(['schoolBoard', 'cityCouncil', 'countyCommissioner', 'cityManager', 'sheriff', 'districtAttorney', 'mayor', 'judge']);
+const LOCAL = new Set(['schoolBoard', 'cityCouncil', 'countyCommissioner', 'countyClerk', 'countyTreasurer', 'coroner', 'constable', 'cityManager', 'sheriff', 'districtAttorney', 'mayor', 'judge']);
 
 /** Whether this state (and year) had the office: a reason if not, or null. */
 export function statehoodCheck(state, officeId) {

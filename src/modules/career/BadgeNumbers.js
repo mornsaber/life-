@@ -61,7 +61,7 @@ export function badgeDevice(id) {
 
 /** Ranks as people say them: "Officer", "Sergeant", "Detective", "Chief". */
 const SPOKEN = { RECRUIT: 'Recruit', CADET: 'Cadet', TRAINEE: 'Trainee', TROOPER: 'Trooper', DEPUTY: 'Deputy', DETECTIVE: 'Detective', SERGEANT: 'Sergeant', LIEUTENANT: 'Lieutenant', CAPTAIN: 'Captain', MAJOR: 'Major', 'DEP. CHIEF': 'Chief', CHIEF: 'Chief', 'SUPT.': 'Superintendent', UNDERSHERIFF: 'Undersheriff', 'DEP. WARDEN': 'Warden', WARDEN: 'Warden', INVESTIGATOR: 'Investigator', COMMANDER: 'Commander', ADMINISTRATOR: 'Administrator', SUPERVISOR: 'Supervisor', FIREFIGHTER: 'Firefighter', ENGINEER: 'Engineer', INSPECTOR: 'Inspector', 'BATT. CHIEF': 'Chief', EMT: 'EMT', PARAMEDIC: 'Paramedic', 'FLIGHT MEDIC': 'Medic', FTO: 'Officer' };
-const UNIFORMED = /police|sheriff|trooper|corrections|jail|prison|warden|borderPatrol|fire|^ems$|privateEms|probation/i;
+const UNIFORMED = /police|sheriff|constable|trooper|corrections|jail|prison|warden|borderPatrol|fire|^ems$|privateEms|probation/i;
 const LINE_WORD = { fire: 'Firefighter', ems: 'Paramedic', sheriff: 'Deputy', statePolice: 'Trooper', corrections: 'Officer', jail: 'Officer', federalPrisons: 'Officer' };
 /**
  * How people at work address you, or null for a job without a rank: "Sergeant Diaz, shield 412",

@@ -34,6 +34,14 @@ export function runEligibility(state, officeId) {
   const euLocal = LOCAL_OFFICES.includes(officeId) && ['DE', 'IT'].includes(here) && ['DE', 'IT'].some((c) => isCitizen(state, c));
   if (!office.country && !isCitizen(state, here) && !euLocal) return { ok: false, reason: here === 'US' ? 'U.S. citizens only' : 'Citizens only' };
   if (office.provinces && !office.provinces.includes(stateIdOf(state))) return { ok: false, reason: 'Not in your part of the country' };
+  // Offices some states elect and others don't (constables, coroners, judges, county officers).
+  if (office.onlyIn && !office.onlyIn.includes(stateIdOf(state))) return { ok: false, reason: office.onlyInWhy ?? 'Not elected in this state' };
+  if (office.notIn?.includes(stateIdOf(state))) return { ok: false, reason: office.notInWhy ?? 'Not elected in this state' };
+  if (office.from && yearNow(state) < office.from) return { ok: false, reason: `No such office until ${office.from}` };
+  const handedOver = office.notInRegion?.[state.character.regionId];
+  if (handedOver != null && yearNow(state) >= handedOver) return { ok: false, reason: office.notInRegionWhy ?? 'Not elected here' };
+  const job = state.career?.job;
+  if (office.notWhile && job && office.notWhile.some((id) => job.professionId === id || job.professionId.startsWith(`${id}_`))) return { ok: false, reason: office.notWhileWhy ?? 'Not while in your job' };
   if (!officeExistsNow(state, office)) return { ok: false, reason: office.republicOnly ? 'Only in a republic' : 'Abolished with the monarchy' };
   if (office.headOfState && office.selection !== 'appointed' && !presidencyInEra(state, office.country)) return { ok: false, reason: 'No such office yet: the country isn\'t a republic of its own' };
   // Today's juntas and transitional councils: an earlier life has the government of its own day.
@@ -78,7 +86,7 @@ export function runEligibility(state, officeId) {
   }
   if (office.judicial) {
     if (!hasCredential(state, 'barLicense')) return { ok: false, reason: 'Needs a bar license' };
-    if (yearsInProfession(state, ['law', 'prosecution', 'publicDefender', 'courts']) < 7) return { ok: false, reason: '7 yrs legal practice' };
+    if (yearsInProfession(state, ['law', 'prosecution', 'publicDefender', 'courts', 'judiciary']) < 7) return { ok: false, reason: '7 yrs legal practice' };
   }
   const termsHere = p.history.filter((h) => h.officeId === officeId).reduce((s, h) => s + h.terms, 0);
   if (office.termLimit && termsHere >= office.termLimit) return { ok: false, reason: 'Term-limited' };

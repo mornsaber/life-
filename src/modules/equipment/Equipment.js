@@ -57,7 +57,7 @@ const DIVISION_SHARE = { publicSafety: { police: 0.54, fire: 0.33, ems: 0.1, dis
  */
 export const OPERATIONAL = {
   police: { share: 0.76, label: 'Sworn officers', other: 'Civilian staff (dispatch, records, analysts, PCSOs)' },
-  sheriff: { share: 0.7, label: 'Sworn deputies', other: 'Civilian staff' }, statePolice: { share: 0.72, label: 'Sworn officers', other: 'Civilian staff' },
+  sheriff: { share: 0.7, label: 'Sworn deputies', other: 'Civilian staff' }, constable: { share: 0.85, label: 'Sworn deputies', other: 'Clerks' }, statePolice: { share: 0.72, label: 'Sworn officers', other: 'Civilian staff' },
   transitPolice: { share: 0.8, label: 'Sworn officers', other: 'Civilian staff' }, federalPolice: { share: 0.8, label: 'Sworn officers', other: 'Civilian staff' }, universityPolice: { share: 0.65, label: 'Sworn officers', other: 'Security & civilian staff' },
   airportPolice: { share: 0.75, label: 'Sworn officers', other: 'Civilian staff' }, privatePolice: { share: 0.7, label: 'Commissioned officers', other: 'Security & civilian staff' },
   fire: { share: 0.9, label: 'Uniformed firefighters', other: 'Civilian staff (prevention, admin, mechanics)' }, airportFire: { share: 0.92, label: 'Uniformed firefighters', other: 'Civilian staff' },
@@ -141,7 +141,7 @@ const JOB_GROUP = {
   planning: 'agencyOffice', councilInspector: 'agencyOffice', oig: 'agencyOffice', legislativeStaff: 'agencyOffice', foreignService: 'agencyOffice', colonialService: 'agencyOffice', prosecution: 'agencyOffice', publicDefender: 'agencyOffice',
   unSecretariat: 'agencyOffice', unAgencies: 'agencyOffice', euInstitutions: 'agencyOffice', nato: 'agencyOffice', intlFinance: 'corpOffice', intlJustice: 'courthouse', icrc: 'agencyOffice', maltaRelief: 'agencyOffice', maltaDiplomacy: 'agencyOffice', romanCuria: 'agencyOffice', holySeeDiplomacy: 'agencyOffice', swissGuard: 'agencyOffice', vaticanGendarmerie: 'agencyOffice', gurkhaContingent: 'agencyOffice', oecd: 'agencyOffice', wto: 'agencyOffice', interpol: 'agencyOffice', commonwealthSec: 'agencyOffice', africanUnion: 'agencyOffice', aseanSec: 'agencyOffice', oas: 'agencyOffice', councilOfEurope: 'agencyOffice',
   policeStaff: 'agencyOffice', communityOfficer: 'agencyOffice', crimeScene: 'crimeLab', fireCivilian: 'agencyOffice', defenseCivilian: 'agencyOffice',
-  courts: 'courthouse', caseOfficer: 'intel', sigint: 'intel', intelligence: 'intel', athletics: 'athletics', caregiving: 'homeCare',
+  courts: 'courthouse', judiciary: 'courthouse', countyClerk: 'courthouse', countyTreasurer: 'agencyOffice', coroner: 'crimeLab', constable: 'police', caseOfficer: 'intel', sigint: 'intel', intelligence: 'intel', athletics: 'athletics', caregiving: 'homeCare',
 };
 const BUSINESS_GROUP = {
   restaurant: 'kitchen', catering: 'kitchen', foodTruck: 'kitchen', salon: 'salon', autoShop: 'autoShop',
