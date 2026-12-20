@@ -136,7 +136,7 @@ function assignmentYear(ctx) {
   if (state.character.age >= a.endsAt && !state.prompts.some((p) => p.type === 'expat.end')) {
     ctx.prompt({
       type: 'expat.end', icon: '🌐', title: 'Your Assignment Is Ending',
-      text: `Your ${ASSIGNMENT_YEARS} years in ${COUNTRIES[a.to].name} are up.`,
+      text: `Your ${a.region ? `years running ${a.region}` : `${ASSIGNMENT_YEARS} years`} in ${COUNTRIES[a.to].name} are up.`,
       options: [
         { id: 'home', label: `${COUNTRIES[a.home].flag} Go home with your job`, hint: 'Back to your old office' },
         { id: 'localize', label: '📍 Stay as a local hire', hint: 'No allowance or housing; stay on a work visa' },
@@ -274,6 +274,8 @@ export const ExpatModule = {
       state.migration.assignment = null;
       if (optionId === 'home') {
         arrive(ctx, a.home, { keepJob: true, reason: 'Your assignment ended and you came home.' });
+        // The career side of coming home (world/ExpatCareer.js): the old job has been filled.
+        if (state.career.job) state.intlCareer = { years: 0, countries: [], programme: null, offeredAt: -99, ...(state.intlCareer ?? {}), cameHome: state.character.age };
         return;
       }
       if (optionId === 'quit') ctx.emit('career:resign', { reason: 'Quit at the end of an overseas assignment' });

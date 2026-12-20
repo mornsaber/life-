@@ -73,6 +73,7 @@ import { PENSION_PLANS } from '../../modules/retirement/PensionPlans.js';
 import { REGIONS } from '../../modules/life/Regions.js';
 import { WORK_MODES, workModeOf } from '../../modules/career/JobMarket.js';
 import { transferDestinations } from '../../modules/world/Expat.js';
+import { intlSummary } from '../../modules/world/ExpatCareer.js';
 import { TRANSFER_SIZES } from '../../modules/world/Immigration.js';
 import { COUNTRIES } from '../../modules/world/Countries.js';
 import { chiefSearchEligibility, execRecruiterEligibility, federalTransfers, RANK_SECTORS, CHIEF_GRADE } from '../../modules/career/SeniorMoves.js';
@@ -689,7 +690,8 @@ function transferAbroadRow(state, job) {
   const open = all.filter((d) => d.ok).sort((a, b) => COUNTRIES[a.cc].name.localeCompare(COUNTRIES[b.cc].name));
   const used = Boolean(state.yearly['expat.transferAbroad']);
   const why = open.length ? `Offices in ${all.length} other countr${all.length === 1 ? 'y' : 'ies'}; keep your job, the company sponsors the visa` : all.find((d) => !d.ok)?.reason ?? '';
-  return `<div class="row-end"><span class="transfer" data-collect-root>${open.length ? `<select data-part="country" aria-label="Country to transfer to">${open.map((d) => `<option value="${d.cc}">${COUNTRIES[d.cc].flag} ${esc(COUNTRIES[d.cc].name)}${d.visa === 'transfer' ? '' : ' (no visa needed)'}</option>`).join('')}</select>` : ''}${button('🌐 Request transfer abroad', 'expat.transferAbroad', { variant: 'small', collect: true, disabled: !open.length || used, hint: used ? 'One request a year' : why })}</span></div>`;
+  const intl = intlSummary(state);
+  return `${intl ? `<p class="fine">🌐 ${esc(intl)}: it counts toward senior posts at big firms.</p>` : ''}<div class="row-end"><span class="transfer" data-collect-root>${open.length ? `<select data-part="country" aria-label="Country to transfer to">${open.map((d) => `<option value="${d.cc}">${COUNTRIES[d.cc].flag} ${esc(COUNTRIES[d.cc].name)}${d.visa === 'transfer' ? '' : ' (no visa needed)'}</option>`).join('')}</select>` : ''}${button('🌐 Request transfer abroad', 'expat.transferAbroad', { variant: 'small', collect: true, disabled: !open.length || used, hint: used ? 'One request a year' : why })}</span></div>`;
 }
 
 /** Senior routes to a new employer: outside chief searches, federal transfers, executive recruiters. */
