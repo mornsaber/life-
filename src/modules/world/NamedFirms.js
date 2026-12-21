@@ -38,6 +38,7 @@ const ANGLO = ['US', 'GB', 'CA', 'AU', 'NZ', 'IE'];
 const AIR = ['aviation', 'flightAttendant'];
 const BANK = ['finance', 'corporate'];
 const CAR = ['manufacturing', 'mechanicalEng', 'electricalEng', 'corporate'];
+const PLANT = ['manufacturing', 'mechanicalEng', 'electricalEng'];
 const F = (id, profs, cc, names, extra = {}) => ({ id, profs, cc, names, weight: 1, ...extra });
 /** A charity: hires aid workers and charity staff unless told otherwise. */
 const NGO = (id, cc, names, { profs = ['aidWorker', 'nonprofit'], ...extra } = {}) => [F(id, profs, cc, names, { ngo: true, ...extra })];
@@ -131,6 +132,18 @@ export const FIRMS = [
   F('krupp', ['manufacturing', 'ironworking', 'welding'], ['DE'], [[1811, 1999, 'Krupp']], { into: 'thyssenkrupp', layoff: 0.2 }),
   F('thyssenkrupp', ['manufacturing', 'ironworking', 'welding'], ['DE'], [[1999, 9999, 'ThyssenKrupp']]),
   F('toyota', [...CAR], ['JP'], [[1937, 9999, 'Toyota Motor']], { weight: 3, titles: JP_CORPORATE }),
+  // The transplants: foreign carmakers' own plants in America and Britain (world/ForeignFirms.js gives them their parents' ways).
+  // Plants, not head offices: they hire on the line and in engineering.
+  F('hondaUS', PLANT, US, [[1982, 2021, 'Honda of America Mfg.'], [2021, 9999, 'Honda Development & Manufacturing of America']], { parent: 'JP' }),
+  F('nissanUS', PLANT, US, [[1983, 9999, 'Nissan (Smyrna, Tennessee assembly plant)']], { parent: 'JP' }),
+  F('nummi', PLANT, US, [[1984, 2010, 'New United Motor Manufacturing, Inc. (NUMMI)']], { parent: 'JP', end: 'NUMMI, the GM–Toyota plant in Fremont, built its last car in April 2010: GM had pulled out in its bankruptcy, and Toyota closed it.' }),
+  F('toyotaKY', PLANT, US, [[1988, 9999, 'Toyota Motor Manufacturing Kentucky']], { parent: 'JP', weight: 2 }),
+  F('bmwUS', PLANT, US, [[1994, 9999, 'BMW Manufacturing Co. (Spartanburg)']], { parent: 'DE' }),
+  F('mercedesUS', PLANT, US, [[1997, 9999, 'Mercedes-Benz U.S. International (Vance, Alabama)']], { parent: 'DE' }),
+  F('hyundaiUS', PLANT, US, [[2005, 9999, 'Hyundai Motor Manufacturing Alabama']], { parent: 'KR' }),
+  F('nissanUK', PLANT, GB, [[1986, 9999, 'Nissan Motor Manufacturing (UK), Sunderland']], { parent: 'JP', weight: 2 }),
+  F('toyotaUK', PLANT, GB, [[1992, 9999, 'Toyota Motor Manufacturing (UK), Burnaston']], { parent: 'JP' }),
+  F('hondaUK', PLANT, GB, [[1992, 2021, 'Honda of the UK Manufacturing (Swindon)']], { parent: 'JP', end: 'Honda closed its Swindon car plant in July 2021, and its people with it.' }),
   F('nissan', [...CAR], ['JP'], [[1934, 9999, 'Nissan Motor']], { weight: 2, titles: JP_CORPORATE }),
   F('sony', ['manufacturing', 'electricalEng', 'corporate', 'tech'], ['JP'], [[1946, 1958, 'Tokyo Tsushin Kogyo'], [1958, 9999, 'Sony']], { weight: 2, titles: JP_CORPORATE }),
   F('matsushita', ['manufacturing', 'electricalEng', 'corporate'], ['JP'], [[1918, 2008, 'Matsushita Electric'], [2008, 9999, 'Panasonic']], { weight: 2, titles: JP_CORPORATE }),
@@ -376,7 +389,7 @@ setFirmNamer((state, profession, cc, size) => {
   const f = list.find((x) => { r -= x.weight; return r <= 0; }) ?? list[0];
   // The Big Eight's associates were "staff accountants" before the 1980s.
   const titles = f.titles === BIG_N && y < 1980 ? null : f.titles ?? (cc === 'JP' && profession.id === 'corporate' ? JP_CORPORATE : null);
-  return { name: firmName(f, y), firmId: f.id, titles };
+  return { name: firmName(f, y), firmId: f.id, titles, ...(f.parent ? { parent: f.parent } : {}) };
 });
 
 setFirmLookup({

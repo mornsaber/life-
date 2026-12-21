@@ -182,6 +182,9 @@ export const setDeptNamer = (fn) => { deptNamer = fn; };
 /** The big private firms by name (world/NamedFirms.js). */
 let firmNamer = null;
 export const setFirmNamer = (fn) => { firmNamer = fn; };
+/** world/ForeignFirms.js: a big private employer may belong to a group based abroad. */
+let foreignOwner = null;
+export const setForeignOwner = (fn) => { foreignOwner = fn; };
 
 export function createEmployer(rng, state, profession, regionId, { agencyId = null } = {}) {
   // A firm or a ministry no bigger than its country can hold (no 'Major agency' on Pitcairn).
@@ -264,6 +267,8 @@ export function createEmployer(rng, state, profession, regionId, { agencyId = nu
     ...(firm?.firmId ? { firmId: firm.firmId } : {}),
     ...(firm?.titles && !agency ? { titleMap: { ...firm.titles } } : {}),
   };
+  // A big private employer may be a subsidiary of a foreign group (a Japanese car plant in Kentucky).
+  if (profession.sector === 'private' && !stateOwned && !agency && (!firm?.firmId || firm.parent)) foreignOwner?.(state, employer, profession, regionId, firm?.parent ?? null);
   // Every employer is a department of a persistent organization.
   attachOrg(state, employer, profession, regionId);
   if (merged && cc && cc !== 'US') employer.division = `${cityName(regionId)} ${profession.id === 'police' ? 'Division' : 'Area'}`;

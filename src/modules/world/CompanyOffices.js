@@ -42,7 +42,8 @@ export function officesOf(state, job, year, { keep = false } = {}) {
   if (Array.isArray(e.offices) && e.offices.length) return e.offices;
   const hq = e.hq ?? state.character.countryId ?? 'US';
   const firm = e.firmId ? firmInfo(e.firmId) : null;
-  const own = [...new Set([hq, ...(firm?.cc ?? [])])];
+  // A foreign group's subsidiary: the parent's country, and the country the subsidiary is in.
+  const own = [...new Set([hq, ...(e.hostCc ? [e.hostCc] : []), ...(firm?.cc ?? [])])];
   let n = ABROAD[e.size] ?? 0;
   if (DOMESTIC.includes(job.professionId)) n = 0;
   else if (HOMEBOUND.includes(job.professionId)) n = Math.ceil(n / 3);
