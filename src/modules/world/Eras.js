@@ -19,6 +19,7 @@ import { currentYear } from '../../core/State.js';
 import { stateIdHook } from '../life/StateIdHook.js';
 import { setLadderCountry } from '../career/Ladder.js';
 import { sovereignIn } from './HistoricalData.js';
+import { PERIOD_FX, periodFxAt } from './data/currencies.js';
 import { dataRegime, regionStateAt, eraMortality, presentGap, periodCurrency as dataCurrency, DATA_COUNTRIES, setDataYear } from './HistoricalData.js';
 import { PACKS } from './packs/index.js';
 import { statuteIn } from '../politics/StatuteBook.js';
@@ -847,6 +848,10 @@ export function periodCurrency(cc, currency) {
     if (local?.currency && currency) { const [code, symbol, name, perModern, fx] = local.currency; const c = { code, symbol, name, perUsd: perModern == null ? null : currency.perUsd * perModern, perModern, fx }; return ERA_YEAR >= PRESENT || ERA_YEAR == null ? { ...currency, code, symbol, name, perUsd: perModern == null ? currency.perUsd : currency.perUsd * perModern } : ofTheDay(c, currency); }
   }
   if (ERA_YEAR >= PRESENT) return currency;
+  // Where the rates after 1914 are known (sterling), money of the day all the way to the present,
+  // not today's value: a 1930 factory hand earns about £125 a year, not £9,000.
+  const fx = ERA_YEAR >= 1914 && currency ? periodFxAt(PERIOD_FX[cc], ERA_YEAR) : null;
+  if (fx) return { code: currency.code, symbol: currency.symbol, name: currency.name, perUsd: fx * priceIndex(ERA_YEAR), ofTheDay: true };
   return ofTheDay(dataCurrency(cc, historyYear(cc, ERA_YEAR), currency), currency);
 }
 /**

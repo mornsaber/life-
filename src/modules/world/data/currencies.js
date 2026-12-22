@@ -60,3 +60,29 @@ export const CURRENCY_HISTORY = {
   ME: [[2002, 'DEM', 'DM ', 'Deutsche Mark', 1.95583]],
   XK: [[2002, 'DEM', 'DM ', 'Deutsche Mark', 1.95583]],
 };
+
+/**
+ * Money of the day after 1914, where the old fixed rates (and then the market) are known: [from
+ * year, units per US dollar]. Amounts are shown as today's US-dollar value deflated to the year's
+ * American prices and converted at the rate, the way the pre-1914 parities work.
+ *
+ * Sterling: $4.86 to the pound on gold, off it in the war and again from 1931; $4.03 fixed in 1940,
+ * devalued to $2.80 in 1949 and $2.40 in 1967; floating from 1972. Floating-era figures are rough
+ * annual averages (approximate, to within a few per cent).
+ */
+const perPound = (usd) => 1 / usd;
+export const PERIOD_FX = {
+  GB: [
+    [1914, perPound(4.76)], [1920, perPound(3.8)], [1922, perPound(4.43)], [1925, perPound(4.86)], [1932, perPound(3.5)], [1934, perPound(4.95)],
+    [1939, perPound(4.43)], [1940, perPound(4.03)], [1950, perPound(2.8)], [1968, perPound(2.4)], [1972, perPound(2.5)], [1974, perPound(2.3)],
+    [1976, perPound(1.8)], [1978, perPound(1.9)], [1980, perPound(2.3)], [1982, perPound(1.75)], [1984, perPound(1.34)], [1986, perPound(1.47)],
+    [1988, perPound(1.78)], [1993, perPound(1.5)], [1997, perPound(1.64)], [2001, perPound(1.44)], [2003, perPound(1.63)], [2005, perPound(1.82)],
+    [2008, perPound(1.85)], [2009, perPound(1.57)], [2016, perPound(1.36)], [2017, perPound(1.29)], [2021, perPound(1.38)], [2022, perPound(1.24)],
+  ],
+};
+/** The rate in a year from a PERIOD_FX list (null before it starts). */
+export function periodFxAt(rows, year) {
+  let fx = null;
+  for (const [from, rate] of rows ?? []) if (year >= from) fx = rate;
+  return fx;
+}
