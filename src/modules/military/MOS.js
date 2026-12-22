@@ -22,6 +22,7 @@
  *   civilian    the civilian career this job leads to (shown as a hint)
  */
 import { roleClosedToWomen } from './WomenRoles.js';
+import { nursesOnly } from './WomensServices.js';
 import { hasCredential } from '../credentials/LicensingEngine.js';
 import { yearsInProfession, meetsEducation } from '../../core/State.js';
 import { joinAges } from '../world/MilitaryLocal.js';
@@ -373,10 +374,11 @@ export const DIRECT_COMMISSIONS = {
   },
   nurse: {
     name: 'Nurse Corps', school: 'the Direct Commission Course and Officer Basic', maxAge: 55,
-    needs: 'A BSN and an RN license',
+    needs: 'An RN license (and, from 1980, a BSN)',
     cap: { active: 3, reserve: 4 },
     credit(state) {
-      if (!hasCredential(state, 'rn') || !meetsEducation(state, { level: 'bachelor' })) return null;
+      // Hospital-diploma nurses were commissioned until the services asked for a degree (about 1980; approximate).
+      if (!hasCredential(state, 'rn') || (yearNow(state) >= 1980 && !meetsEducation(state, { level: 'bachelor' }))) return null;
       const advanced = hasCredential(state, 'crnaLicense') ? 3 : hasCredential(state, 'np') ? 1 : 0;
       return advanced + yearsInProfession(state, ['nursing', 'travelNursing']);
     },
@@ -509,6 +511,8 @@ export function mosEligibility(state, mos, { smartsFloor = 0 } = {}) {
   if (state.character?.gender === 'female') {
     const why = roleClosedToWomen(state.character.countryId ?? 'US', mos.branch, mos.specialty, yearNow(state));
     if (why) return { ok: false, reason: why };
+    // Before the women's corps, only the nursing service.
+    if (mos.direct !== 'nurse' && nursesOnly(state.character.countryId ?? 'US', mos.branch, yearNow(state))) return { ok: false, reason: 'Women serve only as nurses so far' };
   }
   const smarts = Math.max(mos.minSmarts ?? 0, smartsFloor);
   if (smarts && state.stats.smarts < smarts) return { ok: false, reason: `Needs ${smarts}+ smarts` };

@@ -74,3 +74,23 @@ export function womensTitle(cc, branch, track, grade, year = eraYear()) {
   const list = s?.[track === 'enlisted' ? 'enlisted' : track === 'officer' ? 'officer' : null];
   return list ? list[Math.min(grade, list.length - 1)] : null;
 }
+
+/**
+ * The nursing services, open to women long before anything else: the year each branch's nurse corps
+ * began (the US Army Nurse Corps 1901, the Navy's 1908, the Air Force's 1949; Britain's Army Nursing
+ * Service 1881, the Naval Nursing Service 1884, the RAF's 1918), or null where the branch had none
+ * of its own (Navy nurses served the Marines). Elsewhere, an army nursing service from about 1901.
+ * Nurses held relative rank before full commissions (in the US, 1920 and 1944-47); the game
+ * commissions them throughout.
+ */
+const NURSE_CORPS = {
+  US: { army: 1901, navy: 1908, airforce: 1949, guard: 1901, marines: null, coastguard: null },
+  GB: { army: 1881, navy: 1884, airforce: 1918 },
+};
+export function nurseCorpsFrom(cc, branch) {
+  const t = NURSE_CORPS[cc ?? 'US'];
+  if (t && branch in t) return t[branch];
+  return branch === 'army' ? 1901 : branch === 'navy' ? 1910 : branch === 'airforce' ? 1918 : null;
+}
+/** Before the women's corps, a woman serves only as a nurse: is that the case here and now? */
+export const nursesOnly = (cc, branch, year = eraYear()) => !womenMayServe(cc, branch, year);

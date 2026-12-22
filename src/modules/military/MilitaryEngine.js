@@ -44,7 +44,8 @@ import { nationalBranch, nationalPay, nationalExposure, armyReserveIsGuard } fro
 import { localMos, milPensionPlan, joinAges } from '../world/MilitaryLocal.js';
 import { topOfficerGrade, forceSizeOf, SIZE_PROMOTION } from '../world/NationalForces.js';
 import { periodRank, periodBranch, branchExists, branchFrom } from '../world/Eras.js';
-import { womensService, womensTitle, womenMayServe } from './WomensServices.js';
+import { womensService, womensTitle, womenMayServe, nurseCorpsFrom } from './WomensServices.js';
+import { hasCredential } from '../credentials/LicensingEngine.js';
 import { roleClosedToWomen } from './WomenRoles.js';
 import { PURCHASE_MIN_AGE, REGIMENTS, firstCommissionPrice, purchaseEra, purchaseMeans, purchaseYear, sellOut } from './Purchase.js';
 import { yearNow, diplomaExpected, degreesOptional, getEraState } from '../world/Eras.js';
@@ -413,7 +414,13 @@ export function enlistmentEligibility(state, branchId, track, component = 'reser
   if (b.activeOnly && component !== 'active') return { ok: false, reason: 'Active duty only' };
   if (b.maxAge) maxOfficerAge = Math.max(maxOfficerAge, b.maxAge);
   if (state.military.service) return { ok: false, reason: 'Already serving' };
-  if (state.character.gender === 'female' && !womenMayServe(isAbroad(state) ? countryOf(state).id : 'US', branchId, yearNow(state))) return { ok: false, reason: 'Women aren\'t enlisted yet (the nursing services aside)' };
+  if (state.character.gender === 'female' && !womenMayServe(isAbroad(state) ? countryOf(state).id : 'US', branchId, yearNow(state))) {
+    // Before the women's corps, the nursing services: a trained nurse can join as a nursing officer.
+    const from = nurseCorpsFrom(isAbroad(state) ? countryOf(state).id : 'US', branchId);
+    if (from == null || yearNow(state) < from) return { ok: false, reason: from == null ? `Women can't join the ${b.name} yet, and it has no nursing service of its own` : `Women can't join yet: the nursing service begins in ${from}` };
+    if (track !== 'officer') return { ok: false, reason: 'Women serve only in the nursing service so far: as a nursing officer' };
+    if (!hasCredential(state, 'rn')) return { ok: false, reason: 'Women serve only in the nursing service so far: qualify as a registered nurse first' };
+  }
   // A retiree isn't a recruit: they come back only by recall (see military.recall).
   if (retiredFrom(state)) return { ok: false, reason: 'Retired: only a recall brings you back' };
   if (state.military.history.some((h) => ['dishonorable', 'bcd', 'oth'].includes(h.discharge))) return { ok: false, reason: 'Barred: prior bad-conduct discharge' };
@@ -440,7 +447,8 @@ export function enlistmentEligibility(state, branchId, track, component = 'reser
     // Before 1900 a commission came by nomination or patronage: no degree and no selection board.
     const noDegrees = degreesOptional(state);
     const need = officerEducation(state, abroad);
-    if (need.level && !meetsEducation(state, { level: need.level })) return { ok: false, reason: abroad ? 'Officer cadets need school-leaving qualifications' : `Officers need ${need.label}` };
+    // A direct commission (its own, higher age ceiling) is judged on the profession's qualification instead (MOS.js DIRECT_COMMISSIONS).
+    if (need.level && maxOfficerAge <= 39 && !meetsEducation(state, { level: need.level })) return { ok: false, reason: abroad ? 'Officer cadets need school-leaving qualifications' : `Officers need ${need.label}` };
     // Without a degree, a school-leaver cadet has to get through the officer selection board.
     if (!noDegrees && maxOfficerAge <= 39 && !meetsEducation(state, { level: 'bachelor' })) {
       if (age > CADET_MAX_AGE) return { ok: false, reason: `School-leaver officer cadets: age ${lo}–${CADET_MAX_AGE} (older candidates need a degree)` };
