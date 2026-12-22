@@ -39,6 +39,11 @@ function licenseImpact(state, toState) {
   return out;
 }
 
+/** Languages any big city's schools and evening classes taught (shown first after your own country's). */
+const WIDELY_TAUGHT = ['English', 'Spanish', 'French', 'German', 'Mandarin', 'Arabic', 'Japanese', 'Russian', 'Portuguese', 'Italian', 'Korean', 'Hindi', 'Dutch', 'Swedish', 'Turkish', 'Polish', 'Greek', 'Hebrew', 'Latin', 'Persian', 'Vietnamese', 'Swahili', 'Urdu', 'Cantonese', 'Indonesian', 'Thai'];
+/** Before the 1950s: the European languages and the classics. */
+const EUROPEAN_CLASSES = ['French', 'German', 'Italian', 'Spanish', 'English', 'Portuguese', 'Russian', 'Dutch', 'Swedish', 'Danish', 'Norwegian', 'Polish', 'Czech', 'Hungarian', 'Greek', 'Latin', 'Finnish', 'Romanian', 'Catalan', 'Irish', 'Welsh', 'Scottish Gaelic'];
+
 export function moveView(state, ui = {}) {
   const here = regionOf(state);
   const job = state.career.job;
@@ -203,9 +208,24 @@ function passportCard(state) {
   const target = localLanguage(here);
   const langs = [...native.map((l) => chip(`🗣️ ${l}`, 'good')), ...studied.map(([l, v]) => chip(`🗣️ ${l} ${v >= LANGUAGE_FLUENT ? '' : `${v}%`}`.trim(), v >= LANGUAGE_FLUENT ? 'good' : ''))].join(' ');
   // Classes in the languages taught here and then: before the Second World War, the European ones (and Latin's cousins), not Korean in 1865.
-  const taughtThen = (l) => !state.era || yearNow(state) >= 1950 || l === target || ['French', 'German', 'Italian', 'Spanish', 'English', 'Portuguese', 'Russian', 'Dutch'].includes(l);
-  const learnable = [...new Set([target, ...Object.values(COUNTRIES).map((c) => c.languages[0])])].filter((l) => !native.includes(l) && (state.migration?.languages?.[l] ?? 0) < LANGUAGE_FLUENT && taughtThen(l));
-  const classes = state.character.age >= 12 && learnable.length ? `<div class="btn-row">${learnable.slice(0, 6).map((l) => button(`📚 ${l}`, 'migration.study', { arg: l, variant: 'tiny ghost', hint: money(LANGUAGE_CLASS_COST), disabled: Boolean(state.yearly['migration.study']) })).join('')}</div>` : '';
+  const taughtThen = (l) => !state.era || yearNow(state) >= 1950 || (COUNTRIES[here]?.languages ?? [target]).includes(l) || EUROPEAN_CLASSES.includes(l);
+  // Six classes, the ones that matter to this life: the languages where you live, your family's, ones you've
+  // started, your employer's parent company's, the places you hold papers for; then the widely taught.
+  const open = (l) => l && !native.includes(l) && (state.migration?.languages?.[l] ?? 0) < LANGUAGE_FLUENT && taughtThen(l);
+  const ccLang = (cc) => COUNTRIES[cc]?.languages ?? [];
+  const family = (state.people?.list ?? []).filter((p) => p.alive && ['spouse', 'partner', 'mother', 'father', 'fiance'].includes(p.relation)).flatMap((p) => ccLang(nationalityCode(p) ?? p.livesIn));
+  const papers = [...citizenshipsOf(state), ...Object.keys(state.migration?.residences ?? {})].flatMap((c) => ccLang(c).slice(0, 1));
+  const reasons = [
+    ...ccLang(here).map((l) => [l, 'Spoken here']),
+    ...Object.keys(state.migration?.languages ?? {}).map((l) => [l, 'Keep going']),
+    ...family.map((l) => [l, 'Your family\'s']),
+    ...(state.career?.job?.employer?.parent ? ccLang(state.career.job.employer.parent).slice(0, 1).map((l) => [l, 'Your employer\'s parent']) : []),
+    ...papers.map((l) => [l, 'Where you hold papers']),
+    ...WIDELY_TAUGHT.map((l) => [l, 'Widely taught']),
+  ];
+  const picks = [];
+  for (const [l, why] of reasons) if (open(l) && !picks.some(([x]) => x === l) && picks.length < 6) picks.push([l, why]);
+  const classes = state.character.age >= 12 && picks.length ? `<div class="btn-row">${picks.map(([l, why]) => button(`📚 ${l}`, 'migration.study', { arg: l, variant: 'tiny ghost', hint: `${why} · ${money(LANGUAGE_CLASS_COST)}`, disabled: Boolean(state.yearly['migration.study']) })).join('')}</div>` : '';
   const renounce = citizenshipsOf(state).length > 1 ? citizenshipsOf(state).filter((c) => c !== here).map((c) => button(`Renounce ${COUNTRIES[c].demonym}`, 'migration.renounce', { arg: c, variant: 'tiny ghost' })).join('') : '';
   const service = servicePassports(state).map((p) => chip(`${PASSPORT_ICON[p.kind]} ${flagImg(p.country) || (ISSUERS[p.country]?.flag ?? '')} ${PASSPORT_LABEL[p.kind]} · ${esc(p.why)}`, p.kind === 'diplomatic' ? 'honor' : 'cyan')).join(' ');
   return card('Passports & Residency', `<p>${passports}${service ? ` ${service}` : ''}</p>${service ? '<p class="fine">Official and diplomatic passports belong to the state: they\'re for travel on duty, and go back when the job ends — except that former heads of state and government, foreign ministers and sovereigns keep a diplomatic passport for life. Immunity comes with accreditation, not the passport.</p>' : ''}${lines.join('')}<p>${langs}</p>${classes ? disclosure('move.languages', '📚 Learn a language', classes) : ''}${renounce ? `<div class="btn-row">${renounce}</div>` : ''}`, { icon: '🛂', accent: 'cyan', summary: `${citizenshipsOf(state).map((c) => flagImg(c)).join(' ')}${res ? ` · ${STATUS_LABEL[res.status]}` : ''}` });

@@ -697,6 +697,7 @@ export const MigrationModule = {
       const { state } = ctx;
       const m = ensureMigration(state);
       if (!language || nativeLanguages(m.birthCountry).includes(language) || (m.languages[language] ?? 0) >= LANGUAGE_FLUENT) return;
+      if (!Object.values(COUNTRIES).some((c) => (c.languages ?? []).includes(language))) return ctx.toast('No classes in that language.', 'warn');
       if (yearlyCount(state, 'migration.study')) return ctx.toast('One course a year.', 'warn');
       if (!ctx.spend(LANGUAGE_CLASS_COST, `${language} classes`)) return ctx.toast(`Classes cost $${LANGUAGE_CLASS_COST.toLocaleString()}.`, 'warn');
       bumpYearly(state, 'migration.study');

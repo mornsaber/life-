@@ -16,7 +16,8 @@ import { createEmployer } from '../src/modules/career/Employers.js';
 import { foreignFactor, ownerNote } from '../src/modules/world/ForeignFirms.js';
 import { officesOf } from '../src/modules/world/CompanyOffices.js';
 import { LANGUAGE_FLUENT } from '../src/modules/world/Immigration.js';
-import { ensureMigration } from '../src/modules/world/Migration.js';
+import { ensureMigration, arrive } from '../src/modules/world/Migration.js';
+import { VIEWS } from '../src/ui/Renderer.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 function life(cc = 'US', startYear = 1950, seed = 4) {
@@ -64,6 +65,29 @@ const tests = {
     const job = state.career.job;
     assert.equal(job.employer.parent, 'US');
     assert.ok(officesOf(state, job, 1990).includes('US') && officesOf(state, job, 1990).includes('GB'));
+  },
+  'a multinational group\'s head is its Group Chief Executive; a foreign subsidiary\'s, its Country Managing Director'() {
+    const titlesAt = (cc, startYear) => {
+      const { state } = life(cc, startYear);
+      return employers(state, 'corporate', 200).filter((e) => ['enterprise', 'mega'].includes(e.size));
+    };
+    const gb = titlesAt('GB', 1950);
+    const home = gb.find((e) => !e.parent && e.titleMap?.ceo);
+    assert.equal(home?.titleMap.ceo, 'Group Chief Executive', 'a British group in 1990');
+    assert.equal(home.titleMap.vp, 'Group Director');
+    const sub = gb.find((e) => e.parent);
+    if (sub) assert.equal(sub.titleMap?.ceo, 'Country Managing Director');
+    assert.ok(titlesAt('GB', 1930).some((e) => !e.parent && e.titleMap?.ceo === 'Group Managing Director'), 'before the mid-1980s, the Group Managing Director');
+    const us = titlesAt('US', 1950).filter((e) => !e.parent);
+    assert.ok(us.length && us.every((e) => !e.titleMap?.ceo || e.titleMap.ceo !== 'Group Chief Executive'), 'an American group\'s head stays its CEO');
+  },
+  'six language classes, the ones that matter to this life'() {
+    const { state, ctx } = life('US', 1950);
+    arrive(ctx, 'DE', { visa: 'work' });
+    state.people.list.push({ id: 'sp1', alive: true, relation: 'spouse', nationality: 'JP', firstName: 'Aiko' });
+    const offered = [...VIEWS.move(state, {}).matchAll(/data-action="migration.study" data-arg="([^"]+)"/g)].map((m) => m[1]);
+    assert.equal(offered.length, 6);
+    assert.deepEqual(offered.slice(0, 2), ['German', 'Japanese'], 'the language here, then the family\'s');
   },
   'no foreign groups in a planned economy'() {
     const { state } = life('RU', 1930);

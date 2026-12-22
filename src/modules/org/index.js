@@ -18,8 +18,21 @@ import { ensureDepartment } from '../career/ManagementEngine.js';
 import { employerAt } from './Reentry.js';
 import { OfficeActions, officeTick, syncOfficeSeat } from './ElectedOffices.js';
 
+/**
+ * A firm renamed (a merger, a takeover, privatisation, a new brand) is renamed everywhere: the
+ * organisation behind a private employer goes by the employer's name. Public bodies keep their own
+ * (the employer there is often a division of a bigger department).
+ */
+function syncFirmName(state) {
+  const e = state?.career?.job?.employer;
+  const org = e?.orgId ? state.orgs?.byId?.[e.orgId] : null;
+  if (!org || org.business || e.sector !== 'private' || !e.name || org.name === e.name) return;
+  org.name = e.name;
+}
+
 /** No post is held by someone who has left: people leave by many roads, so sweep once. */
 function clearDepartedHeads(state) {
+  syncFirmName(state);
   const myOrg = state?.career?.job?.employer?.orgId ?? null;
   for (const org of Object.values(state?.orgs?.byId ?? {})) {
     if (!org?.people || org.military) continue;

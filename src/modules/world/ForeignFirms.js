@@ -58,11 +58,42 @@ function shareFor(state, cc, y) {
 }
 
 /** createEmployer hook: perhaps the employer belongs to a group abroad. */
-function maybeForeign(state, employer, profession, _regionId, known = null) {
+/**
+ * Group titles at the big multinationals (outside America, where the head stays the CEO): the head
+ * of the whole group is its Group Managing Director, from the mid-1980s its Group Chief Executive,
+ * with group directors and regional managing directors below; a foreign group's subsidiary here is
+ * run by its Country Managing Director. A firm's own titles (a Japanese firm's buchō) stand.
+ */
+const GROUP_CAREERS = { corporate: { top: 'ceo', below: 'vp', region: 'seniorDirector' }, insurance: { top: 'ceo', below: 'vp' } };
+function groupTitles(state, employer, profession) {
+  const g = GROUP_CAREERS[profession.template ?? profession.id];
+  const y = yearNow(state);
+  if (!g || !['enterprise', 'mega'].includes(employer.size) || y < 1960) return;
+  const ids = new Set(profession.levels.map((l) => l.id));
+  const set = (id, title) => { if (id && ids.has(id) && !employer.titleMap?.[id]) employer.titleMap = { ...(employer.titleMap ?? {}), [id]: title }; };
+  if (employer.parent) {
+    set(g.top, 'Country Managing Director');
+    set(g.below, 'Deputy Country Managing Director');
+    return;
+  }
+  if (here(state) === 'US') { set(g.region, 'Regional President'); return; }
+  set(g.top, y >= 1985 ? 'Group Chief Executive' : 'Group Managing Director');
+  set(g.below, 'Group Director');
+  set(g.region, 'Regional Managing Director');
+}
+
+function maybeForeign(state, employer, profession, regionId, known = null) {
   if (!state?.character) return;
+  shapeOwner(state, employer, profession, regionId, known);
+  groupTitles(state, employer, profession);
+}
+
+function shapeOwner(state, employer, profession, _regionId, known = null) {
   const cc = here(state);
   const y = yearNow(state);
   let parent = known;
+  // A named firm's ownership is a matter of record: no foreign owner unless it had one.
+  if (!parent && employer.firmId) return;
   if (!parent) {
     if (!SIZES.includes(employer.size) || !MULTINATIONAL.includes(profession.template ?? profession.id)) return;
     const rng = new Random((((state.world?.seed ?? 1) * 2654435761) ^ (hash(employer.id ?? employer.name) + 0x2b1)) >>> 0);

@@ -268,7 +268,7 @@ export function createEmployer(rng, state, profession, regionId, { agencyId = nu
     ...(firm?.titles && !agency ? { titleMap: { ...firm.titles } } : {}),
   };
   // A big private employer may be a subsidiary of a foreign group (a Japanese car plant in Kentucky).
-  if (profession.sector === 'private' && !stateOwned && !agency && (!firm?.firmId || firm.parent)) foreignOwner?.(state, employer, profession, regionId, firm?.parent ?? null);
+  if (profession.sector === 'private' && !stateOwned && !agency) foreignOwner?.(state, employer, profession, regionId, firm?.parent ?? null);
   // Every employer is a department of a persistent organization.
   attachOrg(state, employer, profession, regionId);
   if (merged && cc && cc !== 'US') employer.division = `${cityName(regionId)} ${profession.id === 'police' ? 'Division' : 'Area'}`;

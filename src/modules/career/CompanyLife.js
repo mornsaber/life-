@@ -158,8 +158,10 @@ function event(ctx, job, c, rng) {
   const grade = job.grade ?? 1;
   const k = kindOf(state);
   if (state.character.age - c.lastEvent < EVENT_GAP) return;
+  // A real firm (world/NamedFirms.js) has its real history: its mergers, collapse and renaming come from the record.
+  const real = Boolean(job.employer.firmId);
   // Collapse: only from the edge.
-  if (c.health < 15 && rng.chance(0.3)) {
+  if (!real && c.health < 15 && rng.chance(0.3)) {
     remember(state, c, 'collapsed', `${job.employer.name} collapsed.`);
     c.share = 0;
     if (job.equity) job.equity.grants = [];
@@ -176,7 +178,7 @@ function event(ctx, job, c, rng) {
     return;
   }
   // A young company floats (startup options pay out).
-  if (c.young && !c.listed && c.health >= 65 && rng.chance(0.12)) {
+  if (!real && c.young && !c.listed && c.health >= 65 && rng.chance(0.12)) {
     c.listed = true; c.young = false; c.share = 100;
     const mult = rng.float(2, 12);
     const pay = cashOptions(ctx, job, mult, 'float');
@@ -187,7 +189,7 @@ function event(ctx, job, c, rng) {
   }
   const roll = rng.next();
   // Acquired: smaller and weaker companies get bought.
-  if (roll < (['enterprise', 'mega'].includes(size) ? 0.02 : c.health < 45 ? 0.1 : 0.05)) {
+  if (!real && roll < (['enterprise', 'mega'].includes(size) ? 0.02 : c.health < 45 ? 0.1 : 0.05)) {
     const parent = newParent(rng, job);
     const old = job.employer.name;
     c.parent = parent;
@@ -208,16 +210,20 @@ function event(ctx, job, c, rng) {
     return ctx.log(`${old} was bought by ${parent}. New logo, new systems, and your job title mapped onto theirs.`, '🤝', 'info');
   }
   // A merger of equals: two people for every senior seat.
-  if (BIG.includes(size) && roll < 0.14) {
+  if (!real && BIG.includes(size) && roll < 0.14) {
     const partner = newParent(rng, job);
-    remember(state, c, 'merger', `${job.employer.name} merged with ${partner}.`);
-    if (grade >= 5) return ctx.prompt({ type: 'companyLife.overlap', icon: '⚖️', title: 'A Merger of Equals', text: `${job.employer.name} is merging with ${partner}. There are two of everyone at your level, and one seat.`,
+    remember(state, c, 'merger', `${job.employer.name.replace(/ \(part of [^)]*\)$/, '')} merged with ${partner}.`);
+    // The merged company takes both names: Summit Auto Parts and Meridian Manufacturing become Summit–Meridian Auto Parts.
+    const old = job.employer.name.replace(/ \(part of [^)]*\)$/, '');
+    const [first, ...rest] = old.split(' ');
+    if (rest.length && !old.includes('–')) rename(job, `${first}–${partner.split(' ')[0]} ${rest.join(' ')}`);
+    if (grade >= 5) return ctx.prompt({ type: 'companyLife.overlap', icon: '⚖️', title: 'A Merger of Equals', text: `${old} is merging with ${partner}${job.employer.name !== old ? `, as ${job.employer.name}` : ''}. There are two of everyone at your level, and one seat.`,
       options: [
         { id: 'fight', label: `🥊 Compete for the seat (${Math.round(overlapOdds(job) * 100)}%)` },
         { id: 'package', label: `💼 Take the package (${money(package_(job))})` },
         { id: 'down', label: '🪜 Take the role below' },
       ], data: { merger: true } });
-    return ctx.log(`${job.employer.name} merged with ${partner}. Two of every department became one.`, '⚖️', 'info');
+    return ctx.log(`${old} merged with ${partner}${job.employer.name !== old ? ` to form ${job.employer.name}` : ''}. Two of every department became one.`, '⚖️', 'info');
   }
   // A reorganization: a new boss.
   if (roll < 0.26) {
