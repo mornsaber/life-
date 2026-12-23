@@ -17,12 +17,14 @@ const FORCE_SIZE = { small: 40, medium: 400, large: 3000, enterprise: 15000, meg
 /**
  * Badge numbers by seniority, as many departments issue them: badge 1 is the longest-serving member of
  * that rank, a recruit gets the highest number, and the number falls as the senior people ahead of you
- * retire. Each rank that carries a number has its own, smaller series (sergeants' shields are numbered
- * among the sergeants). Lieutenants and above carry rank, not a number.
+ * retire. Each rank band has its own, smaller series: sergeants' shields are numbered among the
+ * sergeants, lieutenants', captains' and majors' among the command officers. The top chairs (chief,
+ * deputy and assistant chiefs, sheriff, undersheriff, warden, superintendent, director) wear a ranked
+ * badge with no number (TOP_BADGE).
  */
 export function seniorityNumber(job, tier) {
   const staff = job?.employer?.agencyStaff ?? FORCE_SIZE[job?.employer?.size] ?? 400;
-  const pool = Math.max(8, Math.round(staff * (tier === 'line' ? 0.85 : 0.12)));
+  const pool = Math.max(tier === 'command' ? 3 : 8, Math.round(staff * (tier === 'line' ? 0.85 : tier === 'command' ? 0.035 : 0.12)));
   const years = tier === 'line' ? job?.yearsAtEmployer ?? 0 : job?.yearsInLevel ?? 0;
   const career = tier === 'line' ? 30 : 15;
   const ahead = Math.max(0, 1 - years / career);
@@ -35,7 +37,9 @@ export function rankWord(id, word) {
   const W = { recruit: 'RECRUIT', cadet: 'CADET', trainee: 'TRAINEE', trooper: 'TROOPER', deputy: 'DEPUTY', detective: 'DETECTIVE', seniorDetective: 'DETECTIVE', detSergeant: 'SERGEANT', detLieutenant: 'LIEUTENANT', detCaptain: 'CAPTAIN', sergeant: 'SERGEANT', lieutenant: 'LIEUTENANT', captain: 'CAPTAIN', major: 'MAJOR', deputyChief: 'DEP. CHIEF', chief: 'CHIEF', superintendent: 'SUPT.', undersheriff: 'UNDERSHERIFF', deputyWarden: 'DEP. WARDEN', warden: 'WARDEN', investigator: 'INVESTIGATOR', majorCrimes: 'INVESTIGATOR', commander: 'COMMANDER', administrator: 'ADMINISTRATOR', supervisory: 'SUPERVISOR', supervisor: 'SUPERVISOR', firefighter: 'FIREFIGHTER', engineer: 'ENGINEER', inspector: 'INSPECTOR', battalion: 'BATT. CHIEF', emt: 'EMT', paramedic: 'PARAMEDIC', criticalCare: 'PARAMEDIC', flight: 'FLIGHT MEDIC', fto: 'FTO' };
   return W[r] ?? word;
 }
-/** Which ranks carry a number: the line (and its senior grades and specialists), and sergeants; not lieutenants and above. */
+/** The chairs at the very top: a ranked badge, no number ("CHIEF" on the ribbon, stars on the seal). */
+export const TOP_BADGE = /chief|superintendent|undersheriff|^warden|deputyWarden|associateWarden|director|administrator|regional|commissioner/i;
+/** Rank bands for numbering: the line (and its senior grades and specialists), sergeants, and command officers. */
 const NUMBERED_LINE = /^(recruit|cadet|trainee|officer|senior|trooper|deputy|court|agent|firefighter|engineer|driver|inspector|emt|paramedic|criticalCare|flight|warden|gang|classification|reentry|investigator|detective|seniorDetective|majorCrimes)$/;
 const NUMBERED_SUPER = /^(sergeant|detSergeant|supervisory|fto|supervisor)$/;
 export function badgeTier(id) {

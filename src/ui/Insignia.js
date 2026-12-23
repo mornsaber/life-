@@ -23,7 +23,7 @@ import { branchOf } from '../modules/military/MilitaryEngine.js';
 const GOLD = '#d4a017';
 const SILVER = '#c9ced6';
 import { policeShield, sheriffStar, fireCross, emsShield, brunswickStar, capStar, polizeistern, rfWreath, flamingGrenade, itEagle, militsiyaCockade } from './Badges.js';
-import { badgeNumber, seniorityNumber, rankWord, badgeTier, badgeDevice } from '../modules/career/BadgeNumbers.js';
+import { badgeNumber, seniorityNumber, rankWord, badgeTier, badgeDevice, TOP_BADGE } from '../modules/career/BadgeNumbers.js';
 
 const svg = (w, body, h = 34) => `<svg class="insignia-svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${drawGlyphs(body)}</svg>`;
 
@@ -1654,7 +1654,7 @@ function serviceWordOf(job, key, country) {
 const SERVICE_WORD = { police: 'POLICE', transitPolice: 'TRANSIT', universityPolice: 'CAMPUS', airportPolice: 'AIRPORT', privatePolice: 'SPECIAL', corrections: 'CORRECTION', jail: 'CORRECTION', federalPrisons: 'CORRECTION', privatePrisons: 'CORRECTION', gameWarden: 'WARDEN', borderPatrol: 'BORDER PATROL', probation: 'PROBATION', statePolice: 'STATE POLICE', constable: 'CONSTABLE' };
 const POLICE_WORD = { DE: 'POLIZEI', AT: 'POLIZEI', CH: 'POLIZEI', FR: 'POLICE', BE: 'POLICE', IT: 'POLIZIA', ES: 'POLICÍA', PT: 'POLÍCIA', BR: 'POLÍCIA', NL: 'POLITIE', MX: 'POLICÍA', AR: 'POLICÍA' };
 const GOLD_RANKS = /sergeant|Sergeant|lieutenant|Lieutenant|captain|Captain|chief|Chief|major|super|warden|undersheriff|commander|administrator|detective|Detective|investigator|majorCrimes|supervis|watch|pail|regional|battalion|deputy(?!$)|director/;
-const TOP_RANK = /chief|superintendent|undersheriff|^warden|director|administrator|regional|chiefPatrol/;
+const TOP_RANK = TOP_BADGE;
 /** undefined: no opinion (fall through); null: no badge; otherwise { svg, label }. */
 /** How seniority numbers work, shown beside a numbered badge rather than in its name. */
 const SENIORITY_NOTE = 'Numbered by seniority: the number falls as those above you leave.';
@@ -1668,7 +1668,8 @@ function breastBadge(job, key, id, country, y, us) {
   // An American detective carries the gold shield (New York's famously), whatever the grade.
   const goldShield = us && job?.assignment?.id === 'cid' && /Detective/.test(job?.title ?? '');
   const gold = (GOLD_RANKS.test(id) && !lineWarden) || job?.track === 'mgmt' || titledRank(job)?.tier === 'command' || goldShield;
-  const top = TOP_RANK.test(id) && !lineWarden;
+  // An EMS service's "deputy" is its deputy director, not a deputy sheriff on the line.
+  const top = (TOP_RANK.test(id) && !lineWarden) || (key === 'ems' && id === 'deputy');
   const metal = gold ? 'gold' : 'silver';
   // Prison officers and customs officers abroad wear their own service's cap badge, not the police star.
   if (police && !us && ['corrections', 'jail', 'federalPrisons', 'privatePrisons'].includes(key)) {
@@ -1709,10 +1710,10 @@ function breastBadge(job, key, id, country, y, us) {
   // An agency with its own titles (NYC Correction's Captain on the sergeant rung): the badge reads the title.
   const titled = titledRank(job);
   const tier = titled?.tier ?? badgeTier(id);
-  const number = tier === 'command' || top ? null : seniorityNumber(job, tier);
+  const number = top ? null : seniorityNumber(job, tier);
   const device = titled ? titled.device : badgeDevice(id);
   const numberNote = number != null ? `, No. ${number}` : '';
-  const seniority = number != null ? { note: tier === 'supervisor' ? `${SENIORITY_NOTE} Sergeants are numbered among themselves.` : SENIORITY_NOTE } : {};
+  const seniority = number != null ? { note: tier === 'supervisor' ? `${SENIORITY_NOTE} Sergeants are numbered among themselves.` : tier === 'command' ? `${SENIORITY_NOTE} Command officers are numbered among themselves.` : SENIORITY_NOTE } : {};
   if (key === 'sheriff') return { svg: sheriffStar({ gold, rank: titled?.word ?? rankWord(id, 'DEPUTY'), number, device }), label: `${metal[0].toUpperCase()}${metal.slice(1)} sheriff's star${numberNote}`, ...seniority };
   // Texas and Arizona constables wear a star too, lettered for the precinct.
   if (key === 'constable') return { svg: sheriffStar({ gold, rank: id === 'constable' ? 'CONSTABLE' : titled?.word ?? rankWord(id, 'DEPUTY'), number, device }), label: `${metal[0].toUpperCase()}${metal.slice(1)} constable's star${numberNote}`, ...seniority };
