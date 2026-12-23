@@ -404,6 +404,8 @@ export function hire(ctx, { professionId, levelId, employer, step = 1, merit = 0
   if (station) ctx.emit('region:relocate', { regionId: station, reason: `${employer.name} assigned your duty station${employer.benefits.housing ? ' (government housing provided)' : ''}.` });
 
   const level = levelById(profession, levelId);
+  // A rung this country's ladder doesn't have (a career whose ladder differs abroad): no hire, not a crash.
+  if (!level) return null;
   const job = {
     professionId,
     sector: profession.sector,

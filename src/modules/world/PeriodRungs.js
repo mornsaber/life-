@@ -3,6 +3,8 @@
  * Exact titles (whole words), the earlier era first, so 1870 gets the Victorian word and 1930 the
  * interwar one. Applied to job titles (Eras.periodTitle) and to rendered pages (Eras.periodText).
  */
+import { JUDGE_RUNGS } from './JudicialLadders.js';
+
 const R = (modern, ...pairs) => pairs.map(([old, until, from]) => (from == null ? [modern, old, until] : [modern, old, until, from]));
 
 export const PERIOD_RUNGS = [
@@ -378,6 +380,9 @@ LOCAL.HK = [];
 COUNTRY_RUNGS.HK = [['Hong Kong Police Force', 'Royal Hong Kong Police Force', 1997, 1969]];
 LOCAL.IE = LOCAL.GB; LOCAL.NZ = LOCAL.AU; LOCAL.AT = LOCAL.DE; LOCAL.BE = LOCAL.FR;
 for (const [cc, pairs] of Object.entries(LOCAL)) COUNTRY_RUNGS[cc] = [...(COUNTRY_RUNGS[cc] ?? []), ...A(pairs)];
+
+// The bench in the words of its day (world/JudicialLadders.js), by country and nation.
+for (const [cc, list] of Object.entries(JUDGE_RUNGS)) COUNTRY_RUNGS[cc] = [...(COUNTRY_RUNGS[cc] ?? []), ...list.map(([modern, old, until, from = 0, states = null]) => [modern, old, until, from, states, ['judiciary']])];
 
 /** The legislature's own staff (careers-public.js) under each parliament's titles: the Westminster clerks, the heads elsewhere. */
 const CLERKS = ['Committee Assistant', 'Assistant Clerk', 'Senior Clerk', 'Principal Clerk of Public Bills', "Speaker's Counsel", 'Deputy Principal Clerk', 'Principal Clerk', 'Clerk Assistant'];

@@ -15,6 +15,8 @@
  * The top rung of each is the office itself: reached only by winning (or being appointed to) it.
  */
 import { L } from '../../career/Ladder.js';
+import { yearsInProfession } from '../../../core/State.js';
+import { COMMON_LAW } from '../../world/JudicialLadders.js';
 import { NO_CORONER_STATES, NO_COUNTY_STATES, CONSTABLE_STATES } from '../../politics/CountyStates.js';
 
 export { NO_CORONER_STATES, NO_COUNTY_STATES, CONSTABLE_STATES };
@@ -37,10 +39,17 @@ const trialCourt = (city, stateId) => (stateId === 'DC' ? 'Superior Court of the
 
 const careers = {
   judiciary: {
-    ...COUNTY, sector: 'state', id: 'judiciary', name: 'State Judiciary', icon: '⚖️', payMultiplier: 1.15, minAge: 30, background: 'strict', exam: null,
+    // Every country has a bench (its own ladder abroad: world/JudicialLadders.js).
+    ...COUNTY, countries: null, sector: 'state', id: 'judiciary', name: 'State Judiciary', icon: '⚖️', payMultiplier: 1.15, minAge: 30, background: 'strict', exam: null,
     benefits: { pension: 'stateGov', ssCovered: true },
     employerName: (city, _rng, _stateName, stateId) => trialCourt(city, stateId),
     entry: { education: { program: 'jd' }, credentials: ['barLicense'] },
+    // In the common-law countries the bench is filled from the senior bar: years in practice first.
+    eligible: (state) => {
+      const cc = state?.character?.countryId ?? 'US';
+      if (cc === 'US' || !COMMON_LAW.includes(cc)) return { ok: true };
+      return yearsInProfession(state, ['law', 'prosecution', 'publicDefender', 'intlJustice']) >= 7 ? { ok: true } : { ok: false, reason: 'Seven years in practice at the bar first: judges here are appointed from experienced lawyers' };
+    },
     ladder: [
       ['hearingOfficer', 'Hearing Officer', 6, { req: { credentials: ['barLicense'] }, abilities: ['represent'] }],
       ['commissioner', 'Court Commissioner', 7, { req: { credentials: ['barLicense'] }, abilities: ['represent', 'sign'] }],

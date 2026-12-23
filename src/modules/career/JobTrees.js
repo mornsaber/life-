@@ -25,6 +25,7 @@ import { TRADITIONS, clergyEligibility } from '../community/Religions.js';
 import { PACK_PROFESSIONS, MUNICIPAL_PROFESSIONS, STATE_PROFESSIONS, FEDERAL_PROFESSIONS } from '../content/careerPacks.js';
 import { AGENCIES, NEUTRAL_TITLES, nationalProfessionId } from '../world/NationalAgencies.js';
 import { LOCAL_AGENCIES, agencyExists } from '../world/LocalAgencies.js';
+import { judiciaryVariant } from '../world/JudicialLadders.js';
 import { currentCountry } from '../../core/Locale.js';
 import { stateIdOf, REGIONS } from '../life/Regions.js';
 import { dioceseName, anglicanDioceseName } from '../community/Dioceses.js';
@@ -157,20 +158,35 @@ function ownLadder(t, spec, titles = {}) {
   return [...own.slice(0, at), ...postings, ...own.slice(at)];
 }
 const LOCAL_VARIANTS = {};
+/** A country's version of a career from its LocalAgencies entry (own name, employer, titles or ladder). */
+const localVariant = (t, cc, a) => ({
+  ...t,
+  name: a.name ?? t.name,
+  localCountry: cc,
+  ...(a.citizensOnly ? { citizensOnly: true } : {}),
+  ...(a.minAge ? { minAge: a.minAge } : {}),
+  ...(a.employer ? { employerName: (city, _rng, stateName, stateId) => a.employer(city, stateId, stateName) } : {}),
+  levels: a.ladder ? ownLadder(t, a.ladder, a.titles) : t.levels.map((l) => (a.titles?.[l.id] ? { ...l, title: a.titles[l.id] } : l)),
+  ...(a.ladder ? { ownRanks: true } : {}), ...(a.maxSize ? { maxSize: a.maxSize } : {}),
+});
 for (const [cc, table] of Object.entries(LOCAL_AGENCIES)) {
   for (const [id, a] of Object.entries(table)) {
     const t = PROFESSIONS[id];
     if (!a || !t) continue;
-    (LOCAL_VARIANTS[id] ??= {})[cc] = {
-      ...t,
-      name: a.name ?? t.name,
-      localCountry: cc,
-      ...(a.citizensOnly ? { citizensOnly: true } : {}),
-      ...(a.employer ? { employerName: (city, _rng, stateName, stateId) => a.employer(city, stateId, stateName) } : {}),
-      levels: a.ladder ? ownLadder(t, a.ladder, a.titles) : t.levels.map((l) => (a.titles?.[l.id] ? { ...l, title: a.titles[l.id] } : l)),
-      ...(a.ladder ? { ownRanks: true } : {}), ...(a.maxSize ? { maxSize: a.maxSize } : {}),
-    };
+    (LOCAL_VARIANTS[id] ??= {})[cc] = localVariant(t, cc, a);
   }
+}
+// The judiciary everywhere (world/JudicialLadders.js): built for each country the first time it's asked for.
+if (PROFESSIONS.judiciary) {
+  const t = PROFESSIONS.judiciary;
+  const cache = {};
+  LOCAL_VARIANTS.judiciary = new Proxy(cache, {
+    get(target, cc) {
+      if (typeof cc !== 'string' || cc === 'US') return undefined;
+      if (!(cc in target)) { const a = judiciaryVariant(cc); target[cc] = a ? localVariant(t, cc, a) : undefined; }
+      return target[cc];
+    },
+  });
 }
 // The command ranks inserted for big agencies (Ladder.js megaRanks: "Assistant Chief", "Chief of
 // Department") are American names. Abroad, a service takes the country's own fire-service command

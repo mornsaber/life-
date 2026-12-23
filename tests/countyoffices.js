@@ -65,6 +65,27 @@ const tests = {
     assert.match(name, /Constable, Precinct \d/);
     assert.match(serviceBadge(state.career.job, p, 'US').label, /constable's star/);
   },
+  'the bench everywhere, in each country\'s own words and of its day'() {
+    const ladder = (cc, year, regionId) => {
+      setCurrentCountry(cc);
+      const { engine, state } = life({ cc, regionId, startYear: year - 40, age: 39 });
+      engine.ageUp(); state.prompts = [];
+      if (regionId) state.character.regionId = regionId;
+      const p = professionsFor(state).find((x) => x.id === 'judiciary');
+      assert.ok(p, `${cc}: a judiciary`);
+      return p.levels.map((l) => hire(engine.context(), { professionId: 'judiciary', levelId: l.id, employer: createEmployer(new Random(2), state, p, state.character.regionId) })?.title);
+    };
+    try {
+      assert.ok(ladder('GB', 1965, 'london').includes('County Court Judge'), 'England before 1972');
+      assert.ok(ladder('GB', 2015, 'london').includes('Justice of the Supreme Court'), 'the Supreme Court from 2009');
+      assert.ok(ladder('GB', 1990, 'edinburgh').includes('Sheriff'), 'Scotland\'s sheriffs');
+      assert.ok(ladder('FR', 1990).includes('Juge'));
+      assert.ok(ladder('DE', 2000).includes('Richter am Bundesgerichtshof'));
+      assert.ok(ladder('JP', 1935).some((t) => /Daishin-in/.test(t)), 'Japan before 1947');
+      assert.ok(ladder('KE', 2000).includes('Chief Justice'), 'a common-law country without its own table');
+      assert.ok(ladder('BR', 2000).includes('Judge of First Instance'), 'a civil-law country without its own table');
+    } finally { setCurrentCountry('US'); }
+  },
   'elected only where the state elects it'() {
     const houston = life({ startYear: 1960, age: 50 });
     const boston = life({ regionId: 'boston', startYear: 1960, age: 50 });
