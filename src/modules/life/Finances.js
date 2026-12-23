@@ -52,6 +52,18 @@ const HOUSING_SHARE = 0.45;
 /** Lifestyle spending: a regional floor plus a share of discretionary income (after tax, housing and 401k). */
 export const LIVING_FLOOR = 8000;
 export const LIFESTYLE_SHARE = 0.85;
+/**
+ * How you spend what's left after tax, housing and saving for retirement: your choice, on the Money
+ * tab. Comfortable spends most of it (the default; people live up to their income); frugal half;
+ * lavish all of it and a little more. Living with your parents, you spend less of it (no bills to
+ * share, and a reason to save).
+ */
+export const SPENDING = {
+  frugal: { label: 'Frugal', share: 0.5, hint: 'Plain food, few treats, make do and mend: save half of what\u2019s left' },
+  comfortable: { label: 'Comfortable', share: LIFESTYLE_SHARE, hint: 'Live up to your income, and put a little by' },
+  lavish: { label: 'Lavish', share: 1.05, hint: 'Dine well, travel, buy the best: spend it all, and then some' },
+};
+export const spendingOf = (state) => SPENDING[state.finances?.spending] ?? SPENDING.comfortable;
 const LIVING_MINIMUM = 6000;
 /** Living at home: parents cover most of it. */
 const LIVING_AT_HOME = 2000;
@@ -211,10 +223,12 @@ export const Finances = {
         const minimum = (atHome ? LIVING_AT_HOME : LIVING_MINIMUM) * (region.col ?? 1) * eraScale(state, 'living') * countryWageFactor(state) ** 0.7;
         // A second adult adds about half again to household needs (OECD equivalence scale).
         const household = married ? 1.5 : 1;
-        const lifestyle = (LIVING_FLOOR * eraScale(state, 'living') * countryWageFactor(state) ** 0.7 * household * Math.sqrt(region.col) + Math.max(0, discretionary) * LIFESTYLE_SHARE) * (1 + STATES[region.state].salesTax / 2);
+        const share = spendingOf(state).share * (atHome ? 0.7 : 1);
+        const lifestyle = ((atHome ? 0.5 : 1) * LIVING_FLOOR * eraScale(state, 'living') * countryWageFactor(state) ** 0.7 * household * Math.sqrt(region.col) + Math.max(0, discretionary) * share) * (1 + STATES[region.state].salesTax / 2);
         // Spending flexes down when money is tight (harder once the cards are carrying a balance),
         // but never below the bare minimum.
-        const squeeze = cardDebt > 5000 ? 0.8 : 0.92;
+        // (A lavish spender doesn't flex down: it all goes, and the cards take the rest.)
+        const squeeze = state.finances.spending === 'lavish' ? 1.05 : cardDebt > 5000 ? 0.8 : 0.92;
         floor = Math.round(minimum * knob(state, 'costOfLiving'));
         living = Math.round(Math.max(floor, Math.min(lifestyle * knob(state, 'costOfLiving') * (cardDebt > 5000 ? 0.9 : 1), discretionary * squeeze)));
         // A compound at a field post: housed and fed, with little to spend money on.
@@ -293,6 +307,12 @@ export const Finances = {
   },
 
   actions: {
+    /** How you spend what's left. arg: 'frugal' | 'comfortable' | 'lavish' */
+    spending(ctx, style) {
+      if (!SPENDING[style]) return;
+      ctx.state.finances.spending = style;
+      ctx.toast(`Spending: ${SPENDING[style].label}`, 'info');
+    },
     /** arg: '7' | '13' */
     fileBankruptcy(ctx, chapter) {
       fileBankruptcy(ctx, Number(chapter) === 13 ? 13 : 7);
