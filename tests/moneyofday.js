@@ -10,7 +10,8 @@ import { Engine } from '../src/core/Engine.js';
 import { Store } from '../src/core/State.js';
 import { Random } from '../src/core/Random.js';
 import { MODULES } from '../src/modules/registry.js';
-import { localizeMoney, countryOf } from '../src/modules/world/Countries.js';
+import { localizeMoney, countryOf, COUNTRIES } from '../src/modules/world/Countries.js';
+import { setEraYear, periodCurrency, PRESENT } from '../src/modules/world/Eras.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 function shown(year, usd) {
@@ -28,6 +29,25 @@ const tests = {
     assert.ok(pounds(shown(1955, 11500)) > 250 && pounds(shown(1955, 11500)) < 900, `1955: ${shown(1955, 11500)}`);
     assert.ok(pounds(shown(1880, 6000)) < 100, `1880: ${shown(1880, 6000)}`);
     assert.ok(pounds(shown(2026, 11500)) > 7000, 'today, today\'s pounds');
+  },
+  'money of the day elsewhere too, meeting today\'s money without a jump'() {
+    setEraYear(1960);
+    const de = periodCurrency('DE', COUNTRIES.DE.currency);
+    assert.equal(de.code, 'DEM', 'Deutsche Marks in 1960');
+    assert.ok(de.ofTheDay);
+    for (const cc of ['GB', 'DE', 'FR', 'JP', 'IN', 'ZA', 'AU', 'CA', 'SE', 'ES']) {
+      setEraYear(PRESENT - 1);
+      const last = periodCurrency(cc, COUNTRIES[cc].currency).perUsd;
+      setEraYear(PRESENT);
+      const now = periodCurrency(cc, COUNTRIES[cc].currency).perUsd;
+      assert.ok(last / now > 0.85 && last / now < 1.2, `${cc}: last year ${last} vs today ${now}`);
+      // No overnight jump from a devaluation alone: sterling in 1949, the rupee in 1966.
+      for (const y of [1949, 1950, 1966, 1967]) {
+        setEraYear(y - 1); const a = periodCurrency(cc, COUNTRIES[cc].currency);
+        setEraYear(y); const b = periodCurrency(cc, COUNTRIES[cc].currency);
+        if (a.code === b.code) assert.ok(b.perUsd / a.perUsd < 1.4, `${cc} ${y}: ×${(b.perUsd / a.perUsd).toFixed(2)}`);
+      }
+    }
   },
   'small sums in shillings and pence before decimalisation'() {
     assert.match(shown(1950, 150), /\d+s/);

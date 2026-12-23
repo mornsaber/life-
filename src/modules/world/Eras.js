@@ -848,11 +848,25 @@ export function periodCurrency(cc, currency) {
     if (local?.currency && currency) { const [code, symbol, name, perModern, fx] = local.currency; const c = { code, symbol, name, perUsd: perModern == null ? null : currency.perUsd * perModern, perModern, fx }; return ERA_YEAR >= PRESENT || ERA_YEAR == null ? { ...currency, code, symbol, name, perUsd: perModern == null ? currency.perUsd : currency.perUsd * perModern } : ofTheDay(c, currency); }
   }
   if (ERA_YEAR >= PRESENT) return currency;
-  // Where the rates after 1914 are known (sterling), money of the day all the way to the present,
-  // not today's value: a 1930 factory hand earns about £125 a year, not £9,000.
+  // Where the rates after 1914 are known, money of the day all the way to the present, not today's
+  // value: a 1930 factory hand in Britain earns about £125 a year, not £9,000.
   const fx = ERA_YEAR >= 1914 && currency ? periodFxAt(PERIOD_FX[cc], ERA_YEAR) : null;
-  if (fx) return { code: currency.code, symbol: currency.symbol, name: currency.name, perUsd: fx * priceIndex(ERA_YEAR), ofTheDay: true };
-  return ofTheDay(dataCurrency(cc, historyYear(cc, ERA_YEAR), currency), currency);
+  if (fx) {
+    // Today's money is reckoned at purchasing power; the rates are market rates: scale the series so
+    // last year's money of the day meets today's, and the rest of the century keeps its proportions.
+    const last = periodFxAt(PERIOD_FX[cc], PRESENT - 1) * priceIndex(PRESENT - 1);
+    const ppp = last && currency.perUsd ? currency.perUsd / last : 1;
+    // In the money then in use (the Reichsmark, the old franc, the Australian pound), named as it was.
+    const then = dataCurrency(cc, historyYear(cc, ERA_YEAR), currency) ?? currency;
+    return { code: then.code ?? currency.code, symbol: then.symbol ?? currency.symbol, name: then.name ?? currency.name, perUsd: fx * priceIndex(ERA_YEAR) * ppp, ofTheDay: true };
+  }
+  const day = ofTheDay(dataCurrency(cc, historyYear(cc, ERA_YEAR), currency), currency);
+  // Before 1914, the same scaling to today's purchasing-power money, so 1913 and 1914 agree.
+  if (day?.ofTheDay && PERIOD_FX[cc] && currency?.perUsd) {
+    const last = periodFxAt(PERIOD_FX[cc], PRESENT - 1) * priceIndex(PRESENT - 1);
+    if (last) return { ...day, perUsd: day.perUsd * (currency.perUsd / last) };
+  }
+  return day;
 }
 /**
  * Money of the day: before 1914 (or where no fixed rate links an old currency to today's), today's
