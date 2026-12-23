@@ -111,6 +111,22 @@ export function rankShare(job) {
 }
 
 /** The outfit for this job in this year, or null if the job had no uniform to speak of. */
+/**
+ * What the raid jacket says: the American agency's letters at home; abroad the national agency's own
+ * (the NCA, the BKA), read off its name or its offices' names, else plain POLICE.
+ */
+function jacketWord(job, pid, cc) {
+  if (cc === 'US') return pid === 'usms' ? 'POLICE' : pid.toUpperCase();
+  const head = String(job.employer?.name ?? '').split(/\s+[—–-]\s+/)[0].trim();
+  if (/^[A-ZÀ-Ý]{2,6}$/.test(head)) return head;
+  const name = String(getProfession(job.professionId)?.name ?? '');
+  const paren = /\(([A-ZÀ-Ý]{2,6})\)/.exec(name)?.[1];
+  if (paren) return paren;
+  const words = name.split(/\s+/).filter((w) => /^[A-ZÀ-Ý]/.test(w));
+  const acr = words.map((w) => w[0]).join('');
+  return words.length >= 2 && acr.length <= 5 ? acr : 'POLICE';
+}
+
 export function workOutfit(state, job) {
   if (!job) return null;
   const p = getProfession(job.professionId);
@@ -436,7 +452,7 @@ export function workOutfit(state, job) {
       if (rankShare(job) > 0.55) return null;
       if (pid === 'usss') return { kind: 'work', coat: '#1d1d22', legs: '#1d1d22', hat: '', over: shirtTie('#1d1d1d') + (y >= 1965 ? earpiece() : ''), buttons: null, rank: null, note: `The dark suit${y >= 1965 ? ', the earpiece and the lapel pin' : ''} of the protective detail.` };
       if (y < 1980) return null;
-      return { kind: 'work', coat: NAVY, legs: '#3a3a3a', hat: y >= 1995 ? `<path d="M46 32 Q46 17 60 17 Q74 17 74 32 Z" fill="${NAVY}"/><path d="M60 32 Q72 32 80 35 Q70 36 60 34 Z" fill="${NAVY}"/>` : '', over: letters(pid === 'usms' ? 'POLICE' : pid.toUpperCase()), buttons: null, rank: null, note: 'The raid jacket: plain clothes, until the door goes in.' };
+      return { kind: 'work', coat: NAVY, legs: '#3a3a3a', hat: y >= 1995 ? `<path d="M46 32 Q46 17 60 17 Q74 17 74 32 Z" fill="${NAVY}"/><path d="M60 32 Q72 32 80 35 Q70 36 60 34 Z" fill="${NAVY}"/>` : '', over: letters(jacketWord(job, pid, cc)), buttons: null, rank: null, note: 'The raid jacket: plain clothes, until the door goes in.' };
     }
     case 'privateMilitary': {
       if (y < 1990 || is(job, 'programManager', 'vpOps')) return null;

@@ -17,7 +17,7 @@ import { Store } from '../src/core/State.js';
 import { Random } from '../src/core/Random.js';
 import { MODULES } from '../src/modules/registry.js';
 import { DRAWN } from '../src/ui/InsigniaShapes.js';
-import { serviceMarks, qualBadges, uniformCard, uniformSvg, unitFlashes, peakBadge, insigniaHistoryCard } from '../src/ui/Uniform.js';
+import { serviceMarks, qualBadges, uniformCard, uniformSvg, unitFlashes, peakBadge, insigniaHistoryCard, ranksHeld } from '../src/ui/Uniform.js';
 import { actingTitle } from '../src/modules/career/Advancement.js';
 import { serviceMedal } from '../src/modules/publicservice/TopPosts.js';
 import { periodTitle } from '../src/modules/world/Eras.js';
@@ -79,6 +79,14 @@ const tests = {
     const r = major(queen);
     assert.notEqual(r, q, 'no crown in a republic');
   },
+  'a change of pattern while you hold a rank shows in the badge history (the crown of 1953)'() {
+    const { state } = life('GB', 1910);
+    state.character.age = 50;
+    state.military.service = { branch: 'army', track: 'officer', grade: 3, nation: 'GB', component: 'active', joinedAge: 22, specialty: 'infantry', yearsOfService: 28, ranks: [{ title: 'Major', age: 35, code: 'OF-4', branch: 'army', nation: 'GB' }] };
+    const rows = ranksHeld(state).filter((r) => r.title === 'Major');
+    assert.equal(rows.length, 2, 'promoted in 1945, re-badged in 1953');
+    assert.ok(rows[1].repattern && rows[1].year === 1953 && rows[1].was && rows[1].was !== rows[1].badge);
+  },
   'the sleeve tells the record: stripes, wounds, tours; wings only once there is flight'() {
     const { state } = life('US', 1980);
     state.military.service = { branch: 'army', track: 'enlisted', grade: 4, yearsOfService: 9, wounds: 1, deployments: 2, specialty: 'infantry', schools: { airborne: 20 }, joinedAge: 19 };
@@ -87,7 +95,11 @@ const tests = {
     assert.match(marks, /Overseas bars \(2\)/);
     assert.match(marks, /Wound stripe/);
     assert.ok(qualBadges(state).some((b) => /Parachut/.test(b.label)), 'jump wings in an age of flight');
-    assert.match(uniformCard(state), /Infantry: the corps colour/);
+    // The branch colour is told only where it's worn: the garrison cap's piping (1942-2001), not today's beret.
+    assert.doesNotMatch(uniformCard(state), /your arm's colour/);
+    const sixties = life('US', 1935).state;
+    sixties.military.service = { ...state.military.service };
+    assert.match(uniformCard(sixties), /Infantry \(Light blue\): your arm's colour, the piping on your garrison cap/);
     // A world without aircraft has no jump wings, whatever the course was called.
     const early = life('GB', 1820).state;
     early.military.service = { branch: 'army', nation: 'GB', track: 'enlisted', grade: 1, yearsOfService: 9, specialty: 'infantry', schools: { airborne: 20 }, joinedAge: 19 };

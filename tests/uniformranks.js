@@ -6,7 +6,7 @@
  *   node tests/uniformranks.js
  */
 import assert from 'node:assert/strict';
-import { PROFESSIONS } from '../src/modules/career/JobTrees.js';
+import { PROFESSIONS, getProfession } from '../src/modules/career/JobTrees.js';
 import { jobInsignia } from '../src/ui/Insignia.js';
 import { workOutfit } from '../src/ui/Workwear.js';
 import { setEraYear } from '../src/modules/world/Eras.js';
@@ -33,6 +33,16 @@ const tests = {
     assert.ok(badge('constable', 'chiefDeputy'));
     assert.ok(badge('constable', 'constable'));
     assert.notEqual(badge('constable', 'chiefDeputy'), badge('constable', 'constable'));
+  },
+  'a raid jacket abroad carries the national agency\u2019s letters, not the FBI\u2019s'() {
+    const st = (cc) => ({ character: { countryId: cc, gender: 'male', age: 40 }, world: { year: 2015 }, year: 2015 });
+    const said = (cc, id, emp) => workOutfit(st(cc), { professionId: id, levelId: getProfession(id).levels[1].id, employer: { name: emp, size: 'large' }, abilities: [] })?.over.match(/>([A-Z]+)</)?.[1];
+    setEraYear(2015);
+    try {
+      assert.equal(said('GB', 'gb_fbi', 'NCA \u2014 Investigations'), 'NCA');
+      assert.equal(said('DE', 'de_fbi', 'Bundeskriminalamt'), 'BKA');
+      assert.equal(said('US', 'fbi', 'FBI Field Office'), 'FBI');
+    } finally { setEraYear(null); }
   },
   'the Vatican\u2019s Chief Brigadier outranks a Brigadier on the sleeve'() {
     const b = badge('vaticanGendarmerie', 'brigadier', 'VA');

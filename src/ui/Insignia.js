@@ -428,11 +428,15 @@ export function insigniaNation(cc, { police = false } = {}) {
  * where this life's country has become a republic. Without a life, history's: Victoria's to 1901,
  * the King's to 1952, St Edward's to 2022, the King's again after.
  */
+let BADGE_YEAR = null;
+/** Draw badges as of a past year of this life (null: the life's own year). */
+export const setBadgeYear = (y) => { BADGE_YEAR = y ?? null; };
 export function syncCrown(cc = null) {
   const st = getEraState();
-  const y = st?.character ? st.character.birthYear + st.character.age : eraYear() ?? PRESENT;
+  // A badge drawn for an earlier year of the life (the badge history, setBadgeYear) wears that year's crown.
+  const y = BADGE_YEAR ?? (st?.character ? st.character.birthYear + st.character.age : eraYear() ?? PRESENT);
   const dated = y < 1902 ? 'victorian' : y < 1953 ? 'tudor' : y < 2023 ? 'edward' : 'tudor';
-  if (!st?.world) return setCrownStyle(dated);
+  if (!st?.world || BADGE_YEAR != null) return setCrownStyle(dated);
   const home = cc ?? st.character?.countryId ?? 'GB';
   if (st.world.republics?.[home]) return setCrownStyle('republic');
   let id = null;
