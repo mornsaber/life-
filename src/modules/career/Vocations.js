@@ -33,6 +33,9 @@ import { getProfession } from './JobTrees.js';
 import { nextLevels } from './Ladder.js';
 import { scopeOfType } from '../../core/PromptScope.js';
 import { addLevelGate, leaveJob } from './CareerEngine.js';
+import { hasCredential, grantCredential } from '../credentials/LicensingEngine.js';
+import { CREDENTIALS } from '../credentials/CredentialRegistry.js';
+import { credentialExists } from '../world/Eras.js';
 
 export { compose, VOCATIONS, packFor, vocationOf, peekVocation, setVocationsEnabled } from './vocations/registry.js';
 import { VOCATIONS, packFor, vocationOf, peekVocation } from './vocations/registry.js';
@@ -83,8 +86,30 @@ export const nameOf = (state, item) => (typeof item.name === 'function' ? item.n
 /* Courses                                                             */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Courses that are also certificates in the licence system (credentials/CredentialRegistry.js): one
+ * record, kept there. Where the certificate exists (its years, and for the American ones America, or
+ * the countries listed), holding it is the course; it is taken, renewed and lapses under Licences, and
+ * a vocation's gates and awards read it. Elsewhere, or before it existed, the course is the vocation's own.
+ */
+const COURSE_CREDENTIAL = {
+  acls: 'acls', cfa: 'cfa', typeRating: 'typeRating', indentures: 'indentures', shorthand: 'pitmanShorthand',
+  cloudCert: 'awsCert', projectMgmt: 'pmp', personalTraining: 'cpt', seaSurvival: 'stcw',
+  waterTreatment: ['waterOperator', ['US']], incidentCommand: ['ics300', ['US']], hygiene: ['servSafe', ['US']], siteSafety: ['oshaSafety', ['US']],
+  dispatchCert: ['apco', ['US']], paralegal: ['paralegalCP', ['US']], actuarialFellow: ['soaFSA', ['US', 'CA']], planningCert: ['aicp', ['US']],
+};
+/** The licence-system certificate a course is, here and now, or null. */
+export function linkedCredential(state, course) {
+  const link = COURSE_CREDENTIAL[course?.id];
+  if (!link) return null;
+  const [id, where] = Array.isArray(link) ? link : [link, null];
+  if (!CREDENTIALS[id] || (where && !where.includes(cc(state))) || !credentialExists(state, id)) return null;
+  return id;
+}
 /** Is a course done and still current? */
 export function courseCurrent(state, pack, course) {
+  const cred = linkedCredential(state, course);
+  if (cred) return hasCredential(state, cred);
   const done = peekVocation(state, pack).courses[course.id];
   if (done == null) return false;
   return !course.renew || state.character.age - done < course.renew;
@@ -100,7 +125,8 @@ const isRequired = (c) => Boolean(c.required?.length || c.gateGrade || c.gateMgm
 /** The courses open to you now, with why not where not. */
 export function courseOptions(state, pack) {
   const v = peekVocation(state, pack);
-  return pack.courses.filter((c) => applies(state, pack, c)).map((c) => {
+  // A course that is a certificate is listed once, under Licences & certifications.
+  return pack.courses.filter((c) => applies(state, pack, c) && !linkedCredential(state, c)).map((c) => {
     let reason = null;
     if (v.inCourse) reason = v.inCourse.id === c.id ? `Under way, done at ${v.inCourse.until}` : 'One course at a time';
     else if (courseCurrent(state, pack, c)) reason = c.renew ? `Current until ${v.courses[c.id] + c.renew}` : 'Done';
@@ -348,6 +374,8 @@ function sentOnCourse(ctx, pack) {
   bumpYearly(state, `vocation.course.${pack.id}`);
   if (c.years) { v.inCourse = { id: c.id, until: state.character.age + c.years }; return ctx.log(`${job.employer?.name ?? 'Your employer'} sent you on ${nameOf(state, c)}.`, c.icon ?? '📘', 'info'); }
   if (c.passRate && !rng.chance(clamp(c.passRate + (state.stats.smarts - 60) / 200 + 0.1, 0.3, 0.97))) return ctx.log(`You sat ${nameOf(state, c)} on your employer's account, and failed. Another try next year.`, '📝', 'bad');
+  const cred = linkedCredential(state, c);
+  if (cred) grantCredential(ctx, cred, { silent: true });
   v.courses[c.id] = state.character.age;
   if (!v.history.includes(c.id)) v.history.push(c.id);
   ctx.log(`${job.employer?.name ?? 'Your employer'} sent you on ${nameOf(state, c)}, and you passed.${c.post ? ` You can use the letters ${c.post} now.` : ''}`, c.icon ?? '📘', 'good');
@@ -364,6 +392,14 @@ export const VocationModule = {
     const pack = packFor(state);
     if (!pack || !state.career.job) return;
     const v = vocationOf(state, pack);
+    // One record for a course that is also a certificate: an old save's course becomes the licence;
+    // a licence taken under Licences counts for the vocation's awards and history.
+    for (const c of pack.courses) {
+      const cred = linkedCredential(state, c);
+      if (!cred) continue;
+      if (v.courses[c.id] != null && !state.credentials.held[cred]) grantCredential(ctx, cred, { silent: true });
+      if (hasCredential(state, cred) && !v.history.includes(c.id)) { v.history.push(c.id); v.courses[c.id] ??= state.character.age; }
+    }
     // A long course finishes.
     if (v.inCourse && state.character.age >= v.inCourse.until) {
       const c = pack.courses.find((x) => x.id === v.inCourse.id);
@@ -377,6 +413,7 @@ export const VocationModule = {
     for (const c of pack.courses) {
       const done = v.courses[c.id];
       // Renewals and refreshers are part of the job: done in work time, or on your own account at a small firm.
+      if (linkedCredential(state, c)) continue; // renewed under Licences
       if (c.renew && done != null && state.character.age - done >= c.renew && applies(state, pack, c) && !state.legal?.incarceration) {
         const funded = getProfession(state.career.job.professionId).sector !== 'private' || ['large', 'enterprise', 'mega'].includes(state.career.job.employer?.size);
         const cost = funded ? 0 : costOf(state, c);

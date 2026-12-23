@@ -6,6 +6,7 @@
  *   node tests/vocations.js
  */
 import assert from 'node:assert/strict';
+import { grantCredential } from '../src/modules/credentials/LicensingEngine.js';
 import { Engine } from '../src/core/Engine.js';
 import { Store } from '../src/core/State.js';
 import { Random } from '../src/core/Random.js';
@@ -33,20 +34,19 @@ function doctor({ cc = 'US', year = 2010, specialty = 'generalSurgery', level = 
 }
 
 const tests = {
-  'a surgeon needs ACLS and ATLS before attending, one course a year, and ACLS lapses'() {
-    const { engine, state, p } = doctor();
+  'a surgeon needs ACLS and ATLS before attending; ACLS is the licence system\u2019s, one record'() {
+    const { engine, state, ctx, p } = doctor();
     assert.equal(packFor(state), MED);
     const att = p.levels.find((l) => l.id === 'attending');
     assert.deepEqual(levelCheck(state, att).missing, ['Advanced Cardiac Life Support (ACLS)', 'Advanced Trauma Life Support (ATLS)']);
-    engine.dispatch('vocation.course', 'medicine:acls');
+    // ACLS is a certificate under Licences, not a second course here.
+    assert.ok(!courseOptions(state, MED).some((o) => o.course.id === 'acls'), 'listed once, under Licences');
+    grantCredential(ctx, 'acls', { silent: true });
     engine.dispatch('vocation.course', 'medicine:atls');
-    assert.ok(vocationOf(state, MED).courses.acls != null, 'one course a year');
-    assert.equal(vocationOf(state, MED).courses.atls, undefined, 'one course a year');
-    state.prompts = []; engine.ageUp(); state.prompts = [];
-    engine.dispatch('vocation.course', 'medicine:atls');
+    assert.ok(vocationOf(state, MED).courses.atls != null);
     assert.ok(levelCheck(state, att).ok, 'both done');
-    state.character.age += 3;
-    assert.ok(!levelCheck(state, att).ok, 'ACLS lapses after two years');
+    state.credentials.held.acls.status = 'expired';
+    assert.ok(!levelCheck(state, att).ok, 'a lapsed ACLS holds you back');
   },
   'courses and postings keep their dates'() {
     const { state } = doctor({ year: 1950 });

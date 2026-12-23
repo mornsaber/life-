@@ -3,7 +3,7 @@
  * (career/Vocations.js), on the Work tab.
  */
 import { esc, button, card, kv } from '../Components.js';
-import { packFor, vocationOf, peekVocation, courseOptions, courseCurrent, missingCourses, regulatorOf, nameOf } from '../../modules/career/Vocations.js';
+import { packFor, vocationOf, peekVocation, courseOptions, courseCurrent, missingCourses, regulatorOf, nameOf, linkedCredential } from '../../modules/career/Vocations.js';
 import { getProfession } from '../../modules/career/JobTrees.js';
 import { nextLevels } from '../../modules/career/Ladder.js';
 
@@ -20,7 +20,7 @@ export function vocationCard(state) {
   const profession = getProfession(job.professionId);
   // What the next rungs wait on.
   const next = nextLevels(profession, job.employer?.size ?? 'large', job.levelId);
-  const needs = next.flatMap((l) => missingCourses(state, pack, l).map((c) => `${esc(nameOf(state, c))} <small class="muted">for ${esc(l.title)}</small>`));
+  const needs = next.flatMap((l) => missingCourses(state, pack, l).map((c) => `${esc(nameOf(state, c))} <small class="muted">for ${esc(l.title)}${linkedCredential(state, c) ? ' · under Licences & certifications' : ''}</small>`));
   const courses = courseOptions(state, pack).map(({ course, reason, cost }) => {
     const current = courseCurrent(state, pack, course);
     const status = current ? `✅ ${course.renew ? `current until age ${v.courses[course.id] + course.renew}` : 'done'}` : '';
