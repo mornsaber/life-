@@ -32,7 +32,7 @@ import { postAbroad, postingOf } from '../world/Posting.js';
 import { getProfession } from './JobTrees.js';
 import { nextLevels } from './Ladder.js';
 import { scopeOfType } from '../../core/PromptScope.js';
-import { addLevelGate, leaveJob } from './CareerEngine.js';
+import { addLevelGate, leaveJob, promote } from './CareerEngine.js';
 import { hasCredential, grantCredential } from '../credentials/LicensingEngine.js';
 import { CREDENTIALS } from '../credentials/CredentialRegistry.js';
 import { credentialExists } from '../world/Eras.js';
@@ -304,12 +304,37 @@ function hearing(ctx, pack, data, optionId) {
   }
 }
 
+/**
+ * An elite post that is a real appointment (an agency's deputy director): you're raised to the
+ * career's top rung if you're below it, and hold it under the post's own title for the term.
+ */
+function appoint(ctx, elite) {
+  const job = ctx.state.career.job;
+  const p = job && getProfession(job.professionId);
+  if (!p) return;
+  const top = p.levels.reduce((best, l) => ((l.grade ?? 0) >= (best.grade ?? 0) ? l : best), p.levels[0]);
+  const here = p.levels.find((l) => l.id === job.levelId);
+  if (top && here && (top.grade ?? 0) > (here.grade ?? 0)) promote(ctx, top.id);
+  job.titleMap = { ...(job.titleMap ?? {}), [job.levelId]: elite.name };
+  job.appointedTitle = elite.name;
+  elite.levelId = job.levelId;
+  job.title = job.titleShown = job.titleRaw = elite.name;
+}
+/** The term over: the rung stays, its usual title comes back. */
+function endAppointment(state, elite) {
+  const job = state.career.job;
+  if (!elite.levelId || !job || job.appointedTitle !== elite.name) return;
+  const level = getProfession(job.professionId)?.levels.find((l) => l.id === job.levelId);
+  if (job.titleMap) delete job.titleMap[elite.levelId];
+  delete job.appointedTitle;
+  if (level) job.title = job.titleShown = job.titleRaw = level.title;
+}
+
 function offerElite(ctx, pack) {
   const { state } = ctx;
   const rng = vrng(state);
   const v = vocationOf(state, pack);
-  if (v.elite && v.elite.until > state.character.age) return false;
-  if (v.elite) { ctx.log(`Your term as ${v.elite.name} ended.`, '🏛️', 'info'); v.elite = null; }
+  if (v.elite) return false;
   const clean = !v.record.some((r) => ['conditions', 'suspension', 'erasure'].includes(r.outcome));
   const open = (pack.elite ?? []).filter((e) => applies(state, pack, e) && clean && gradeOf(state) >= (e.minGrade ?? 0) && yearsIn(state, pack) >= (e.minYears ?? 0) && v.awards.length >= (e.minAwards ?? 0) && !v.history.includes(`elite.${e.id}`));
   if (!open.length || !rng.chance(pack.eliteOdds ?? 0.06)) return false;
@@ -429,6 +454,8 @@ export const VocationModule = {
       const def = pack.postings.find((x) => x.id === p.id);
       if (def?.end) ctx.log(def.end(state, p.place), def.icon ?? '🧳', 'info');
     }
+    // An elite post's term runs out (every year, not only when there's room for news).
+    if (v.elite && v.elite.until <= state.character.age) { endAppointment(state, v.elite); ctx.log(`Your term as ${v.elite.name} ended.`, '🏛️', 'info'); v.elite = null; }
     // An elite post's stipend.
     const e = v.elite && pack.elite.find((x) => x.id === v.elite.id);
     if (e?.stipend) ctx.earn(e.stipend, nameOf(state, e));
@@ -468,6 +495,7 @@ export const VocationModule = {
       v.history.push(`elite.${data.id}`);
       if (optionId !== 'accept') return ctx.log(`You declined to be ${data.name}.`, '🙅', 'info');
       v.elite = { id: e.id, name: data.name, since: state.character.age, until: e.years ? state.character.age + e.years : 999 };
+      if (e.appoint) appoint(ctx, v.elite);
       addHonor(state, { id: `vocation.${pack.id}.elite.${e.id}`, source: 'civil', name: data.name, icon: e.icon ?? '🏛️', prestige: e.prestige ?? 4, precedence: 60, citation: typeof e.citation === 'function' ? e.citation(state) : e.citation ?? null });
       ctx.stat('happiness', 5);
       return ctx.log(`You became ${data.name}.`, e.icon ?? '🏛️', 'milestone');

@@ -38,7 +38,7 @@ export function lawTrainingCard(state) {
       ${button('📝 LSAT with a prep course', 'lawLife.lsat', { arg: 'prep', variant: 'small', disabled: !check.ok, hint: check.ok ? `$${(LSAT.cost + LSAT.prepCost).toLocaleString()}` : check.reason })}
       ${button('📝 LSAT cold', 'lawLife.lsat', { arg: 'cold', variant: 'small', disabled: !check.ok, hint: check.ok ? `$${LSAT.cost}` : check.reason })}
     </div>
-    <p class="fine">Law schools require the LSAT (good for five years); your score matters more than your major.</p>`, { icon: '📜' });
+    <p class="fine">Law schools require the LSAT (good for five years); your score matters more than your major.</p>`, { icon: '📜', open: Boolean(l.lsat) || /law|polit|histor|philos|criminal/i.test(e?.major ?? '') });
 }
 
 /** A lawyer's practice: area, record, book of business and the levers. */

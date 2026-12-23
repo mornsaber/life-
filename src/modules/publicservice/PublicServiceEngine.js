@@ -168,7 +168,7 @@ export const PublicServiceEngine = {
       if (c.status !== 'active') c.status = 'active';
       c.sinceAge = age;
       const def = CLEARANCES[c.level];
-      if (age - c.lastInvestigationAge >= def.reinvestYears) {
+      if (age - (c.lastInvestigationAge ?? c.grantedAge ?? age) >= def.reinvestYears) {
         c.lastInvestigationAge = age;
         if (c.concealed && rng.chance(0.45)) {
           state.publicService.clearance = null;

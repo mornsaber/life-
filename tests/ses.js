@@ -111,7 +111,7 @@ const tests = {
     assert.ok(state.honors.some((h) => h.id === 'ses.meritorious'), 'a Meritorious Rank Award over 25 years');
     assert.ok(state.career.job.salary <= SES_PAY.max + 100, 'capped');
     const honors = VIEWS.honors(state, {});
-    assert.ok(!/NaN|undefined/.test(honors));
+    const bad = honors.match(/.{80}(NaN|undefined).{40}/s); assert.ok(!bad, bad?.[0]);
   },
 
   'failing probation falls back to GS-15'() {

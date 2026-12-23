@@ -12,6 +12,27 @@ const cc = (s) => s.character.countryId ?? 'US';
 const prof = (s) => s.career?.job?.professionId;
 const AGENTS = ['fbi', 'dea', 'atf', 'usms', 'usss', 'borderPatrol'];
 const SPIES = ['intelligence', 'caseOfficer', 'sigint'];
+/**
+ * The agency's number two, by its real title. CIA: the Deputy Director of Central Intelligence
+ * (1946–2005) was the CIA's deputy; the Deputy Director of the CIA from 2005. NSA's deputy from
+ * 1952 (the Armed Forces Security Agency before). The FBI's number two was the Associate Director
+ * until the Deputy Director post took over (approximation: 1989). Abroad: a generic deputy head.
+ */
+function deputyTitle(s) {
+  const p = prof(s);
+  const yr = y(s);
+  if (cc(s) !== 'US') return SPIES.includes(p) ? 'Deputy Director of the agency' : 'Deputy Director of the bureau';
+  if (p === 'sigint') return yr < 1952 ? 'Deputy Director, Armed Forces Security Agency' : 'Deputy Director of the NSA';
+  if (SPIES.includes(p)) return yr < 2005 ? 'Deputy Director of Central Intelligence' : 'Deputy Director of the CIA';
+  return {
+    fbi: yr < 1989 ? 'Associate Director of the FBI' : 'Deputy Director of the FBI',
+    dea: 'Deputy Administrator of the DEA',
+    atf: 'Deputy Director of the ATF',
+    usms: 'Deputy Director of the U.S. Marshals Service',
+    usss: 'Deputy Director of the Secret Service',
+    borderPatrol: 'Deputy Chief of the U.S. Border Patrol',
+  }[p] ?? 'Deputy Director of the bureau';
+}
 
 export const AGENCIES = {
   id: 'agencies',
@@ -59,6 +80,7 @@ export const AGENCIES = {
   eliteOdds: 0.035,
   elite: [
     { id: 'sac', name: (s) => (SPIES.includes(prof(s)) ? 'Chief of Station in a major capital' : (s.character?.countryId ?? 'US') === 'US' ? 'Special Agent in Charge of a major field office' : 'Head of a regional investigations bureau'), icon: '🏢', minGrade: 8, minYears: 18, years: 4, prestige: 3, stipend: 10000, text: 'The director wants you running one of the agency\'s most important offices.' },
-    { id: 'director', name: (s) => (SPIES.includes(prof(s)) ? 'Deputy Director of the agency' : 'Deputy Director of the bureau'), icon: '🏛️', minGrade: 9, minYears: 24, minAwards: 1, years: 4, prestige: 5, stipend: 20000, text: 'You\'ve been chosen as the agency\'s deputy director.' },
+    // A real appointment: you take the agency's second chair (the top rung, under that title) for the term.
+    { id: 'director', name: deputyTitle, appoint: true, icon: '🏛️', minGrade: 9, minYears: 24, minAwards: 1, years: 4, prestige: 5, stipend: 20000, text: (s) => `The director has chosen you as ${deputyTitle(s).replace(/^Deputy/, 'deputy').replace(/^Associate/, 'associate')}: the agency's second chair, running its day-to-day business.` },
   ],
 };

@@ -120,6 +120,29 @@ const tests = {
       clean(VIEWS.career(state));
     }
   },
+  'chosen as the CIA\'s deputy director, you hold the post by its real title, then hand it back'() {
+    const engine = new Engine({ store: new Store(memory()), rng: new Random(3), modules: MODULES });
+    const state = engine.newLife({ countryId: 'US', startYear: 1945, gender: 'male' });
+    for (let i = 0; i < 50; i++) { engine.autoResolve(); state.prompts = []; state.stats.health = 100; engine.ageUp(); }
+    state.prompts = [];
+    const ctx = engine.context();
+    const p = getProfession('intelligence');
+    hire(ctx, { professionId: 'intelligence', levelId: 'divisionChief', employer: createEmployer(ctx.rng, state, p, state.character.regionId) });
+    const before = state.career.job.salary;
+    state.prompts.push({ id: 'dd', type: 'vocation.elite', title: 'x', options: [{ id: 'accept' }, { id: 'decline' }], data: { pack: 'agencies', id: 'director', name: 'Deputy Director of Central Intelligence' } });
+    engine.resolvePrompt('dd', 'accept');
+    const job = state.career.job;
+    assert.equal(job.levelId, 'deputyDirector', 'raised to the top rung');
+    assert.equal(job.title, 'Deputy Director of Central Intelligence');
+    assert.ok(job.salary > before, 'paid as one');
+    clean(VIEWS.career(state, {}));
+    assert.doesNotMatch(VIEWS.career(state, {}), /next: Deputy Director for/, 'no subordinate post as the next step');
+    // The term runs out: the rung stays, the title goes back.
+    state.vocation.agencies.elite.until = state.character.age;
+    for (let i = 0; i < 3 && job.appointedTitle; i++) { state.prompts = []; engine.ageUp(); }
+    assert.ok(!job.appointedTitle);
+    assert.equal(job.title, 'Deputy Director');
+  },
 };
 
 let failed = 0;

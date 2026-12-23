@@ -612,8 +612,9 @@ export function promotionStatus(state) {
   const all = next.filter((l) => !l.appointed);
   // Heading a department or the organization sits above the ladder: the next move is the post above, not the next rung.
   if (!next.length || (job.headOf && !job.headOf.mapped)) {
-    const post = nextPost(state, job);
-    const reason = post ? `Top of the ladder — next: ${post.def.title}, ${post.def.appointedBy ? `appointed by ${post.def.appointedBy}` : 'chosen by the board'} when the post opens` : job.headOf ? `You lead ${job.headOf.deptId ? 'the department' : 'the organization'}` : 'Top of the ladder here';
+    // Holding an appointed post above the ladder (an agency's deputy director): no department head is "next".
+    const post = job.appointedTitle ? null : nextPost(state, job);
+    const reason = job.appointedTitle ? `You hold the appointment of ${job.appointedTitle}` : post ? `Top of the ladder — next: ${post.def.title}, ${post.def.appointedBy ? `appointed by ${post.def.appointedBy}` : 'chosen by the board'} when the post opens` : job.headOf ? `You lead ${job.headOf.deptId ? 'the department' : 'the organization'}` : 'Top of the ladder here';
     return { eligible: false, reason, options: [], all, nextPost: post };
   }
   const program = traineeProgram(job);

@@ -30,5 +30,8 @@ export function schoolingCard(state) {
   const ind = s.indenture ? `<p class="fine">🔨 Bound apprentice until you're ${s.indenture.until}.</p>` : '';
   const exams = (state.schoolDays?.exams ?? []).map((e) => `<li>${e.pass ? '🎓' : '📉'} ${esc(e.name[0].toUpperCase() + e.name.slice(1))} (${e.year}): ${e.pass ? 'passed' : 'not passed'}</li>`).join('');
   const record = exams ? `<h4 class="sub">Your school record</h4><ul class="history">${exams}</ul><p class="fine">Employers ask to see these when you have no degree.</p>` : '';
-  return card(late ? 'Your School Record' : `Schooling in ${y}`, `${lines.length ? `<p>${esc(lines.join(' '))}</p>` : ''}${late ? '' : you ? `<p class="fine">${esc(you)}</p>` : ''}${record}${learn}${night}${ind}`, { icon: '📚' });
+  // Grown up: what's left is your record (and evening classes), not how children are schooled.
+  const grown = state.character.age >= 18;
+  if (grown && !record && !learn && !night && !ind && !you) return '';
+  return card(late || grown ? 'Your School Record' : `Schooling in ${y}`, `${lines.length && !grown ? `<p>${esc(lines.join(' '))}</p>` : ''}${late ? '' : you ? `<p class="fine">${esc(you)}</p>` : ''}${record}${learn}${night}${ind}`, { icon: '📚', open: !grown || Boolean(learn || night) });
 }

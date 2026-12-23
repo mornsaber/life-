@@ -9,6 +9,7 @@ import { Engine } from '../src/core/Engine.js';
 import { Store } from '../src/core/State.js';
 import { Random } from '../src/core/Random.js';
 import { MODULES } from '../src/modules/registry.js';
+import { VIEWS } from '../src/ui/Renderer.js';
 import { getProfession } from '../src/modules/career/JobTrees.js';
 import { recalcSalary } from '../src/modules/career/Compensation.js';
 import { clearanceHiringBonus, makeCleared } from '../src/modules/career/ClearedWork.js';
@@ -84,6 +85,13 @@ const tests = {
     ctx.emit('clearance:grant', { level: 'secret', concealed: false });
     for (let i = 0; i < 4 && state.publicService.clearance; i++) { state.prompts = []; engine.ageUp(); state.prompts = []; }
     assert.equal(state.publicService.clearance, null);
+  },
+  'your clearance is shown under Honours, not Public Service'() {
+    const { state, ctx } = setup(5, 30);
+    ctx.emit('clearance:grant', { level: 'secret', concealed: false });
+    assert.match(VIEWS.honors(state), /Security Clearance/);
+    assert.doesNotMatch(VIEWS.govexams(state), /What an investigator would find/);
+    assert.match(VIEWS.govexams(state), /under 🏅 Honours/);
   },
 };
 
