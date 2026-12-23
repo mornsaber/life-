@@ -595,7 +595,7 @@ function hairColour(state) {
 }
 
 /** The kind of uniformed service a job is (police, fire, ambulance), or null. Civilian staff wear none. */
-const civilOf = (pid) => (!pid || /Civilian|policeStaff|crimeScene/.test(pid) ? null : /police|sheriff|trooper|marshal|corrections|jail|prison|gendarm|borderPatrol/i.test(pid) ? 'police' : /fire/i.test(pid) ? 'fire' : /^ems$|privateEms/i.test(pid) ? 'ems' : null);
+const civilOf = (pid) => (!pid || /Civilian|policeStaff|crimeScene/.test(pid) ? null : /police|sheriff|constable|trooper|marshal|corrections|jail|prison|gendarm|borderPatrol/i.test(pid) ? 'police' : /fire/i.test(pid) ? 'fire' : /^ems$|privateEms/i.test(pid) ? 'ems' : null);
 /** Whether the day job has a uniform or work clothes of its own. */
 export const jobHasUniform = (state) => { const job = dutyJob(state); if (!job) return false; const pid = getProfession(job.professionId)?.template ?? job.professionId; return Boolean(civilOf(pid) || workOutfit(state, job)); };
 /**

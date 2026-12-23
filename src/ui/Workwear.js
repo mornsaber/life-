@@ -423,6 +423,15 @@ export function workOutfit(state, job) {
       if (rankShare(job) > 0.6) return null;
       return { kind: 'uniform', coat: '#8a7a5a', legs: '#2f3f2f', hat: y < 1990 ? peaked('#2f3f2f', '#2f3f2f', GOLD) : '', over: shirtTie('#2f3f2f', '#8a7a5a'), buttons: '#6b4a2b', rank: 'sleeve', note: 'The animal control officer\'s uniform.' };
     }
+    case 'customs': {
+      const shield = `<path d="M47 55 L51 53.5 L55 55 V59 Q55 62 51 63.5 Q47 62 47 59 Z" fill="${GOLD}"/>`;
+      // Port officers are uniformed; import specialists work in an office, and the top of the service in a suit.
+      // The early cut (the inspector's tunic and peaked cap) is approximate: dress rules varied by port.
+      if (is(job, 'specialist') || rankShare(job) > 0.75) return null;
+      if (y >= 2003) return { kind: 'uniform', coat: NAVY, legs: NAVY, hat: '', over: belt('#111') + shield, buttons: null, rank: 'shoulder', note: 'The navy of Customs and Border Protection, from 2003: the officer\'s badge and patch, rank on the collar and shoulders.' };
+      if (y >= 1970) return { kind: 'uniform', coat: '#a9c2e0', legs: NAVY, hat: '', over: shirtTie(NAVY, '#a9c2e0') + shield, buttons: null, rank: 'shoulder', note: 'The Customs inspector\'s light blue shirt and badge.' };
+      return { kind: 'uniform', coat: NAVY, legs: NAVY, hat: peaked(NAVY, NAVY, GOLD), over: shirtTie(), buttons: GOLD, rank: 'shoulder', note: 'The Customs inspector\'s tunic and cap, with the service\'s badge.' };
+    }
     case 'fbi': case 'dea': case 'atf': case 'usms': case 'usss': {
       if (rankShare(job) > 0.55) return null;
       if (pid === 'usss') return { kind: 'work', coat: '#1d1d22', legs: '#1d1d22', hat: '', over: shirtTie('#1d1d1d') + (y >= 1965 ? earpiece() : ''), buttons: null, rank: null, note: `The dark suit${y >= 1965 ? ', the earpiece and the lapel pin' : ''} of the protective detail.` };

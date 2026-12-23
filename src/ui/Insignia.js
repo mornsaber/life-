@@ -838,6 +838,9 @@ function policeRank(id, key) {
   if (/^(major|commander|deputyWarden|associateWarden|pail)$/.test(id)) return 'major';
   if (id === 'warden' && key !== 'gameWarden') return 'col';
   if (id === 'deputyChief') return '1star';
+  // A constable's office copies the sheriff's: the chief deputy a step under the elected head's five stars.
+  if (key === 'constable' && id === 'chiefDeputy') return '4star';
+  if (key === 'constable' && id === 'constable') return '5star';
   const c = CMD(id);
   if (c) return ['major', 'col', '2star', '3star'][c - 1];
   if (TOP.test(id)) return '4star';
@@ -1014,7 +1017,7 @@ const OWN = {
   jesuits: { priest: () => collar(), tertian: () => collar(), professed: () => collar(), rector: () => collar(), socius: () => collar(), provincial: () => collar(), assistantGeneral: () => collar(), general: () => collar() },
   clergy: { associate: () => collar(), minister: () => collar(), chaplain: () => collar(), seniorChaplain: () => collar(), senior: () => collar(), dean: () => collar(), regional: () => collar(), national: () => collar() },
   spaceIndustry: { astronaut: () => astronautWings(SILVER), commander: () => astronautWings(), chiefAstronaut: () => astronautWings() },
-  vaticanGendarmerie: { viceBrigadier: 'sgt', brigadier: 'ssgt', inspector: 'lt', viceCommissioner: 'capt', commissioner: 'major', commandant: 'col' },
+  vaticanGendarmerie: { viceBrigadier: 'sgt', brigadier: 'ssgt', chiefBrigadier: 'ssgt', inspector: 'lt', viceCommissioner: 'capt', commissioner: 'major', commandant: 'col' },
   swissGuard: { viceCorporal: () => chevrons(1), corporal: () => chevrons(2), sergeant: () => chevrons(3), sergeantMajor: () => chevrons(3, 1), lieutenant: () => galons(2), captain: () => galons(3), ltColonel: () => galons(4), commandant: () => galons(5) },
   gurkhaContingent: { corporal: () => chevrons(2, 0, '', SILVER), sergeant: () => chevrons(3, 0, '', SILVER), staffSergeant: () => chevrons(3, 0, 'star', SILVER), seniorStaffSergeant: () => chevrons(3, 1, 'star', SILVER), stationInspector: () => pips(2, false, SILVER), asp: () => pips(3, false, SILVER), dsp: () => pips(0, true, SILVER) },
   // Contract guard forces: a lead officer's two chevrons, a supervisor's three, then officers' bars.
@@ -1030,6 +1033,10 @@ const OWN = {
   privateMilitary: { teamLead: () => epaulette(2, '#c2a46a'), detailLead: () => epaulette(3, '#c2a46a'), programManager: () => epaulette(4, '#c2a46a') },
   // Uniformed probation departments and animal services wear police-pattern rank.
   probation: { supervisor: 'lt', chief_cmd1: 'major', chief_cmd2: 'col', chief_cmd3: '1star', chief: '2star' },
+  // U.S. Customs port officers (CBP's Office of Field Operations from 2003): bars for the supervisors and
+  // chiefs, oak leaf and eagle for the port directors, stars for the directors of field operations.
+  // The rungs' badges are approximate: CBP's own collar insignia differ in detail.
+  customs: { supervisory: 'lt', chief: 'capt', assistantPort: 'major', portDirector: 'col', dfo_cmd1: '1star', dfo_cmd2: '2star', dfo_cmd3: '3star', dfo: '4star' },
   animalControl: { senior: 'cpl', supervisor: 'sgt', director_cmd1: 'lt', director_cmd2: 'capt', director_cmd3: 'major', director: 'col' },
 };
 
