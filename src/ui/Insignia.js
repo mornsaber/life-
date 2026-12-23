@@ -1137,6 +1137,14 @@ const TITLE_RANK_2 = [[/Deputy Superintendent|Capitaine|Capitano|Captain|Commiss
 /** The Garda's commissioners: the general officers' pattern, with the Garda's emblem. */
 const IE_TOP = [[/^deputy commissioner/i, '3star'], [/^assistant commissioner/i, '2star'], [/^garda commissioner/i, '4star']];
 const POLICE_MIL = [[/lieutenant colonel|lieutenant general|major general|brigadier/i, null], [/sub-?lieutenant/i, 'lt'], [/\blieutenant\b/i, 'lt'], [/\bcaptain\b/i, 'capt'], [/\bmajor\b/i, 'major']];
+const GB_BORDER = { agent: () => epaulette(1), bortac: () => epaulette(1), senior: () => epaulette(2), supervisory: () => epaulette(3), watch: () => epaulette(4), pail: () => epaulette(1, GOLD), chiefPatrol_cmd1: () => epaulette(2, GOLD), chiefPatrol_cmd2: () => epaulette(3, GOLD), chiefPatrol_cmd3: () => epaulette(4, GOLD), chiefPatrol: () => epaulette(5, GOLD) };
+/** Australian and New Zealand police below inspector (approximate): [title pattern, badge]. */
+const ANZ_POLICE = [
+  [/^(detective )?leading senior constable/i, () => chevrons(2, 1, '', SILVER)],
+  [/^(detective )?senior constable/i, () => chevrons(2, 0, '', SILVER)],
+  [/^(detective )?senior sergeant/i, () => chevrons(3, 0, 'star', SILVER)],
+  [/^(detective )?sergeant/i, () => chevrons(3, 0, '', SILVER)],
+];
 const GB_POLICE_TITLE = [[/^chief superintendent/i, 'col'], [/^(assistant chief constable|deputy chief constable|chief constable|commander|commissioner)/i, null], [/^superintendent/i, 'major'], [/^chief inspector/i, 'capt'], [/^inspector/i, 'lt'], [/^(police )?sergeant/i, 'sgt']];
 function titleRank(title) {
   const t = String(title ?? '');
@@ -1313,6 +1321,15 @@ function rawJobInsignia(job, profession, country = 'US') {
   if (OWN[key]) return null;
   if (STRIPES[key]) return STRIPES[key][id] ? sleeve(STRIPES[key][id], SILVER_STRIPES.includes(key) ? SILVER : GOLD, ENGINEERS.test(id) ? '#7b4fa0' : null) : null;
   // British police: pips and crowns, then a chief officer's crossed tipstaves.
+  // UK Border Force: bars on slides, gold from the deputy directors up (approximate: the real slides differ in detail).
+  if (key === 'borderPatrol' && country === 'GB' && (eraYear() ?? PRESENT) >= 2012) return GB_BORDER[id]?.() ?? null;
+  // Australian and New Zealand police: chevrons for the senior constables and sergeants, the British pips and
+  // crowns above (approximate: each state's force differs in detail).
+  if (POLICE_LIKE.includes(key) && ['AU', 'NZ'].includes(country)) {
+    const t = String((job?.titleMap ?? job?.employer?.titleMap)?.[id] ?? localAgency(country, key)?.titles?.[id] ?? profession?.levels?.find((l) => l.id === id)?.title ?? '');
+    const anz = ANZ_POLICE.find(([re]) => re.test(t));
+    if (anz) return anz[1]();
+  }
   if (UNIFORMED_NATIONAL.has(profession?.id)) {
     const rank = titleRank(profession.levels.find((l) => l.id === id)?.title);
     // A police corporal wears two chevrons even where the army's corporal pattern draws none.

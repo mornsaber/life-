@@ -10,6 +10,7 @@ import { PROFESSIONS, getProfession } from '../src/modules/career/JobTrees.js';
 import { jobInsignia } from '../src/ui/Insignia.js';
 import { workOutfit } from '../src/ui/Workwear.js';
 import { setEraYear } from '../src/modules/world/Eras.js';
+import { setCurrentCountry } from '../src/core/Locale.js';
 import '../src/modules/registry.js';
 
 const job = (pid, levelId) => ({ professionId: pid, levelId, title: PROFESSIONS[pid].levels.find((l) => l.id === levelId).title, employer: { size: 'large' }, abilities: [] });
@@ -43,6 +44,23 @@ const tests = {
       assert.equal(said('DE', 'de_fbi', 'Bundeskriminalamt'), 'BKA');
       assert.equal(said('US', 'fbi', 'FBI Field Office'), 'FBI');
     } finally { setEraYear(null); }
+  },
+  'border services abroad use their own rank names and wear their badges; Australian sergeants wear chevrons'() {
+    setEraYear(2015);
+    try {
+      const gb = getProfession('gb_borderPatrol');
+      assert.equal(gb.levels.find((l) => l.id === 'senior').title, 'Higher Officer');
+      const bf = (id) => jobInsignia({ professionId: 'gb_borderPatrol', levelId: id, employer: { size: 'large' }, abilities: [] }, gb, 'GB');
+      const slides = ['agent', 'senior', 'supervisory', 'watch', 'pail'].map(bf);
+      assert.ok(slides.every(Boolean) && new Set(slides).size === slides.length, 'each grade its own slide');
+      assert.equal(getProfession('in_borderPatrol').levels.find((l) => l.id === 'pail').title, 'Assistant Commandant');
+      setCurrentCountry('AU');
+      const au = PROFESSIONS.statePolice;
+      const b = (id) => jobInsignia({ professionId: 'statePolice', levelId: id, employer: { size: 'large' }, abilities: [] }, au, 'AU');
+      const sc = au.levels.find((l) => /^Senior Constable$/.test(l.title));
+      const sgt = au.levels.find((l) => /^Sergeant$/.test(l.title));
+      assert.ok(b(sc.id) && b(sgt.id) && b(sc.id) !== b(sgt.id), 'a senior constable and a sergeant, each their chevrons');
+    } finally { setEraYear(null); setCurrentCountry('US'); }
   },
   'the Vatican\u2019s Chief Brigadier outranks a Brigadier on the sleeve'() {
     const b = badge('vaticanGendarmerie', 'brigadier', 'VA');
