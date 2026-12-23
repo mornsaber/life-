@@ -15,7 +15,7 @@
 const POUND = 1 / 4.8665;
 export const CURRENCY_HISTORY = {
   // Today's currencies that were on gold before 1914 (money of the day, then today's value).
-  GB: [[1914, 'GBP', '£', 'pound sterling', null, POUND]], RU: [[1917, 'RUB', 'rub. ', 'rouble', null, 1.94]], JP: [[1914, 'JPY', '¥', 'yen', null, 2.0]],
+  GB: [[1914, 'GBP', '£', 'pound sterling', null, POUND]], RU: [[1917, 'RUB', 'rub. ', 'rouble', null, 1.94], [1961, 'SUR', 'rub. ', 'Soviet rouble', null, 0.7], [1992, 'SUR', 'rub. ', 'Soviet rouble', null, 0.7], [1998, 'RUR', 'rub. ', 'old rouble', 1000]], JP: [[1914, 'JPY', '¥', 'yen', null, 2.0]],
   IN: [[1914, 'INR', 'Rs ', 'rupee', null, 3.0]], SE: [[1914, 'SEK', 'kr ', 'krona', null, 3.73]], DK: [[1914, 'DKK', 'kr ', 'krone', null, 3.73]],
   NO: [[1914, 'NOK', 'kr ', 'krone', null, 3.73]], CH: [[1914, 'CHF', 'Fr. ', 'franc', null, 5.18]], CA: [[1914, 'CAD', 'C$', 'dollar', null, 1]],
   FR: [[1960, 'FRF', '₣', 'old franc', 655.957, 5.18], [2002, 'FRF', '₣', 'French franc', 6.55957]],
@@ -26,10 +26,10 @@ export const CURRENCY_HISTORY = {
   BE: [[2002, 'BEF', 'BEF ', 'Belgian franc', 40.3399, 5.18]],
   LU: [[2002, 'LUF', 'LUF ', 'Luxembourg franc', 40.3399, 5.18]],
   AT: [[1892, 'ATG', 'fl. ', 'gulden', null, 2.47], [1925, 'ATK', 'K ', 'krone', null, 4.93], [1938, 'ATS', 'S ', 'schilling', 13.7603], [1945, 'RM', 'ℛℳ', 'Reichsmark', 13.7603], [2002, 'ATS', 'S ', 'schilling', 13.7603]],
-  PT: [[1911, 'PTR', 'Rs ', 'réis', null, 925], [2002, 'PTE', 'Esc ', 'escudo', 200.482]],
+  PT: [[1911, 'PTR', 'Rs ', 'réis', null, 925], [1914, 'PTE', 'Esc ', 'escudo', null, 0.925], [2002, 'PTE', 'Esc ', 'escudo', 200.482]],
   IE: [[1928, 'GBP', '£', 'pound sterling', 0.787564, POUND], [2002, 'IEP', 'IR£', 'Irish pound', 0.787564]],
-  FI: [[2002, 'FIM', 'mk ', 'markka', 5.94573, 5.18]],
-  GR: [[2002, 'GRD', '₯', 'drachma', 340.75, 5.18]],
+  FI: [[1963, 'FIM', 'mk ', 'old markka', 594.573, 5.18], [2002, 'FIM', 'mk ', 'markka', 5.94573]],
+  GR: [[1953, 'GRD', '₯', 'old drachma', 340750, 5.18], [2002, 'GRD', '₯', 'drachma', 340.75]],
   CY: [[2008, 'CYP', 'C£', 'Cyprus pound', 0.585274, POUND]],
   MT: [[1972, 'MTP', 'M£', 'Maltese pound', 0.4293, POUND], [2008, 'MTL', 'Lm ', 'Maltese lira', 0.4293]],
   EE: [[1918, 'RUB', 'rub. ', 'rouble', null, 1.94], [1940, 'EEK', 'kr ', 'kroon', null, 3.73], [1992, 'SUR', 'rub. ', 'Soviet rouble', null, 0.7], [2011, 'EEK', 'kr ', 'kroon', 15.6466]],
@@ -120,8 +120,34 @@ Object.assign(PERIOD_FX, {
   // The Irish pound at par with sterling until 1979.
   IE: [...tiedToSterling(1979), [1979, 0.49], [1981, 0.62], [1982, 0.71], [1983, 0.8], [1984, 0.92], [1986, 0.75], [1987, 0.67], [1990, 0.6], [1993, 0.68], [1995, 0.62], [1997, 0.66], [1998, 0.7], [2000, 0.86], ...euro(2002)],
 });
+/*
+ * Finland, Greece, Austria and Portugal: market rates of the day (rough annual averages, approximate to
+ * within several per cent), in the money then in use (the old markka before 1963, the old drachma before
+ * 1953, the Reichsmark 1938-45). Years with no sensible rate (Greece under occupation, 1941-45) are null:
+ * amounts there stay in today's value. Portugal's escudo was tied to sterling at 110 from 1931 to 1949.
+ */
+Object.assign(PERIOD_FX, {
+  FI: [[1914, 5.18], [1918, 10], [1919, 20], [1920, 30], [1921, 50], [1922, 40], [1926, 39.7], [1931, 50], [1933, 50], [1939, 49], [1945, 100], [1946, 136], [1947, 160], [1948, 190], [1949, 231], [1957, 320],
+    [1963, 3.2], [1967, 4.2], [1971, 4.1], [1973, 3.8], [1975, 3.68], [1977, 4.03], [1980, 3.73], [1982, 4.82], [1984, 6.0], [1986, 5.07], [1988, 4.18], [1990, 3.82], [1992, 4.48], [1993, 5.71], [1995, 4.37], [1997, 5.19], [2000, 6.45], ...euro(2002)],
+  GR: [[1914, 5.18], [1919, 6], [1920, 10], [1922, 30], [1923, 60], [1925, 70], [1928, 77], [1932, 120], [1933, 110], [1940, 150], [1941, null], [1946, 5000], [1947, 8500], [1948, 12000], [1949, 15000],
+    [1953, 30], [1975, 32], [1977, 36.8], [1980, 42.6], [1981, 55], [1983, 88], [1985, 138], [1988, 142], [1990, 158], [1992, 190], [1994, 242], [1996, 240], [1998, 295], [2000, 365], ...euro(2002)],
+  AT: [[1914, 4.93], [1919, 20], [1920, 150], [1921, 700], [1922, 70000], [1923, 71000], [1925, 7.1], [1934, 5.3], [1938, 2.5], [1945, 10], [1947, 11], [1948, 12.5], [1949, 15], [1950, 19], [1951, 21], [1953, 26],
+    [1971, 24.8], [1972, 23.1], [1973, 19.6], [1975, 17.4], [1977, 16.5], [1978, 14.5], [1980, 12.9], [1981, 15.9], [1982, 17.1], [1984, 20], [1985, 20.7], [1986, 15.3], [1988, 12.3], [1990, 11.4], [1993, 11.6], [1995, 10.1], [1997, 12.2], [2000, 14.9], ...euro(2002)],
+  PT: [[1914, 1.0], [1918, 1.6], [1920, 5], [1922, 15], [1924, 25], [1928, 21.5], ...tiedToSterling(1950, () => 110).filter(([y]) => y >= 1931), [1950, 28.75], [1971, 27.5], [1973, 24.5], [1975, 25.5], [1977, 38], [1978, 44], [1980, 50], [1982, 80], [1983, 110], [1984, 147], [1985, 170],
+    [1986, 149], [1988, 144], [1990, 142], [1992, 135], [1993, 160], [1995, 150], [1997, 175], [2000, 213], ...euro(2002)],
+});
+/*
+ * Russia: not market rates. The Soviet rouble's official rate (four to the dollar, then 0.9 after 1961)
+ * said nothing about what wages bought, so these are effective rates fitted so that a factory wage reads
+ * as the average wage of the day (about 70 roubles a month in 1928, 640 in 1950, 80 new roubles in 1960,
+ * 122 in 1970, 297 in 1990; 470,000 in 1995; 2,200 redenominated roubles in 2000, 34,000 in 2015).
+ * Approximate. Revolution, civil war and the hyperinflation of 1917-24 are left out.
+ */
+PERIOD_FX.RU = [[1914, 1.94], [1915, 2.0], [1916, 2.5], [1917, null], [1925, 1.74], [1928, 2.77], [1932, 4.85], [1937, 11], [1940, 15.5], [1945, 15.1], [1950, 17.4], [1955, 17.2],
+  [1961, 1.67], [1965, 1.59], [1970, 1.55], [1975, 1.07], [1980, 0.867], [1985, 0.745], [1990, 0.953], [1991, 1.77], [1992, 19.5], [1993, 191], [1994, 598], [1995, 1610], [1996, 2020], [1997, 2910],
+  [1998, 3.06], [1999, 4.29], [2000, 5.92], [2002, 10.2], [2005, 15.9], [2008, 27.1], [2010, 29.5], [2013, 38.7], [2015, 41.9], [2018, 51.1], [2020, 57.9], [2022, 68.4], [2024, 83.1], [2025, 90]];
 // The rest of the euro area: euros of the day from the year each joined.
-for (const [cc, y] of [['AT', 2002], ['PT', 2002], ['FI', 2002], ['GR', 2002], ['LU', 2002], ['SI', 2007], ['CY', 2008], ['MT', 2008], ['SK', 2009], ['EE', 2011], ['LV', 2014], ['LT', 2015], ['HR', 2023]]) PERIOD_FX[cc] = euro(y);
+for (const [cc, y] of [['LU', 2002], ['SI', 2007], ['CY', 2008], ['MT', 2008], ['SK', 2009], ['EE', 2011], ['LV', 2014], ['LT', 2015], ['HR', 2023]]) PERIOD_FX[cc] = euro(y);
 
 /** The rate in a year from a PERIOD_FX list (null before it starts). */
 export function periodFxAt(rows, year) {

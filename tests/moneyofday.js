@@ -35,7 +35,7 @@ const tests = {
     const de = periodCurrency('DE', COUNTRIES.DE.currency);
     assert.equal(de.code, 'DEM', 'Deutsche Marks in 1960');
     assert.ok(de.ofTheDay);
-    for (const cc of ['GB', 'DE', 'FR', 'JP', 'IN', 'ZA', 'AU', 'CA', 'SE', 'ES']) {
+    for (const cc of ['GB', 'DE', 'FR', 'JP', 'IN', 'ZA', 'AU', 'CA', 'SE', 'ES', 'FI', 'GR', 'AT', 'PT', 'RU']) {
       setEraYear(PRESENT - 1);
       const last = periodCurrency(cc, COUNTRIES[cc].currency).perUsd;
       setEraYear(PRESENT);
