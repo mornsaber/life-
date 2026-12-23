@@ -374,6 +374,7 @@ function cloth(cc, branch, y, civil) {
   if (civil === 'prison') return ['GB', 'IE', 'AU', 'NZ'].includes(cc) ? { coat: '#18181f', legs: '#18181f' } : { coat: '#1f2a44', legs: '#1f2a44' };
   if (civil === 'customs') return { coat: '#1a2238', legs: '#1a2238' };
   // Ambulance crews: navy (and a peaked cap) until the green of the 2000s in Britain; navy elsewhere.
+  if (civil === 'ems' && ['DE', 'AT', 'CH'].includes(cc) && y >= 1990) return { coat: '#c8202a', legs: '#c8202a' };
   if (civil === 'ems') return ['GB', 'IE', 'AU', 'NZ', 'ZA'].includes(cc) && y >= 2000 ? { coat: '#2f6b3a', legs: '#2f6b3a' } : { coat: '#1f2f4f', legs: '#1f2f4f' };
   // Turnout gear: America's tan Nomex from the 1980s; elsewhere dark kit with reflective bands (fireStripes).
   if (civil === 'fire') return ['US', 'CA'].includes(cc) && y >= 1985 ? { coat: '#b59a5a', legs: '#b59a5a', turnout: true } : { coat: '#1b2233', legs: '#1b2233', turnout: y >= 1990 };
@@ -406,6 +407,8 @@ function policeHat(cc, y, officer, cap, female = false) {
   const pickel = `<path d="M44 34 Q44 16 60 14 Q76 16 76 34 Z" fill="#1d1d1d"/><path d="M60 14 L60 4" stroke="${SILVER}" stroke-width="3"/><circle cx="60" cy="24" r="4" fill="${SILVER}"/>`;
   const shako = `<path d="M47 34 L49 12 H71 L73 34 Z" fill="#2f4f3a"/><rect x="46" y="30" width="28" height="4" fill="#1d1d1d"/><circle cx="60" cy="22" r="3" fill="${SILVER}"/>`;
   const kepi = (band) => `<path d="M47 34 L49 16 Q60 13 71 16 L73 34 Z" fill="#1d2540"/><rect x="47" y="28" width="26" height="4" fill="${band}"/><path d="M47 34 Q60 39 73 34 Z" fill="#1d1d1d"/>`;
+  // Australia's forces moved to the peaked cap in the 1940s, New Zealand's by about 1960 (approximate): with the chequered band.
+  if ((cc === 'AU' && y >= 1947) || (cc === 'NZ' && y >= 1960)) return cap('#1d2540', '#e8e8e8');
   if (['GB', 'IE', 'AU', 'NZ'].includes(cc) && !officer) return y < 1863 ? topHat : custodian;
   if (['GB', 'IE', 'AU', 'NZ'].includes(cc) && y < 1863) return topHat;
   if (['DE', 'AT'].includes(cc)) return y < 1919 ? pickel : y < 1970 ? shako : y < 2005 ? cap('#2f4f3a', '#2f4f3a') : cap('#22355f', '#22355f');
@@ -443,6 +446,7 @@ function headdress(cc, branch, y, officer, civil, female = false) {
   if (civil === 'prison' || civil === 'customs') return cap(civil === 'prison' ? '#18181f' : '#1a2238', officer ? GOLD : '#141414');
   if (civil === 'fire') return fireHelmet(cc, y, officer);
   if (civil === 'fireDress') return cap(officer ? '#f2f2f2' : '#141b30', officer ? GOLD : '#141414');
+  if (civil === 'fireDressDark') return cap('#1b2233', GOLD);
   if (civil === 'ems') return y < 1990 ? cap('#1f2f4f', '#1f2f4f') : '';
   if (['navy', 'coastguard'].includes(branch)) return officer || y < 1880 ? cap('#1d2b4f', GOLD) : (cc === 'US' ? `<path d="M48 35 L49 23 Q60 19 71 23 L72 35 Z" fill="#f4f1ea" stroke="#cfcac0" stroke-width=".6"/><rect x="45" y="31" width="30" height="4.5" rx="2" fill="#f4f1ea" stroke="#cfcac0" stroke-width=".6"/>` : `<ellipse cx="60" cy="27" rx="15" ry="5" fill="${y >= 1956 ? '#f4f1ea' : '#1d1d2b'}"/><path d="M47 27 L48 35 H72 L73 27 Z" fill="#1d1d2b"/><rect x="48" y="31" width="24" height="3" fill="#1d1d1d"/><text x="60" y="33.6" font-size="2.6" text-anchor="middle" fill="${GOLD}">H.M.S.</text>`);
   if (y < 1870) return `<rect x="47" y="8" width="26" height="26" rx="2" fill="#1d1d22"/><rect x="47" y="30" width="26" height="4" fill="${GOLD}"/><circle cx="60" cy="18" r="3" fill="${GOLD}"/>`;
@@ -642,8 +646,9 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   const civil = !last && pid ? civilOf(pid) : null;
   const y = yearNow(state);
   // Within the "police" family, prison officers and (outside America) customs officers dress their own way.
-  const look = civil === 'police' && /^(corrections|jail|federalPrisons|privatePrisons)$/.test(pid ?? '') && (state.character.countryId ?? 'US') !== 'US' ? 'prison'
-    : civil === 'police' && pid === 'borderPatrol' && (state.character.countryId ?? 'US') !== 'US' ? 'customs'
+  const khaki = ['IN', 'PK', 'BD', 'LK', 'NP'].includes(state.character.countryId ?? 'US');
+  const look = civil === 'police' && /^(corrections|jail|federalPrisons|privatePrisons)$/.test(pid ?? '') && (state.character.countryId ?? 'US') !== 'US' && !khaki ? 'prison'
+    : civil === 'police' && pid === 'borderPatrol' && (state.character.countryId ?? 'US') !== 'US' && !khaki ? 'customs'
       // American and Canadian firefighters wear a peaked cap with Class A dress, not the helmet.
       : civil === 'fire' && dress && ['US', 'CA'].includes(state.character.countryId ?? 'US') ? 'fireDress' : civil;
   // A posting within the rank (detectives, traffic, the dog section, the armed unit, rescue, hazmat, the air ambulance) brings its own kit.
@@ -671,7 +676,10 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   const female = state.character.gender === 'female';
   const skin = SKIN[skinToneOf(state)] ?? SKIN[2];
   const hc = hairColour(state);
-  let c = work ? { coat: work.coat, legs: work.legs } : dress ? dressCloth(cc, branch, y, civil, officer) : cloth(cc, branch, y, look);
+  // American and Canadian fire chiefs work in the station uniform (white shirt, tie, the chief's cap), not turnout gear.
+  const stationChief = civil === 'fire' && !dress && !work && !last && y >= 1950 && /^(battalion|division|deputyChief|unitChief|district|chief(_cmd\d)?)$/.test(job?.acting?.levelId ?? job?.levelId ?? '');
+  const whiteShirt = stationChief && ['US', 'CA'].includes(cc);
+  let c = work ? { coat: work.coat, legs: work.legs } : dress ? dressCloth(cc, branch, y, civil, officer) : whiteShirt ? { coat: '#f4f4f2', legs: '#141b30', tie: true } : stationChief ? { coat: '#1b2233', legs: '#1b2233', tie: true } : cloth(cc, branch, y, look);
   // The Border Patrol's green.
   if (pid === 'borderPatrol' && !dress && cc === 'US') c = { coat: '#46603f', legs: '#46603f' };
   // Sheriffs' deputies: tan shirts and green trousers from the 1950s.
@@ -745,7 +753,7 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
     <circle cx="34" cy="96" r="5" fill="${skin}"/><circle cx="86" cy="96" r="5" fill="${skin}"/>
     ${(work && !work.buttons) || field ? '' : [60, 70, 80, 90].map((yy) => `<circle cx="60" cy="${yy}" r="1.4" fill="${work?.buttons ?? GOLD}"/>`).join('')}${dress && !work ? dressExtras(state, officer, c, civil) : ''}
     <rect x="54" y="36" width="12" height="8" fill="${skin}"/>${work ? (dress && work.gala ? work.gala.over : work.over) : ''}${hairBack(female, y, hc)}<circle cx="60" cy="30" r="11" fill="${skin}"/>${hairFront(female, hc)}<circle cx="56" cy="31" r="1.1" fill="#2a1d14"/><circle cx="64" cy="31" r="1.1" fill="#2a1d14"/><path d="M57 35.5 Q60 37.3 63 35.5" stroke="#7a3f2c" stroke-width=".9" fill="none" stroke-linecap="round"/>
-    <g transform="translate(0 -9)">${work ? (dress && work.gala ? work.gala.hat : work.hat) : (bareheaded ? '' : field ? fieldCap(cc, branch, y) : `${seniorCap(headdress(cc, branch, y, civil === 'fire' && ['GB', 'IE', 'AU', 'NZ'].includes(cc) && /^(lieutenant|captain)$/.test(job?.acting?.levelId ?? job?.levelId ?? '') ? false : officer, look, female), senior, redTabs)}${last ? `<g transform="translate(0 9)">${capBadge(cc, branch, y, officer, corps)}</g>` : ''}`)}</g>${redTabs && !field ? '<rect x="52" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/><rect x="63" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/>' : ''}
+    <g transform="translate(0 -9)">${work ? (dress && work.gala ? work.gala.hat : work.hat) : (bareheaded ? '' : field ? fieldCap(cc, branch, y) : `${seniorCap(headdress(cc, branch, y, civil === 'fire' && ['GB', 'IE', 'AU', 'NZ'].includes(cc) && /^(lieutenant|captain)$/.test(job?.acting?.levelId ?? job?.levelId ?? '') ? false : officer, whiteShirt ? 'fireDress' : stationChief ? 'fireDressDark' : look, female), senior, redTabs)}${last ? `<g transform="translate(0 9)">${capBadge(cc, branch, y, officer, corps)}</g>` : ''}`)}</g>${redTabs && !field ? '<rect x="52" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/><rect x="63" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/>' : ''}
     ${ribbons}${work ? '' : quals}
     ${armHex && !field && PIPED.includes(cc) && y >= 1902 ? `<path d="M41 47 L53 44" stroke="${armHex}" stroke-width="1.9"/><path d="M79 47 L67 44" stroke="${armHex}" stroke-width="1.9"/>` : ''}
     ${armHex && !field && cc === 'US' && !officer && !work && y >= 1942 && y < 2001 ? `<g transform="translate(0 -9)"><path d="M48.6 22 H71.4" stroke="${armHex}" stroke-width="1.6"/><path d="M48.6 22 L48 35" stroke="${armHex}" stroke-width="1"/></g>` : ''}
