@@ -368,6 +368,25 @@ function policeCloth(cc, y) {
   return navy;
 }
 
+/**
+ * Combat dress by its pattern of the day: { base, spots, shape }. America's woodland (1981), the Army's grey
+ * UCP (2005) and OCP (2015, the Air Force's from 2018), the Marines' MARPAT (2002) and the Air Force's ABU
+ * (2007); Britain's DPM (from the 1960s) and MTP (2010); Germany's Flecktarn (1990); a woodland elsewhere.
+ * The colours are a drawing's, not a dye chart.
+ */
+function camoPattern(cc, branch, y) {
+  const woodland = { base: '#6b7a4f', spots: ['#3f4a2f', '#6b5236', '#1f2418'], shape: 'blob' };
+  if (cc === 'US') {
+    if (branch === 'marines' && y >= 2002) return { base: '#5f6b48', spots: ['#3b4a2e', '#86805a', '#2a2a20'], shape: 'pixel' };
+    if (branch === 'airforce' && y >= 2007 && y < 2018) return { base: '#8a8a78', spots: ['#5a5f4e', '#a9a38c', '#3f4236'], shape: 'pixel' };
+    if ((branch === 'army' && y >= 2015) || (branch === 'airforce' && y >= 2018)) return { base: '#a39b74', spots: ['#6f6d4a', '#4f4a35', '#c2b58a'], shape: 'blob' };
+    if (branch === 'army' && y >= 2005) return { base: '#8e9285', spots: ['#6b6f63', '#b0ad9c', '#5a5c52'], shape: 'pixel' };
+    return woodland;
+  }
+  if (cc === 'GB') return y >= 2010 ? { base: '#a39b74', spots: ['#6f6d4a', '#4f4a35', '#c2b58a'], shape: 'blob' } : { base: '#7a8256', spots: ['#5a3e28', '#2a2a1e', '#4f5a36'], shape: 'blob' };
+  if (['DE', 'AT'].includes(cc) && y >= 1990) return { base: '#6f7a52', spots: ['#3a4a2a', '#2a2418', '#7a5a34'], shape: 'fleck' };
+  return woodland;
+}
 function cloth(cc, branch, y, civil) {
   if (civil === 'police') return policeCloth(cc, y);
   // Prison officers and customs officers: their own dark uniforms and peaked caps (not a constable's helmet).
@@ -382,7 +401,8 @@ function cloth(cc, branch, y, civil) {
   // The first airmen wore their army's khaki (the RFC, and the RAF to 1920); the Luftwaffe its blue-grey.
   if (branch === 'airforce' && y < 1920) return { coat: '#8a7a4a', legs: '#8a7a4a' };
   if (branch === 'airforce' && cc === 'DE' && y < 1956) return { coat: '#5c6a7a', legs: '#5c6a7a' };
-  if (branch === 'airforce' && cc === 'RU') return { coat: y < 1992 ? '#3f4f6b' : '#2f3f5b', legs: '#2f3f5b' };
+  // Soviet airmen wore the Army's olive with sky-blue piping and tabs (the blue tunic came with the Russian Air Force of the 1990s).
+  if (branch === 'airforce' && ['RU', 'UA', 'BY'].includes(cc)) return y >= 1935 && y < 1992 ? { coat: '#5b6340', legs: '#3a3f35' } : { coat: y < 1935 ? '#3f4f6b' : '#2f3f5b', legs: '#2f3f5b' };
   if (branch === 'airforce') return y < 1947 && cc === 'US' ? { coat: '#6b6b3a', legs: '#6b6b3a' } : cc === 'US' ? { coat: '#2f4d7a', legs: '#2f4d7a' } : { coat: '#5b6f8f', legs: '#5b6f8f' };
   const camo = y >= 1985;
   if (cc === 'GB' || ['AU', 'NZ', 'CA', 'IN'].includes(cc)) return y < 1902 ? { coat: '#b3202a', legs: '#1d1d2b' } : camo ? { coat: '#6b7a4f', legs: '#6b7a4f', camo: true } : { coat: '#8a7a4a', legs: '#8a7a4a' };
@@ -452,12 +472,26 @@ function headdress(cc, branch, y, officer, civil, female = false) {
   if (y < 1870) return `<rect x="47" y="8" width="26" height="26" rx="2" fill="#1d1d22"/><rect x="47" y="30" width="26" height="4" fill="${GOLD}"/><circle cx="60" cy="18" r="3" fill="${GOLD}"/>`;
   if (y < 1902 && cc === 'DE') return `<path d="M44 34 Q44 16 60 14 Q76 16 76 34 Z" fill="#1d1d1d"/><path d="M60 14 L60 4" stroke="${GOLD}" stroke-width="3"/><circle cx="60" cy="24" r="4" fill="${GOLD}"/>`;
   if (y < 1902 && ['FR', 'US'].includes(cc)) return `<path d="M46 34 L48 14 Q60 10 72 14 L74 34 Z" fill="${cc === 'FR' ? '#b3202a' : '#22335e'}"/><rect x="45" y="31" width="30" height="4" fill="#1d1d1d"/>`;
+  // France's army: the officers' kepi (navy, black band, gold braid); the Foreign Legion's white kepi for the
+  // legionnaire; the navy beret for the rest of the ranks after 1945 (the kepi before).
+  if (cc === 'FR' && (branch === 'army' || branch === 'marines') && y >= 1900) {
+    const kepi = (crown, band, braid) => `<path d="M48 34 L50 17 Q60 14 70 17 L72 34 Z" fill="${crown}"/><rect x="48" y="29" width="24" height="5" fill="${band}"/>${braid ? `<path d="M50 21 H70" stroke="${braid}" stroke-width=".9"/><path d="M49 25 H71" stroke="${braid}" stroke-width=".9"/>` : ''}<path d="M47 34 Q60 39 73 34 Z" fill="#141414"/>`;
+    if (officer) return kepi('#1d2540', '#141414', GOLD);
+    if (branch === 'marines') return kepi('#f4f4f2', '#1d2540', null);
+    if (y < 1945) return kepi(y < 1915 ? '#b3202a' : '#7b8aa3', '#1d2540', null);
+    return `<path d="M46 34 Q44 20 60 18 Q79 18 79 27 Q76 32 70 34 Z" fill="#1d2540"/><rect x="47" y="32" width="24" height="2.4" rx="1" fill="#3a2a1a"/>`;
+  }
   // Berets for the ranks: the British and Commonwealth armies, the Bundeswehr, the French and Benelux;
   // elsewhere every rank wears the peaked cap (the JSDF, the Soviet and Chinese armies, Korea).
-  if (y >= 1980 && !officer && !['GB', 'CA', 'AU', 'NZ', 'IN', 'PK', 'DE', 'FR', 'BE', 'NL', 'IT', 'US'].includes(cc)) return cap('#4f5a3a', '#3a3a2a');
+  if (y >= 1980 && !officer && !['GB', 'CA', 'AU', 'NZ', 'IN', 'PK', 'DE', 'FR', 'BE', 'NL', 'IT', 'US'].includes(cc)) return branch === 'airforce' && !['RU', 'CN', 'KP', 'VN'].includes(cc) ? cap('#3c4a66', '#1d2540') : cap('#4f5a3a', '#3a3a2a');
   // The US Army enlisted man's garrison cap with his service uniform, piped in his branch colour (1940s to 2001).
   if (cc === 'US' && branch === 'army' && !officer && y >= 1942 && y < 1980) return `<path d="M48 35 L49 21 H71 L72 35 Z" fill="${y >= 1957 ? '#4f5a3a' : '#7a6a48'}"/><path d="M48 35 Q60 40 72 35 Z" fill="#3f4a2f"/>`;
+  // The Air Force's flight cap and the Marines' garrison cap: the black beret of 2001 was the Army's alone.
+  if (cc === 'US' && branch !== 'army' && !officer && y >= 1980) return `<path d="M48 35 L49 21 H71 L72 35 Z" fill="${branch === 'airforce' ? '#2f4a7a' : '#4f5a3a'}"/><path d="M48 35 Q60 40 72 35 Z" fill="${branch === 'airforce' ? '#22385e' : '#3f4a2f'}"/>`;
+  if (y >= 1980 && !officer && cc !== 'US' && ['GB', 'CA', 'AU', 'NZ', 'NL', 'IN', 'PK'].includes(cc) && (branch === 'marines' || branch === 'airforce')) return `<path d="M46 34 Q44 20 60 18 Q79 18 79 27 Q76 32 70 34 Z" fill="${branch === 'marines' ? '#2f5a2a' : '#3c4a66'}"/><rect x="47" y="32" width="24" height="2.4" rx="1" fill="#3a2a1a"/>`;
   if (y >= 1980 && !officer) return cc === 'US' && y < 2001 ? `<path d="M48 35 L49 21 H71 L72 35 Z" fill="${y >= 1985 ? '#5a6648' : '#4f5a3a'}"/><path d="M48 35 Q60 40 72 35 Z" fill="#3f4a2f"/>` : `<path d="M46 34 Q44 20 60 18 Q79 18 79 27 Q76 32 70 34 Z" fill="${cc === 'GB' ? '#2f2f5f' : '#1d1d1d'}"/><rect x="47" y="32" width="24" height="2.4" rx="1" fill="#3a2a1a"/>`;
+  // Air forces in blue: the RAF's blue-grey from 1920 (and the Commonwealth's), the US Air Force's blue from 1949.
+  if (branch === 'airforce' && ((cc === 'US' && y >= 1949) || (cc !== 'US' && y >= 1920 && !['RU', 'CN', 'KP', 'VN'].includes(cc)))) return cap(cc === 'US' ? '#2f4a7a' : '#3c4a66', officer ? GOLD : '#1d2540');
   return cap(y < 1945 ? '#6b6b3a' : '#4f5a3a', officer ? GOLD : '#3a3a2a');
 }
 
@@ -526,6 +560,8 @@ function fieldCap(cc, branch, y) {
     if (branch === 'airforce') return patrol(y >= 2018 ? '#8a8466' : '#6a6f66', '#4a4f46');
     return y >= 2001 && y < 2011 ? beret('#1d1d1d') : patrol(y >= 2011 ? '#8a8466' : '#5a6648', '#3f4a2f');
   }
+  // The Royal Marines' (and the Commonwealth's commandos') green beret.
+  if (['GB', 'CA', 'AU', 'NZ', 'IN', 'PK', 'NL'].includes(cc) && branch === 'marines') return beret('#2f5a2a');
   if (['GB', 'CA', 'AU', 'NZ', 'IN', 'PK'].includes(cc)) return beret(branch === 'airforce' ? '#4b5f83' : cc === 'GB' ? '#2f2f5f' : cc === 'AU' ? '#3a4a2a' : '#2f3a2a');
   if (['DE', 'FR', 'BE', 'NL', 'IT', 'ES'].includes(cc)) return beret(cc === 'FR' ? '#1d2540' : '#1d1d1d');
   if (['RU', 'UA', 'BY', 'CN', 'KP', 'VN'].includes(cc)) return pilotka('#5b6340');
@@ -718,7 +754,7 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   // (gold from sergeant up), and the US enlisted services' hash marks, one for every three years.
   const usEnlisted = last && last === svc && cc === 'US' && svc.track === 'enlisted';
   const yearsIn = (civil || ranger) && job ? job.yearsAtEmployer ?? 0 : usEnlisted ? svc.yearsOfService ?? 0 : 0;
-  const stripeN = ((civil || ranger) && (!work || work.rank)) || usEnlisted ? Math.min(6, Math.floor(yearsIn / (civil || ranger ? 5 : 3))) : 0;
+  const stripeN = ((civil || ranger) && (!work || work.rank)) || (usEnlisted && !field) ? Math.min(6, Math.floor(yearsIn / (civil || ranger ? 5 : 3))) : 0;
   const stripeCol = usEnlisted ? GOLD : /gold/i.test(sb?.label ?? '') ? GOLD : SILVER;
   const stripes = stripeN ? Array.from({ length: stripeN }, (_, i) => `<path d="M29.5 ${91 - i * 2.4} L39 ${86.5 - i * 2.4}" stroke="${stripeCol}" stroke-width="1.3"/>`).join('') : '';
   // Patrol dress: the duty belt and holster (police, from 1900; not on parade).
@@ -744,7 +780,10 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
     return stripes.map((col, k) => `<rect x="${(x + (k * 5.2) / stripes.length).toFixed(2)}" y="${yy}" width="${(5.2 / stripes.length).toFixed(2)}" height="2.8" fill="${col}"/>`).join('');
   }).join('');
   const quals = qualBadges(state).length && !field ? `<path d="M62 50 Q70 46 78 50 Q70 49 62 50 Z" fill="${SILVER}"/>` : '';
-  const camo = c.camo ? [[48, 52, 6], [66, 70, 5], [54, 86, 7], [72, 92, 5], [50, 120, 6], [68, 130, 5]].map(([x, yy, r]) => `<circle cx="${x}" cy="${yy}" r="${r}" fill="#3f4a2f" opacity=".7"/>`).join('') : '';
+  const pat = c.camo ? camoPattern(cc, branch, y) : null;
+  if (pat) c = { ...c, coat: pat.base, legs: pat.base };
+  const spots = [[48, 52, 6], [66, 70, 5], [54, 86, 7], [72, 92, 5], [50, 120, 6], [68, 130, 5], [60, 60, 4], [45, 100, 4], [75, 112, 4], [58, 138, 4]];
+  const camo = pat ? spots.map(([x, yy, r], i) => { const f = pat.spots[i % pat.spots.length]; return pat.shape === 'pixel' ? `<rect x="${x - r * 0.7}" y="${yy - r * 0.5}" width="${r * 1.4}" height="${r}" fill="${f}" opacity=".8"/><rect x="${x - r * 0.2}" y="${yy + r * 0.3}" width="${r * 0.8}" height="${r * 0.6}" fill="${f}" opacity=".8"/>` : pat.shape === 'fleck' ? `<circle cx="${x}" cy="${yy}" r="${r * 0.45}" fill="${f}" opacity=".85"/><circle cx="${x + 3}" cy="${yy + 2}" r="${r * 0.3}" fill="${f}" opacity=".85"/>` : `<ellipse cx="${x}" cy="${yy}" rx="${r}" ry="${r * 0.7}" fill="${f}" opacity=".75"/>`; }).join('') : '';
   const legs = skirt ? `<path d="M44 104 L76 104 L80 134 L40 134 Z" fill="${c.coat}"/><rect x="47" y="134" width="8" height="18" fill="#d9c2a3"/><rect x="65" y="134" width="8" height="18" fill="#d9c2a3"/>` : `<rect x="45" y="104" width="13" height="48" fill="${c.legs}"/><rect x="62" y="104" width="13" height="48" fill="${c.legs}"/>`;
   return `<svg class="uniform-svg" viewBox="0 0 120 160" width="${small ? 75 : 150}" height="${small ? 100 : 200}" role="img" aria-label="Uniform">
     ${legs}<rect x="44" y="152" width="14" height="6" rx="2" fill="#1d1d1d"/><rect x="62" y="152" width="14" height="6" rx="2" fill="#1d1d1d"/>

@@ -1346,7 +1346,7 @@ const OLD_BRANCHES = [
   ['RU', 'army', 'Imperial Russian Army', 1918], ['RU', 'army', 'Red Army', 1946], ['RU', 'army', 'Soviet Army', 1992], ['RU', 'navy', 'Imperial Russian Navy', 1918], ['RU', 'navy', 'Soviet Navy', 1992], ['RU', 'airforce', 'Soviet Air Forces', 1992],
   ['DE', 'army', 'Prussian Army', 1871], ['DE', 'army', 'Imperial German Army', 1919], ['DE', 'army', 'Reichswehr', 1935], ['DE', 'army', 'Wehrmacht (Heer)', 1946],
   ['DE', 'navy', 'Prussian Navy', 1871], ['DE', 'navy', 'Imperial German Navy (Kaiserliche Marine)', 1919], ['DE', 'navy', 'Reichsmarine', 1935], ['DE', 'navy', 'Kriegsmarine', 1946], ['DE', 'airforce', 'Luftwaffe of the Wehrmacht', 1946],
-  ['FR', 'army', 'Grande Armée', 1815], ['FR', 'army', 'Armée française', 1945],
+  ['FR', 'army', 'Grande Armée', 1815], ['FR', 'army', 'Armée française', 1945], ['FR', 'airforce', 'Armée de l\'air', 2020],
   ['IT', 'army', 'Regio Esercito (Royal Army)', 1946], ['IT', 'navy', 'Regia Marina (Royal Navy)', 1946], ['IT', 'airforce', 'Regia Aeronautica', 1946],
   ['JP', 'army', 'Imperial Japanese Army', 1946], ['JP', 'navy', 'Imperial Japanese Navy', 1946],
   ['US', 'airforce', 'U.S. Army Air Forces', 1947], ['IN', 'army', 'British Indian Army', 1947], ['AU', 'army', 'Australian Military Forces', 1980],
