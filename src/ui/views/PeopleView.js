@@ -172,7 +172,7 @@ function bondButtons(state, p) {
 function lifeLine(p, age) {
   const l = p.life;
   const school = l.studying ? `studying for a ${EDU_LABEL[l.studying.degree].toLowerCase()} (done at ${l.studying.until})` : age < 18 ? (age < 14 ? 'in school' : 'in high school') : EDU_LABEL[l.edu];
-  const work = p.job ? `${l.employer ? `at ${l.employer}` : ''}${p.income ? ` · ${perYear(p.income)}` : ''}` : p.homemaker ? (eraYear() < 1970 ? 'keeps house' : 'stays at home') : age >= 18 && !l.studying && !p.retired && age < 65 ? 'looking for work' : p.retired ? 'retired' : '';
+  const work = p.job ? `${l.employer ? `at ${l.employer}` : ''}${p.income ? ` · ${money(p.income)}/yr` : ''}` : p.homemaker ? (eraYear() < 1970 ? 'keeps house' : 'stays at home') : age >= 18 && !l.studying && !p.retired && age < 65 ? 'looking for work' : p.retired ? 'retired' : '';
   const bits = [`🎓 ${school}`, work ? `💼 ${work.replace(/^ · /, '')}` : null, homeLabel(p) ? `🏠 ${homeLabel(p)}` : null, age >= 22 && l.netWorth ? `💰 ${money(l.netWorth)}` : null, l.car && age >= 17 ? `${eraYear() >= 1905 ? '🚗' : '🐎'} ${l.car}` : null].filter(Boolean);
   return `<small class="traits">${esc(bits.join(' · '))}</small>`;
 }
@@ -537,17 +537,19 @@ export function peopleView(state, ui = {}) {
   const by = (...rel) => all.filter((p) => rel.includes(p.relation) && ageOf(state, p) >= 0);
   const family = by('mother', 'father', 'sibling');
   const kids = by('child');
-  return `${picked ? personPanel(state, picked) : ''}${romance(state)}${familyHistoryCard(state)}
+  // The people in your life first; the family's history, letters and legacy after.
+  return `${picked ? personPanel(state, picked) : ''}${romance(state)}
     ${group('Partner', '💑', by('partner', 'fiance', 'spouse').filter((p) => p.alive), state)}
     ${group('Children', '🧒', kids, state, kids.length ? '' : '')}
     ${parentingCard(state)}
     ${group('Family', '🏡', family, state)}
-    ${lettersCard(state)}
+    ${friendsCard(state, by('friend').filter((p) => p.alive))}
     ${elderCareCard(state)}
     ${laterLifeCard(state)}
     ${petsCard(state)}
-    ${friendsCard(state, by('friend').filter((p) => p.alive))}
+    ${lettersCard(state)}
     ${group('Exes', '💔', by('ex'), state)}
+    ${familyHistoryCard(state)}
     ${dynastyCard(state)}
     ${legacyCard(state)}
     ${rivalsCard(state)}${familyCard(state)}${familyLegacyCard(state)}${grandchildrenCard(state)}${rememberedCard(state)}${lineage(state)}

@@ -22,6 +22,9 @@ import { estateOf, titleCountry } from './Nobility.js';
 import { grantPeerage, peerTitle, nobilityLaw } from './Peerage.js';
 import { eraScale } from '../economy/EraEconomy.js';
 import { enlist } from '../military/MilitaryEngine.js';
+import { universitiesFor } from '../education/Universities.js';
+import { enrollmentEligibility, startEnrollment } from '../education/EducationEngine.js';
+import { majorsFor } from '../education/Catalog.js';
 
 const sideRng = (state) => new Random((((state.world?.seed ?? 1) * 3307) ^ (state.character.age * 571 + 0x5ab)) >>> 0);
 const once = (state, id) => { const w = (state.nobleWays ??= {}); if (w[id]) return false; w[id] = true; return true; };
@@ -37,7 +40,8 @@ function nobleYear(ctx, rng) {
   if (!n && !c.peerage) return;
 
   // Prussia and Austria: the regiment.
-  if (['DE', 'AT', 'HU'].includes(cc) && y < 1918 && male && c.age === 18 && !state.military.service && once(state, 'regiment')) {
+  // Only at home: the family's regiment is in its own Emperor's army.
+  if (['DE', 'AT', 'HU'].includes(cc) && here === cc && y < 1918 && male && c.age === 18 && !state.military.service && once(state, 'regiment')) {
     ctx.prompt({
       type: 'nobleWays.regiment', icon: '🎖️', title: 'The Regiment',
       text: `Every ${n?.heir ? 'heir' : 'son'} of the family has served in ${cc === 'DE' ? 'the Garde-Kürassiere' : 'a cavalry regiment of the Emperor\'s army'}. Your father has written to the colonel.`,
@@ -89,6 +93,18 @@ function nobleYear(ctx, rng) {
   }
 }
 
+/** The son who chose the lecture hall: a place at the best university at home that will take him (law, as such sons read). */
+function universityInstead(ctx) {
+  const { state } = ctx;
+  if (state.education.enrolled) return;
+  const majors = majorsFor('bachelor');
+  const major = ['law', 'history', 'philosophy'].find((m) => majors.includes(m)) ?? majors[0] ?? null;
+  const unis = universitiesFor(state, 'bachelor', { abroad: false }).sort((a, b) => (b.prestige ?? 0) - (a.prestige ?? 0));
+  const uni = unis.find((u) => enrollmentEligibility(state, 'bachelor', u.id, major).ok);
+  if (!uni) return ctx.log('No university would take you this year. You will have to apply like anyone else.', '📚', 'info');
+  startEnrollment(ctx, { programId: 'bachelor', uni, major, pace: 'full' });
+}
+
 export const NobleWaysModule = {
   id: 'nobleWays',
   order: 33.8,
@@ -112,11 +128,14 @@ export const NobleWaysModule = {
     regiment(ctx, data, optionId) {
       const { state } = ctx;
       if (optionId === 'serve') {
-        enlist(ctx, { branch: 'army', track: 'officer', component: 'active', specialty: 'cavalry' });
-        return ctx.log('You took the commission. The uniform fitted as if it had been waiting for you.', '🎖️', 'milestone');
+        // Cavalry is a combat arm (military/MilitaryEngine.js SPECIALTIES has no separate cavalry).
+        const svc = enlist(ctx, { branch: 'army', track: 'officer', component: 'active', specialty: 'infantry', regiment: 'cavalry' });
+        if (svc === false || !state.military.service) return ctx.log('The colonel wrote back: the regiment has no vacancy this year.', '🎖️', 'info');
+        return ctx.log('You took the commission in the cavalry. The uniform fitted as if it had been waiting for you.', '🐎', 'milestone');
       }
       if (state.noble) state.noble.standing = Math.max(0, (state.noble.standing ?? 55) - 8);
-      return ctx.log('You refused the regiment. Your father did not speak to you for a year.', '📚', 'warn');
+      ctx.log('You refused the regiment. Your father did not speak to you for a year.', '📚', 'warn');
+      return universityInstead(ctx);
     },
   },
 };

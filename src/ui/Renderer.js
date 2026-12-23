@@ -223,7 +223,8 @@ export const TABS = SECTIONS.flatMap((s) => s.tabs.map((t) => ({ ...t, section: 
 export const sectionOf = (tabId) => SECTIONS.find((s) => s.tabs.some((t) => t.id === tabId)) ?? SECTIONS[0];
 
 const TAB_KEY = 'lifesim.ui.tab';
-const FOLD_KEY = 'lifesim.ui.folds';
+// v2: only folds you toggled are kept (v1 also recorded every default it rendered, freezing them).
+const FOLD_KEY = 'lifesim.ui.folds2';
 
 function loadFolds() {
   try {
@@ -362,7 +363,7 @@ export const VIEWS = {
       const done = Boolean(state.yearly[`activity.${a.id}`]);
       const tooYoung = state.character.age < a.minAge;
       const cost = activityCost(state, a);
-      return button(`${a.icon} ${activityLabel(state, a)}`, 'activities.do', { arg: a.id, disabled: done || tooYoung, hint: done ? 'Done this year' : tooYoung ? `Age ${a.minAge}+` : `${a.desc}${cost ? ` ($${cost.toLocaleString()})` : ''}` });
+      return button(`${a.icon} ${activityLabel(state, a)}`, 'activities.do', { arg: a.id, disabled: done || tooYoung, hint: done ? 'Done this year' : tooYoung ? `Age ${a.minAge}+` : `${cost ? a.desc.replace(/\s*\(\$[\d,]+\)/g, '') : a.desc}${cost ? ` ($${cost.toLocaleString()})` : ''}` });
     }).join('');
     // One page, in sections you can jump between (the dock's Activities menu links straight to each).
     const parts = {
@@ -526,7 +527,6 @@ export class Renderer {
     const focusKey = focusKeyOf(document.activeElement);
     // Collapsible sections remember whether you opened or closed them (across reloads, too).
     this.disclosures ??= loadFolds();
-    for (const d of this.root.querySelectorAll('details[data-key]')) this.disclosures[d.dataset.key] = d.open;
     this.watchFolds();
     this.lastState = state;
     setFolds(this.disclosures);
@@ -541,18 +541,24 @@ export class Renderer {
     this.applyJobFilter();
   }
 
-  /** Remember a fold the moment it's toggled (toggle events don't bubble, so listen in the capture phase). */
+  /**
+   * Remember a fold when you toggle it: a tap (or Enter/Space) on its header. Rendering a card open
+   * or shut by default records nothing, so a new default still reaches you.
+   */
   watchFolds() {
     if (this.foldsWatched || !this.root?.addEventListener) return;
     this.foldsWatched = true;
-    this.root.addEventListener('toggle', (e) => {
-      const key = e.target?.dataset?.key;
-      if (!key) return;
+    this.root.addEventListener('click', (e) => {
+      const summary = e.target?.closest?.('summary');
+      const d = summary?.parentElement;
+      if (!d?.matches?.('details[data-key]') || summary !== d.querySelector(':scope > summary')) return;
       this.disclosures ??= loadFolds();
-      this.disclosures[key] = e.target.open;
+      this.disclosures[d.dataset.key] = !d.open;
       saveFolds(this.disclosures);
-      // A fold built only when opened (Components.disclosure): build it now.
-      if (e.target.open && e.target.hasAttribute('data-lazy') && this.lastState) this.render(this.lastState);
+    }, true);
+    // Toggle events don't bubble, so listen in the capture phase: a fold built only when opened gets built now.
+    this.root.addEventListener('toggle', (e) => {
+      if (e.target?.open && e.target.hasAttribute?.('data-lazy') && this.lastState) this.render(this.lastState);
     }, true);
   }
 

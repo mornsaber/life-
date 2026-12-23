@@ -944,7 +944,7 @@ export function priceIndex(year) {
 export const yearlyPay = (state, amount) => { const d = periodDollars(state, amount); return `$${Math.round(amount).toLocaleString()}/yr${d != null ? ` (about $${d.toLocaleString()} in ${yearNow(state)} money)` : ''}`; };
 /** The same, with no state to hand (offers built away from the engine): the era being played. */
 export const yearlyPayNow = (amount) => { const y = ERA_YEAR; const us = (getEraState()?.character?.countryId ?? 'US') === 'US'; return `$${Math.round(amount).toLocaleString()}/yr${y < PRESENT && us ? ` (about $${Math.round(amount * priceIndex(y)).toLocaleString()} in ${y} money)` : ''}`; };
-export const periodDollars = (state, amount) => (yearNow(state) < PRESENT && (state.character?.countryId ?? 'US') === 'US' ? Math.round(amount * priceIndex(yearNow(state))) : null);
+export const periodDollars = (state, amount) => (yearNow(state) < PRESENT - 25 && (state.character?.countryId ?? 'US') === 'US' ? Math.round(amount * priceIndex(yearNow(state))) : null);
 
 
 /* ------------------------------------------------------------------ */
@@ -1349,6 +1349,8 @@ const OLD_BRANCHES = [
   ['FR', 'army', 'Grande Armée', 1815], ['FR', 'army', 'Armée française', 1945], ['FR', 'airforce', 'Armée de l\'air', 2020],
   ['IT', 'army', 'Regio Esercito (Royal Army)', 1946], ['IT', 'navy', 'Regia Marina (Royal Navy)', 1946], ['IT', 'airforce', 'Regia Aeronautica', 1946],
   ['JP', 'army', 'Imperial Japanese Army', 1946], ['JP', 'navy', 'Imperial Japanese Navy', 1946],
+  // Austria: the Emperor's Common Army to 1918, the First Republic's Bundesheer, the Wehrmacht after the Anschluss (1938–45), the Bundesheer again from 1955.
+  ['AT', 'army', 'Imperial and Royal Army (k.u.k. Armee)', 1918], ['AT', 'army', 'Bundesheer (First Republic)', 1938], ['AT', 'army', 'Wehrmacht (Heer)', 1946],
   ['US', 'airforce', 'U.S. Army Air Forces', 1947], ['IN', 'army', 'British Indian Army', 1947], ['AU', 'army', 'Australian Military Forces', 1980],
 ];
 export function periodBranch(nation, branch, name) {

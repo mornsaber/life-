@@ -55,8 +55,14 @@ export function nationalWageLevel(countryId) {
 
 export function localityMultiplier(sector, regionId, posting = null) {
   const region = REGIONS[regionId] ?? REGIONS.midcity;
-  // Abroad, national pay scales follow the country's wage level (set nationally, not by city).
-  if (sector === 'federal' && region.country) return nationalWageLevel(region.country) * (posting ? 1.17 : 1.05);
+  // Abroad, the country's wage level is already in the salary (economy/EraEconomy.js
+  // countryWageFactor), so a city's market level counts only against its own country's average:
+  // Mumbai above the Indian mean, a market town below. Counting it against America's as well left
+  // a whole poor country paid a fifth of its real wages (an Indian colonel on ₹40 a month in 1955).
+  if (region.country) {
+    if (sector === 'federal') return posting ? 1.12 : 1;
+    return region.market / nationalWageLevel(region.country);
+  }
   if (sector === 'federal') return 1 + (posting ? 0.17 : region.locality);
   return region.market;
 }

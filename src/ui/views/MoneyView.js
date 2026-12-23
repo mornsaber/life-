@@ -162,7 +162,7 @@ export function moneyView(state) {
     [esc(creditTitle(state)), esc(creditLabel(state))],
     f.bankruptcies ? ['Bankruptcies', `<span class="neg">${f.bankruptcies}</span>`] : null,
   ])}
-  ${age >= 16 ? `<h4 class="sub">How you spend</h4><div class="toggle-row chips-row">${Object.entries(SPENDING).map(([id, sp]) => button(sp.label, 'finances.spending', { arg: id, variant: spendingOf(state) === sp ? 'tiny on' : 'tiny', hint: sp.hint })).join('')}</div>` : ''}
+  ${age >= 16 ? `<h4 class="sub">How you spend</h4><div class="toggle-row">${Object.entries(SPENDING).map(([id, sp]) => button(sp.label, 'finances.spending', { arg: id, variant: spendingOf(state) === sp ? 'small on' : 'small', hint: sp.hint })).join('')}</div>` : ''}
   ${ly ? `<h4 class="sub">Last year</h4>${kv([['Gross income', money(ly.gross)], ly.ltcg ? ['…of which LTCG/dividends', money(ly.ltcg)] : null, ['Pre-tax retirement', money(ly.deductions ?? 0)], ['Federal income tax', money(ly.federalTax ?? ly.tax)], ly.stateTax || (state.character.countryId ?? 'US') === 'US' || countryOf(state).terms?.['State income tax'] ? ['State income tax', money(ly.stateTax ?? 0)] : null, ly.usAbroadTax ? ['US tax (citizen abroad)', money(ly.usAbroadTax)] : null, ['Living costs', money(ly.living)], ['Health insurance', money(ly.insurance ?? 0)], ['Loan payments', money(ly.loanPayment)]])}` : ''}`, { icon: '💰', accent: 'green' });
 
   const plans = Object.keys(r.plans).map((id) => {
@@ -200,5 +200,5 @@ export function moneyView(state) {
     <p class="fine">Moving costs ${money(MOVE_COST)} and ends jobs that can't follow you (remote jobs and big employers can transfer you instead).</p>
     ${disclosure('money.regions', 'All places', `<ul class="history">${rows}</ul>`, { count: regionsHere(state).length })}`, { icon: '🗺️' });
 
-  return `${finances}${householdCard(state)}${moneyDayCard(state)}${empireCard(state)}${debtCard(state)}${taxCard(state)}${investView(state)}${retirement}`;
+  return `${finances}${householdCard(state)}${debtCard(state)}${investView(state)}${retirement}${taxCard(state)}${empireCard(state)}${moneyDayCard(state)}`;
 }

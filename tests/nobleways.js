@@ -42,6 +42,32 @@ const tests = {
     ageTo(engine, state, 7);
     assert.ok(state.log.some((b) => b.entries.some((e) => /Gakushūin/.test(e.text))));
   },
+  'the regiment: take the commission (in the cavalry, the k.u.k. army) or go to university instead'() {
+    for (const pick of ['serve', 'refuse']) {
+      let done = false;
+      for (let seed = 1; seed < 10 && !done; seed++) {
+        const engine = new Engine({ store: new Store(memory()), rng: new Random(seed), modules: MODULES });
+        const state = engine.newLife({ countryId: 'AT', startYear: 1880, gender: 'male', nobleRank: 'earl', nobleHeir: 'heir' });
+        if (!state.noble) continue;
+        ageTo(engine, state, 18);
+        const q = state.prompts.find((p) => p.type === 'nobleWays.regiment');
+        if (!q) continue;
+        engine.resolvePrompt(q.id, pick);
+        const said = state.log.at(-1).entries.map((e) => e.text).join(' ');
+        if (pick === 'serve') {
+          assert.ok(state.military.service, 'commissioned');
+          assert.match(said, /Imperial and Royal Army/);
+          assert.match(said, /Cavalry Officer/);
+          assert.doesNotMatch(said, /Bundesheer|\. !/);
+        } else {
+          assert.ok(state.education.enrolled, 'at university');
+          assert.doesNotMatch(said, /cinderblock|Honors College/);
+        }
+        done = true;
+      }
+      assert.ok(done, `no regiment prompt to ${pick}`);
+    }
+  },
 };
 
 let failed = 0;

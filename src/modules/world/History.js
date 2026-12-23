@@ -259,7 +259,7 @@ export const EVENTS = {
   brazilRepublic: { at: 1889, window: [1886, 1891], start(ctx) { fallThrone(ctx, 'BR', 'The Emperor of Brazil is deposed; a republic is proclaimed'); } },
   spanishAmericanWar: {
     at: 1898, window: [1897, 1899], lasts: [1, 1], odds: 0.9,
-    start(ctx) { joinWar(ctx, 'US', { id: 'spanishAmericanWar', name: 'the Spanish–American War', adversary: 'Spain', operation: 'the war with Spain', intensity: 2 }); joinWar(ctx, 'ES', { id: 'spanishAmericanWar', name: 'the Spanish–American War', adversary: 'the United States', operation: 'the disaster of \'98', intensity: 2 }); news(ctx, 'Remember the Maine! America at war with Spain', '⚔️'); },
+    start(ctx) { joinWar(ctx, 'US', { id: 'spanishAmericanWar', name: 'the Spanish–American War', adversary: 'Spain', operation: 'the war with Spain', intensity: 2 }); joinWar(ctx, 'ES', { id: 'spanishAmericanWar', name: 'the Spanish–American War', adversary: 'the United States', operation: 'the disaster of \'98', intensity: 2 }); news(ctx, 'The United States goes to war with Spain over Cuba', '⚔️'); if (hereIs(ctx, 'US')) ctx.log('Remember the Maine! The papers have been shouting it for weeks, and now it is war with Spain.', '⚔️', 'info'); },
     end(ctx) { endAll(ctx, 'spanishAmericanWar', (cc) => (cc === 'ES' ? 'ended in defeat and the loss of the last colonies' : 'ended in victory')); },
   },
   boerWar: {

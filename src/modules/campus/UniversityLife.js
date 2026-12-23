@@ -12,6 +12,8 @@ import { yearlyCount, bumpYearly } from '../../core/State.js';
 import { clamp } from '../../core/Random.js';
 import { SCHOOLS, PROGRAMS } from '../education/Catalog.js';
 import { annualTuition } from '../education/EducationEngine.js';
+import { yearNow } from '../world/Eras.js';
+import { eraScale } from '../economy/EraEconomy.js';
 import { CLUBS, emptyCampus, onCampus } from './Network.js';
 import { moveIntoDorm, leaveDorm, dormTick } from './HousingDorms.js';
 import { applyInternship, resolveInternship, offerPrompt, resolveReturnOffer } from './Internships.js';
@@ -73,10 +75,12 @@ function offerScholarships(ctx, programId, schoolId) {
     c.scholarships.push({ id: 'merit', name: 'Merit scholarship', annual, minGpa: 3.0 });
     ctx.log(`You won a $${annual.toLocaleString()}/yr merit scholarship (keep a 3.0 GPA).`, '🏅', 'good');
   }
-  if (program.type === 'bachelor' && state.stats.smarts >= 85 && gpa >= 3.5 && schoolId !== 'online') {
+  // Honors colleges are American, and largely postwar (approximation: from 1960).
+  if (program.type === 'bachelor' && state.stats.smarts >= 85 && gpa >= 3.5 && schoolId !== 'online' && (state.character.countryId ?? 'US') === 'US' && yearNow(state) >= 1960) {
+    const annual = Math.max(100, Math.round((4000 * eraScale(state, 'wage')) / 100) * 100);
     c.honors = true;
-    c.scholarships.push({ id: 'honors', name: 'Honors College scholarship', annual: 4000, minGpa: 3.3 });
-    ctx.log('You were invited into the Honors College: smaller seminars, a thesis, and a $4,000/yr scholarship.', '📜', 'good');
+    c.scholarships.push({ id: 'honors', name: 'Honors College scholarship', annual, minGpa: 3.3 });
+    ctx.log(`You were invited into the Honors College: smaller seminars, a thesis, and a $${annual.toLocaleString()}/yr scholarship.`, '📜', 'good');
   }
 }
 

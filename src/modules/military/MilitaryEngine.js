@@ -272,6 +272,7 @@ export function rankOf(svc) {
 }
 
 export function specialtyName(svc) {
+  if (svc.regiment === 'cavalry') return svc.track === 'officer' ? 'Cavalry Officer' : 'Cavalryman';
   const m = mosOf(svc);
   if (m && svc.nation) return localMos(svc.nation, m) ?? m.title;
   if (m) return `${m.code} ${m.title}`;
@@ -333,15 +334,27 @@ const CONSCRIPT_PAY = { KR: [900, 1150, 1450, 2450], DE: [3600, 3600, 3600, 3600
 /**
  * A foreign force's pay against the American table. Soldiers are paid out of the country's own wage
  * level, as its civilians are: the country's wage factor (economy/EraEconomy.js countryWageFactor)
- * times its cities' market level (career/PayGrades.js nationalWageLevel), the same two factors a
+ * (city markets count only within the country: career/PayGrades.js localityMultiplier), as a
  * civilian job there gets. A sepoy or an askari earned a living wage of his own country, not a third
  * of a GI's (the old flat fraction left a Haitian private on ten times a factory wage). Poorer
  * countries paid their regulars somewhat above the civilian going rate (a steady wage, rations and
  * quarters were the draw), up to about half again. Approximate, a game scale.
  */
 export function forcePayLevel(nation) {
-  const civilian = countryWageFactor(null, nation) * nationalWageLevel(nation);
+  // The country's wage level once (career/PayGrades.js localityMultiplier keeps city markets relative).
+  const civilian = countryWageFactor(null, nation);
   return civilian * (1 + 0.5 * clamp(1 - civilian, 0, 1));
+}
+
+/**
+ * Officers in poorer countries were paid far above the civilian scale: the colonial armies' officer
+ * pay survived independence (an Indian lieutenant-colonel drew ~Rs 1,300 a month in the 1950s, a
+ * mill hand ~Rs 90), and the same held across Africa, Latin America and Asia. Rich countries keep
+ * the American ratio. Approximate: from 1× at a wage level of 0.6 up to 4× in the poorest.
+ */
+export function officerPremium(nation) {
+  if (!nation) return 1;
+  return 1 + 3 * clamp((0.6 - countryWageFactor(null, nation)) / 0.6, 0, 1);
 }
 
 export function monthlyBasePay(svc) {
@@ -349,7 +362,8 @@ export function monthlyBasePay(svc) {
   const longevity = 1 + Math.min(svc.yearsOfService, 26) * 0.025;
   // In a life set in the past, pay is priced for the era as civilian pay is (economy/EraEconomy.js).
   const era = getEraState() ? eraScale(getEraState(), 'wage') : 1;
-  const pay = Math.round(PAY[svc.track][svc.grade] * longevity * (svc.nation ? forcePayLevel(svc.nation) : 1) * era);
+  const premium = svc.track === 'officer' ? officerPremium(svc.nation) : 1;
+  const pay = Math.round(PAY[svc.track][svc.grade] * longevity * (svc.nation ? forcePayLevel(svc.nation) : 1) * premium * era);
   // US basic pay stops at Executive Schedule Level II (2025: $18,808 a month), so generals and admirals top out together.
   return svc.nation ? pay : Math.min(pay, Math.round(FLAG_PAY_CAP * era));
 }
@@ -568,7 +582,7 @@ export function clearanceDenied(ctx, track, level) {
  * at the grade the candidate's civilian experience earns; enlisted recruits
  * with a degree or a matching civilian credential start a few grades up.
  */
-export function enlist(ctx, { branch, track, component, specialty: wanted, mos: wantedMos = null, cleared = false, conscript = false }) {
+export function enlist(ctx, { branch, track, component, specialty: wanted, mos: wantedMos = null, cleared = false, conscript = false, regiment = null }) {
   const { state } = ctx;
   // A recruit can't join a corps with no enlisted ranks: they go to the navy (survey) or the army.
   if (colonialBranchBlock(state, branch)) branch = 'army';
@@ -661,10 +675,12 @@ export function enlist(ctx, { branch, track, component, specialty: wanted, mos: 
     svc.direct = job.direct;
     if (dc.bonus) ctx.earn(dc.bonus, `${dc.name} accession bonus`);
   }
+  // A named arm within combat arms (the family's cavalry regiment: world/NobleWays.js).
+  if (regiment) svc.regiment = regiment;
   const verb = direct != null ? `received a direct commission into the ${DIRECT_COMMISSIONS[job.direct].name}` : track === 'officer' ? 'accepted a commission' : track === 'warrant' ? 'were accepted for warrant officer flight training' : 'enlisted';
   const title = rankOf(svc).title;
   const where = component === 'active' || b.reserveOnly ? `the ${b.name}${component === 'active' && !nation ? ' (active duty)' : ''}` : `the ${reserveName(b)}`;
-  ctx.log(`You ${verb} in ${where} as ${/^[AEIOU]/.test(title) ? 'an' : 'a'} ${title}, ${specialtyName(svc)}. ${b.motto}!`, b.icon, 'milestone');
+  ctx.log(`You ${verb} in ${where} as ${/^[AEIOU]/.test(title) ? 'an' : 'a'} ${title}, ${specialtyName(svc)}.${b.motto ? ` ${b.motto}!` : ''}`, b.icon, 'milestone');
   ctx.toast(`Joined the ${b.name}`, 'good');
   offerBranchDetail(ctx, svc);
   return true;

@@ -154,7 +154,7 @@ const mentorName = (state) => {
 };
 export function communityView(state) {
   if (!state.community) return '';
-  return `${faithCard(state)}${institutionsCard(state)}${religiousCard(state)}${faithDayCard(state)}${civicView(state)}${serviceCard(state)}${joinCard(state)}${secretSocietiesCard(state)}`;
+  return `${faithCard(state)}${civicView(state)}${serviceCard(state)}${institutionsCard(state)}${religiousCard(state)}${joinCard(state)}${secretSocietiesCard(state)}${faithDayCard(state)}`;
 }
 
 /** Party membership and how you've voted. */

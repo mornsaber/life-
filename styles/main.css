@@ -770,9 +770,13 @@ select:focus { border-color: var(--cyan); }
 .chips-row .btn .btn-label { white-space: nowrap; font-size: 13px; }
 .chips-row .job-field { flex: 1 1 220px; display: flex; align-items: center; gap: 6px; margin: 0; }
 .chips-row .job-field select { flex: 1; min-width: 0; padding: 6px 8px; }
+.chips-row .btn { max-width: 100%; }
+.chips-row .btn .btn-hint { white-space: normal; }
 @media (max-width: 700px) {
   .chips-row { flex-wrap: wrap; }
   .chips-row::-webkit-scrollbar { display: none; }
+  /* A screen's section switcher (Activities, a business's tabs): one swipeable line, not three rows. */
+  .act-tabs, .biz-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin-inline: -4px; padding: 0 4px 2px; }
 }
 
 /* Phones & tablets: menus first, character panel after. The top bar stays

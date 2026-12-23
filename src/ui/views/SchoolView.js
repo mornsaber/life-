@@ -132,9 +132,9 @@ export function schoolView(state, ui = {}) {
   if (svc?.cadet) return `${uniform}${card('Diplomas', `${degrees}${banked}`, { icon: '📜' })}`;
   // At university: your degree, campus, then what comes next; the school-days record goes to the bottom.
   const adult = state.character.age >= 18;
-  const admissions = kid ? card('College & Trade School', '<p class="muted">Colleges, trade schools and certificate programs open at 17. Your high-school GPA, activities and school will count.</p>', { icon: '🏛️' }) : admissionsCard(state, ui, offered);
+  const admissions = kid ? (state.character.age < 14 ? '' : card('College & Trade School', '<p class="muted">Colleges, trade schools and certificate programs open at 17. Your high-school GPA, activities and school will count.</p>', { icon: '🏛️' })) : admissionsCard(state, ui, offered);
   return `${uniform}${adult ? '' : schoolingCard(state)}${k12View(state)}${current}${campusView(state)}${entranceCard(state)}${svc ? '' : apprenticeCard(state)}${phdCard(state)}${state.academia?.phd ? publishingCard(state) : ''}${medTrainingCard(state)}${lawTrainingCard(state)}${higherEdCard(state)}${applicationsCard(state)}${admissions}${svc ? '' : academyCard(state)}
-    ${card('Diplomas', `${degrees}${banked}`, { icon: '📜' })}${adult ? schoolingCard(state) : ''}`;
+    ${kid && !state.education.degrees.length && !credits.length ? '' : card('Diplomas', `${degrees}${banked}`, { icon: '📜' })}${adult ? schoolingCard(state) : ''}`;
 }
 
 const TAG = (p) => (p >= 0.75 ? ['🛟 Safety', 'good'] : p >= 0.4 ? ['🎯 Match', ''] : ['🚀 Reach', 'warn']);
