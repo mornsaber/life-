@@ -19,7 +19,7 @@ import { getProfession } from './JobTrees.js';
 import { levelById, nextLevels } from './Ladder.js';
 import { createEmployer, cityName, campusRegions } from './Employers.js';
 import { regionsHere, REGIONS } from '../life/Regions.js';
-import { hire, stepForAtLeast, levelCheck } from './CareerEngine.js';
+import { hire, stepForAtLeast, levelCheck, offerTitle } from './CareerEngine.js';
 import { recalcSalary } from './Compensation.js';
 import { candidateScore } from '../org/Vacancies.js';
 import { RANK_SECTORS, lateralEntryLevel, lateralStep, previewPay, execRecruiterTick } from './SeniorMoves.js';
@@ -56,7 +56,7 @@ export function makeOffer(ctx, { raise = [0.08, 0.22], headhunter = false, regio
     const level = lateralEntryLevel(state, profession, employer.size) ?? levelById(profession, job.levelId);
     const step = lateralStep(state, profession) ?? 1;
     const salary = previewPay(state, { professionId: profession.id, levelId: level.id, employer, step });
-    return { professionId: job.professionId, levelId: level.id, title: level.title, employer, salary, workMode: 'onsite', nonCompete: 0, signing: 0, step, lateral: level.id !== job.levelId, ...(regionId ? { regionId } : {}) };
+    return { professionId: job.professionId, levelId: level.id, title: offerTitle(employer, level, job.professionId), employer, salary, workMode: 'onsite', nonCompete: 0, signing: 0, step, lateral: level.id !== job.levelId, ...(regionId ? { regionId } : {}) };
   }
   // Sometimes the new title is a step up.
   const up = nextLevels(profession, employer.size, job.levelId).filter((l) => !l.appointed && levelCheck(state, l).ok && !levelCheck(state, l).clearanceNeeded);
@@ -78,7 +78,7 @@ export function makeOffer(ctx, { raise = [0.08, 0.22], headhunter = false, regio
   const salary = Math.round(job.salary * (1 + rng.float(...raise) + reputationOf(state) / 1000) * (workMode === 'remote' ? 0.95 : 1));
   const nonCompete = profession.sector === 'private' && rng.chance(['tech', 'finance', 'corporate', 'medical', 'insurance', 'realestate'].includes(profession.id) ? 0.45 : 0.15) ? rng.int(1, 2) : 0;
   const signing = profession.sector === 'private' && rng.chance(headhunter ? 0.6 : 0.3) ? Math.round(salary * rng.float(0.05, 0.15) / 1000) * 1000 : 0;
-  return { professionId: job.professionId, levelId: level.id, title: level.title, employer, salary, workMode, nonCompete, signing, ...(levelled ? { levelled } : {}), ...(headhunter ? { headhunter: true } : {}), ...(regionId ? { regionId } : {}) };
+  return { professionId: job.professionId, levelId: level.id, title: offerTitle(employer, level, job.professionId), employer, salary, workMode, nonCompete, signing, ...(levelled ? { levelled } : {}), ...(headhunter ? { headhunter: true } : {}), ...(regionId ? { regionId } : {}) };
 }
 
 /**

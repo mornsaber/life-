@@ -369,6 +369,9 @@ export function logRung(state, job, kind) {
   if (rungs.length > 40) rungs.splice(1, rungs.length - 40);
 }
 
+/** The title an offer reads: the employer's own name for the rung (a group's Group Chief Executive), as hire() will give it. */
+export const offerTitle = (employer, level, professionId) => periodTitle(employer?.titleMap?.[level.id] ?? level.title, undefined, professionId);
+
 export function applyLevel(job, level) {
   job.levelId = level.id;
   job.titleRaw = job.titleMap?.[level.id] ?? level.title;

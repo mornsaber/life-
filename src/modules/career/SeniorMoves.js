@@ -20,7 +20,7 @@ import { REGIONS } from '../life/Regions.js';
 import { getProfession, PROFESSIONS, NATIONAL_PROFESSIONS } from './JobTrees.js';
 import { ladderFor, levelById, entryLevels, SIZE_ORDER, gradeAt } from './Ladder.js';
 import { createEmployer } from './Employers.js';
-import { hire, levelCheck, backgroundCheck } from './CareerEngine.js';
+import { hire, levelCheck, backgroundCheck, offerTitle } from './CareerEngine.js';
 import { checkRequirements } from '../credentials/LicensingEngine.js';
 import { recalcSalary } from './Compensation.js';
 import { candidateScore } from '../org/Vacancies.js';
@@ -187,7 +187,7 @@ export function execOffer(ctx) {
     const base = previewPay(state, { professionId: profession.id, levelId: level.id, employer });
     const salary = Math.max(base, Math.round(job.salary * rng.float(1.15, 1.35)));
     const signing = Math.round(salary * rng.float(0.1, 0.3) / 1000) * 1000;
-    return { professionId: profession.id, levelId: level.id, title: level.title, employer, salary, workMode: 'onsite', nonCompete: rng.chance(0.6) ? 2 : 0, signing, exec: true };
+    return { professionId: profession.id, levelId: level.id, title: offerTitle(employer, level, profession.id), employer, salary, workMode: 'onsite', nonCompete: rng.chance(0.6) ? 2 : 0, signing, exec: true };
   }
   return null;
 }

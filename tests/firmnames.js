@@ -11,7 +11,7 @@ import { Store } from '../src/core/State.js';
 import { Random } from '../src/core/Random.js';
 import { MODULES } from '../src/modules/registry.js';
 import { getProfession } from '../src/modules/career/JobTrees.js';
-import { hire } from '../src/modules/career/CareerEngine.js';
+import { hire, offerTitle } from '../src/modules/career/CareerEngine.js';
 import { createEmployer } from '../src/modules/career/Employers.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
@@ -32,6 +32,11 @@ const tests = {
     assert.equal(state.orgs.byId[job.employer.orgId].name, 'Royal Bank of Scotland', 'the organisation is renamed too');
     const history = JSON.stringify(state.orgs.byId[job.employer.orgId]);
     assert.doesNotMatch(history, /merged with (Consolidated|United|General|National|Allied|Standard|Northern|Atlas|Meridian|Summit) /, 'no invented merger for a real bank');
+  },
+  'an offer reads the title the hire will give: a group\u2019s Group Chief Executive, not CEO'() {
+    const level = getProfession('corporate').levels.find((l) => l.id === 'ceo');
+    assert.equal(offerTitle({ titleMap: { ceo: 'Group Chief Executive' } }, level, 'corporate'), 'Group Chief Executive');
+    assert.equal(offerTitle({}, level, 'corporate'), level.title);
   },
 };
 
