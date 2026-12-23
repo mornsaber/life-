@@ -40,7 +40,7 @@ export function serviceCountryOf(state) {
 const countryOf = serviceCountryOf;
 const subjectOf = (state) => serviceCountryOf(state).id !== homeCountryOf(state).id;
 import { residencyOf } from '../world/Immigration.js';
-import { nationalBranch, nationalPay, nationalExposure, armyReserveIsGuard } from '../world/NationalForces.js';
+import { nationalBranch, nationalExposure, armyReserveIsGuard } from '../world/NationalForces.js';
 import { localMos, milPensionPlan, joinAges } from '../world/MilitaryLocal.js';
 import { topOfficerGrade, forceSizeOf, SIZE_PROMOTION } from '../world/NationalForces.js';
 import { periodRank, periodBranch, branchExists, branchFrom } from '../world/Eras.js';
@@ -49,7 +49,8 @@ import { hasCredential } from '../credentials/LicensingEngine.js';
 import { roleClosedToWomen } from './WomenRoles.js';
 import { PURCHASE_MIN_AGE, REGIMENTS, firstCommissionPrice, purchaseEra, purchaseMeans, purchaseYear, sellOut } from './Purchase.js';
 import { yearNow, diplomaExpected, degreesOptional, getEraState } from '../world/Eras.js';
-import { eraScale } from '../economy/EraEconomy.js';
+import { eraScale, countryWageFactor } from '../economy/EraEconomy.js';
+import { nationalWageLevel } from '../career/PayGrades.js';
 import { colonialBranchBlock } from '../world/ColonialForces.js';
 /** Set by military/ColonialSoldiers.js (avoids an import cycle). */
 export const COMMISSION_BLOCK = { fn: null };
@@ -329,12 +330,26 @@ export function completeTraining(ctx, svc) {
 /** Conscript pay by country (monthly, PPP dollars): Korea 2025 ≈ ₩750,000–₩2,050,000 by rank. */
 const CONSCRIPT_PAY = { KR: [900, 1150, 1450, 2450], DE: [3600, 3600, 3600, 3600] };
 
+/**
+ * A foreign force's pay against the American table. Soldiers are paid out of the country's own wage
+ * level, as its civilians are: the country's wage factor (economy/EraEconomy.js countryWageFactor)
+ * times its cities' market level (career/PayGrades.js nationalWageLevel), the same two factors a
+ * civilian job there gets. A sepoy or an askari earned a living wage of his own country, not a third
+ * of a GI's (the old flat fraction left a Haitian private on ten times a factory wage). Poorer
+ * countries paid their regulars somewhat above the civilian going rate (a steady wage, rations and
+ * quarters were the draw), up to about half again. Approximate, a game scale.
+ */
+export function forcePayLevel(nation) {
+  const civilian = countryWageFactor(null, nation) * nationalWageLevel(nation);
+  return civilian * (1 + 0.5 * clamp(1 - civilian, 0, 1));
+}
+
 export function monthlyBasePay(svc) {
   if (svc.conscript && CONSCRIPT_PAY[svc.nation]) return CONSCRIPT_PAY[svc.nation][Math.min(svc.grade, 3)];
   const longevity = 1 + Math.min(svc.yearsOfService, 26) * 0.025;
   // In a life set in the past, pay is priced for the era as civilian pay is (economy/EraEconomy.js).
   const era = getEraState() ? eraScale(getEraState(), 'wage') : 1;
-  const pay = Math.round(PAY[svc.track][svc.grade] * longevity * (svc.nation ? nationalPay(svc.nation) : 1) * era);
+  const pay = Math.round(PAY[svc.track][svc.grade] * longevity * (svc.nation ? forcePayLevel(svc.nation) : 1) * era);
   // US basic pay stops at Executive Schedule Level II (2025: $18,808 a month), so generals and admirals top out together.
   return svc.nation ? pay : Math.min(pay, Math.round(FLAG_PAY_CAP * era));
 }

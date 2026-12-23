@@ -3,7 +3,7 @@
  * reacts to civilian convictions, and exposes service actions. Retired pay
  * and VA benefits are paid by the retirement module.
  */
-import { nationalPay, armyReserveIsGuard } from '../world/NationalForces.js';
+import { armyReserveIsGuard } from '../world/NationalForces.js';
 import { currentCountry } from '../../core/Locale.js';
 import { vettingForm, localMos } from '../world/MilitaryLocal.js';
 import { yearlyCount, bumpYearly } from '../../core/State.js';
@@ -12,7 +12,7 @@ import {
   BRANCHES, SPECIALTIES, ENLIST_CONTRACT, RETIREMENT_YEARS, retirementYearsFor,
   enlistmentEligibility, enlist, discharge, commission, officerEducation, ocsName, rankOf, specialtyName, branchOf, branchFor, retiredFrom, recallMaxAge, reserveName } from './MilitaryEngine.js';
 import { activeDutyTick, ActiveDutyResolvers } from './ActiveDuty.js';
-import { monthlyBasePay, requiredClearance, clearanceDenied, needsOfficerAcademy, officerBoardOdds, noteRank } from './MilitaryEngine.js';
+import { monthlyBasePay, forcePayLevel, requiredClearance, clearanceDenied, needsOfficerAcademy, officerBoardOdds, noteRank } from './MilitaryEngine.js';
 import { hasClearance, adjudicate, backgroundIssues, CLEARANCES } from '../publicservice/PublicServiceEngine.js';
 import { awardMedal } from './MedalEngine.js';
 import { reserveTick } from './Reserves.js';
@@ -402,7 +402,7 @@ export const MilitaryModule = {
         svc.contractYearsLeft = ENLIST_CONTRACT[svc.component];
         if (svc.track === 'enlisted' && svc.eval >= 60 && (!svc.nation || rng.chance(0.4))) {
           // US reserve bonuses are smaller than active ones; other forces pay modest commitment bonuses, when they pay one at all.
-          const bonus = svc.nation ? Math.round(rng.int(1, 4) * (svc.component === 'reserve' ? 600 : 2500) * nationalPay(svc.nation)) : svc.component === 'reserve' ? rng.int(2, 8) * 1000 : rng.int(2, 8) * 5000;
+          const bonus = svc.nation ? Math.round(rng.int(1, 4) * (svc.component === 'reserve' ? 600 : 2500) * forcePayLevel(svc.nation)) : svc.component === 'reserve' ? rng.int(2, 8) * 1000 : rng.int(2, 8) * 5000;
           ctx.earn(bonus, 'Re-enlistment bonus');
           ctx.log(`You re-enlisted and pocketed a $${bonus.toLocaleString()} bonus.`, '✍️', 'good');
         } else {
