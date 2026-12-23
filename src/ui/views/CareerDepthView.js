@@ -140,13 +140,15 @@ export function commandCard(state) {
 
 /* ---- The chief's office (publicsafety/ChiefsOffice.js) ---- */
 import { isServiceHead, masterOf } from '../../modules/publicsafety/ChiefsOffice.js';
+import { commandLines } from '../../modules/publicsafety/ChiefsCommand.js';
 
 export function chiefCard(state) {
   if (!isServiceHead(state) || !state.chief) return '';
   const c = state.chief;
   const rows = [['🏛️ Their confidence', c.confidence], ['🪧 The union', c.union], ['🗞️ The public', c.public], ['💷 Budget', c.budget]];
   const meters = rows.map(([label, v]) => `<div class="stat-line"><span>${label}</span>${meter(v, { tone: v >= 55 ? 'good' : v >= 30 ? 'warn' : 'bad' })}</div>`).join('');
-  return card("The Chief's Office", `<p class="fine">You answer to ${esc(masterOf(state))}. Lose their confidence and you'll be asked to go.</p>${meters}`, { icon: '⭐' });
+  const team = commandLines(state).map(([k, v]) => `<div class="stat-line"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('');
+  return card("The Chief's Office", `<p class="fine">You answer to ${esc(masterOf(state))}. Lose their confidence and you'll be asked to go.</p>${meters}${team ? `<h4 class="sub">Your command</h4>${team}` : ''}`, { icon: '⭐' });
 }
 
 /** A posting's name for a list heading: "the training school" → "Training school". */

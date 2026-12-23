@@ -239,6 +239,10 @@ export function workOutfit(state, job) {
     case 'funeral': {
       return { kind: 'work', coat: '#111', legs: y < 1950 ? '#4a4a52' : '#111', long: y < 1950, hat: y < 1950 ? topHat() : '', over: shirtTie('#111'), buttons: null, rank: null, note: y < 1950 ? 'Mourning dress: the black coat and top hat.' : 'The undertaker\'s black.' };
     }
+    case 'judiciary': {
+      // The bench: a plain black robe over a white shirt and tie (American trial judges have worn no wig or bands).
+      return { kind: 'vestments', coat: '#0d0d0d', legs: '#2a2a2a', long: true, hat: '', over: gown('#0d0d0d', true) + shirtTie('#1d1d1d'), buttons: null, rank: null, ribbons: false, note: 'The judge\'s black robe, worn on the bench.' };
+    }
     case 'clergy': {
       return { kind: 'vestments', coat: '#141414', legs: '#141414', long: y < 1900, hat: '', over: y >= 1865 ? romanCollar() : bands(), buttons: null, rank: null, note: y >= 1865 ? 'Clerical black and the collar.' : 'Clerical black and preaching bands.' };
     }

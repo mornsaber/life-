@@ -107,7 +107,8 @@ function hardCall(ctx, rng) {
   const service = serviceOfJob(state.career.job);
   const c = chiefOf(state);
   const recent = new Set(c.record.slice(-3).map((r) => r.id));
-  const pool = CALLS.filter((x) => (!x.service || x.service === service) && !recent.has(x.id) && yearNow(state) >= (x.from ?? 0));
+  // (The union contract has its own three-year cycle: ChiefsCommand.js.)
+  const pool = CALLS.filter((x) => x.id !== 'contract' && (!x.service || x.service === service) && !recent.has(x.id) && yearNow(state) >= (x.from ?? 0));
   if (!pool.length || !rng.chance(0.8)) return;
   const call = rng.pick(pool);
   const master = masterOf(state);
