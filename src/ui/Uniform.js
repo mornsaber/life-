@@ -421,7 +421,12 @@ function policeHat(cc, y, officer, cap, female = false) {
 function fireHelmet(cc, y, officer) {
   const crest = (fill, comb = '#7a5a10') => `<path d="M40 34 Q42 14 60 12 Q78 14 80 34 Z" fill="${fill}"/><path d="M60 12 V30" stroke="${comb}" stroke-width="2"/>`;
   if (['GB', 'IE', 'AU', 'NZ'].includes(cc)) return y < 1937 ? crest(GOLD) : y < 1985 ? crest(officer ? '#f2f2f2' : '#1a1a1a', '#555') : crest(officer ? '#f2f2f2' : '#e8c21a', '#555');
-  if (cc === 'US' || cc === 'CA') return `<path d="M38 34 Q40 12 60 11 Q80 12 82 34 Q60 30 38 34 Z" fill="${officer ? '#f2f2f2' : '#1a1a1a'}"/><path d="M38 34 Q60 42 82 34" fill="none" stroke="${officer ? '#ddd' : '#111'}" stroke-width="4"/><rect x="55" y="16" width="10" height="12" rx="2" fill="${GOLD}"/>`;
+  // The American leather (later composite) helmet: a high dome, the brim swept round and down at the
+  // back, and the company's leather frontpiece; it sits on the brow, clear of the eyes.
+  if (cc === 'US' || cc === 'CA') {
+    const shell = officer ? '#f2f2f2' : '#1a1a1a';
+    return `<path d="M35 32 Q60 26 85 32 Q86 35 82 35 Q60 30 38 35 Q34 35 35 32 Z" fill="${officer ? '#ddd' : '#111'}"/><path d="M42 32 Q41 13 60 11 Q79 13 78 32 Q60 28 42 32 Z" fill="${shell}"/><path d="M60 11 V28" stroke="${officer ? '#cfcfcf' : '#333'}" stroke-width="1.2"/><path d="M54 14 H66 L65 26 Q60 28 55 26 Z" fill="${GOLD}" stroke="#7a5a10" stroke-width=".5"/>`;
+  }
   if (cc === 'FR') return crest(y < 1985 ? '#d8d8d8' : '#c9c9c9', '#888');
   return crest(y < 1960 ? GOLD : y < 1990 ? '#c0242f' : '#e8c21a');
 }
@@ -437,6 +442,7 @@ function headdress(cc, branch, y, officer, civil, female = false) {
   if (civil === 'police') return policeHat(cc, y, officer, cap, female);
   if (civil === 'prison' || civil === 'customs') return cap(civil === 'prison' ? '#18181f' : '#1a2238', officer ? GOLD : '#141414');
   if (civil === 'fire') return fireHelmet(cc, y, officer);
+  if (civil === 'fireDress') return cap(officer ? '#f2f2f2' : '#141b30', officer ? GOLD : '#141414');
   if (civil === 'ems') return y < 1990 ? cap('#1f2f4f', '#1f2f4f') : '';
   if (['navy', 'coastguard'].includes(branch)) return officer || y < 1880 ? cap('#1d2b4f', GOLD) : (cc === 'US' ? `<path d="M48 35 L49 23 Q60 19 71 23 L72 35 Z" fill="#f4f1ea" stroke="#cfcac0" stroke-width=".6"/><rect x="45" y="31" width="30" height="4.5" rx="2" fill="#f4f1ea" stroke="#cfcac0" stroke-width=".6"/>` : `<ellipse cx="60" cy="27" rx="15" ry="5" fill="${y >= 1956 ? '#f4f1ea' : '#1d1d2b'}"/><path d="M47 27 L48 35 H72 L73 27 Z" fill="#1d1d2b"/><rect x="48" y="31" width="24" height="3" fill="#1d1d1d"/><text x="60" y="33.6" font-size="2.6" text-anchor="middle" fill="${GOLD}">H.M.S.</text>`);
   if (y < 1870) return `<rect x="47" y="8" width="26" height="26" rx="2" fill="#1d1d22"/><rect x="47" y="30" width="26" height="4" fill="${GOLD}"/><circle cx="60" cy="18" r="3" fill="${GOLD}"/>`;
@@ -637,7 +643,9 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   const y = yearNow(state);
   // Within the "police" family, prison officers and (outside America) customs officers dress their own way.
   const look = civil === 'police' && /^(corrections|jail|federalPrisons|privatePrisons)$/.test(pid ?? '') && (state.character.countryId ?? 'US') !== 'US' ? 'prison'
-    : civil === 'police' && pid === 'borderPatrol' && (state.character.countryId ?? 'US') !== 'US' ? 'customs' : civil;
+    : civil === 'police' && pid === 'borderPatrol' && (state.character.countryId ?? 'US') !== 'US' ? 'customs'
+      // American and Canadian firefighters wear a peaked cap with Class A dress, not the helmet.
+      : civil === 'fire' && dress && ['US', 'CA'].includes(state.character.countryId ?? 'US') ? 'fireDress' : civil;
   // A posting within the rank (detectives, traffic, the dog section, the armed unit, rescue, hazmat, the air ambulance) brings its own kit.
   // Detectives' ranks are plain-clothes posts: the CID suit, whatever the assignment.
   const plainRank = civil === 'police' && /^(detective|seniorDetective|detSergeant|detLieutenant|detCaptain|investigator|majorCrimes)$/.test(job?.acting?.levelId ?? job?.levelId ?? '');
