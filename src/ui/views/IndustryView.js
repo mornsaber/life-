@@ -3,8 +3,8 @@
  * trade, your job's outlook, and the laws of trade and money in force (World tab).
  */
 import { esc, card, kv, money, button, select } from '../Components.js';
-import { foundable } from '../../modules/industry/Concerns.js';
-import { INDUSTRIES, crisisHere, oilPrice, industryOfProfession, emergent, growthHere, industryName, worldTension, greatPowerList } from '../../modules/industry/IndustryEngine.js';
+import { foundable, marginParts, plantAge, modernCost, STYLES } from '../../modules/industry/Concerns.js';
+import { INDUSTRIES, industryHealth, crisisHere, oilPrice, industryOfProfession, emergent, growthHere, industryName, worldTension, greatPowerList } from '../../modules/industry/IndustryEngine.js';
 import { COUNTRIES } from '../../modules/world/Countries.js';
 import { topIndustries, townTrade, jobOutlook } from '../../modules/industry/Sync.js';
 import { policyLabel, OWN_SECTORS } from '../../modules/industry/IndustryPolicy.js';
@@ -58,16 +58,40 @@ export function industryCard(state) {
     <p class="fine">These are laws: pass or repeal them from 🏛️ Chamber, or the government will as times change.</p>`, { icon: '🏭' });
 }
 
-/** Your industrial concerns, and what you could found (Business tab). */
+/** Your industrial concerns: what each earns, why, and the owner's decisions (Business tab). */
 export function concernsCard(state) {
-  if (!emergent(state) || state.character.age < 21) return '';
   const mine = state.concerns ?? [];
-  const options = foundable(state);
-  if (!mine.length && !options.length) return '';
-  const rows = mine.map((c) => `<li>${INDUSTRIES[c.industry].icon} <b>${esc(c.name)}</b> <small>since ${c.since} · worth ${money(c.value)} · ${c.workers.toLocaleString()} workers · ${c.since >= (state.character.birthYear + state.character.age) ? 'new this year' : `last year ${(c.lastProfit ?? 0) < 0 ? 'lost ' + money(-c.lastProfit) : money(c.lastProfit ?? 0)}`}${c.cartel ? ' · in the cartel' : ''}${c.colonial ? ' · a concession' : ''}</small>
-    <div class="toggle-row">${button('🏗️ Expand', 'concerns.expand', { arg: c.id, variant: 'tiny' })}${button('✂️ Cut wages', 'concerns.cutWages', { arg: c.id, variant: 'tiny' })}${button(c.cartel ? '📉 Leave the cartel' : '🤝 Join the cartel', 'concerns.cartel', { arg: c.id, variant: 'tiny' })}${button('🎩 Lobby the government', 'concerns.lobby', { arg: c.id, variant: 'tiny', disabled: Boolean(state.yearly?.['concerns.lobby']) })}${button('🤝 Sell', 'concerns.sell', { arg: c.id, variant: 'tiny ghost' })}</div></li>`).join('');
-  const can = options.slice(0, 40).map(([id, cost, pioneer]) => ({ value: id, label: `${INDUSTRIES[id].icon} ${industryName(state, id)} · ~${money(cost)}${pioneer ? ' · the first here' : ''}` }));
-  return card('Industrial Concerns', `${rows ? `<ul class="history">${rows}</ul>` : '<p class="muted">Mills, mines, works and lines: the great fortunes of the age. You need half the money; the banks lend the rest.</p>'}
-    ${options.length ? `<div class="enroll-form" data-collect-root>${select('kind', can)}${button('🏭 Found it', 'concerns.found', { collect: true, variant: 'small' })}</div>` : ''}
-    <p class="fine">Profits follow the industry's fortunes. Nationalisation pays compensation; a colony's independence may not.</p>`, { icon: '🏭' });
+  if (!mine.length) return '';
+  const now = state.character.birthYear + state.character.age;
+  const rows = mine.map((c) => {
+    const I = INDUSTRIES[c.industry];
+    const age = plantAge(state, c);
+    const why = (c.lastWhy ?? marginParts(state, c).map(([k, d]) => [k, Math.round(d * 1000) / 10])).filter(([, d]) => d).map(([k, d]) => `${esc(k)} ${d > 0 ? '+' : ''}${d}%`).join(' · ');
+    const style = c.style ?? 'fair';
+    return `<li class="report-row"><div><b>${I.icon} ${esc(c.name)}</b> <small class="muted">${esc(industryName(state, c.industry))} · since ${c.since}${(c.ownerPct ?? 1) < 1 ? ` · you hold ${Math.round((c.ownerPct ?? 1) * 100)}%` : ''}${c.cartel ? ' · in the cartel' : ''}${c.colonial ? ' · a concession' : ''}${c.warOrders ? ' · on war orders' : ''}</small></div>
+      ${kv([
+        ['Last year', c.since >= now ? 'new this year' : `<b class="${(c.lastProfit ?? 0) < 0 ? 'neg' : 'pos'}">${money(c.lastProfit ?? 0)}</b>`],
+        ['Worth', `${money(c.value)}${c.debt ? ` · owes the bank <span class="neg">${money(c.debt)}</span>` : ''}`],
+        ['Workforce', c.workers.toLocaleString()],
+        ['Plant', `${age} yr old${age > 15 ? ` · <span class="neg">${I.kind === 'extract' ? 'ground worked out' : 'worn out'}</span>` : ''}`],
+        ['Trade', trend(industryHealth(state, c.industry))],
+      ])}
+      ${why ? `<p class="fine">Margin: ${why}</p>` : ''}
+      <div class="toggle-row chips-row">${Object.entries(STYLES).map(([id, st]) => button(`${st.icon} ${st.label}`, 'concerns.setStyle', { arg: `${c.id}:${id}`, variant: style === id ? 'tiny on' : 'tiny', disabled: style === id, hint: st.desc })).join('')}</div>
+      <div class="toggle-row">${button('🛠️ Modernise', 'concerns.modernise', { arg: c.id, variant: 'tiny', hint: `${money(modernCost(c))} · new plant, bigger` })}${button('🏗️ Expand', 'concerns.expand', { arg: c.id, variant: 'tiny', hint: `${money(Math.round(c.capital * 0.25))}` })}${button('✂️ Cut wages', 'concerns.cutWages', { arg: c.id, variant: 'tiny', hint: 'Profit now; strike risk' })}${button(c.cartel ? '📉 Leave the cartel' : '🤝 Join the cartel', 'concerns.cartel', { arg: c.id, variant: 'tiny' })}${button('🎩 Lobby', 'concerns.lobby', { arg: c.id, variant: 'tiny', disabled: Boolean(state.yearly?.['concerns.lobby']), hint: 'Tariffs and support for your trade' })}${(c.ownerPct ?? 1) >= 1 ? button('📈 Float on the exchange', 'concerns.float', { arg: c.id, variant: 'tiny', hint: 'Sell 40% to the public' }) : ''}${button('🤝 Sell', 'concerns.sell', { arg: c.id, variant: 'tiny ghost' })}</div></li>`;
+  }).join('');
+  return card('Your Industrial Concerns', `<ul class="history">${rows}</ul>
+    <p class="fine">Profits follow the trade's fortunes; old plant drags the margin down until you modernise. Nationalisation pays compensation; a colony's independence may not.</p>`, { icon: '🏭', accent: 'green' });
 }
+
+/** What you could found: mills, mines, works and lines (the Big Industry path on the Business tab). */
+export function foundConcernPanel(state) {
+  const options = foundable(state);
+  if (!options.length) return '';
+  const can = options.slice(0, 40).map(([id, cost, pioneer]) => ({ value: id, label: `${INDUSTRIES[id].icon} ${industryName(state, id)} · ~${money(cost)}${pioneer ? ' · the first here' : ''} · ${trend(industryHealth(state, id)).replace(/^\S+ /, '')}` }));
+  return `<p class="muted">Mills, mines, works and lines: the great fortunes of the age. You need half the money; the banks lend the rest. A concern runs under its managers — you set the policy, take the profit, and face the strikes.</p>
+    <div class="enroll-form" data-collect-root>${select('kind', can)}${button('🏭 Found it', 'concerns.found', { collect: true, variant: 'small' })}</div>`;
+}
+
+/** Big industry is open to you (you are 21+, the world is modelled and something can be founded). */
+export const industryOpen = (state) => emergent(state) && state.character.age >= 21 && foundable(state).length > 0;

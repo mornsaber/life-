@@ -17,12 +17,16 @@ const VENTURES = {
   press: { label: '📰 A newspaper or station', card: pressCard, owned: (s) => Boolean(s.press), minAge: 21 },
 };
 
-export function venturesView(state, ui = {}) {
-  const age = state.character.age;
-  const owned = Object.values(VENTURES).filter((v) => v.owned(state)).map((v) => v.card(state)).join('');
-  const open = Object.entries(VENTURES).filter(([, v]) => !v.owned(state) && age >= v.minAge && !(state.era && v.from > yearNow(state)));
-  if (!open.length) return owned;
+/** The ventures you run (always shown). */
+export const ownedVentures = (state) => Object.values(VENTURES).filter((v) => v.owned(state)).map((v) => v.card(state)).join('');
+/** The ventures you could start here and now. */
+export const openVentures = (state) => Object.entries(VENTURES).filter(([, v]) => !v.owned(state) && state.character.age >= v.minAge && !(state.era && v.from > yearNow(state)));
+/** The picker, and the chosen venture's card. */
+export function venturePicker(state, ui = {}) {
+  const open = openVentures(state);
+  if (!open.length) return '';
   const pick = ui.venture && VENTURES[ui.venture] && !VENTURES[ui.venture].owned(state) ? ui.venture : '';
   const picker = `<label class="country-pick">Something else to run<select data-ui-set="venture" aria-label="Other ventures"><option value="">Choose…</option>${open.map(([id, v]) => `<option value="${id}"${id === pick ? ' selected' : ''}>${esc(v.label)}</option>`).join('')}</select></label>`;
-  return `${owned}${card('Other Ventures', picker, { icon: '🧭' })}${pick ? VENTURES[pick].card(state) : ''}`;
+  return `${card('Other Ventures', picker, { icon: '🎸' })}${pick ? VENTURES[pick].card(state) : ''}`;
 }
+export const venturesView = (state, ui = {}) => `${ownedVentures(state)}${venturePicker(state, ui)}`;

@@ -100,7 +100,7 @@ const foldKey = (title) => `card.${String(title).replace(/<[^>]+>/g, '').toLower
 let FOLDS = null;
 export const setFolds = (folds) => { FOLDS = folds; };
 /** Catalogs and secondary panels start folded (one tap to open; the game remembers). */
-const FOLDED_BY_DEFAULT = new Set(['Showroom', 'Buy a Franchise', 'Businesses for Sale', 'Disaster Response Teams', 'Executive Search', 'Businesses in Your Field', 'Risky Business', 'Volunteering & Mentoring', 'Licenses for Your Job', 'Convert', 'Find a Congregation', 'Career History', 'Political History', 'Laws in Force', 'Legislatures', 'Veterans Posts', 'Selective Service', 'Government Climate', 'Department Fleet & Facilities', 'Labor in Texas', 'Diplomas',
+const FOLDED_BY_DEFAULT = new Set(['Showroom', 'Disaster Response Teams', 'Executive Search', 'Businesses in Your Field', 'Risky Business', 'Volunteering & Mentoring', 'Licenses for Your Job', 'Convert', 'Find a Congregation', 'Career History', 'Political History', 'Laws in Force', 'Legislatures', 'Veterans Posts', 'Selective Service', 'Government Climate', 'Department Fleet & Facilities', 'Labor in Texas', 'Diplomas',
   // Career tab reference cards: the year's decisions live in "This Year at Work".
   'Organization', 'Your Work Gear', 'Job Market', 'Former Employers']);
 

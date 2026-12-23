@@ -18,6 +18,7 @@ import { postedHousing } from '../src/modules/world/Posting.js';
 import { enlist, rankOf, timeInGradeRequired, discharge, rankTitles } from '../src/modules/military/MilitaryEngine.js';
 import { declareWar } from '../src/modules/world/War.js';
 import { battlefieldPromotion, fiveStarTitle } from '../src/modules/military/Wartime.js';
+import { noteGrade, revertGrade } from '../src/modules/military/DateOfRank.js';
 import { mustRetire } from '../src/modules/military/Separation.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
@@ -98,6 +99,20 @@ const tests = {
     always(ctx.rng, () => battlefieldPromotion(ctx, svc, 95));
     assert.equal(svc.grade, before + 1);
     assert.equal(svc.warPromotions, 1);
+  },
+  'a war promotion taken back at the peace keeps the war years as time in the permanent grade'() {
+    // A captain at 26, promoted major in the war at 29, reverted at the peace at 33.
+    const svc = { track: 'officer', grade: 2, yearsInGrade: 0 };
+    for (let age = 26; age < 29; age++) { noteGrade(svc, age); svc.yearsInGrade += 1; }
+    svc.grade = 3; svc.yearsInGrade = 0;
+    for (let age = 29; age < 33; age++) { noteGrade(svc, age); svc.yearsInGrade += 1; }
+    revertGrade(svc, 2, 33);
+    assert.equal(svc.grade, 2);
+    assert.equal(svc.yearsInGrade, 7, 'captain since 26: seven years in grade, not none');
+    // An older save with no date of rank keeps at least the time served.
+    const old = { track: 'enlisted', grade: 5, yearsInGrade: 3 };
+    revertGrade(old, 4, 40);
+    assert.equal(old.yearsInGrade, 3);
   },
   'acting rank in the war, and the peace takes it back; wartime soldiers are demobilized'() {
     const { engine, state, ctx } = soldier(4);

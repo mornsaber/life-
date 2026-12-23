@@ -12,8 +12,15 @@
  *              (the model's government weighs it when deciding tariffs and support), or sell
  *   the state  a nationalisation law takes your concern for government compensation; a colony's
  *              independence may take it for nothing
+ *   the plant  ages: after fifteen years the machines are worn and the seams worked out, and the
+ *              margin falls until you modernise (new plant, new shafts)
+ *   the house  how you treat the workforce — hard masters, fair wages, or a model village with
+ *              cottages and a school (fewer strikes, a thinner margin)
+ *   events     disasters at hazardous works, war orders while the country fights, a rival's
+ *              takeover bid; float shares on the exchange to take money out
  *
- * state.concerns = [{ id, industry, name, capital, debt, value, workers, since, cartel, colonial, lastProfit }]
+ * state.concerns = [{ id, industry, name, capital, debt, value, workers, since, plant, style, ownerPct,
+ *                     cartel, colonial, lastProfit, lastWhy }]
  */
 import { Random, clamp } from '../../core/Random.js';
 import { yearNow, colonialHere } from '../world/Eras.js';
@@ -47,6 +54,12 @@ const FIRM = {
   telecom: (n, s) => `the ${s.town} Telephone Company`, plantation: (n) => `the ${n} Estates`, renewables: (n) => `${n} Renewables`, media: (n, s) => `the ${s.town} Herald Company`,
   retail: (n) => `${n}'s`, tourism: (n) => `${n} Hotels`, banking: (n) => `${n}'s Bank`,
 };
+/** What goes wrong, by trade. */
+const DISASTER = {
+  coal: 'Firedamp exploded in the deep workings', metalMining: 'The roof of a stope came down', shipbuilding: 'A staging collapsed on the slipway', whaling: 'A boat was stove in by a whale and a ship lost in the ice',
+  fishing: 'Two trawlers went down in a gale', chemicals: 'A reactor vessel exploded', oilGas: 'A well blew out and caught fire', ironSteel: 'A furnace burst and the molten metal ran',
+  railways: 'Two trains met head-on on the single line', textiles: 'Fire swept the spinning floors', timber: 'A log drive jammed and broke', aerospace: 'A prototype crashed on its test flight',
+};
 const town = (state) => (REGIONS[state.character.regionId]?.name ?? 'the town').split(',')[0];
 const rngOf = (state, salt = 0) => new Random(((state.world?.seed ?? 1) * 7349 + state.character.age * 211 + salt) >>> 0);
 const concerns = (state) => (state.concerns ??= []);
@@ -66,6 +79,42 @@ export function foundable(state) {
   }).map((id) => [id, costOf(state, id), !industryHere(state, id) || industryShare(state, id) < 0.004]);
 }
 const SECTOR = (id) => INDUSTRIES[id].sector;
+/** The country you live in is fighting a war (inlined: world/War.js pulls in the military engine). */
+const atWarHere = (state) => { const w = state.world?.wars?.[cc(state)]; return Boolean(w && w.phase !== 'ceasefire'); };
+/** Trades that live on war orders. */
+export const WAR_TRADES = new Set(['ironSteel', 'engineering', 'shipbuilding', 'chemicals', 'automobile', 'aerospace', 'electronics', 'coal', 'oilGas', 'textiles']);
+/** How you treat the workforce. */
+export const STYLES = {
+  hard: { label: 'Hard masters', icon: '🎩', margin: 0.015, strikes: 1.6, desc: 'Low wages, long hours: a fatter margin, angrier men' },
+  fair: { label: 'Fair wages', icon: '⚖️', margin: 0, strikes: 1, desc: 'The going rate' },
+  model: { label: 'A model village', icon: '🏡', margin: -0.015, strikes: 0.3, desc: 'Cottages, a school, a reading room: loyal hands, a thinner margin' },
+};
+/** Years the plant runs before it wears (or the seams give out). */
+const PLANT_LIFE = 15;
+export const plantAge = (state, c) => yearNow(state) - (c.plant ?? c.since);
+const wearOf = (state, c) => Math.min(0.08, Math.max(0, plantAge(state, c) - PLANT_LIFE) * 0.004);
+export const modernCost = (c) => Math.round(c.capital * 0.3);
+const share = (c) => c.ownerPct ?? 1;
+/**
+ * What drives a concern's margin this year: [label, delta][] (the UI shows these as the reasons).
+ */
+export function marginParts(state, c) {
+  const I = INDUSTRIES[c.industry];
+  const y = yearNow(state);
+  const h = industryHealth(state, c.industry);
+  const parts = [['The trade', 0.08 + 0.22 * h]];
+  if (c.cartel) parts.push(['The cartel', 0.05]);
+  if (state.industry?.c?.[cc(state)]?.subsidies?.[c.industry]) parts.push(['Government subsidy', 0.03]);
+  if (c.colonial) parts.push(['Colonial concession', 0.06]);
+  if (c.wageCut === y - 1 || c.wageCut === y) parts.push(['Wage cut', 0.02]);
+  if (unionsLawful(state) && I.union) parts.push(['Union rates', -I.union * 0.015]);
+  const st = STYLES[c.style ?? 'fair'];
+  if (st.margin) parts.push([st.label, st.margin]);
+  const wear = wearOf(state, c);
+  if (wear) parts.push([I.kind === 'extract' ? 'Worked-out ground' : 'Worn-out plant', -wear]);
+  if (atWarHere(state) && WAR_TRADES.has(c.industry)) parts.push(['War orders', 0.06]);
+  return parts;
+}
 
 export const ConcernsModule = {
   id: 'concerns',
@@ -94,14 +143,21 @@ export const ConcernsModule = {
       }
       // The year: the industry's health, a cartel, a subsidy, the wage bill.
       const h = industryHealth(state, c.industry);
-      const subsidised = state.industry?.c?.[cc(state)]?.subsidies?.[c.industry];
-      const margin = 0.08 + 0.22 * h + (c.cartel ? 0.05 : 0) + (subsidised ? 0.03 : 0) + (c.colonial ? 0.06 : 0) + (c.wageCut === y - 1 ? 0.02 : 0) - (unionsLawful(state) ? I.union * 0.015 : 0);
+      const parts = marginParts(state, c);
+      const margin = parts.reduce((s, [, d]) => s + d, 0);
       const profit = Math.round(c.capital * margin * rng.float(0.7, 1.3));
       const interest = Math.round(c.debt * 0.06);
-      const net = profit - interest;
+      // Shareholders take their part of the profit; the debt is the company's.
+      const net = Math.round((profit - interest) * share(c));
       c.lastProfit = net;
+      c.lastWhy = parts.map(([k, d]) => [k, Math.round(d * 1000) / 10]);
       if (net >= 0) ctx.earn(net, `${c.name} profits`, {}); else state.finances.cash += net;
-      c.value = Math.max(0, Math.round(c.capital * (1 + h * 0.6 + (c.cartel ? 0.1 : 0))));
+      // Pay down the bank from the works' own cash flow in a good year.
+      if (c.debt > 0 && profit > interest) c.debt = Math.max(0, c.debt - Math.round((profit - interest) * 0.25));
+      c.value = Math.max(0, Math.round(c.capital * (1 + h * 0.6 + (c.cartel ? 0.1 : 0) - wearOf(state, c) * 3)));
+      if (atWarHere(state) && WAR_TRADES.has(c.industry) && !c.warOrders) { c.warOrders = true; ctx.log(`The War Office placed orders with ${c.name}. The works run day and night.`, '🎖️', 'good'); }
+      if (!atWarHere(state)) c.warOrders = false;
+      if (plantAge(state, c) === PLANT_LIFE + 1) ctx.log(`The plant at ${c.name} is wearing out: ${I.kind === 'extract' ? 'the best ground is worked out' : 'rivals have newer machines'}. Modernise, or watch the margin fall.`, '🏚️', 'warn');
       // The trust-busters.
       if (c.cartel && levelValue(state, 'antitrust', 'federal', cc(state) === 'US' ? null : cc(state)) === 'aggressive' && rng.chance(0.3)) {
         c.cartel = false;
@@ -110,11 +166,28 @@ export const ConcernsModule = {
         ctx.log(`The competition authorities broke up the ${I.name.toLowerCase()} cartel and fined ${c.name}.`, '⚖️', 'warn');
       }
       // A strike at your works.
-      if (unionsLawful(state) && I.union >= 0.5 && (h < -0.2 || c.wageCut === y - 1) && rng.chance(0.2) && !state.prompts.some((p) => p.type === 'concerns.strike')) {
+      const grievance = h < -0.2 || c.wageCut === y - 1 || c.grievance === y - 1 || (c.style === 'hard' && rng.chance(0.3));
+      if (unionsLawful(state) && I.union >= 0.5 && grievance && rng.chance(0.2 * STYLES[c.style ?? 'fair'].strikes) && !state.prompts.some((p) => p.type === 'concerns.strike')) {
         ctx.prompt({ type: 'concerns.strike', icon: '✊', title: `A Strike at ${c.name}`, text: `${c.workers.toLocaleString()} of your workers have come out${c.wageCut === y - 1 ? ' against the wage cut' : ''}. The pickets are at the gate.`, data: { id: c.id }, options: [
           { id: 'concede', label: '🤝 Meet their demands', hint: 'Dearer wages; back to work' },
           { id: 'lockout', label: '🔒 Lock them out', hint: 'Starve them back; lose a season' },
           { id: 'blacklegs', label: '🚂 Bring in blacklegs', hint: 'Trouble at the gates' },
+        ] });
+      }
+      // A disaster at a hazardous works: more likely in old plant.
+      if ((I.hazard ?? 0) >= 0.5 && rng.chance(0.025 * (wearOf(state, c) ? 2 : 1)) && !state.prompts.some((p) => p.type === 'concerns.disaster')) {
+        const dead = Math.max(2, Math.round(c.workers * rng.float(0.005, 0.03)));
+        ctx.prompt({ type: 'concerns.disaster', icon: '💥', title: `Disaster at ${c.name}`, text: `${DISASTER[c.industry] ?? 'An explosion tore through the works'}. ${dead} men are dead. The town is waiting to hear what you will do.`, data: { id: c.id, dead }, options: [
+          { id: 'compensate', label: '🕯️ Pay the widows and rebuild safer', hint: `About ${Math.round(c.capital * 0.04 / 1000).toLocaleString()} thousand` },
+          { id: 'inquiry', label: '📜 Let the inquiry blame the men', hint: 'Cheap now; bitter later' },
+        ] });
+      }
+      // A rival's bid for the firm.
+      if (c.value > 0 && plantAge(state, c) >= 3 && rng.chance(0.04) && !state.prompts.some((p) => p.type === 'concerns.bid')) {
+        const offer = Math.round(Math.max(0, c.value - c.debt) * share(c) * rng.float(1.15, 1.45));
+        ctx.prompt({ type: 'concerns.bid', icon: '💼', title: `A Bid for ${c.name}`, text: `A rival group offers ${Math.round(offer / 1000).toLocaleString()} thousand for your holding in ${c.name}: well above what it is worth on the books.`, data: { id: c.id, offer }, options: [
+          { id: 'accept', label: '🤝 Take the money' },
+          { id: 'refuse', label: '🙅 Not for sale' },
         ] });
       }
       // Depletion and decline: worth little in a dying trade.
@@ -136,7 +209,7 @@ export const ConcernsModule = {
       state.finances.cash -= price - debt;
       const surname = state.character.lastName ?? state.character.firstName;
       const name = (FIRM[id] ?? ((n) => `${n} & Co.`))(surname, { town: town(state), steel: techKnown(state, 'steel') });
-      const c = { id: `c${yearNow(state)}${concerns(state).length}`, industry: id, name, capital: price, debt, value: price, workers: Math.max(8, Math.round((CONCERN_KINDS[id].cost / 1e6) * 350 * (0.3 + INDUSTRIES[id].labor))), since: yearNow(state), cartel: false, colonial, pioneer, lastProfit: 0 };
+      const c = { id: `c${yearNow(state)}${concerns(state).length}`, industry: id, name, capital: price, debt, value: price, workers: Math.max(8, Math.round((CONCERN_KINDS[id].cost / 1e6) * 350 * (0.3 + INDUSTRIES[id].labor))), since: yearNow(state), plant: yearNow(state), style: 'fair', ownerPct: 1, cartel: false, colonial, pioneer, lastProfit: 0 };
       concerns(state).push(c);
       ctx.log(`You founded ${kindName(state, id)}: ${c.name}${pioneer ? ', the first of its kind in the country' : ''}${colonial ? ', on a concession from the colonial government' : ''}. ${c.workers.toLocaleString()} people work for you${debt ? `, and you owe the bank ${Math.round(debt / 1000).toLocaleString()} thousand` : ''}.`, '🏭', 'milestone');
     },
@@ -180,12 +253,45 @@ export const ConcernsModule = {
       if (ind) ind.lobby = { industry: c.industry, year: yearNow(state) };
       ctx.log(`You took ministers to dinner and paid for a pamphlet on the ruin of the ${INDUSTRIES[c.industry].name.toLowerCase()} trade. The government is listening.`, '🎩', 'info');
     },
+    /** Modernise: new machinery, new shafts — the plant is young again and a tenth bigger. */
+    modernise(ctx, id) {
+      const { state } = ctx;
+      const c = concerns(state).find((x) => x.id === id);
+      if (!c) return;
+      const cost = modernCost(c);
+      if (state.finances.cash < cost * 0.5) return ctx.toast('You need half the cost in hand; the bank lends the rest.', 'warn');
+      const cash = Math.min(cost, Math.round(state.finances.cash * 0.9));
+      state.finances.cash -= cash; c.debt += cost - cash;
+      c.capital += Math.round(cost * 0.35); c.plant = yearNow(state);
+      ctx.log(`You modernised ${c.name}: ${INDUSTRIES[c.industry].kind === 'extract' ? 'new shafts sunk and new ground opened' : 'the old machines out, the newest in'}.`, '🛠️', 'good');
+    },
+    /** How the house treats its workforce. */
+    setStyle(ctx, arg) {
+      const { state } = ctx;
+      const [id, style] = String(arg).split(':');
+      const c = concerns(state).find((x) => x.id === id);
+      if (!c || !STYLES[style]) return;
+      c.style = style;
+      if (style === 'model') { const cost = Math.round(c.capital * 0.03); state.finances.cash -= cost; ctx.log(`You built cottages, a school and a reading room for the families at ${c.name}.`, '🏡', 'good'); }
+      else ctx.log(style === 'hard' ? `You told the managers at ${c.name} to get more out of the men for less.` : `${c.name} pays the going rate.`, STYLES[style].icon, 'info');
+    },
+    /** Float: sell two-fifths of the company to the public on the exchange. */
+    float(ctx, id) {
+      const { state } = ctx;
+      const c = concerns(state).find((x) => x.id === id);
+      if (!c || share(c) < 1) return ctx.toast('Already quoted on the exchange.', 'warn');
+      const raised = Math.round(Math.max(0, c.value - c.debt) * 0.4 * 0.95);
+      if (raised <= 0) return ctx.toast('No one will buy shares in a company that owes more than it is worth.', 'warn');
+      c.ownerPct = 0.6;
+      ctx.earn(raised, `Flotation of ${c.name}`, {});
+      ctx.log(`${c.name} was floated on the exchange. You kept three-fifths and a seat at the head of the board.`, '📈', 'milestone');
+    },
     /** Sell the concern. */
     sell(ctx, id) {
       const { state } = ctx;
       const c = concerns(state).find((x) => x.id === id);
       if (!c) return;
-      const net = Math.max(0, c.value - c.debt);
+      const net = Math.max(0, Math.round((c.value - c.debt) * share(c)));
       ctx.earn(net, `Sale of ${c.name}`, {});
       state.concerns = state.concerns.filter((x) => x !== c);
       ctx.log(`You sold ${c.name}.`, '🤝', 'info');
@@ -204,9 +310,32 @@ export const ConcernsModule = {
         return ctx.log(rng.chance(0.6) ? `You locked them out for three months. Hunger sent them back on your terms.` : `You locked them out; they held out longer than you, and you settled in the end.`, '🔒', 'warn');
       }
       ctx.stat('stress', 6);
+      c.grievance = yearNow(state);
       ctx.log(rng.chance(0.4) ? `The blacklegs came in under police escort. There was a riot at the gates and a man was killed; the newspapers called it a massacre.` : `The blacklegs broke the strike. The town will hate your name for a generation.`, '🚂', 'bad');
+    },
+    disaster(ctx, data, optionId) {
+      const { state } = ctx;
+      const c = concerns(state).find((x) => x.id === data.id);
+      if (!c) return;
+      if (optionId === 'compensate') {
+        const cost = Math.round(c.capital * 0.04);
+        state.finances.cash -= cost;
+        c.plant = Math.max(c.plant ?? c.since, yearNow(state) - PLANT_LIFE);
+        return ctx.log(`You paid the widows and put in the safety works the inspectors asked for. The town buried its dead and went back to work.`, '🕯️', 'info');
+      }
+      c.grievance = yearNow(state);
+      ctx.stat('stress', 4);
+      ctx.log(`The inquiry found the men had broken the rules. No one believed it, least of all the men.`, '📜', 'bad');
+    },
+    bid(ctx, data, optionId) {
+      const { state } = ctx;
+      const c = concerns(state).find((x) => x.id === data.id);
+      if (!c || optionId !== 'accept') return ctx.log(`You turned down the bid for ${c?.name ?? 'the firm'}.`, '🙅', 'info');
+      ctx.earn(data.offer, `Sale of ${c.name}`, {});
+      state.concerns = state.concerns.filter((x) => x !== c);
+      ctx.log(`You sold ${c.name} to the rival group.`, '🤝', 'milestone');
     },
   },
 };
-export const concernsEquity = (state) => (state.concerns ?? []).reduce((s, c) => s + Math.max(0, (c.value ?? 0) - (c.debt ?? 0)), 0);
+export const concernsEquity = (state) => (state.concerns ?? []).reduce((s, c) => s + Math.max(0, (c.value ?? 0) - (c.debt ?? 0)) * (c.ownerPct ?? 1), 0);
 export { netWorth, clamp };

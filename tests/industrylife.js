@@ -13,10 +13,11 @@ import { hire } from '../src/modules/career/CareerEngine.js';
 import { getProfession, professionsFor } from '../src/modules/career/JobTrees.js';
 import { createEmployer } from '../src/modules/career/Employers.js';
 import { enact } from '../src/modules/politics/Laws.js';
-import { foundable } from '../src/modules/industry/Concerns.js';
+import { foundable, marginParts } from '../src/modules/industry/Concerns.js';
+import { businessPaths } from '../src/ui/views/BusinessView.js';
 import { townTrade } from '../src/modules/industry/Sync.js';
 import { industryOfProfession } from '../src/modules/industry/IndustryEngine.js';
-import { VIEWS } from '../src/ui/Renderer.js';
+import { VIEWS, GROUPS } from '../src/ui/Renderer.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 const life = (cc, startYear, years, seed = 1) => {
@@ -84,6 +85,51 @@ const tests = {
     state.prompts.push({ id: 'k1', type: 'concerns.strike', data: { id: c.id }, options: [{ id: 'concede' }, { id: 'lockout' }, { id: 'blacklegs' }] });
     engine.resolvePrompt('k1', 'lockout');
     assert.ok(state.concerns.length === 1);
+  },
+  'a concern ages, modernises, floats, and meets disaster and a bid'() {
+    const { engine, state } = life('GB', 1880, 30, 4);
+    state.finances.cash = 5e6;
+    engine.dispatch('concerns.found', { kind: 'coal' });
+    const c = state.concerns[0];
+    // Old plant drags the margin until it is modernised.
+    c.plant = c.since - 25;
+    assert.ok(marginParts(state, c).some(([k, d]) => /worked-out/i.test(k) && d < 0), 'worn ground');
+    state.finances.cash = 5e6;
+    engine.dispatch('concerns.modernise', c.id);
+    assert.ok(!marginParts(state, c).some(([k]) => /worked-out/i.test(k)), 'new shafts');
+    engine.dispatch('concerns.setStyle', `${c.id}:model`);
+    assert.equal(c.style, 'model');
+    const before = state.finances.cash;
+    engine.dispatch('concerns.float', c.id);
+    assert.equal(c.ownerPct, 0.6);
+    assert.ok(state.finances.cash > before, 'flotation pays');
+    state.prompts.push({ id: 'd1', type: 'concerns.disaster', data: { id: c.id, dead: 9 }, options: [{ id: 'compensate' }, { id: 'inquiry' }] });
+    engine.resolvePrompt('d1', 'inquiry');
+    assert.ok(c.grievance, 'the men remember');
+    state.prompts.push({ id: 'b1', type: 'concerns.bid', data: { id: c.id, offer: 1e6 }, options: [{ id: 'accept' }, { id: 'refuse' }] });
+    const cash = state.finances.cash;
+    engine.resolvePrompt('b1', 'accept');
+    assert.equal(state.concerns.length, 0);
+    assert.ok(state.finances.cash > cash);
+  },
+  'the Business tab: five ways in, big industry among them'() {
+    const { state } = life('GB', 1880, 30, 2);
+    state.finances.cash = 5e6;
+    assert.ok(businessPaths(state).includes('industry'));
+    const page = VIEWS.business(state, { bizPath: 'industry' });
+    assert.match(page, /Get into Business/);
+    assert.match(page, /Found an Industrial Concern/);
+    assert.match(page, /concerns\.found/);
+    assert.match(VIEWS.business(state, {}), /Start a Business/, 'starting one is the default path');
+  },
+  'Activities: sections you can open straight from the menu'() {
+    const { state } = life('US', 1990, 25, 1);
+    const hobbies = VIEWS.activities(state, { actView: 'hobbies' });
+    assert.match(hobbies, /Hobbies &(amp;)? Sport/);
+    assert.doesNotMatch(hobbies, /leisure\.go/, 'only the chosen section');
+    assert.match(hobbies, /<optgroup/, 'take-up list grouped, not a wall of buttons');
+    const rows = GROUPS.activities.items.filter((i) => i.tab === 'activities');
+    assert.ok(rows.length >= 4 && rows.every((i) => i.set?.startsWith('actView=')));
   },
 };
 let failed = 0;

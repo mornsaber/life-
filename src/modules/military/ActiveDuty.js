@@ -4,6 +4,7 @@
  * mobilized reservist deploys exactly like an active-duty member).
  */
 import { demobTurn } from './Demobilization.js';
+import { noteGrade } from './DateOfRank.js';
 import { battlefieldPromotion, captured } from './Wartime.js';
 import { academyYear } from './Academies.js';
 import { unitTick } from '../org/MilitaryUnits.js';
@@ -407,6 +408,7 @@ export function activeDutyTick(ctx, svc) {
     ctx.stat('stress', 8);
   }
 
+  noteGrade(svc, ctx.state.character.age);
   svc.yearsOfService += 1;
   svc.yearsInGrade += 1;
   svc.contractYearsLeft -= 1;

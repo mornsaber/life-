@@ -69,7 +69,6 @@ import { honoursNote } from '../modules/world/HonoursOfTheDay.js';
 import { featsCard } from './views/FeatsView.js';
 import { worksCard, fameUseCard } from './views/WorksCard.js';
 import { pressCard } from './views/PressView.js';
-import { venturesView } from './views/VenturesView.js';
 import { littleThingsCard } from './views/LittleThingsView.js';
 import { sandboxCard } from './views/SandboxView.js';
 /** The scenario you're playing, and how it's going. */
@@ -88,6 +87,16 @@ const epilogueCard = (state) => {
   const e = epilogueOf(state);
   if (!e?.lines?.length) return '';
   return card('After You', `<p class="muted">The ${e.to - e.from} years after ${e.from}.</p><ul class="history">${e.lines.map((l) => `<li><b>${l.year}</b> ${l.icon} ${esc(l.text)}</li>`).join('')}</ul>`, { icon: '🕰️' });
+};
+/** The Activities page's sections (also the dock menu's rows). */
+export const ACT_VIEWS = {
+  all: { icon: '📋', label: 'Everything' },
+  quick: { icon: '🏃', label: 'Quick', sub: 'Gym, library, a holiday, the doctor' },
+  out: { icon: '🎟️', label: 'Going Out', sub: 'Nights out, shows, matches, your club' },
+  hobbies: { icon: '🎯', label: 'Hobbies & Sport', sub: 'Take one up, practise, compete' },
+  works: { icon: '✍️', label: 'Works', sub: 'Write, paint, compose, publish' },
+  trips: { icon: '🧭', label: 'Expeditions', sub: 'Climbs, crossings and feats' },
+  week: { icon: '🗓️', label: 'Your Week', sub: 'How you spend your hours' },
 };
 const leisureCard = (state) => { const ls = leisureNow(state).filter((l) => state.character.age >= l.minAge); return ls.length ? card('Going Out', `<p class="muted">What people did for fun in ${state.era ? 'this day' : 'our day'}. Once a year each.</p><div class="action-grid">${ls.map((l) => button(`${l.icon} ${l.label}`, 'leisure.go', { arg: l.id, variant: 'small', disabled: Boolean(state.yearly[`leisure.${l.id}`]), hint: state.yearly[`leisure.${l.id}`] ? 'Done this year' : leisureCost(state, l) ? `$${leisureCost(state, l).toLocaleString()}` : 'Free' })).join('')}</div>`, { icon: '🎟️' }) : ''; };
 import { ACHIEVEMENTS, CHALLENGES } from '../modules/life/Achievements.js';
@@ -182,10 +191,10 @@ export const GROUPS = {
   activities: {
     label: () => 'Activities', icon: '🎭',
     items: [
-      { head: 'Leisure & health', tab: 'activities', label: 'Activities', icon: '🎟️', sub: () => 'Going out, hobbies, expeditions' },
-      { head: 'Leisure & health', tab: 'society', label: 'High Society', icon: '🥂', when: (st) => inSociety(st), sub: (st) => `Standing ${Math.round(st.society?.standing ?? (st.character.peerage || st.noble || st.royal ? 60 : 30))}` },
-      { head: 'Leisure & health', tab: 'health', label: 'Doctor & Health', icon: '🩺', sub: (st) => `Health ${Math.round(st.stats.health)}%` },
-      { head: 'Leisure & health', tab: 'move', label: 'Move & Travel', icon: '🗺️', when: (st) => age(st) >= 16, sub: () => 'Another city, another country, a trip' },
+      ...['quick', 'out', 'hobbies', 'works', 'trips', 'week'].map((id) => ({ head: 'Things to do', tab: 'activities', set: `actView=${id}`, label: ACT_VIEWS[id].label === 'Quick' ? 'Activities' : ACT_VIEWS[id].label, icon: ACT_VIEWS[id].icon, sub: () => ACT_VIEWS[id].sub, when: id === 'works' || id === 'trips' ? (st) => age(st) >= 12 : undefined })),
+      { head: 'Health & the wider world', tab: 'society', label: 'High Society', icon: '🥂', when: (st) => inSociety(st), sub: (st) => `Standing ${Math.round(st.society?.standing ?? (st.character.peerage || st.noble || st.royal ? 60 : 30))}` },
+      { head: 'Health & the wider world', tab: 'health', label: 'Doctor & Health', icon: '🩺', sub: (st) => `Health ${Math.round(st.stats.health)}%` },
+      { head: 'Health & the wider world', tab: 'move', label: 'Move & Travel', icon: '🗺️', when: (st) => age(st) >= 16, sub: () => 'Another city, another country, a trip' },
       { head: 'The law', tab: 'legal', label: 'Legal', icon: '⚖️', when: (st) => age(st) >= 10 || (st.legal.record ?? []).length > 0, sub: (st) => ((st.legal.record ?? []).length ? `${st.legal.record.length} conviction${st.legal.record.length === 1 ? '' : 's'} on record` : 'A clean record') },
       { head: 'The law', tab: 'crime', label: 'Crime', icon: '🕶️', when: (st) => age(st) >= 10, sub: () => 'If you must' },
     ],
@@ -311,7 +320,7 @@ export const VIEWS = {
   career: careerView,
   sidework: (state) => sideWorkView(state),
   society: (state) => societyView(state),
-  business: (state, ui) => businessView(state, ui) + venturesView(state, ui),
+  business: (state, ui) => businessView(state, ui),
   community: communityView,
   garage: garageView,
   resume: resumeView,
@@ -348,15 +357,28 @@ export const VIEWS = {
   party: (state) => partyTabView(state),
   campaign: (state) => campaignView(state),
   achievements: achievementsView,
-  activities(state) {
+  activities(state, ui = {}) {
     const items = ACTIVITIES.map((a) => {
       const done = Boolean(state.yearly[`activity.${a.id}`]);
       const tooYoung = state.character.age < a.minAge;
       const cost = activityCost(state, a);
       return button(`${a.icon} ${activityLabel(state, a)}`, 'activities.do', { arg: a.id, disabled: done || tooYoung, hint: done ? 'Done this year' : tooYoung ? `Age ${a.minAge}+` : `${a.desc}${cost ? ` ($${cost.toLocaleString()})` : ''}` });
     }).join('');
-    return `${weekCard(state)}${retirementLifeCard(state)}${fameCard(state)}${fameUseCard(state)}${worksCard(state)}${hobbiesCard(state)}${featsCard(state)}${leisureCard(state) + fandomCard(state)}${card('Activities', `<p class="muted">Each activity can be done once per year.</p><div class="action-grid">${items}</div>`, { icon: '🏃' })}
-      <p class="fine">😈 Crime, the drug trade and the underworld have moved to ⚖️ Legal → 🕶️ Crime.</p>`;
+    // One page, in sections you can jump between (the dock's Activities menu links straight to each).
+    const parts = {
+      quick: () => `${card('Activities', `<p class="muted">Each activity can be done once per year.</p><div class="action-grid">${items}</div>`, { icon: '🏃' })}${retirementLifeCard(state)}${fameCard(state)}${fameUseCard(state)}`,
+      out: () => leisureCard(state) + fandomCard(state),
+      hobbies: () => hobbiesCard(state),
+      works: () => worksCard(state),
+      trips: () => featsCard(state),
+      week: () => weekCard(state),
+    };
+    const pick = parts[ui.actView] ? ui.actView : 'all';
+    const shown = Object.entries(ACT_VIEWS).filter(([id]) => id === 'all' || parts[id]());
+    const chips = `<div class="toggle-row chips-row act-tabs">${shown.map(([id, v]) => button(`${v.icon} ${v.label}`, 'ui.set', { arg: `actView=${id}`, variant: id === pick ? 'tiny on' : 'tiny' })).join('')}</div>`;
+    const body = pick === 'all' ? Object.values(parts).map((f) => f()).join('') : parts[pick]();
+    return `${chips}${body || card(ACT_VIEWS[pick].label, '<p class="muted">Nothing here yet at your age.</p>', { icon: ACT_VIEWS[pick].icon })}
+      <p class="fine">😈 Crime, the drug trade and the underworld are under ⚖️ Legal → 🕶️ Crime.</p>`;
   },
   honors(state) {
     const mil = militaryHonors(state);
@@ -416,6 +438,7 @@ function armsCard(state) {
     <ul class="history">${a.legend.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div></div>`, { icon: a.mon ? '⭕' : '🛡️', accent: 'yellow' });
 }
 
+const HOBBY_KIND = { sport: '⚽ Sport', mind: '♟️ Mind games', art: '🎨 Art', craft: '🪚 Crafts', music: '🎵 Music' };
 function hobbiesCard(state) {
   const mine = hobbiesOf(state);
   const ids = Object.keys(mine);
@@ -431,9 +454,12 @@ function hobbiesCard(state) {
       ${h.best ? `<p class="fine">Best: ${esc(h.best)}</p>` : ''}${h.honours?.length ? `<p class="fine">Honours: ${h.honours.map((x) => esc(x.label)).join(', ')}</p>` : ''}
       <div class="action-grid">${button('🔁 Practise', 'hobbies.practise', { arg: id, variant: 'small', disabled: Boolean(state.yearly[`hobby.practise.${id}`]), hint: `$${Math.round(d.cost * priceLevel(state)).toLocaleString()} · skill fades without it` })}${button('🏆 Enter an event', 'hobbies.compete', { arg: id, variant: 'small', disabled: h.skill < 20 || Boolean(state.yearly[`hobby.compete.${id}`]), hint: h.skill < 20 ? 'Amateur level (20+) first' : `Up to ${tier >= 0 ? ['friendly', 'local', 'regional', 'national', 'international'][tier] : 'local'} level` })}${club}${button('✖ Give up', 'hobbies.drop', { arg: id, variant: 'small ghost' })}</div></div>`;
   }).join('<hr>');
-  const take = ids.length < MAX_HOBBIES ? pursuitsOpen(state).map((id) => button(`${HOBBIES[id].icon} ${HOBBIES[id].label}`, 'hobbies.take', { arg: id, variant: 'tiny' })).join('') : '';
+  // Taking one up: a short list grouped by kind, not a wall of buttons.
+  const open = ids.length < MAX_HOBBIES ? pursuitsOpen(state) : [];
+  const kinds = [...new Set(open.map((id) => HOBBIES[id].kind))];
+  const take = open.length ? `<div class="enroll-form" data-collect-root><label class="sel"><span>Take up</span><select data-part="hobby" aria-label="A hobby or sport to take up">${kinds.map((k) => `<optgroup label="${esc(HOBBY_KIND[k] ?? k)}">${open.filter((id) => HOBBIES[id].kind === k).map((id) => `<option value="${id}">${HOBBIES[id].icon} ${esc(HOBBIES[id].label)}</option>`).join('')}</optgroup>`).join('')}</select></label>${button('🎯 Take it up', 'hobbies.take', { collect: true, variant: 'small' })}</div>` : '';
   if (!rows && !take) return '';
-  return card('Hobbies & Sport', `<p class="muted">Up to ${MAX_HOBBIES}. Practise every year; join a club to climb past the friendly level; enter the biggest event your level allows. Sport peaks young; the rest keeps improving.</p>${rows}${take ? `<p class="fine">Take up:</p><div class="toggle-row">${take}</div>` : ''}`, { icon: '🎯' });
+  return card('Hobbies & Sport', `<p class="muted">Up to ${MAX_HOBBIES}. Practise every year; join a club to climb past the friendly level; enter the biggest event your level allows. Sport peaks young; the rest keeps improving.</p>${rows}${take}`, { icon: '🎯' });
 }
 
 export class Renderer {
@@ -579,7 +605,7 @@ export class Renderer {
       let sub = '';
       try { sub = i.sub?.(state) ?? ''; } catch { sub = ''; }
       const head = new Set(shown.map((x) => x.head)).size > 1 && i.head && i.head !== shown[n - 1]?.head ? `<li class="menu-head">${esc(tr(i.head))}</li>` : '';
-      return `${head}<li><button class="menu-row" data-action="ui.tab" data-arg="${i.tab}"><span class="menu-icon" aria-hidden="true">${i.icon}</span><span class="menu-text"><b>${esc(tr(i.label))}</b><small>${esc(sub)}</small></span><span class="menu-chev" aria-hidden="true">›</span></button></li>`;
+      return `${head}<li><button class="menu-row" data-action="${i.set ? 'ui.go' : 'ui.tab'}" data-arg="${i.set ? `${i.tab}|${i.set}` : i.tab}"><span class="menu-icon" aria-hidden="true">${i.icon}</span><span class="menu-text"><b>${esc(tr(i.label))}</b><small>${esc(sub)}</small></span><span class="menu-chev" aria-hidden="true">›</span></button></li>`;
     }).join('');
     // Relationships lists the people themselves, as well as the screens.
     const close = g.people ? closestPeople(state) : [];

@@ -142,8 +142,9 @@ export function hobbiesTick(ctx) {
 }
 
 export const HobbyActions = {
-  take(ctx, id) {
+  take(ctx, arg) {
     const { state } = ctx;
+    const id = typeof arg === 'object' ? arg?.hobby : arg;
     const def = HOBBIES[id];
     const list = mine(state);
     if (!def || list[id]) return;

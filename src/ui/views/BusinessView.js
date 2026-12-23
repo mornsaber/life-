@@ -3,7 +3,9 @@
  * delegation, benefits, marketing, funding (SBA, venture rounds), valuation
  * and exits.
  */
-import { concernsCard } from './IndustryView.js';
+import { concernsCard, foundConcernPanel, industryOpen } from './IndustryView.js';
+import { ownedVentures, openVentures, venturePicker, venturesView } from './VenturesView.js';
+import { foundable } from '../../modules/industry/Concerns.js';
 import { yearNow } from '../../modules/world/Eras.js';
 import { firmCard, masterCard } from '../../modules/business/FirmLife.js';
 import { groupBoardSize, groupDirectorFee } from '../../modules/business/GroupBoard.js';
@@ -775,17 +777,53 @@ function ownedView(state, biz, ui = {}) {
 import { inventionsCard } from './InventionsView.js';
 import { businessInEra, franchisesExist, smallBizLoansExist } from '../../modules/world/Eras.js';
 
+/** The ways into business: each opens its own panel below the chooser. */
+const PATHS = {
+  start: { icon: '🏪', label: 'Start one', desc: 'Open your own shop, practice or firm' },
+  buy: { icon: '🪧', label: 'Buy one', desc: 'Take over a going business' },
+  franchise: { icon: '🍔', label: 'Franchise', desc: 'A known brand and its playbook' },
+  industry: { icon: '🏭', label: 'Big industry', desc: 'Found a mill, mine, works or line' },
+  invent: { icon: '💡', label: 'Invent', desc: 'Patents, prototypes and royalties' },
+  ventures: { icon: '🎸', label: 'Ventures', desc: 'A band, a fund, a club, a newspaper' },
+};
+/** Which ways are open here and now. */
+export function businessPaths(state) {
+  const adult = state.character.age >= 21;
+  return Object.keys(PATHS).filter((id) => (id === 'buy' ? adult && (state.business.listings?.length ?? 0) > 0
+    : id === 'franchise' ? adult && franchisesExist(state)
+      : id === 'industry' ? industryOpen(state)
+        : id === 'ventures' ? openVentures(state).length > 0 : true));
+}
+function pathPanel(state, ui, id) {
+  if (id === 'buy') return listingsCard(state);
+  if (id === 'franchise') return franchisePicker(state, ui);
+  if (id === 'industry') return card('Found an Industrial Concern', foundConcernPanel(state), { icon: '🏭', accent: 'green' });
+  if (id === 'ventures') return venturePicker(state, ui);
+  if (id === 'invent') return inventionsCard(state) || card('Workshop', empty('Nothing to invent yet.'), { icon: '💡' });
+  return startCard(state, ui);
+}
+function waysCard(state, ui) {
+  const open = businessPaths(state);
+  const pick = open.includes(ui.bizPath) ? ui.bizPath : 'start';
+  const count = { buy: state.business.listings?.length, industry: foundable(state).length };
+  const tiles = open.map((id) => button(`${PATHS[id].icon} ${PATHS[id].label}${count[id] ? ` (${count[id]})` : ''}`, 'ui.set', { arg: `bizPath=${id}`, variant: id === pick ? 'on' : '', hint: PATHS[id].desc })).join('');
+  return `${card('Get into Business', `<p class="muted">Pick a way in to see what it takes.</p><div class="action-grid biz-paths">${tiles}</div>`, { icon: '🧭' })}${pathPanel(state, ui, pick)}`;
+}
+/** Everything you own besides the business you run: groups, holdings, concerns. */
+const yourCompanies = (state) => `${conglomerateCard(state)}${holdingsCard(state)}${concernsCard(state)}${ownedVentures(state)}${masterCard(state)}`;
+const foundCard = (state) => (industryOpen(state) ? card('Found an Industrial Concern', foundConcernPanel(state), { icon: '🏭', open: false }) : '');
+
 export function businessView(state, ui = {}) {
   if (!state.business) return '';
   const biz = currentBusiness(state);
   if (biz) {
     const page = ownedView(state, biz, ui);
-    if (!BIZ_TABS[ui.bizTab]) return `${concernsCard(state)}${conglomerateCard(state)}${page}${holdingsCard(state)}${rivalGroupsCard(state)}${inventionsCard(state)}${historyCard(state)}`;
+    if (!BIZ_TABS[ui.bizTab]) return `${page}${yourCompanies(state)}${rivalGroupsCard(state)}${inventionsCard(state)}${foundCard(state)}${venturePicker(state, ui)}${historyCard(state)}`;
     // The group-level cards sit with the section they belong to.
-    return ui.bizTab === 'overview' ? `${page}${holdingsCard(state)}${inventionsCard(state)}${historyCard(state)}` : ui.bizTab === 'money' ? `${page}${conglomerateCard(state)}${rivalGroupsCard(state)}` : page;
+    return ui.bizTab === 'overview' ? `${page}${holdingsCard(state)}${concernsCard(state)}${ownedVentures(state)}${inventionsCard(state)}${historyCard(state)}` : ui.bizTab === 'money' ? `${page}${conglomerateCard(state)}${foundCard(state)}${venturePicker(state, ui)}${rivalGroupsCard(state)}` : page;
   }
-  if (state.character.age < 18) return card('Business', empty('You can start a business at 18. For now, try a part-time job.'), { icon: '🏪' }) + inventionsCard(state);
-  return `${conglomerateCard(state)}${holdingsCard(state)}${rivalGroupsCard(state)}${masterCard(state)}${concernsCard(state)}${startCard(state, ui)}${inventionsCard(state)}${franchisePicker(state, ui)}${listingsCard(state)}${historyCard(state)}`;
+  if (state.character.age < 18) return card('Business', empty('You can start a business at 18. For now, try a part-time job.'), { icon: '🏪' }) + inventionsCard(state) + venturesView(state, ui);
+  return `${yourCompanies(state)}${waysCard(state, ui)}${rivalGroupsCard(state)}${historyCard(state)}`;
 }
 
 /** Regulators: your share of each market, antitrust exposure, open cases and recent findings. */

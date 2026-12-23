@@ -8,6 +8,7 @@
 import { unitTick } from '../org/MilitaryUnits.js';
 import { sofTick } from './SpecialOps.js';
 import { serviceLifeTick } from './MilitaryLife.js';
+import { noteGrade } from './DateOfRank.js';
 import { schoolTick } from './Schools.js';
 import { clamp } from '../../core/Random.js';
 import { BRANCHES, ranksOf, rankOf, specialtyName, exposureOf, flightHoursOf, completeTraining, finishOfficerAcademy, entrySchool, monthlyBasePay, annualActivePay, updateEvaluation, tryPromotion, branchOf } from './MilitaryEngine.js';
@@ -65,6 +66,7 @@ export function reserveTick(ctx, svc) {
     ctx.stat('fitness', rng.int(5, 10));
   }
 
+  noteGrade(svc, ctx.state.character.age);
   svc.yearsOfService += 1;
   svc.yearsInGrade += 1;
   svc.contractYearsLeft -= 1;

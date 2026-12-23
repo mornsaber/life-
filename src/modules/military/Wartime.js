@@ -21,6 +21,7 @@
  * state.military.liability = { nation, branch, track, specialty, rankTitle, untilAge, name } | null
  */
 import { takeDischarge } from './Demobilization.js';
+import { revertGrade } from './DateOfRank.js';
 import { clamp } from '../../core/Random.js';
 import { rankOf, rankTitles, branchOf, enlist, discharge, recallMaxAge } from './MilitaryEngine.js';
 import { warIn } from '../world/War.js';
@@ -289,9 +290,8 @@ function peace(ctx, svc) {
   }
   // Regulars promoted fast in the war: the drawdown hands some of it back.
   if (promoted && !svc.fiveStar && rng.chance(0.35)) {
-    svc.grade = Math.max(0, svc.grade - 1);
-    svc.yearsInGrade = 0;
-    ctx.log(`The post-war reduction in force returned you to your permanent grade: ${rankOf(svc).title}.`, '⬇️', 'bad');
+    revertGrade(svc, Math.max(0, svc.grade - 1), state.character.age);
+    ctx.log(`The post-war reduction in force returned you to your permanent grade: ${rankOf(svc).title}. Your war years count toward it.`, '⬇️', 'bad');
     ctx.stat('happiness', -6);
   }
 }
@@ -590,8 +590,7 @@ export const WartimeModule = {
       // Your turn by points or release group (military/Demobilization.js), or home at once elsewhere.
       if (optionId === 'demob') return takeDischarge(ctx, svc) ? undefined : discharge(ctx, 'honorable', 'Demobilized at the end of the war.');
       if (data.promoted && rng.chance(0.7)) {
-        svc.grade = Math.max(0, svc.grade - Math.min(2, data.promoted));
-        svc.yearsInGrade = 0;
+        revertGrade(svc, Math.max(0, svc.grade - Math.min(2, data.promoted)), state.character.age);
         return ctx.log(`You stayed in — at your permanent rank: ${rankOf(svc).title}. The wartime stripes went back in the drawer.`, '⬇️', 'warn');
       }
       return ctx.log('You stayed in the regulars, rank intact: the board judged you worth keeping.', '🎖️', 'good');
