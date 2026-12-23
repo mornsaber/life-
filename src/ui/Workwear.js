@@ -19,6 +19,7 @@
  */
 import { yearNow } from '../modules/world/Eras.js';
 import { getProfession } from '../modules/career/JobTrees.js';
+import { SERVED_RANKS } from './Insignia.js';
 
 const GOLD = '#d4a017';
 const WHITE = '#f6f6f4';
@@ -127,7 +128,13 @@ function jacketWord(job, pid, cc) {
   return words.length >= 2 && acr.length <= 5 ? acr : 'POLICE';
 }
 
+/** What you wear to work (see outfitFor), with a place for the badge of grade where the service has one (ui/Insignia.js SERVED_RANKS). */
 export function workOutfit(state, job) {
+  const o = outfitFor(state, job);
+  if (o && o.kind === 'uniform' && !o.rank && SERVED_RANKS.has(getProfession(job.professionId)?.template ?? job.professionId)) return { ...o, rank: 'shoulder' };
+  return o;
+}
+function outfitFor(state, job) {
   if (!job) return null;
   const p = getProfession(job.professionId);
   const pid = p?.template ?? job.professionId;

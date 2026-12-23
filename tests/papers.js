@@ -72,7 +72,8 @@ const tests = {
   'new insignia: railway braid, German foresters, British nurses (not American ones)'() {
     assert.ok(jobInsignia({ levelId: 'superintendent' }, PROFESSIONS.steamRailway, 'GB'));
     assert.ok(jobInsignia({ levelId: 'district' }, PROFESSIONS.forester, 'DE'));
-    assert.ok(!jobInsignia({ levelId: 'district' }, PROFESSIONS.forester, 'US'));
+    // An American forester has no rank system: the game's grade slide, not the German forester's oak leaves.
+    assert.notEqual(jobInsignia({ levelId: 'district' }, PROFESSIONS.forester, 'US'), jobInsignia({ levelId: 'district' }, PROFESSIONS.forester, 'DE'));
     assert.ok(jobInsignia({ levelId: 'charge' }, PROFESSIONS.nursing, 'GB'));
     assert.ok(!jobInsignia({ levelId: 'charge' }, PROFESSIONS.nursing, 'US'));
   },

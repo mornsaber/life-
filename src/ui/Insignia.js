@@ -1277,7 +1277,7 @@ export function jobInsignia(job, profession, country = 'US') {
   if (country === 'US' && /_insp2$/.test(job?.levelId ?? '')) return draw('col', country) || null;
   const own = AGENCY_RANKS[job?.employer?.agencyId];
   if (own && job?.levelId in own) return own[job.levelId]?.() ?? null;
-  const raw = rawJobInsignia(job, profession, country);
+  const raw = rawJobInsignia(job, profession, country) ?? servedRank(job, profession, country);
   const levels = profession?.levels;
   const key = profession?.template ?? profession?.id;
   if (!raw || !levels || SAME_BY_DESIGN.test(key ?? '') || job?.acting) return raw;
@@ -1294,6 +1294,37 @@ export function jobInsignia(job, profession, country = 'US') {
   const distinctBelow = new Set(below.map((l) => base(l.id))).size;
   return distinctBelow ? withBars(raw, Math.min(5, distinctBelow)) : raw;
 }
+/**
+ * Uniformed services with no rank system of their own in the game (rangers, foresters, postmen,
+ * transit crews, ships' hotel staff, canal pilots, porters, wardens): a badge for every grade above
+ * the working rank, so the senior grades show. Silver bars on a slide for the senior grades, gold for
+ * the management; cuff rings where the service wears them. Recruits, the working rank itself and
+ * plain-clothes investigators stay bare. A game convention, not any one service's regulations.
+ */
+export const SERVED_RANKS = new Set(['parkService', 'forester', 'postal', 'transit', 'cruise', 'canalZone', 'pullmanPorter', 'midwifery', 'railroad', 'animalControl', 'gameWarden', 'tsa', 'privateSecurity', 'customs', 'maritimeFaculty', 'flightAttendant', 'charterAviation', 'spaceIndustry', 'swissGuard']);
+const SERVED_ENTRY = /^(recruit|trainee|cadet|seasonal|cca|kennel|candidate|messenger|pupil|extra|halberdier|tech|pilotTrainee|steward|waiter|bartender|host|reserve|line|agPilot|launchTech|fireWatch|constable|gendarme|private)$/;
+const PLAIN_CLOTHES = /detective|investigator|majorCrimes|^pilot$|^isb$|^sis$|caseManager|classification|reentry|contracts|lossPrevention|airMarshal|executive|^vpOps$|^gang$|^civil$|^agent$|^inspector$/;
+const CUFF_SERVICES = new Set(['maritimeFaculty', 'flightAttendant', 'charterAviation', 'cruise']);
+function servedRank(job, profession, country) {
+  const key = profession?.template ?? profession?.id;
+  // American police and fire senior grades too; their badges abroad are each country's own (some, deliberately, none).
+  if (!(SERVED_RANKS.has(key) || (country === 'US' && (POLICE_LIKE.includes(key) || FIRE_LIKE.includes(key)))) || !profession?.levels) return null;
+  const ladder = profession.levels.filter((l) => !l.founder && (!l.onlyIn || l.onlyIn.includes(country)) && !l.notIn?.includes(country));
+  const working = ladder.find((l) => !SERVED_ENTRY.test(l.id) && !PLAIN_CLOTHES.test(l.id));
+  const eligible = ladder.filter((l) => l !== working && !SERVED_ENTRY.test(l.id) && !PLAIN_CLOTHES.test(l.id));
+  const me = eligible.find((l) => l.id === job?.levelId);
+  const gradeOf = (l) => l.grade ?? 0;
+  // A specialism at the working grade (a court deputy, a flight medic) wears the working rank: nothing.
+  if (!me || (working && gradeOf(me) <= gradeOf(working))) return null;
+  const mgmt = (l) => l.track === 'mgmt' || gradeOf(l) >= 9 || /_cmd\d$/.test(l.id);
+  // One step for each grade on the ladder; rungs at one grade share a badge.
+  const grades = [...new Set(eligible.map(gradeOf))].sort((a, b) => a - b);
+  const k = grades.indexOf(gradeOf(me)) + 1;
+  if (CUFF_SERVICES.has(key)) return k <= 4 ? sleeve(k, GOLD) : gradeSlide(k, GOLD);
+  return gradeSlide(k, mgmt(me) ? GOLD : SILVER);
+}
+/** A grade slide: a dark slide with a star at the head, bars for the first five grades, then stars. */
+const gradeSlide = (k, color) => svg(26, `<rect x="5" y="2" width="16" height="32" rx="3" fill="#2a2f3a" stroke="#888"/><text x="13" y="10" font-size="7" text-anchor="middle" fill="${color}">★</text>${k <= 5 ? Array.from({ length: k }, (_, i) => `<rect x="7" y="${28 - i * 4}" width="12" height="2.4" fill="${color}"/>`).join('') : Array.from({ length: Math.min(4, k - 5) }, (_, i) => `<text x="13" y="${30 - i * 6}" font-size="7" text-anchor="middle" fill="${color}">★</text>`).join('')}`, 36);
 function rawJobInsignia(job, profession, country = 'US') {
   syncCrown(country);
   country = insigniaNation(country, { police: true }) ?? 'US';
@@ -1303,6 +1334,9 @@ function rawJobInsignia(job, profession, country = 'US') {
   if (COLONIAL_RANKS[key]) return colonialInsignia(key, id, country);
   if (RAILWAY[key]) return RAILWAY[key][id]?.() ?? null;
   if (key === 'forester') return ['DE', 'AT', 'CH', 'LI'].includes(country) ? FORESTER[id]?.() ?? null : ['IN', 'RU'].includes(country) || SHOULDER.includes(country) ? draw(FOREST_RANK[id], country) || null : null;
+  // American state game wardens: a state police's colonel-topped ranks (sergeant to colonel; the chief a colonel's
+  // eagle in most states, a star in a few), so the major, lieutenant colonel and colonel above the captain.
+  if (key === 'gameWarden' && country === 'US') return { sergeant: () => chevrons(3, 0, '', SILVER), lieutenant: () => bars(1, GOLD), captain: () => bars(2, GOLD), chief_cmd1: () => leaf(GOLD), chief_cmd2: () => leaf(SILVER), chief_cmd3: () => eagle(), chief: () => stars(1, GOLD) }[id]?.() ?? null;
   if (key === 'transit') return transitCap(id);
   if (EMS_LIKE.includes(key) && SLIDE_EMS.includes(country) && eraYear() >= 1970) return EMS_SLIDES[id]?.() ?? null;
   // Canada's paramedic services: navy slides, gold bars for the superintendents and chiefs.
