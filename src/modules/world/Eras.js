@@ -2060,6 +2060,12 @@ const RENAMES = [
   [/\bNational Audit Office\b/g, 1983, () => 'Exchequer and Audit Department'],
   [/\bHM Prison and Probation Service\b/g, 2017, (y) => (y >= 1963 ? 'Prison Department' : 'Prison Commission')],
   [/\bUK Border Force\b/g, 2012, () => 'HM Customs and Excise'],
+  // The Border Force grades (Britain 2012, Australia 2015) before them: the customs service's.
+  [/\bBorder Force Officer \((?:Cutter Crew|Marine Unit)\)/g, 2012, () => 'Customs Marine Officer'],
+  [/\bSenior Border Force Officer\b/g, 2012, () => 'Senior Customs Officer'], [/\bBorder Force Supervisor\b/g, 2012, () => 'Customs Supervisor'],
+  [/\bBorder Force Recruit\b/g, 2012, () => 'Customs Trainee'], [/\bBorder Force Officer\b/g, 2012, () => 'Customs Officer'],
+  [/\bDirector General, Border Force\b/g, 2012, () => 'Chairman of the Board of Customs and Excise'], [/\bDirector, Border Force Operations\b/g, 2012, () => 'Commissioner of Customs and Excise'],
+  [/\bABF Commissioner\b/g, 2015, () => 'Comptroller-General of Customs'],
   [/\bUKRI Research Institutes\b/g, 2018, (y) => (y >= 1916 ? 'Department of Scientific and Industrial Research' : 'Royal Society laboratories')],
   [/\bFinancial Regulation \(FCA · HMRC\)/g, 2013, () => 'Board of Trade — Companies'],
   [/\bPublic Defence Service( \(legal aid\))?/g, 1998, (y) => (y >= 1949 ? 'Legal Aid' : 'Poor Persons\' Defence')],
