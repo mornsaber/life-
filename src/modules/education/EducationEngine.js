@@ -48,7 +48,8 @@ import { universityOf, defaultUniversity, offers, placeOf } from './Universities
 import { REGIONS, changeRegion } from '../life/Regions.js';
 import { arrive, bannedFrom } from '../world/Migration.js';
 import { showResult } from '../life/ResultCards.js';
-import { yearNow } from '../world/Eras.js';
+import { yearNow, tuitionEraFactor } from '../world/Eras.js';
+import { eraScale } from '../economy/EraEconomy.js';
 
 /** A university by id, or the local stand-in for one of the old school-type ids ('state', 'elite'…). */
 export function resolveSchool(state, id, programId = null, major = null) {
@@ -363,7 +364,16 @@ export function isInState(state) {
   return residencyYears(state) >= 1;
 }
 
+/** A year's tuition, as charged in its year: today's fees scaled to the era's (Eras.tuitionEraFactor) and its wages. */
 export function annualTuition(programId, schoolId, state = null) {
+  const base = baseTuition(programId, schoolId, state);
+  if (!state?.character || !base) return base;
+  const uni = universityOf(schoolId);
+  const school = SCHOOLS[uni?.type ?? schoolId];
+  const cc = uni?.country ?? state.character.countryId ?? 'US';
+  return Math.round(base * tuitionEraFactor(state, school?.public !== false, cc) * eraScale(state, 'wage'));
+}
+function baseTuition(programId, schoolId, state = null) {
   const uni = universityOf(schoolId);
   if (uni && state) return universityTuition(state, programId, uni);
   const school = SCHOOLS[uni?.type ?? schoolId];
@@ -463,9 +473,14 @@ function fundTuition(ctx, e) {
       notes.push(`${job.employer.name}'s tuition budget was spent`);
     }
   }
-  if (due > 0) {
+  if (due > 0 && studentLoansExist(state)) {
     state.finances.loans += due;
-    notes.push(studentLoansExist(state) ? `$${due.toLocaleString()} in student loans` : `$${due.toLocaleString()} borrowed from the bank (there are no student loans yet)`);
+    notes.push(`$${due.toLocaleString()} in student loans`);
+  } else if (due > 0) {
+    // No student loans yet: your savings first, then your family and the summer jobs.
+    const own = Math.min(due, Math.max(0, Math.round(state.finances.cash)));
+    if (own) { state.finances.cash -= own; notes.push(`$${own.toLocaleString()} from your savings`); }
+    if (due > own) notes.push(`$${(due - own).toLocaleString()} found by your family and your summer jobs (there were no student loans yet)`);
   }
   return notes;
 }

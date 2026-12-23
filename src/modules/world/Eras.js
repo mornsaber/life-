@@ -1074,7 +1074,31 @@ export const leavingAge = (state) => (LEAVING_HERE ? LEAVING_HERE(state) : yearN
 /** The GI Bill (1944) and federal student loans (1958). */
 /** A veterans' education benefit: a law passed after a war where the world runs itself, 1944 on history's dates. */
 export const giBillExists = (state) => (state.industry && (state.industry.mode ?? 'emergent') === 'emergent' ? statuteIn(state, 'veteransBenefits', state.character?.countryId ?? 'US') : yearNow(state) >= 1944);
-export const studentLoansExist = (state) => yearNow(state) >= 1958;
+/**
+ * Student loan schemes and the year each began (approximate): the National Defense Student Loans of 1958
+ * in America; Canada Student Loans 1964; Sweden's CSN 1965; Finland 1969; BAfoeG (half loan) 1971; Britain's
+ * maintenance loans 1990 (fee loans from 2006); Australia's HECS 1989; New Zealand 1992; the Netherlands
+ * 1986; Japan's scholarship loans 1943; Korea 1975; India's bank education loans 2001. Elsewhere, about
+ * 2000. Before a scheme, nobody lent students money: family, a job and a scholarship paid.
+ */
+export const STUDENT_LOANS_FROM = { US: 1958, CA: 1964, SE: 1965, NO: 1947, DK: 1970, FI: 1969, DE: 1971, AT: 1971, GB: 1990, IE: 1990, AU: 1989, NZ: 1992, NL: 1986, JP: 1943, KR: 1975, IN: 2001, FR: 2000, IT: 2000, ES: 2000 };
+export const studentLoansExist = (state, cc = state?.character?.countryId ?? 'US') => yearNow(state) >= (STUDENT_LOANS_FROM[cc] ?? 2000);
+/**
+ * University fees of their day against today's, in real terms (so wages of the day can pay them).
+ * America: public in-state tuition was about a fifth of today's in real terms in the 1960s, a quarter in
+ * 1980, two-fifths in 1990, half in 2000; private colleges about two-fifths in 1970, three-fifths in 1990
+ * (College Board series, rounded). Britain: free from 1962 (and grants paid most fees before) to 1998,
+ * then 1,000 pounds, 3,000 from 2006 and 9,000 from 2012. Australia: free 1974-88. Elsewhere fees are
+ * taken as today's share of wages. Approximate.
+ */
+export function tuitionEraFactor(state, isPublic = true, cc = state?.character?.countryId ?? 'US') {
+  const y = yearNow(state);
+  const step = (rows) => rows.find(([until]) => y < until)?.[1] ?? 1;
+  if (cc === 'US') return isPublic ? step([[1975, 0.2], [1985, 0.26], [1995, 0.38], [2005, 0.5], [2012, 0.8]]) : step([[1975, 0.38], [1985, 0.4], [1995, 0.6], [2005, 0.78], [2012, 0.88]]);
+  if (cc === 'GB') return step([[1998, 0], [2006, 0.11], [2012, 0.35]]);
+  if (cc === 'AU') return y >= 1974 && y < 1989 ? 0 : 1;
+  return 1;
+}
 
 /* ------------------------------------------------------------------ */
 /* Ranks and titles of their time                                      */
