@@ -1277,7 +1277,7 @@ export function jobInsignia(job, profession, country = 'US') {
   if (country === 'US' && /_insp2$/.test(job?.levelId ?? '')) return draw('col', country) || null;
   const own = AGENCY_RANKS[job?.employer?.agencyId];
   if (own && job?.levelId in own) return own[job.levelId]?.() ?? null;
-  const raw = rawJobInsignia(job, profession, country) ?? servedRank(job, profession, country);
+  const raw = rawJobInsignia(job, profession, country) ?? servedRank(job, profession, country) ?? sergeantStripes(job, profession, country);
   const levels = profession?.levels;
   const key = profession?.template ?? profession?.id;
   if (!raw || !levels || SAME_BY_DESIGN.test(key ?? '') || job?.acting) return raw;
@@ -1305,6 +1305,13 @@ export const SERVED_RANKS = new Set(['parkService', 'forester', 'postal', 'trans
 const SERVED_ENTRY = /^(recruit|trainee|cadet|seasonal|cca|kennel|candidate|messenger|pupil|extra|halberdier|tech|pilotTrainee|steward|waiter|bartender|host|reserve|line|agPilot|launchTech|fireWatch|constable|gendarme|private)$/;
 const PLAIN_CLOTHES = /detective|investigator|majorCrimes|^pilot$|^isb$|^sis$|caseManager|classification|reentry|contracts|lossPrevention|airMarshal|executive|^vpOps$|^gang$|^civil$|^agent$|^inspector$/;
 const CUFF_SERVICES = new Set(['maritimeFaculty', 'flightAttendant', 'charterAviation', 'cruise']);
+/** A police sergeant by title whom no pattern above badges (South Africa's, a force's own ladder): three chevrons. */
+function sergeantStripes(job, profession, country) {
+  const key = profession?.template ?? profession?.id;
+  if (!POLICE_LIKE.includes(key)) return null;
+  const t = String((job?.titleMap ?? job?.employer?.titleMap)?.[job?.levelId] ?? localAgency(country, key)?.titles?.[job?.levelId] ?? profession?.levels?.find((l) => l.id === job?.levelId)?.title ?? '');
+  return /^(?:(?:police|prison|corrections|shift|warden|patrol) )?sergeant$/i.test(t.trim()) ? chevrons(3, 0, '', SILVER) : null;
+}
 function servedRank(job, profession, country) {
   const key = profession?.template ?? profession?.id;
   // American police and fire senior grades too; their badges abroad are each country's own (some, deliberately, none).
