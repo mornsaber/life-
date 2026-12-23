@@ -456,7 +456,7 @@ function willWishes(state) {
 function grandchildrenCard(state) {
   const gks = grandchildrenOf(state).filter((g) => g.age >= 0);
   if (!gks.length) return '';
-  const rows = gks.map((g) => `<li>${g.kid.gender === 'female' ? '👧' : '👦'} <b>${esc(g.kid.firstName)}</b> <small class="muted">${g.age}, ${esc(g.parent.firstName)}'s${g.kid.fund ? ` · fund ${money(g.kid.fund)}` : ''}${g.parent.barred ? ' · kept away' : ''}</small> ${meter(g.kid.bond ?? 50, { label: 'Bond' })}</li>`).join('');
+  const rows = gks.map((g) => `<li>${g.kid.gender === 'female' ? '👧' : '👦'} <b>${esc(g.kid.firstName)}</b> <small class="muted">${g.age}, ${esc(g.parent.firstName)}'s${g.kid.fund ? ` · fund ${money(g.kid.fund)}` : ''}${g.parent.barred ? ' · kept away' : ''}</small> ${meter(g.kid.bond ?? 50, { label: 'Bond' })} ${button('🧸 Spend a day together', 'lateLife.visitGrandchild', { arg: `${g.parent.id}:${g.index}`, variant: 'tiny', disabled: Boolean(g.kid.visited?.[state.character.age]) || Boolean(g.parent.barred) })}</li>`).join('');
   return card('Grandchildren', `<ul class="history">${rows}</ul><p class="fine">${grandparentRights(state) ? 'Here, grandparents can ask a court for the right to see their grandchildren.' : 'Here, the law gives grandparents no right to see their grandchildren: only the parents decide.'}</p>`, { icon: '👵' });
 }
 
@@ -588,9 +588,11 @@ export function heirChoices(state) {
   const bizzes = allBusinesses(state);
   const successorId = legacy?.succession?.to ?? null;
   const takesOver = (k) => bizzes.length && (!successorId || successorId === k.id) ? ` · 🏪 takes over ${bizzes.length > 1 ? `${bizzes.length} businesses` : esc(bizzes[0].name)}${readiness(k) >= READY ? ' (trained)' : ''}` : k.business ? ` · 🏪 owns ${esc(k.business.name)}` : '';
+  const grandHeirs = grandchildrenOf(state).filter((g) => g.age >= 16);
   const extras = (k) => [k.traits ? `🧠 ${k.traits.smarts}` : null, k.kids?.length ? `${k.kids.length} kid${k.kids.length > 1 ? 's' : ''} of their own` : null].filter(Boolean).join(' · ');
   return `<div class="heirs"><h3>Continue the family story</h3>
     ${kids.map((k) => button(`▶ Play as ${esc(k.firstName)} (age ${ageOf(state, k)})`, 'engine.continueAs', { arg: k.id, variant: 'primary', hint: `Inherits ${money(amountFor(k.id))}${state.people.fund529[k.id] ? ` + ${money(state.people.fund529[k.id])} 529` : ''}${takesOver(k)}${extras(k) ? ` · ${extras(k)}` : ''}` })).join('')}
+    ${grandHeirs.length ? `<h4 class="sub">Or a grandchild</h4>${grandHeirs.map(({ kid, parent, index, age }) => button(`▶ Play as ${esc(kid.firstName)} (age ${age}), ${esc(parent.firstName)}'s ${kid.gender === 'female' ? 'daughter' : 'son'}`, 'engine.continueAs', { arg: `gk:${parent.id}:${index}`, hint: 'Your grandchild: their parent lives on' })).join('')}` : ''}
   </div>`;
 }
 

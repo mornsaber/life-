@@ -12,7 +12,7 @@ import { meetsEducation } from '../../core/State.js';
 import { createEmployer } from '../career/Employers.js';
 import { hire } from '../career/CareerEngine.js';
 import { grantCredential } from '../credentials/LicensingEngine.js';
-import { jobFor } from './NpcLives.js';
+import { pickProfession } from './NpcCareers.js';
 
 /** NPC title → profession, the bachelor's major, and any further degree [type, programId]. */
 export const NPC_CAREERS = {
@@ -43,8 +43,8 @@ export function heirWork(p, rng) {
   // A career the game modelled for them (people/NpcCareers.js): that profession and rank, exactly.
   if (p.career?.professionId && !p.career.lostAt && !p.retired) return { job: p.job ?? null, edu, income: p.careerIncome ?? p.income ?? 0, employer: p.life?.employer ?? null, career: { professionId: p.career.professionId, levelId: p.career.levelId, years: p.career.years ?? 0 } };
   if (p.job && !/family business|^Owner, |part-time/.test(p.job)) return { job: p.job, edu, income: p.careerIncome ?? p.income ?? 0, employer: p.life?.employer ?? null };
-  // Between jobs, but of working age and out of school: the work their schooling fits.
-  if (rng && !p.life?.studying && !p.retired && p.ageNow >= 22 && p.ageNow < 65) return { job: jobFor(rng, edu, p.traits?.smarts)[0], edu, income: 0, employer: null, between: true };
+  // Between jobs (or keeping house), but grown and out of school: work of their day that their schooling fits.
+  if (!p.life?.studying && !p.retired && p.ageNow >= 18 && p.ageNow < 65) return { job: null, edu, income: 0, employer: null, between: true };
   return null;
 }
 
@@ -89,7 +89,28 @@ function resumeModelledCareer(ctx, work) {
   if (!job) return null;
   job.yearsAtEmployer = Math.max(0, Math.min(work.career.years ?? 0, state.character.age - 18));
   const a = /^[AEIOU]/i.test(job.title) ? 'an' : 'a';
-  ctx.log(`You carry on as ${a} ${job.title} at ${employer.name}, the job you already had.`, '💼', 'milestone');
+  if (!work.quiet) ctx.log(`You carry on as ${a} ${job.title} at ${employer.name}, the job you already had.`, '💼', 'milestone');
+  return job;
+}
+
+/**
+ * No job to carry on (between jobs, keeping house, a title with no career here or in this year): work
+ * of their own day and place that their schooling fits (people/NpcCareers.js picks it as it does for
+ * everyone else in the family), at a rung that fits their years of work.
+ */
+function dayJob(ctx, work) {
+  const { state, rng } = ctx;
+  const profession = pickProfession(rng, state, { gender: state.character.gender }, work.edu ?? 'highschool');
+  if (!profession) return null;
+  const ladder = profession.levels.filter((l) => !l.appointed);
+  const years = Math.max(0, state.character.age - (START_AGE[work.edu] ?? 20));
+  const level = ladder[Math.max(0, Math.min(ladder.length - 3, Math.floor(years / 6)))] ?? ladder[0];
+  if (!level) return null;
+  const job = resumeModelledCareer(ctx, { ...work, career: { professionId: profession.id, levelId: level.id, years: 0 }, quiet: true });
+  if (job) {
+    const a = /^[AEIOU]/i.test(job.title) ? 'an' : 'a';
+    ctx.log(`${work.job ? 'Out of work' : 'Between jobs'} when you took over, you found work as ${a} ${job.title} at ${job.employer.name}.`, profession.icon ?? '💼', 'info');
+  }
   return job;
 }
 
@@ -102,23 +123,17 @@ export function resumeHeirCareer(ctx, work) {
   if (!work || state.character.age < 18 || state.career.job) return null;
   if (work.career) {
     const job = resumeModelledCareer(ctx, work);
-    if (job || !NPC_CAREERS[work.job]) return job;
-  }
-  // A title we don't map (a director of some firm): work their schooling fits, rather than none.
-  if (!NPC_CAREERS[work.job]) {
-    const alt = jobFor(rng, work.edu)[0];
-    if (!NPC_CAREERS[alt]) return null;
-    work = { ...work, job: alt, between: true };
+    if (job) return job;
   }
   const map = NPC_CAREERS[work.job];
   // The same work where they live: the national service (the Deutsche Post, a Land police force) if the US-style one isn't there.
   const here = new Set(professionsFor(state).map((p) => p.id));
   const cc = (state.character.countryId ?? 'US').toLowerCase();
-  const id = [map.prof, `${cc}_${map.prof}`, ...(ALTERNATES[map.prof] ?? [])].find((x) => here.has(x));
+  const id = map ? [map.prof, `${cc}_${map.prof}`, ...(ALTERNATES[map.prof] ?? [])].find((x) => here.has(x)) : null;
   const profession = id ? getProfession(id) : null;
   if (!profession) {
-    state.career.history.push({ professionId: null, title: work.job, employerName: 'previous employer', sector: 'private', peakGrade: 2, startAge: START_AGE[work.edu] ?? 22, endAge: state.character.age, reason: 'Moved on' });
-    return null;
+    if (work.job && !work.between) state.career.history.push({ professionId: null, title: work.job, employerName: 'previous employer', sector: 'private', peakGrade: 2, startAge: START_AGE[work.edu] ?? 22, endAge: state.character.age, reason: 'Moved on' });
+    return dayJob(ctx, work);
   }
   ensureDegrees(state, map, work.edu);
   // Climb from the entry level, one step for every few years of work, on the entry track.

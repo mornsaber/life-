@@ -14,6 +14,7 @@
 export const RELATION_LABEL = {
   mother: 'Mother', father: 'Father', sibling: 'Sibling', partner: 'Partner', fiance: 'Fiancé(e)',
   spouse: 'Spouse', ex: 'Ex-spouse', child: 'Child', friend: 'Friend', guardian: 'Guardian',
+  grandparent: 'Grandparent', aunt: 'Aunt', uncle: 'Uncle',
 };
 
 export const ageOf = (state, p) => state.character.age + p.ageOffset;

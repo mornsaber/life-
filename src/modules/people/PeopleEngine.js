@@ -35,7 +35,7 @@ import { profileReturn, realReturn } from '../investing/Assets.js';
 import {
   ageOf, people, living, byId, spouseOf, partnerOf, livingChildren, minorChildren, parentsOf, clampRel, fullName, spouseSocialSecurity, RELATION_LABEL,
 } from './People.js';
-import { settleEstate, buildHeirState, setStateLookup, WILL_PLANS } from './Legacy.js';
+import { settleEstate, buildHeirState, buildGrandHeirState, setStateLookup, WILL_PLANS } from './Legacy.js';
 import { heirWork, resumeHeirCareer } from './HeirCareer.js';
 import { currentCircle, circleFriends, FRIEND_CAP } from './Friends.js';
 import { knob } from '../../core/Difficulty.js';
@@ -540,13 +540,18 @@ export const PeopleEngine = {
     engine.continueAsChild = (childId) => {
       const old = engine.state;
       if (!old || old.character.alive) return null;
-      const kid = old.people.list.find((p) => p.id === childId);
-      const work = kid ? heirWork({ ...kid, ageNow: old.character.age + kid.ageOffset }, engine.rng) : null;
-      const heir = buildHeirState(engine.rng, old, childId);
+      // A grandchild: "gk:<parent id>:<index>".
+      const gk = /^gk:(.+):(\d+)$/.exec(String(childId ?? ''));
+      const kid = gk ? null : old.people.list.find((p) => p.id === childId);
+      const grand = gk ? old.people.list.find((p) => p.id === gk[1])?.kids?.[Number(gk[2])] : null;
+      const work = kid ? heirWork({ ...kid, ageNow: old.character.age + kid.ageOffset }, engine.rng)
+        : grand ? heirWork({ ageNow: old.character.age - grand.bornAge, gender: grand.gender, life: { edu: old.character.age - grand.bornAge >= 22 && engine.rng.chance(0.45) ? 'bachelor' : 'highschool' } }, engine.rng) : null;
+      const heir = gk ? buildGrandHeirState(engine.rng, old, gk[1], Number(gk[2])) : buildHeirState(engine.rng, old, childId);
       if (!heir) return null;
       // The heir takes after the family (or their other parent).
-      if (kid) heir.character.skinTone = personTone(old, kid);
-      if (kid) heir.character.ancestry = personAncestry(old, kid);
+      const parentOf = gk ? old.people.list.find((p) => p.id === gk[1]) : kid;
+      if (parentOf) heir.character.skinTone = personTone(old, parentOf);
+      if (parentOf) heir.character.ancestry = personAncestry(old, parentOf);
       // Arms granted to a parent pass to their children (who carry the name).
       if (old.arms?.granted && heir.character.lastName === old.character.lastName) heir.arms = { granted: { ...old.arms.granted, inherited: true } };
       engine.store.state = heir;

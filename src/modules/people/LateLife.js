@@ -131,6 +131,24 @@ export const LateLifeModule = {
     }
   },
   actions: {
+    /** Spend a day with a grandchild. arg: "<parent id>:<index>" */
+    visitGrandchild(ctx, arg) {
+      const { state } = ctx;
+      const [pid, i] = String(arg ?? '').split(':');
+      const parent = byId(state, pid);
+      const kid = parent?.kids?.[Number(i)];
+      if (!kid || !parent.alive) return;
+      if (parent.barred) return ctx.toast(`${parent.firstName} isn't letting you see them.`, 'warn');
+      kid.visited ??= {};
+      if (kid.visited[state.character.age]) return ctx.toast(`You've seen ${kid.firstName} this year.`, 'info');
+      kid.visited[state.character.age] = true;
+      const age = state.character.age - kid.bornAge;
+      bond(kid, 8);
+      rel(parent, 2);
+      ctx.stat('happiness', 3);
+      const what = age < 4 ? 'a morning at the swings and a nap on your lap' : age < 12 ? 'a day out, ice cream and stories about when their parent was small' : age < 18 ? 'lunch, and more of their news than their parents get' : 'a long lunch, just the two of you';
+      ctx.log(`You spent a day with your grandchild ${kid.firstName}: ${what}.`, '👵', 'good');
+    },
     /** Cut a child out of your will. arg: personId */
     cutOut(ctx, personId) {
       const { state } = ctx;

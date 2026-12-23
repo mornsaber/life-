@@ -464,6 +464,50 @@ export function buildHeirState(rng, old, childId) {
 }
 
 /**
+ * Continuing as a grandchild (aged 16 or over): their parent, your child, still living. The
+ * grandchild is built as an heir would be (people/Legacy.buildHeirState), then the family is set
+ * right: you and your spouse are their grandparents, their parent is alive, your other children are
+ * their aunts and uncles, and their own brothers and sisters are siblings. They inherit what your
+ * will left them (nothing, unless you left it); the rest went to your children.
+ */
+export function buildGrandHeirState(rng, old, parentId, index) {
+  const parent = old.people.list.find((p) => p.id === parentId && p.relation === 'child' && p.alive);
+  const kid = parent?.kids?.[index];
+  if (!kid) return null;
+  const kidAge = old.character.age - kid.bornAge;
+  if (kidAge < 16) return null;
+  const temp = { id: `gk_${parentId}_${index}`, firstName: kid.firstName, lastName: parent.lastName, gender: kid.gender, relation: 'child', ageOffset: kidAge - old.character.age,
+    relationship: kid.bond ?? 60, alive: true, income: 0, traits: parent.traits ? { ...parent.traits } : undefined, kids: kid.kids ?? [] };
+  const shadow = { ...old, people: { ...old.people, list: [...old.people.list, temp] } };
+  const s = buildHeirState(rng, shadow, temp.id);
+  if (!s) return null;
+  const grand = old.character.gender === 'female' ? 'grandmother' : 'grandfather';
+  const list = s.people.list;
+  for (const p of list) {
+    if (p.relation === 'mother' || p.relation === 'father') p.relation = 'grandparent';
+    else if (p.relation === 'sibling') p.relation = p.gender === 'female' ? 'aunt' : 'uncle';
+  }
+  // Your child, their parent: alive, close as they are to you.
+  const ageNow = old.character.age + parent.ageOffset;
+  const { kids: _k, custody: _c, since: _s, otherParentId: _o, ...rest } = parent;
+  const parentEntry = list.find((p) => p.firstName === parent.firstName && p.ageOffset === ageNow - kidAge && (p.relation === 'aunt' || p.relation === 'uncle'));
+  if (parentEntry) delete parentEntry.kids;
+  if (parentEntry) Object.assign(parentEntry, { relation: parent.gender === 'female' ? 'mother' : 'father', relationship: Math.max(60, parent.relationship ?? 60) });
+  else list.push({ ...rest, relation: parent.gender === 'female' ? 'mother' : 'father', ageOffset: ageNow - kidAge, relationship: Math.max(60, parent.relationship ?? 60) });
+  // Their brothers and sisters.
+  (parent.kids ?? []).forEach((sib, i) => {
+    if (i === index) return;
+    list.push({ id: rng.id('per_'), firstName: sib.firstName, lastName: parent.lastName, gender: sib.gender, relation: 'sibling', ageOffset: (old.character.age - sib.bornAge) - kidAge, relationship: 60 + rng.int(-10, 15), alive: true, income: 0 });
+  });
+  s.housing.withParents = kidAge < 22;
+  s.lineage.skipped = true;
+  const entries = s.log[0]?.entries ?? [];
+  const first = entries.find((e) => /has died\.$/.test(e.text ?? ''));
+  if (first) first.text = `You are ${kid.firstName} ${parent.lastName}, ${kidAge} years old. Your ${grand}, ${old.character.firstName}, has died.`;
+  return s;
+}
+
+/**
  * The family businesses pass to the heir: every company, the holding company
  * and its treasury. Under a succession plan they go to the named child (who
  * may not be the one you continue as); otherwise to the heir, counted against
