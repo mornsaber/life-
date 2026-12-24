@@ -11,6 +11,7 @@ import { militaryInsignia } from '../Insignia.js';
 import { rivalsCard, familyCard } from './CirclesView.js';
 import { serviceLabel, rankCodeOf } from '../../modules/people/RelativeService.js';
 import { openWith, openEligibility, acceptOdds } from '../../modules/people/OpenMarriage.js';
+import { heirsForPassOn } from '../../modules/people/PassOn.js';
 import { esc, money, button, card, meter, kv, empty, disclosure, select, chip, perYear } from '../Components.js';
 import {
   living, people, ageOf, partnerOf, spouseOf, livingChildren, RELATION_LABEL, fullName, spouseIncome, estateBalance, estateTax, heirShares, WILL_PLANS, WEDDINGS, ARREARS_HOLD,
@@ -400,6 +401,13 @@ function familyPlanning(state) {
     ${law === 'banned' ? '<p class="fine">Surrogacy is illegal here.</p>' : ''}`);
 }
 
+/** End this life early and carry on as a grown child or grandchild (people/PeopleEngine.js passOn). */
+function passOnRow(state) {
+  const heirs = heirsForPassOn(state);
+  if (!heirs.length) return '';
+  const names = heirs.map((h) => `${h.name} (${h.age})`).join(', ');
+  return `<h4 class="sub">Pass the story on</h4><div class="toggle-row">${button('📖 Pass the story on', 'people.passOn', { variant: 'small', hint: `End this life now and continue as ${heirs.length === 1 ? names : `one of: ${names}`}` })}</div>`;
+}
 function legacyCard(state) {
   const p = state.people;
   if (state.character.age < 18) return '';
@@ -436,6 +444,7 @@ function legacyCard(state) {
     ${planSection(state)}`)}
     ${fundRows ? `<h4 class="sub">${(state.character.countryId ?? 'US') === 'US' ? 'College savings' : 'Savings for their education'}</h4><ul class="history">${fundRows}</ul>` : ''}
     ${p.arrears ? `<div class="toggle-row">${button('⚖️ Pay support arrears', 'people.payArrears', { variant: 'small', disabled: state.finances.cash <= 0 })}</div>` : ''}
+    ${passOnRow(state)}
     <p class="fine">Estates pay the funeral, then debts, then probate, then ${(state.character.countryId ?? 'US') === 'US' ? `estate tax (federal over ${money(13990000)}; NY, IL, WA and D.C. have their own)` : 'any death duties or inheritance tax'}, then heirs. Life insurance goes straight to your beneficiaries. When you die, you can continue the story as one of your children.</p>`, { icon: '📜', accent: 'yellow' });
 }
 

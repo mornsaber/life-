@@ -18,6 +18,7 @@
  * bus (credential:suspend/reinstate, career:clearanceRevoked, legal:offense,
  * retirement:addPension, housing:sell).
  */
+import { heirsForPassOn } from './PassOn.js';
 import { eraSum, wageScale } from '../economy/EraEconomy.js';
 import { currentCountry } from '../../core/Locale.js';
 import { rememberOn } from './Grudges.js';
@@ -600,6 +601,20 @@ export const PeopleEngine = {
   },
 
   actions: {
+    /**
+     * Pass the story on: end this life early and continue as a grown child or grandchild. The life
+     * closes the usual way (will, estate, business handover); the heir is chosen on the gravestone.
+     */
+    passOn(ctx) {
+      const { state } = ctx;
+      const heirs = heirsForPassOn(state);
+      if (!heirs.length) return ctx.toast('You need a child or grandchild of 16 or older to pass the story to.', 'warn');
+      ctx.prompt({
+        type: 'people.passOn', icon: '📖', title: 'Pass the Story On',
+        text: `Your story ends here, and ${heirs.length === 1 ? heirs[0].name : 'one of your heirs'} takes it up. Your will is read, your estate settled and the family business handed on, as at any life's end. You choose who carries on next.`,
+        options: [{ id: 'yes', label: '📖 Pass it on', hint: 'This life ends now' }, { id: 'no', label: '↩️ Not yet' }],
+      });
+    },
     /** arg: person id — time together. */
     spendTime(ctx, id) {
       const { state, rng } = ctx;
@@ -843,6 +858,12 @@ export const PeopleEngine = {
   },
 
   resolvers: {
+    passOn(ctx, _data, optionId) {
+      const { state } = ctx;
+      if (optionId !== 'yes' || !heirsForPassOn(state).length) return;
+      state.character.passedOn = true;
+      ctx.die('The story passed to the next generation');
+    },
     date(ctx, _data, optionId) {
       const { state } = ctx;
       const chosen = state.people.pending?.[Number(optionId)];

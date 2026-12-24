@@ -26,6 +26,32 @@ function family({ startYear = 1950, countryId = 'US', seed = 3 } = {}) {
 }
 
 const tests = {
+  'pass the story on: this life ends the usual way and a grown child carries on'() {
+    const { engine, state } = family();
+    state.character.age = 52; // Ruth 27, Tom 24; Leo 2, Ada not yet born
+    state.finances.cash = 80000;
+    engine.dispatch('people.passOn');
+    const q = state.prompts.find((p) => p.type === 'people.passOn');
+    assert.ok(q, 'asked to confirm');
+    assert.match(q.text, /one of your heirs/);
+    engine.resolvePrompt(q.id, 'no');
+    assert.ok(state.character.alive, 'not yet');
+    engine.dispatch('people.passOn');
+    engine.resolvePrompt(state.prompts.find((p) => p.type === 'people.passOn').id, 'yes');
+    assert.equal(state.character.alive, false);
+    assert.match(state.character.causeOfDeath, /passed to the next generation/);
+    assert.ok(state.legacy, 'the estate was settled');
+    const heir = engine.continueAsChild('kid');
+    assert.equal(heir?.character.firstName, 'Ruth');
+    assert.ok(heir.character.alive);
+  },
+  'no one to pass it to: a young child, or none'() {
+    const { engine, state } = family();
+    state.character.age = 35; // Ruth 10, Tom 7
+    engine.dispatch('people.passOn');
+    assert.ok(!state.prompts.some((p) => p.type === 'people.passOn'));
+    assert.ok(state.character.alive);
+  },
   'a day with a grandchild brings you closer, once a year'() {
     const { engine, state } = family();
     engine.dispatch('lateLife.visitGrandchild', 'kid:0');
