@@ -49,7 +49,7 @@ import { laneOf, contractStep, isClassroom, SUMMER_JOBS, NBCT_STIPEND } from '..
 import { hasCredential as holds } from '../../modules/credentials/LicensingEngine.js';
 import { PROFESSION_LIST, getProfession, SECTOR_LABEL, JOB_FIELDS, FIELD_GROUPS, professionsFor, fieldIdsFor } from '../../modules/career/JobTrees.js';
 import { applicationEligibility, promotionStatus, levelCheck, veteranPlacementNote } from '../../modules/career/CareerEngine.js';
-import { ladderFor, ABILITIES, TRACK_LABEL, lateralLevel } from '../../modules/career/Ladder.js';
+import { ladderFor, ABILITIES, TRACK_LABEL, lateralLevel, isAssignmentLevel } from '../../modules/career/Ladder.js';
 import { EMPLOYER_SIZES, ratingLabel, onBands, gradePrefix, gradeTag, payGradeLabel, payGradeShort, nextStepIn, BAND_MIN, BAND_MAX, BONUS_TARGET } from '../../modules/career/PayGrades.js';
 import { benefitsSummary } from '../../modules/career/Employers.js';
 import { chainOfCommand } from '../../modules/org/Organizations.js';
@@ -657,9 +657,13 @@ function progression(state, job, profession, size) {
   // Each rung shows the rank insignia worn there (where the career wears rank).
   const cc = state.character.countryId ?? 'US';
   let html = trackLadder(job.titleMap ? here.map((l) => (job.titleMap[l.id] ? { ...l, title: job.titleMap[l.id] } : l)) : here, currentId ?? '__post__', undefined, (l) => gradeTag(job, l.grade, { levelId: l.id, title: l.title, track: l.track }), (l) => jobInsignia({ ...job, levelId: l.id, title: l.title }, profession, insigniaCountry(state, profession)) ?? '', job.appointedTitle ?? null);
-  // What bigger (or smaller) agencies have that this one doesn't.
-  const elsewhere = profession.levels.filter((l) => !here.includes(l));
-  if (elsewhere.length) html += `<p class="fine">Not at this ${size === 'micro' ? 'small agency' : 'employer'}: ${elsewhere.map((l) => esc(l.title)).join(', ')}.</p>`;
+  // What bigger agencies here have that this one doesn't: not the detective assignments (they're
+  // assignments, not rungs), not another country's ranks, not a rank this force's own titles don't use.
+  const here_ids = new Set(here.map((l) => l.id));
+  const elsewhere = profession.levels.filter((l) => !here_ids.has(l.id) && !isAssignmentLevel(profession, l) && !l.founder
+    && (!l.onlyIn || l.onlyIn.includes(cc)) && !l.notIn?.includes(cc) && (!job.titleMap || job.titleMap[l.id]));
+  if (elsewhere.length) html += `<p class="fine">${size === 'micro' ? 'Bigger agencies add' : 'Bigger forces add'}: ${elsewhere.map((l) => esc(job.titleMap?.[l.id] ?? l.title)).join(', ')}.</p>`;
+  if (profession.levels.some((l) => isAssignmentLevel(profession, l))) html += '<p class="fine">Detective and specialist work is an assignment, not a rank: you are posted to it from the rank you hold.</p>';
   // Rungs the law of the day hasn't opened (career/CivilianStaff.js): skipped until it does.
   const waiting = here.filter((l) => closedByLaw(state, l));
   if (waiting.length) html += `<p class="fine">⚖️ Not open yet, by law: ${waiting.map((l) => `${esc(l.title)} (with ${esc(STATUTES[l.statute]?.name.toLowerCase() ?? l.statute)})`).join(', ')}.</p>`;

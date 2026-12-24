@@ -102,10 +102,15 @@ export function citySize(regionId) {
 }
 
 /** A government department's size bucket from how many people it actually employs. */
+/** Police, fire and prison services: their rank structures by force strength, not a company's headcount bands. */
+const UNIFORMED_TIERS = /police|sheriff|statePolice|transitPolice|fire|ems|jail|corrections|prison|constab/i;
 export function governmentTier(state, employer, profession) {
   if (!GOV_SECTORS.includes(profession.sector) || ['college', 'university', 'nationalLab', 'research', 'courts'].includes(profession.id)) return null;
   const n = orgOf(state, employer)?.departments?.[employer.deptId]?.headcount;
   if (!n) return null;
+  // A force of 1,500 (Boston, Toronto, Greater Manchester) has its full command structure: deputy
+  // superintendents, bureau chiefs, a chief of department; 10,000 is a great city force (Chicago, the Met).
+  if (UNIFORMED_TIERS.test(profession.template ?? profession.id)) return n < 25 ? 'micro' : n < 150 ? 'small' : n < 600 ? 'medium' : n < 1500 ? 'large' : n < 10000 ? 'enterprise' : 'mega';
   return n < 40 ? 'micro' : n < 300 ? 'small' : n < 2500 ? 'medium' : n < 8000 ? 'large' : n < 15000 ? 'enterprise' : 'mega';
 }
 
@@ -285,7 +290,9 @@ export function createEmployer(rng, state, profession, regionId, { agencyId = nu
   // A named agency's own size stands (Kew's dozen constables are not a department's worth); only the
   // great city forces take the department's tier, which can make them bigger still.
   const tier = agency && agency.size !== 'enterprise' ? null : governmentTier(state, employer, profession);
-  if (tier) {
+  // The headcount can make a great city force bigger still, never smaller than its listing.
+  const ORDER = ['micro', 'small', 'medium', 'large', 'enterprise', 'mega'];
+  if (tier && (!agency || ORDER.indexOf(tier) >= ORDER.indexOf(agency.size))) {
     employer.size = tier;
     employer.agencyStaff = orgOf(state, employer)?.departments?.[employer.deptId]?.headcount ?? null;
   }

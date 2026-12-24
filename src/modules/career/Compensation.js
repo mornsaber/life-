@@ -5,6 +5,7 @@
  */
 import { getProfession } from './JobTrees.js';
 import { levelById } from './Ladder.js';
+import { SIZE_ORDER } from './Ladder.js';
 import { salaryBreakdown, onBands, bandFromStep, payCap, gradeGainPay } from './PayGrades.js';
 import { stateOf } from '../life/Regions.js';
 import { clearedPremium } from './ClearedWork.js';
@@ -33,7 +34,11 @@ export function recalcSalary(state, job) {
   const profession = getProfession(job.professionId);
   const level = profession ? levelById(profession, job.levelId) : null;
   const managerial = Boolean(level?.abilities?.includes('supervise'));
-  const rankPay = (level?.rankPay ?? 1) * (job.employer.size === 'mega' && level?.megaHeadPay ? level.megaHeadPay : 1) * gradeGainPay(level?.origGrade, job.grade);
+  // The head of an agency out-earns every command rank under it: as many steps as there are command ranks at this size.
+  const sizeAt = SIZE_ORDER.indexOf(job.employer.size ?? 'medium');
+  const commandHere = level?.megaHeadPay ? profession.levels.filter((l) => l.command && SIZE_ORDER.indexOf(l.minSize ?? 'micro') <= sizeAt && (!l.onlyIn || l.onlyIn.includes(state.character?.countryId ?? 'US'))).length : 0;
+  const headPay = commandHere ? Math.round((1 + 0.04 * (commandHere + 1)) * 100) / 100 : 1;
+  const rankPay = (level?.rankPay ?? 1) * headPay * gradeGainPay(level?.origGrade, job.grade);
   // Command staff only (lieutenants and sergeants are on the union scale); federal pay is set nationally.
   const agencyScale = ['municipal', 'state', 'public'].includes(job.sector) && managerial && (level?.origGrade ?? level?.grade ?? 0) >= 7 ? PUBLIC_MGMT_SCALE[job.employer.size] ?? 1 : 1;
   // Old saves: a company job's position in its band starts where its step put it.

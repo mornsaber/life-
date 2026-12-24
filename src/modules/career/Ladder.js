@@ -213,7 +213,10 @@ export function addGovernmentTiers(profession) {
   // The first command ranks exist in large and enterprise agencies too (so a big force doesn't jump from
   // its highest rung straight to the head); the full chain only in the biggest.
   const midSized = levels.some((l) => l.track === 'mgmt' && ['large', 'enterprise'].includes(l.minSize));
-  const cmdSize = (i) => (i === 0 ? (midSized ? 'enterprise' : 'large') : i === 1 ? 'enterprise' : 'mega');
+  // Uniformed services (police, fire, prisons): a force of a thousand or two has its assistant and bureau
+  // chiefs, and the great city forces the full chain; elsewhere the chain needs a bigger agency.
+  const uniformed = [...POLICE, ...FIRE, ...CORRECTIONS].includes(profession.template ?? profession.id);
+  const cmdSize = (i) => (uniformed ? (i < 2 ? 'large' : 'enterprise') : i === 0 ? (midSized ? 'enterprise' : 'large') : i === 1 ? 'enterprise' : 'mega');
   const added = titles.map((title, i) => ({
     id: `${top.id}_cmd${i + 1}`, title, grade: Math.min(top.grade, below.grade + 1 + Math.floor(i / 2)), track: 'mgmt', years: 3,
     abilities: [...new Set([...below.abilities, 'supervise', 'budget'])], minSize: cmdSize(i), reports: (below.reports ?? 6) + 4 * (i + 1),

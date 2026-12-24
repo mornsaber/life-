@@ -144,12 +144,26 @@ const tests = {
     const dept = org.departments[job.employer.deptId];
     const before = { headcount: dept.headcount, size: job.employer.size };
     year(engine, state);
-    state.world.pop.smalltown = 2.4;
-    budgetAt(state, 'city').funding.police = 1.4;
-    for (let i = 0; i < 4; i++) year(engine, state);
+    // A police force's size bands run by force strength (career/Employers.js governmentTier): a boomtown's
+    // force has to grow past 600 officers to become a large one.
+    state.world.pop.smalltown = 6;
+    budgetAt(state, 'city').funding.police = 1.6;
+    for (let i = 0; i < 8; i++) year(engine, state);
     const now = state.career.job;
     assert.ok(dept.headcount > before.headcount * 2, `headcount ${before.headcount} → ${dept.headcount}`);
     if (now?.professionId === 'police') assert.notEqual(now.employer.size, before.size, `size ${before.size} → ${now.employer.size}`);
+  },
+  'a big city force has its whole command structure: Boston, not just New York'() {
+    const { state, ctx } = life({ regionId: 'boston', age: 30 });
+    state.credentials.held.post = { status: 'active', earnedAge: 22, renewedAge: 29 };
+    state.credentials.held.driverLicense = { status: 'active', earnedAge: 16, renewedAge: 29 };
+    const job = hire(ctx, { professionId: 'police', levelId: 'officer', employer: createEmployer(new Random(2), state, getProfession('police'), 'boston') });
+    assert.ok(['enterprise', 'mega'].includes(job.employer.size), `Boston PD is ${job.employer.size}`);
+    const html = VIEWS.career(state, {});
+    for (const t of ['Deputy Superintendent', 'Superintendent (Bureau Chief)', 'Superintendent-in-Chief']) assert.match(html, new RegExp(t.replace(/[()]/g, '\\$&')));
+    // Detectives are assignments, and the NYPD's inspectors are New York's: neither is "missing" here.
+    assert.doesNotMatch(html, /add: [^<]*Detective/);
+    assert.doesNotMatch(html, /add: [^<]*Inspector/);
   },
   'heads of state: a ceremonial president needs standing; a Governor-General is appointed'() {
     const de = life({ countryId: 'DE' });
