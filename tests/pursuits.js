@@ -127,7 +127,7 @@ const tests = {
     const { engine, state } = life({ countryId: 'US', startYear: 1960 });
     engine.dispatch('hobbies.take', 'baseball');
     engine.dispatch('hobbies.club', 'baseball');
-    const html = VIEWS.activities(state, {});
+    const html = VIEWS.activities(state, { actView: 'hobbies' });
     assert.match(html, /Hobbies &amp; Sport|Hobbies & Sport/);
     assert.match(html, /Leave/);
     assert.doesNotMatch(html, /undefined|NaN/);

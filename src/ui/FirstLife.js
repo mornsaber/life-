@@ -25,9 +25,11 @@ export const firstLifeDone = (settings) => STEPS.every((s) => (settings.firstLif
 
 /** The checklist, while there's something left on it (and tips are on). */
 export function firstLifeCard(state, settings) {
-  if (settings.tips === false || firstLifeDone(settings) || state.character.age > 40) return '';
+  // The first dozen years of a life are the tour: after that it is in the way, not helping.
+  if (settings.tips === false || firstLifeDone(settings) || state.character.age > 12) return '';
   const done = settings.firstLife ?? [];
-  const rows = STEPS.map((s) => `<li class="${done.includes(s.id) ? 'done' : ''}"><span aria-hidden="true">${done.includes(s.id) ? '✅' : s.icon}</span> <b>${esc(s.text)}</b> <small class="muted">${esc(s.why)}</small></li>`).join('');
+  // What's left to try, not a list of what's done.
+  const rows = STEPS.filter((s) => !done.includes(s.id)).map((s) => `<li><span aria-hidden="true">${s.icon}</span> <b>${esc(s.text)}</b> <small class="muted">${esc(s.why)}</small></li>`).join('');
   return card(`Your First Life (${done.length}/${STEPS.length})`, `<ul class="tips first-life">${rows}</ul><div class="row-end">${button('Skip the tour', 'ui.hideTips', { variant: 'small ghost' })}</div>`, { icon: '🧭', accent: 'blue', fold: false });
 }
 

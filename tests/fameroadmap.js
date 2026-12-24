@@ -50,7 +50,7 @@ const tests = {
     assert.equal(state.works.list.length, 6);
     assert.ok(state.works.practice.painting === 6);
     assert.ok(fameSources(state).some((s) => s.id === 'works'), 'works count as a fame source');
-    assert.match(VIEWS.activities(state, {}), /Works &amp; Words|Works & Words/);
+    assert.match(VIEWS.activities(state, { actView: 'works' }), /Works &amp; Words|Works & Words/);
   },
   'oratory builds a following'() {
     const { engine, state } = life('US', 1880, 35);

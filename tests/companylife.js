@@ -12,6 +12,7 @@ import { MODULES } from '../src/modules/registry.js';
 import { professionsFor } from '../src/modules/career/JobTrees.js';
 import { applicationEligibility, promotionStatus } from '../src/modules/career/CareerEngine.js';
 import { corpOf, isCorporate, grantEquity, equityValue, CompanyLifeModule } from '../src/modules/career/CompanyLife.js';
+import { getProfession as professionOf } from '../src/modules/career/JobTrees.js';
 import { VIEWS } from '../src/ui/Renderer.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
@@ -33,6 +34,13 @@ function corporate(seed = 3, cc = 'US') {
 }
 
 const tests = {
+  'the UN, the Commonwealth Secretariat and charities are never bought, merged or floated'() {
+    for (const [pid, name] of [['unSecretariat', 'United Nations Secretariat (New York)'], ['commonwealthSec', 'Commonwealth Secretariat (Marlborough House, London)'], ['aidWorker', 'Oxfam']]) {
+      const p = professionOf(pid);
+      const job = { professionId: pid, sector: p.sector, employer: { name, size: 'enterprise' } };
+      assert.equal(isCorporate(job), false, `${pid} is not a company`);
+    }
+  },
   'a company of its own: health, a share price, head office in the biggest city'() {
     const { state, job } = corporate();
     assert.ok(isCorporate(job), 'a corporate job');

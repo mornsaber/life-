@@ -90,6 +90,7 @@ export const HU = C('HU', 'Hungary', 'Hungarian', 'Budapest', ['HUF', 'Ft'], 200
   gov: ['parliamentary', 'National Assembly (Országgyűlés)', 199, ['Tisza', 'Fidesz']],
   tax: { flat: 0.15, vat: 0.27, corporate: 0.09, contributions: [['Social security contribution', 0.185, null]], label: 'National Tax and Customs Administration (NAV)' },
   religion: { catholic: 40, mainline: 13, lutheran: 2, none: 45 }, navy: false,
+  forces: { army: 'Hungarian Defence Forces (Magyar Honvédség)', air: 'Hungarian Air Force' },
   ruled: [['AT', 'the Austrian Empire (Kingdom of Hungary)', 1867, { war: true, noMovement: true, leader: 'the Emperor' }]],
   regimes: [[1867, 'monolig', 0, 1], [1918, 'semi', 0, 0], [1920, 'monolig', 0, 1], [1944, 'pers', 0, 0], [1946, 'parl', 0, 0], [1949, 'oneparty', 0, 0], [1990, 'parl', 1, 0]],
   freeMovement: EU_FREE, centralBank: 'Magyar Nemzeti Bank', stock: 'Budapest Stock Exchange (BUX)',

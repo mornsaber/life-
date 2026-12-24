@@ -114,8 +114,9 @@ export function card(title, body, { icon = '', accent = '', extra = '', classNam
   }
   // Folded on screen: the body waits until it's opened (see disclosure below).
   const key = foldKey(title);
+  // Rendered as remembered (open or shut), not as the default fixed up after: no toggle races a tap.
   const shown = !FOLDS || (FOLDS[key] ?? open);
-  return `<section class="card fold ${accent ? `accent-${accent}` : ''} ${className}"><details class="card-fold" data-key="${key}"${open ? ' open' : ''}${shown ? '' : ' data-lazy'}>
+  return `<section class="card fold ${accent ? `accent-${accent}` : ''} ${className}"><details class="card-fold" data-key="${key}"${(FOLDS ? shown : open) ? ' open' : ''}${shown ? '' : ' data-lazy'}>
     <summary class="card-head">${heading}</summary>
     <div class="card-body">${shown ? body : ''}</div>
   </details></section>`;
@@ -623,7 +624,7 @@ export function statusPill(status) {
  */
 export function disclosure(key, summary, body, { open = false, count = null } = {}) {
   const shown = !FOLDS || (FOLDS[key] ?? open);
-  return `<details class="disclosure" data-key="${esc(key)}"${open ? ' open' : ''}${shown ? '' : ' data-lazy'}><summary>${flagEmojiToImg(summary)}${count != null ? ` <span class="count">${count}</span>` : ''}</summary><div class="disclosure-body">${shown ? (typeof body === 'function' ? body() : body) : ''}</div></details>`;
+  return `<details class="disclosure" data-key="${esc(key)}"${(FOLDS ? shown : open) ? ' open' : ''}${shown ? '' : ' data-lazy'}><summary>${flagEmojiToImg(summary)}${count != null ? ` <span class="count">${count}</span>` : ''}</summary><div class="disclosure-body">${shown ? (typeof body === 'function' ? body() : body) : ''}</div></details>`;
 }
 
 /** A compact choice row: icon, title, one line of detail, a status line (odds or what's missing) and an action. */

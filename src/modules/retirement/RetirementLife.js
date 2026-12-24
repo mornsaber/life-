@@ -135,7 +135,8 @@ export const RetirementLifeModule = {
       rl(state).rhythm = id;
       return ctx.log(`Retirement: ${r.label.replace(/^\S+ /, '').toLowerCase()} from now on.`, '🌅', 'info');
     },
-    bucket(ctx, id) {
+    bucket(ctx, arg) {
+      const id = typeof arg === 'object' ? arg?.bucket : arg;
       const { state } = ctx;
       const b = BUCKET[id];
       const r = rl(state);

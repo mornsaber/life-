@@ -1351,6 +1351,17 @@ const OLD_BRANCHES = [
   ['JP', 'army', 'Imperial Japanese Army', 1946], ['JP', 'navy', 'Imperial Japanese Navy', 1946],
   // Austria: the Emperor's Common Army to 1918, the First Republic's Bundesheer, the Wehrmacht after the Anschluss (1938–45), the Bundesheer again from 1955.
   ['AT', 'army', 'Imperial and Royal Army (k.u.k. Armee)', 1918], ['AT', 'army', 'Bundesheer (First Republic)', 1938], ['AT', 'army', 'Wehrmacht (Heer)', 1946],
+  // Hungary: the Royal Hungarian Honvéd (beside the Emperor's common army to 1918, the Horthy-era Honvédség to 1945), the People's Army 1951-90.
+  ['HU', 'army', 'Royal Hungarian Honvéd', 1946], ['HU', 'army', 'Hungarian Defence Forces', 1951], ['HU', 'army', 'Hungarian People\'s Army (Magyar Néphadsereg)', 1990],
+  // The Ottoman Army to the Republic (1923); the Turkish Army before the Land Forces command (approximation: 1949).
+  ['TR', 'army', 'Ottoman Army', 1923], ['TR', 'navy', 'Ottoman Navy', 1923], ['TR', 'army', 'Turkish Army', 1949],
+  // China: the Qing New Army, the Beiyang Army of the warlord republic, the Nationalists' army, then the PLA (its Ground Force a separate service only from 2015).
+  ['CN', 'army', 'Qing New Army', 1912], ['CN', 'army', 'Beiyang Army', 1928], ['CN', 'army', 'National Revolutionary Army', 1949], ['CN', 'army', 'People\'s Liberation Army', 2016],
+  ['CN', 'navy', 'Imperial Chinese Navy', 1912], ['CN', 'navy', 'Republic of China Navy', 1949], ['CN', 'airforce', 'Republic of China Air Force', 1949],
+  // Korea under Japan (1910-45): Koreans served in Japan's forces; the Republic's army dates from 1948.
+  ['KR', 'army', 'Korean Imperial Army', 1910], ['KR', 'army', 'Imperial Japanese Army', 1946], ['KR', 'navy', 'Imperial Japanese Navy', 1946], ['KR', 'army', 'Korean Constabulary', 1948],
+  // Poland: the Polish Army of the Second Republic, the Polish People's Army 1952-90.
+  ['PL', 'army', 'Polish Army (Wojsko Polskie)', 1952], ['PL', 'army', 'Polish People\'s Army', 1990],
   ['US', 'airforce', 'U.S. Army Air Forces', 1947], ['IN', 'army', 'British Indian Army', 1947], ['AU', 'army', 'Australian Military Forces', 1980],
 ];
 export function periodBranch(nation, branch, name) {

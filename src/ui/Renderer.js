@@ -27,7 +27,7 @@ import { STAT_META, STAT_KEYS, currentYear, netWorth, commitmentLoad, getCommitm
 import { Random } from '../core/Random.js';
 import {
   flagEmojiInPage,
-  esc, money, compactMoney, button, card, chip, meter, statPanel, statStrip, kv, ribbonRack, medalCase, ribbon, ribbonFor, insignia, logView, logControls, promptModal, newLifeForm, tombstone, disclosure, setFolds,
+  esc, money, compactMoney, button, card, chip, meter, select, statPanel, statStrip, kv, ribbonRack, medalCase, ribbon, ribbonFor, insignia, logView, logControls, promptModal, newLifeForm, tombstone, disclosure, setFolds,
 } from './Components.js';
 import { periodIcons } from './PeriodIcons.js';
 import { savesPanel, settingsPanel, helpPanel, menuPanel } from './views/SystemViews.js';
@@ -80,8 +80,11 @@ const fandomCard = (state) => {
   const f = fandomOf(state);
   const s = sportHere(state);
   if (!f) return s && state.character.age >= 6 ? card('Your Club', `<p class="muted">Pick a ${esc(s.sport)} club and follow it for life.</p>${button('🏟️ Follow the local club', 'fandom.follow', { variant: 'small' })}`, { icon: '🏟️' }) : '';
-  const rows = f.seasons.slice(-6).reverse().map((x) => `<li><b>${x.year}</b> ${x.icon} ${esc(x.text)}</li>`).join('');
-  return card(`Your Club: ${esc(f.club)}`, `${kv([['Following since', String(f.since)], ['Division', f.division === 1 ? 'First division' : `Division ${f.division}`], ['Titles in your time', String(f.titles)], ['Cups', String(f.cups)]])}${rows ? `<ul class="history">${rows}</ul>` : ''}${state.character.age >= 16 ? button(f.ticket ? 'Give up the season ticket' : '🎟️ Buy a season ticket', 'fandom.ticket', { variant: 'small ghost' }) : ''}`, { icon: '🏟️', summary: `${f.titles} titles · ${f.cups} cups` });
+  const line = (x) => `<li><b>${x.year}</b> ${x.icon} ${esc(x.text)}</li>`;
+  const recent = f.seasons.slice(-6).reverse();
+  const rows = `${recent.slice(0, 2).map(line).join('')}`;
+  const older = recent.slice(2).map(line).join('');
+  return card(`Your Club: ${esc(f.club)}`, `${kv([['Following since', String(f.since)], ['Division', f.division === 1 ? 'First division' : `Division ${f.division}`], ['Titles', String(f.titles)], ['Cups', String(f.cups)]])}${rows ? `<ul class="history">${rows}</ul>` : ''}${older ? disclosure(`club.${f.club}`, 'Earlier seasons', `<ul class="history">${older}</ul>`) : ''}${state.character.age >= 16 ? button(f.ticket ? 'Give up the season ticket' : '🎟️ Buy a season ticket', 'fandom.ticket', { variant: 'small ghost' }) : ''}`, { icon: '🏟️', summary: `${f.titles} titles · ${f.cups} cups` });
 };
 const epilogueCard = (state) => {
   const e = epilogueOf(state);
@@ -90,7 +93,6 @@ const epilogueCard = (state) => {
 };
 /** The Activities page's sections (also the dock menu's rows). */
 export const ACT_VIEWS = {
-  all: { icon: '📋', label: 'Everything' },
   quick: { icon: '🏃', label: 'Quick', sub: 'Gym, library, a holiday, the doctor' },
   out: { icon: '🎟️', label: 'Going Out', sub: 'Nights out, shows, matches, your club' },
   hobbies: { icon: '🎯', label: 'Hobbies & Sport', sub: 'Take one up, practise, compete' },
@@ -295,13 +297,13 @@ function retirementLifeCard(state) {
   const s = retirementLifeSummary(state);
   if (!s) return '';
   const rhythms = Object.entries(s.rhythms).map(([id, r]) => button(r.label, 'retirementLife.rhythm', { arg: id, variant: s.r.rhythm === id ? 'small on' : 'small', disabled: r.needsGrandkids && !s.grandkids, hint: `${r.desc}${r.cost ? ` (~$${r.cost.toLocaleString()}/yr)` : ''}` })).join('');
-  const bucket = Object.entries(s.bucket).map(([id, b]) => {
-    const done = s.r.bucket[id];
-    return button(`${b.label}${done != null ? ` ✓ ${done}` : ''}`, 'retirementLife.bucket', { arg: id, variant: done != null ? 'tiny on' : 'tiny', disabled: done != null || s.bucketThisYear, hint: b.cost ? `$${b.cost.toLocaleString()}` : 'Free' });
-  }).join('');
+  const entries = Object.entries(s.bucket);
+  const doneList = entries.filter(([id]) => s.r.bucket[id] != null).map(([id, b]) => `<span class="chip good">✓ ${esc(b.label)} <small>${s.r.bucket[id]}</small></span>`).join(' ');
+  const left = entries.filter(([id]) => s.r.bucket[id] == null);
+  const bucket = `${doneList ? `<p>${doneList}</p>` : ''}${left.length ? `<div class="enroll-form" data-collect-root>${select('bucket', left.map(([id, b]) => ({ value: id, label: `${b.label} · ${b.cost ? `$${b.cost.toLocaleString()}` : 'free'}` })))}${button(s.bucketThisYear ? 'Done this year' : 'Do it', 'retirementLife.bucket', { collect: true, variant: 'small', disabled: s.bucketThisYear })}</div>` : '<p class="fine">You did it all.</p>'}`;
   return card('Retirement', `
     <h4 class="sub">How you spend the year</h4><div class="toggle-row">${rhythms}</div>
-    <h4 class="sub">Bucket list <small class="muted">(one a year)</small></h4><div class="toggle-row">${bucket}</div>
+    <h4 class="sub">Bucket list <small class="muted">(one a year)</small></h4>${bucket}
     <h4 class="sub">Where you live</h4><div class="toggle-row">
       ${button(s.r.community ? '🏠 Leave the retirement community' : `🏡 Move into a retirement community (~$${s.communityFee.toLocaleString()}/yr)`, 'retirementLife.community', { variant: 'small' })}
       ${s.grandkids ? button('👨‍👩‍👧 Move near the grandchildren', 'retirementLife.nearFamily', { variant: 'small', hint: '~$8,000' }) : ''}
@@ -374,10 +376,10 @@ export const VIEWS = {
       trips: () => featsCard(state),
       week: () => weekCard(state),
     };
-    const pick = parts[ui.actView] ? ui.actView : 'all';
-    const shown = Object.entries(ACT_VIEWS).filter(([id]) => id === 'all' || parts[id]());
+    const pick = parts[ui.actView] ? ui.actView : 'quick';
+    const shown = Object.entries(ACT_VIEWS).filter(([id]) => parts[id]?.());
     const chips = `<div class="toggle-row chips-row act-tabs">${shown.map(([id, v]) => button(`${v.icon} ${v.label}`, 'ui.set', { arg: `actView=${id}`, variant: id === pick ? 'tiny on' : 'tiny' })).join('')}</div>`;
-    const body = pick === 'all' ? Object.values(parts).map((f) => f()).join('') : parts[pick]();
+    const body = parts[pick]();
     return `${chips}${body || card(ACT_VIEWS[pick].label, '<p class="muted">Nothing here yet at your age.</p>', { icon: ACT_VIEWS[pick].icon })}
       <p class="fine">😈 Crime, the drug trade and the underworld are under ⚖️ Legal → 🕶️ Crime.</p>`;
   },

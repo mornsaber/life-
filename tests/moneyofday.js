@@ -53,6 +53,22 @@ const tests = {
     assert.match(shown(1950, 150), /\d+s/);
     assert.doesNotMatch(shown(1985, 150), /\d+s/);
   },
+  'eighteen more countries have money of the day, meeting today\'s without a jump'() {
+    for (const cc of ['MX', 'BR', 'CN', 'PK', 'BD', 'KE', 'NG', 'ID', 'PH', 'EG', 'TR', 'TH', 'HK', 'SG', 'DK', 'NO', 'IL', 'KR']) {
+      setEraYear(PRESENT - 1);
+      const last = periodCurrency(cc, COUNTRIES[cc].currency).perUsd;
+      setEraYear(PRESENT);
+      const now = periodCurrency(cc, COUNTRIES[cc].currency).perUsd;
+      assert.ok(last / now > 0.8 && last / now < 1.25, `${cc}: last year ${last} vs today ${now}`);
+      setEraYear(1960);
+      assert.ok(periodCurrency(cc, COUNTRIES[cc].currency)?.ofTheDay, `${cc}: 1960 in the money of the day`);
+    }
+    // The old currencies by name: Brazil's cruzeiro in 1960, Mexico's old peso in 1980, the Indian rupee in Karachi in 1940.
+    setEraYear(1960); assert.equal(periodCurrency('BR', COUNTRIES.BR.currency).code, 'BRZ');
+    setEraYear(1980); assert.equal(periodCurrency('MX', COUNTRIES.MX.currency).code, 'MXP');
+    setEraYear(1940); assert.equal(periodCurrency('PK', COUNTRIES.PK.currency).code, 'INR');
+    setEraYear(PRESENT);
+  },
 };
 
 let failed = 0;

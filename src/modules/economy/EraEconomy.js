@@ -36,22 +36,45 @@ export function eraScale(state, kind = 'living') {
 }
 
 /**
- * How rich the country is against the US (GDP per head at purchasing-power parity, 2018), by an
- * elasticity of 0.65: wages there are the city's price level times this. Without it a cook in
- * Lucknow earned what a cook in Ohio does, in real terms. With it, pay is about 0.8 of America's
- * in Germany, 0.55 in Japan, 0.23 in Brazil, 0.1 in Mexico and 0.05 in India, roughly the real
- * nominal ratios. Services priced at the local wage level follow it too (Countries.priceLevel).
+ * How rich the country is against the US in the year being lived (GDP per head at purchasing-power
+ * parity, world/HistoricalData.js, 1900 to 2018; later years keep 2018's), by an elasticity of
+ * 0.65. The city's market level counts only within the country (career/PayGrades.js). Without it a
+ * cook in Lucknow earned what a cook in Ohio does. With it, pay today is about 0.9 of America's in
+ * Germany, 0.8 in Japan, 0.45 in Mexico and 0.24 in India; and it follows each country's own
+ * history: Korea at about a fifth of American pay in 1960 and two-thirds today, Hong Kong and
+ * Singapore rising, Argentina falling back. Services priced at the local wage level follow it too
+ * (Countries.priceLevel).
  */
 const COUNTRY_E = 0.65;
 const COUNTRY_CACHE = {};
-export function countryWageFactor(state, country = state?.character?.countryId ?? 'US') {
-  if (!country || country === 'US') return 1;
-  if (COUNTRY_CACHE[country] == null) {
-    const here = demographyAt(country, BASE_YEAR)?.gdp;
-    const us = demographyAt('US', BASE_YEAR)?.gdp;
-    COUNTRY_CACHE[country] = here && us ? Math.min(1.25, Math.max(0.06, (here / us) ** COUNTRY_E)) : 1;
+/**
+ * GDP-per-head ratios to the US where the demography series is wrong: Hong Kong's follows mainland
+ * China's until 2000 (Maddison-style approximations: a fifth of America's before the war, half by
+ * 1980, three-quarters by 1990).
+ */
+const RATIO_FIX = { HK: [[1900, 0.2], [1950, 0.22], [1960, 0.25], [1970, 0.37], [1980, 0.53], [1990, 0.73], [2000, 0.76], [2018, 0.89]] };
+function gdpRatio(country, y) {
+  const fix = RATIO_FIX[country];
+  if (fix) {
+    const i = Math.max(0, fix.findIndex(([fy], j) => fy <= y && (fix[j + 1]?.[0] ?? Infinity) > y));
+    const [y0, r0] = fix[i];
+    const [y1, r1] = fix[i + 1] ?? fix[i];
+    return y1 === y0 ? r0 : r0 + ((r1 - r0) * (y - y0)) / (y1 - y0);
   }
-  return COUNTRY_CACHE[country];
+  const here = demographyAt(country, y)?.gdp;
+  const us = demographyAt('US', y)?.gdp;
+  return here && us ? here / us : null;
+}
+export function countryWageFactor(state, country = state?.character?.countryId ?? 'US', year = null) {
+  if (!country || country === 'US') return 1;
+  const era = state ?? getEraState();
+  const y = Math.round(Math.min(BASE_YEAR, Math.max(1900, year ?? (era?.character ? yearNow(era) : BASE_YEAR))));
+  const k = `${country}|${y}`;
+  if (COUNTRY_CACHE[k] == null) {
+    const r = gdpRatio(country, y);
+    COUNTRY_CACHE[k] = r ? Math.min(1.25, Math.max(0.06, r ** COUNTRY_E)) : 1;
+  }
+  return COUNTRY_CACHE[k];
 }
 
 /**

@@ -52,7 +52,17 @@ const sideRng = (state) => new Random(((state.world?.seed ?? 1) * 4099 + state.c
 const BIG = ['large', 'enterprise', 'mega'];
 export const isBig = (job) => BIG.includes(job?.employer?.size);
 /** A company with a life of its own: mid-size and up, or a young tech firm. */
-export const isCorporate = (job) => Boolean(job && job.sector === 'private' && job.employer && !job.informal && !getProfession(job.professionId)?.church
+/**
+ * Employers that are not companies though their careers sit in the private sector: the UN, the
+ * Commonwealth Secretariat and the other international organisations; charities and NGOs; churches
+ * and religious orders. They are never bought, merged, floated or paid in stock options.
+ */
+const notACompany = (job) => {
+  const p = getProfession(job.professionId);
+  return Boolean(p?.intl || p?.nonprofit || p?.church || p?.religiousOrder || ['nonprofit', 'aidWorker'].includes(job.professionId) || NOT_COMPANY_FIRM.test(job.employer?.name ?? ''));
+};
+const NOT_COMPANY_FIRM = /United Nations|\bUN\b|UNICEF|UNHCR|World Bank|International Monetary Fund|\bIMF\b|\bNATO\b|European (Commission|Parliament|Central Bank)|Commonwealth Secretariat|Council of Europe|African Union|ASEAN|Organization of American States|\bOECD\b|\bWHO\b|Red Cross|Red Crescent|Foundation\b|Charit|Trust\b.*(Fund|Relief)|Oxfam|Save the Children/;
+export const isCorporate = (job) => Boolean(job && job.sector === 'private' && job.employer && !job.informal && !notACompany(job)
   && (['medium', ...BIG].includes(job.employer.size) || (job.employer.size === 'small' && familyOf(job) === 'tech')));
 const industryOf = (job) => INDUSTRY[familyOf(job)] ?? INDUSTRY.general;
 const kindOf = (state) => { const y = yearNow(state); return { shares: y >= 1990, options: y >= 1975, ipoWord: y >= 1975 ? 'went public' : 'floated on the stock exchange' }; };

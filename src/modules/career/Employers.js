@@ -223,10 +223,12 @@ export function createEmployer(rng, state, profession, regionId, { agencyId = nu
   // A sector in state hands (or a planned economy): the state enterprise, not a private firm.
   const stateOwned = !merged && stateEmployerFor(state, profession, cc ?? 'US', rng);
   if (stateOwned) name = stateEnterpriseName(state, profession, cc ?? 'US', cityName(regionId), rng) ?? name;
-  const historic = !stateOwned && !merged && profession.sector === 'private' ? privateEmployerName(state, profession, cc ?? 'US', cityName(regionId), rng) : null;
+  // International organisations, charities and churches are never a private firm of the day.
+  const company = profession.sector === 'private' && !profession.intl && !profession.nonprofit && !profession.church && !profession.religiousOrder;
+  const historic = !stateOwned && !merged && company ? privateEmployerName(state, profession, cc ?? 'US', cityName(regionId), rng) : null;
   if (historic) name = historic;
   // A big private employer may be a firm of the day by name (Pan Am, Arthur Andersen, Woolworths).
-  const firm = !stateOwned && !merged && !historic && !agency && profession.sector === 'private' ? firmNamer?.(state, profession, cc ?? 'US', size) : null;
+  const firm = !stateOwned && !merged && !historic && !agency && company ? firmNamer?.(state, profession, cc ?? 'US', size) : null;
   if (firm?.name) { name = firm.name; size = firm.size ?? size; }
   // A national agency is the employer ("Secret Intelligence Service (MI6)"); what follows the
   // dash in its listing ("Vauxhall Cross", "Heathrow") is the site you work at.
