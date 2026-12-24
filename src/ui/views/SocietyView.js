@@ -17,7 +17,9 @@ function baronyCard(state) {
 export function societyView(state) {
   if (!inSociety(state)) return baronyCard(state) + card('High Society', '<p class="muted">The invitations come with a fortune (about $10 million in today\'s money) or a title.</p>', { icon: '🥂' });
   const barony = baronyCard(state);
-  const s = societyOf(state) ?? { standing: 30, oldMoney: false, attended: {}, clubs: [], yacht: 0, jet: 0, horses: 0, art: [] };
+  // Before your first season: a title is old money from the start (as life/HighSociety.js begins it).
+  const titledHere = Boolean(state.character.peerage || state.noble || state.royal);
+  const s = societyOf(state) ?? { standing: titledHere ? 60 : 30, oldMoney: titledHere, attended: {}, clubs: [], yacht: 0, jet: 0, horses: 0, art: [] };
   const y = yearNow(state);
   const done = s.attended?.[y] ?? [];
   const events = eventsNow(state).map((e) => button(`${e.icon} ${e.label}`, 'highSociety.attend', { arg: e.id, variant: done.includes(e.id) ? 'small on' : 'small', disabled: done.includes(e.id), hint: done.includes(e.id) ? 'Been this year' : `${money(e.cost)} · ${e.text}` })).join('');
