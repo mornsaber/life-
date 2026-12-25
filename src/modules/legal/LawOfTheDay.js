@@ -83,9 +83,11 @@ export function divorceBarred(state) {
   const o = statuteOverride(state, 'divorce');
   if (o === true) return null;
   if (o === false) return 'Divorce has been abolished here by law';
-  if (!historic(state)) return null;
   const from = DIVORCE_FROM[cc(state)];
+  // The Philippines has no divorce even today (Muslim Filipinos aside: people/DivorceWays.js).
+  if (!historic(state) && !(from >= 9999)) return null;
   if (!from || yearNow(state) >= from) return null;
+  if (from >= 9999) return 'There is no divorce here: only annulment or legal separation';
   return cc(state) === 'GB' ? 'Before 1857 a divorce took a private Act of Parliament' : `There is no divorce here until ${from}`;
 }
 DIVORCE_BAR.fn = divorceBarred;
