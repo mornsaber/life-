@@ -255,6 +255,13 @@ export const PERIODS = [
     ['CZ', 'communist Czechoslovakia, in the Soviet bloc'], ['SK', 'communist Czechoslovakia, in the Soviet bloc'], ['BG', 'the People\'s Republic of Bulgaria, Moscow\'s closest ally'],
     ['MN', 'the Mongolian People\'s Republic, a Soviet satellite']]
     .map(([c, name]) => ({ cc: [c], regime: { ...EAST_BLOC, name }, active: (s) => hap(s, 'coldWar') && !hap(s, 'sovietCollapse') })),
+  // Poland under German and Soviet occupation (from September 1939): the General Government, the lands annexed to the Reich and to the USSR.
+  { cc: ['PL'], regime: G({ kind: 'totalitarian', name: 'occupied Poland: the General Government and the lands annexed by Germany and the Soviet Union', elections: 'none', press: 'state', exit: 'closed', business: 'state', religion: 'restricted', surveillance: 0.35, ratings: false, jobs: 'assigned', leader: 'the German Governor-General in Kraków' }), active: (s) => hap(s, 'ww2') && yearNow(s) >= 1939 && (!over(s, 'ww2') || s.era.events.ww2.axisWon) },
+  // Martial law (13 December 1981 – 22 July 1983): the Military Council of National Salvation.
+  { cc: ['PL'], regime: { ...EAST_BLOC, name: 'the Polish People\'s Republic under martial law (WRON)', leader: 'General Jaruzelski', surveillance: 0.3 }, active: (s) => hap(s, 'coldWar') && !hap(s, 'sovietCollapse') && yearNow(s) >= 1982 && yearNow(s) <= 1983 },
+  // The Round Table (1989): a Solidarity prime minister, a communist president; then the Third Republic.
+  { cc: ['PL'], regime: G({ kind: 'hybrid', name: 'the Round Table compromise: a Solidarity government under the People\'s Republic', elections: 'controlled', surveillance: 0.08, leader: 'Prime Minister Mazowiecki' }), active: (s) => hap(s, 'coldWar') && yearNow(s) === 1989 },
+  { cc: ['PL'], regime: G({ kind: 'democracy', name: 'the Third Polish Republic', leader: 'the Prime Minister' }), active: (s) => hap(s, 'coldWar') && yearNow(s) >= 1990 && yearNow(s) < 1991 },
   { cc: ['RO'], regime: { ...EAST_BLOC, name: 'the Romanian People\'s Republic, in the Soviet bloc' }, active: (s) => hap(s, 'coldWar') && yearNow(s) < 1965 && !hap(s, 'sovietCollapse') },
   { cc: ['RO'], regime: { ...EAST_BLOC, name: 'Ceaușescu\'s Socialist Republic of Romania', leader: 'the Conducător', surveillance: 0.3 }, active: (s) => yearNow(s) >= 1965 && !hap(s, 'sovietCollapse') },
   // Hoxha's Albania: in the bloc until the break with Moscow (1961), then China's ally until 1978, then alone;
@@ -689,6 +696,15 @@ const TIMELINES = {
   GR: [[1832, OTTOMAN_RULE('Ottoman Greece')], [1924, KING('the Kingdom of Greece')], [1935, DEMO('the Second Hellenic Republic')], [1936, KING('the restored Kingdom of Greece', 'the Prime Minister')], [1941, DICTATOR('Metaxas\'s dictatorship, under the King', 'General Metaxas')], [1945, G({ kind: 'colony', name: 'Greece under Axis occupation', elections: 'none', press: 'state', leader: 'the occupation authorities', colony: 'DE' })], [1967, KING('the Kingdom of Greece, after its civil war')], [1974, JUNTA('the Regime of the Colonels')]],
   PT: [[1910, KING('the Kingdom of Portugal')], [1926, WAR('the First Republic of coups and crises')]],
   EG: [[1953, KING('the Kingdom of Egypt, under British influence', 'the King')]],
+  // Poland: the Second Republic, Piłsudski's Sanation (from the May Coup of 1926), the colonels after his death (1935),
+  // the Soviet-backed provisional government and the rigged 1947 election, then the People's Republic (periods above).
+  PL: [[1926, DEMO('the Second Polish Republic', 'the Prime Minister')], [1935, AUTH('the Sanation regime of Marshal Piłsudski', 'Marshal Piłsudski')], [1945, AUTH('the Sanation regime of the colonels', 'the President')],
+    [1948, AUTH('the Provisional Government of National Unity, backed by the Red Army', 'the Polish Workers\' Party', { surveillance: 0.25 })], [1990, ONE('the Polish People\'s Republic', 'the First Secretary of the PZPR')]],
+  // Ukraine: the Central Rada and the Ukrainian People's Republic, the Hetmanate, the Directorate, Reds and Whites (1917–21);
+  // after 1991 Kravchuk, Kuchma's oligarchic decade, the Orange Revolution, Yanukovych, the Revolution of Dignity.
+  UA: [[1922, WAR('the Ukrainian People\'s Republic and the civil war (Rada, Hetmanate, Directorate, Reds and Whites)', 'whoever holds Kyiv')], [1995, DEMO('newly independent Ukraine', 'President Kravchuk')],
+    [2005, OLIGARCHY('Kuchma\'s Ukraine: oligarchs and a muzzled press', 'President Kuchma', { press: 'state' })], [2010, DEMO('Ukraine after the Orange Revolution', 'the President')],
+    [2014, OLIGARCHY('Yanukovych\'s Ukraine', 'President Yanukovych')], [2022, DEMO('Ukraine after the Revolution of Dignity, at war in the Donbas', 'the President')]],
   IR: [],
 };
 for (const [cc, rows] of Object.entries(TIMELINES)) if (!rows.length) delete TIMELINES[cc];
@@ -1889,6 +1905,32 @@ const RENAMES = [
   [/\bPolice of Russia \(MVD\)/g, 2011, (y) => (y < 1918 ? 'Imperial Russian Police' : y < 1992 ? 'Soviet Militsiya (MVD)' : 'Militsiya (MVD of Russia)')],
   [/\b(Ryadovoy|Serzhant|Starshina|Leitenant|Kapitan|Mayor|Polkovnik|General-mayor|General-leitenant|General-polkovnik) politsii\b/g, 2011, (y, r) => `${r} militsii`],
   [/\bMoscow University of the MVD\b/g, 2002, (y) => (y < 1992 ? 'Higher School of the MVD of the USSR' : 'Moscow Institute of the MVD')],
+  // Poland: the State Police (1919–39), the Blue Police under occupation, the Milicja Obywatelska (1944–90), the Policja from 1990.
+  [/\bKomenda Stołeczna Policji\b/g, 1990, (y) => (y < 1919 ? 'the Russian imperial police in Warsaw' : y < 1939 ? 'Komenda Policji Państwowej m.st. Warszawy' : y < 1945 ? 'the Blue Police (granatowa policja) in Warsaw' : 'Komenda Stołeczna Milicji Obywatelskiej')],
+  [/\bKomenda Miejska Policji w\b/g, 1990, (y) => (y < 1919 ? 'the Russian imperial police in' : y < 1939 ? 'Komenda Policji Państwowej w' : y < 1945 ? 'the Blue Police (granatowa policja) in' : 'Komenda Miejska Milicji Obywatelskiej w')],
+  [/\bKomendant Główny Policji\b/g, 1990, (y) => (y < 1939 ? 'Komendant Główny Policji Państwowej' : y < 1945 ? 'commander of the Blue Police' : 'Komendant Główny Milicji Obywatelskiej')],
+  [/\bPolicja\b(?! Państwowa)/g, 1990, (y) => (y < 1919 ? 'the Russian imperial police' : y < 1939 ? 'Policja Państwowa' : y < 1945 ? 'the Blue Police' : 'Milicja Obywatelska (MO)')],
+  // The militia's ranks were the army's (porucznik MO, kapitan MO…), 1945–90.
+  [/\b(Podkomisarz|Nadkomisarz|Komisarz|Podinspektor|Młodszy inspektor|Nadinspektor|Generalny inspektor|Inspektor)\b/g, 1990, (y, r) => ((getEraState()?.character?.countryId ?? 'US') !== 'PL' || y < 1945 ? r : { Podkomisarz: 'Podporucznik MO', Komisarz: 'Porucznik MO', Nadkomisarz: 'Kapitan MO', Podinspektor: 'Major MO', 'Młodszy inspektor': 'Podpułkownik MO', Inspektor: 'Pułkownik MO', Nadinspektor: 'Generał brygady MO', 'Generalny inspektor': 'Generał dywizji MO' }[r])],
+  [/\bPaństwowa Straż Pożarna \(PSP\)|\bKomenda Miejska PSP\b/g, 1992, (y) => (y < 1918 ? 'the town fire brigade (straż ogniowa)' : y < 1950 ? 'the municipal fire brigade (zawodowa straż pożarna)' : 'Zawodowa Straż Pożarna (ZSP)')],
+  [/\bthe National Health Fund \(NFZ\)/g, 2003, (y) => (y >= 1999 ? 'the regional sickness fund (Kasa Chorych)' : y >= 1945 ? 'the state health service (ZOZ)' : y >= 1920 ? 'the sickness fund (kasa chorych)' : 'the parish doctor')],
+  [/\bthe NFZ\b/g, 2003, (y) => (y >= 1999 ? 'the Kasa Chorych' : y >= 1945 ? 'the state health service' : 'the sickness fund')],
+  [/\bRodzina 800\+/g, 2024, (y) => (y >= 2016 ? 'Rodzina 500+' : y >= 1947 ? 'zasiłek rodzinny (family allowance)' : 'no child benefit')],
+  [/\bAgencja Wywiadu \(AW\)|\bAgencja Bezpieczeństwa Wewnętrznego \(ABW\)/g, 2002, () => 'Urząd Ochrony Państwa (UOP)'],
+  [/\bCentralne Biuro Śledcze Policji \(CBŚP\)/g, 2014, () => 'Centralne Biuro Śledcze (CBŚ)'],
+  [/\bPPK \(Pracownicze Plany Kapitałowe\)/g, 2019, (y) => (y >= 1999 ? 'OFE (open pension fund)' : 'no workplace pension')],
+  [/\bŚwiadectwo dojrzałości \(matura\)/g, 2005, () => 'Świadectwo dojrzałości (the old matura)'],
+  // Ukraine: the Soviet and Ukrainian militsiya before the National Police of 2015; the State Emergency Service from 2012.
+  [/\bNational Police of Ukraine\b/g, 2015, (y) => (y < 1918 ? 'Imperial Russian Police' : y < 1992 ? 'Soviet Militsiya (MVD of the Ukrainian SSR)' : 'Militsiya (Ministry of Internal Affairs of Ukraine)')],
+  [/\bMain Directorate of the National Police in\b/g, 2015, (y) => (y < 1992 ? 'Militsiya directorate of' : 'Main Directorate of the MVS in')],
+  [/\b(Ryadovyi|Serzhant|Starshyi serzhant|Leitenant|Starshyi leitenant|Kapitan|Maior|Pidpolkovnyk|Polkovnyk) politsii\b/g, 2015, (y, r) => `${r} militsii`],
+  [/\bGeneral of Police\b/g, 2015, () => 'General of the Militsiya'], [/\bHead of the National Police\b/g, 2015, () => 'Head of the Militsiya'],
+  [/\bState Emergency Service of Ukraine \(DSNS\)/g, 2012, (y) => (y < 1918 ? 'the town fire brigade' : y < 1992 ? 'the Fire Protection Service (MVD of the Ukrainian SSR)' : y < 1996 ? 'the State Fire Guard' : 'the Ministry of Emergencies (MNS)')],
+  [/\bthe Programme of Medical Guarantees \(NSZU\)/g, 2018, (y) => (y < 1918 ? 'the zemstvo doctor' : y < 1992 ? 'the Soviet polyclinic (Semashko system)' : 'the state polyclinic and hospital system')],
+  [/\bthe NSZU\b/g, 2018, (y) => (y < 1992 ? 'the polyclinic' : 'the state polyclinic')],
+  [/\bNational Multi-Subject Test \(NMT\)/g, 2022, (y) => (y >= 2008 ? 'External Independent Testing (ZNO)' : 'the university entrance examinations')],
+  [/\bPeople's Deputy of Ukraine\b/g, 1991, (y) => (y >= 1938 ? 'Deputy of the Supreme Soviet of the Ukrainian SSR' : 'Deputy of the Central Rada')],
+  [/\bTerritorial Defence Forces\b/g, 2022, (y) => (y >= 2014 ? 'territorial defence battalions' : 'the army reserve')],
   // Spain: the Policía Armada (the "grises") under Franco, the Policía Nacional from 1978, the Cuerpo Nacional de Policía from 1986.
   [/\bPolicía Nacional \(Seguridad Ciudadana\)/g, 1978, (y) => (y < 1941 ? 'Cuerpo de Seguridad y Asalto' : 'Policía Armada (Seguridad Ciudadana)')],
   [/\bComisaría de Policía Nacional\b/g, 1978, () => 'Comisaría de la Policía Armada'],

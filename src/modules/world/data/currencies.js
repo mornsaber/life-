@@ -43,7 +43,10 @@ export const CURRENCY_HISTORY = {
   ...Object.fromEntries(['BA', 'MK', 'RS', 'ME'].map((cc) => [cc, [[1992, 'YUN', 'din. ', 'Yugoslav dinar', null, 15]]])),
   MX: [[1993, 'MXP', '$', 'old peso', 1000, 2.0]],
   TR: [[1923, 'TRO', 'LT ', 'Ottoman lira', null, 0.227], [2005, 'TRL', 'TL ', 'old lira', 1000000]],
-  PL: [[1995, 'PLZ', 'zł ', 'old złoty', 10000]],
+  // Ukraine: the karbovanets (1992–96), replaced by the hryvnia at 100,000 to 1.
+  UA: [[1918, 'RUB', 'rub. ', 'rouble', null, 1.94], [1992, 'SUR', 'rub. ', 'Soviet rouble', null, 0.7], [1996, 'UAK', 'krb. ', 'karbovanets', 100000]],
+  // Poland: the rouble of the Russian partition until 1918 (approximation for Galicia and the Prussian lands), then the złoty, redenominated in 1995.
+  PL: [[1918, 'RUB', 'rub. ', 'rouble', null, 1.94], [1995, 'PLZ', 'zł ', 'old złoty', 10000]],
   RO: [[2005, 'ROL', 'lei ', 'old leu', 10000]],
   IL: [[1980, 'ILP', 'I£', 'Israeli pound', 10000], [1985, 'ILR', 'IS ', 'old shekel', 1000]],
   GH: [[2007, 'GHC', '₵', 'old cedi', 10000]],

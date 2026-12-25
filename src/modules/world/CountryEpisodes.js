@@ -273,6 +273,52 @@ export const COUNTRY_EPISODES = [
       { id: 'job', label: '🏭 Hold onto your factory job', effect: L('The factory was "restructured". Unemployment reached 16%.', '🏭', { stats: { stress: 6 } }) },
       { id: 'west', label: '🧭 Go to work in Germany', effect: L('You picked asparagus in Germany every spring.', '🧭', { earn: 600 }) },
     ] },
+  { id: 'pl.september', icon: '✈️', title: 'September 1939', when: (s, y) => cc(s) === 'PL' && y === 1939 && Boolean(s.era?.events?.ww2) && age(s) >= 12,
+    text: 'The German armies crossed the border on the first; on the seventeenth the Red Army came from the east. The roads are full of refugees and the Luftwaffe is bombing them.',
+    options: [
+      { id: 'stay', label: '🏠 Stay at home and wait', effect: L('You stayed. The occupation began with a list of hostages pasted on the walls.', '🏠', { stats: { stress: 12 } }) },
+      { id: 'flee', label: '🛤️ Flee east with the crowds', effect: L('You walked east until you met the Soviets coming the other way, and turned back.', '🛤️', { stats: { stress: 15, health: -4 } }) },
+      { id: 'fight', label: '🎖️ Report to the army', effect: L('You fought until Warsaw capitulated on the twenty-eighth.', '🎖️', { stats: { stress: 15 }, risk: [0.2, 'You were wounded on the Bzura.', { health: -20 }] }) },
+    ] },
+  { id: 'pl.smolensk', icon: '🕯️', title: 'Smolensk', when: W(['PL'], 2010, 2010, 12),
+    text: 'April: the President\'s plane has crashed in fog at Smolensk, on its way to the Katyń memorial. Ninety-six dead, the head of state and much of the country\'s elite among them. Candles fill the street outside the Presidential Palace.',
+    options: [
+      { id: 'candle', label: '🕯️ Bring a candle to Krakowskie Przedmieście', effect: L('You stood in the crowd for hours. Within a year the country was arguing about what had happened, and never stopped.', '🕯️', { stats: { happiness: -4 } }) },
+      { id: 'home', label: '📺 Watch it on the news', effect: L('You watched the coffins come home on television.', '📺') },
+    ] },
+  // ---- Ukraine ----
+  { id: 'ua.universal', icon: '📜', title: 'The Fourth Universal', when: (s, y) => cc(s) === 'UA' && y === 1918 && Boolean(s.era?.events?.russianRevolution) && age(s) >= 15,
+    text: 'The Central Rada in Kyiv has declared the Ukrainian People\'s Republic "independent, subject to no one". The Bolsheviks are marching on the city; students and cadets are going out to meet them at Kruty.',
+    options: [
+      { id: 'kruty', label: '🎖️ Go with the students to Kruty', effect: L('Three hundred went out against four thousand. You came back; many did not.', '🎖️', { stats: { stress: 12 }, risk: [0.25, 'You were wounded at Kruty.', { health: -20 }] }) },
+      { id: 'home', label: '🏠 Stay off the streets', effect: L('Kyiv changed hands five times that year. You learned to keep several flags in a drawer.', '🏠', { stats: { stress: 6 } }) },
+    ] },
+  { id: 'ua.referendum', icon: '🗳️', title: '1 December 1991', when: (s, y) => cc(s) === 'UA' && y === 1991 && Boolean(s.era?.events?.sovietCollapse) && age(s) >= 18,
+    text: 'The referendum on the Act of Declaration of Independence. Even in Crimea and the Donbas the ballots say yes.',
+    options: [
+      { id: 'yes', label: '✅ Vote "Tak" (yes)', effect: L('Ninety-two per cent voted yes. A week later the Soviet Union was gone.', '🇺🇦', { stats: { happiness: 8 } }) },
+      { id: 'no', label: '❌ Vote no', effect: L('You voted no. The country went the other way.', '❌') },
+    ] },
+  { id: 'ua.orange', icon: '🍊', title: 'The Orange Revolution', when: W(['UA'], 2004, 2004, 16),
+    text: 'The run-off was stolen, the exit polls say. Hundreds of thousands are camped on the Maidan in the snow, in orange scarves, and will not go home.',
+    options: [
+      { id: 'maidan', label: '⛺ Join the tent city on the Maidan', effect: L('You stood in the cold for seventeen days. The Supreme Court ordered the run-off held again, and Yushchenko won it.', '🍊', { stats: { happiness: 6, health: -2 } }) },
+      { id: 'home', label: '🏠 Watch it on Channel 5', effect: L('You watched from home. The revolution\'s promises soured within a few years.', '📺') },
+    ] },
+  { id: 'ua.maidan', icon: '🔥', title: 'The Revolution of Dignity', when: W(['UA'], 2014, 2014, 16),
+    text: 'The President refused to sign the agreement with the EU; the students who protested were beaten, and the Maidan rose. Now the snipers are firing from the hotels on Instytutska Street.',
+    options: [
+      { id: 'maidan', label: '🛡️ Go to the barricades', effect: L('You carried tyres and paving stones. A hundred people were killed; Yanukovych fled to Russia. Then Russia took Crimea, and the war in the Donbas began.', '🛡️', { stats: { stress: 15 }, risk: [0.12, 'You were hit by a rubber bullet on Hrushevskoho Street.', { health: -15 }] }) },
+      { id: 'help', label: '🍲 Cook and carry supplies', effect: L('You brought soup, warm clothes and medicine to the Maidan every night.', '🍲', { stats: { happiness: 4 } }) },
+      { id: 'no', label: '🤐 Keep out of it', effect: L('You kept out of it. By spring the country was at war.', '🤐') },
+    ] },
+  { id: 'ua.invasion', icon: '🚨', title: '24 February', when: W(['UA'], 2022, 2022, 8),
+    text: 'Explosions before dawn: Russia has invaded from the north, the east and the south. The air-raid sirens do not stop. The trains west are packed; the queues at the recruiting offices are longer.',
+    options: [
+      { id: 'stay', label: '🏠 Stay, and sleep in the metro', effect: L('You stayed. You learned the sirens, the shelter, the generator, the water in the bathtub.', '🏠', { stats: { stress: 15 } }) },
+      { id: 'west', label: '🚆 Take the train west', effect: L('You stood for twenty hours on the evacuation train to Lviv. Then Poland, a borrowed room, a PESEL number.', '🚆', { stats: { stress: 12 }, emigrate: 'PL' }) },
+      { id: 'volunteer', label: '🤝 Volunteer: drive, cook, deliver', effect: L('You drove medicine and bulletproof vests to the front for a year.', '🤝', { stats: { stress: 10, happiness: 4 } }) },
+    ] },
   // ---- Italy ----
   { id: 'it.march', icon: '⚫', title: 'The March on Rome', when: W(['IT'], 1922, 1922, 15),
     text: 'The Blackshirts are converging on Rome. The King refuses to sign the state of siege, and asks Mussolini to form a government.',
