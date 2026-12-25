@@ -118,7 +118,7 @@ import { obituaryPlacement } from '../modules/life/FameAfter.js';
 import { COUNTRIES, countryOf, localizeHtml, localizeMoney, localizeTerms } from '../modules/world/Countries.js';
 import { branchOf } from '../modules/military/MilitaryEngine.js';
 import { postingLabel } from '../modules/world/Posting.js';
-import { gradePrefix, gradeTag } from '../modules/career/PayGrades.js';
+import { gradeName } from '../modules/career/PayGrades.js';
 import { fameSummary } from '../modules/life/Fame.js';
 import { REACH_LABEL, mediaNow } from '../modules/life/FameOfTheDay.js';
 import { officialResidence } from '../modules/world/Residences.js';
@@ -832,7 +832,7 @@ export class Renderer {
     if (state.legal.incarceration) add('legal', `🔒 Inmate, ${state.legal.incarceration.facility}`);
     if (state.education.enrolled) add('school', `🎓 ${PROGRAMS[state.education.enrolled.programId].name} student`);
     const job = state.career.job;
-    if (job) add('career', `${getProfession(job.professionId).icon} ${job.title} [${gradeTag(job, job.grade, { levelId: job.levelId, title: job.title, track: job.track })}]`);
+    if (job) add('career', `${getProfession(job.professionId).icon} ${job.title}${((g) => (g ? ` [${g}]` : ''))(gradeName(job, job.grade, { levelId: job.levelId, title: job.title, track: job.track }))}`);
     const biz = state.business?.current;
     if (biz) add('business', `🏪 ${biz.role === 'operator' ? 'Running' : 'Owner of'} ${biz.name}`);
     const svc = state.military.service;
@@ -961,7 +961,7 @@ export class Renderer {
         ['The obituary', obituaryPlacement(state)],
         ['Net worth', money(netWorth(state))],
         ['Lifetime earnings', money(state.finances.lifetimeEarnings)],
-        peakJob ? ['Career peak', `${esc(peakJob.title)} [${gradePrefix({ ...peakJob, sector: peakJob.sector ?? PROFESSIONS[peakJob.professionId]?.sector })}${peakJob.peakGrade}]`] : null,
+        peakJob ? ['Career peak', `${esc(peakJob.title)}${((g) => (g ? ` [${esc(g)}]` : ''))(gradeName({ ...peakJob, sector: peakJob.sector ?? PROFESSIONS[peakJob.professionId]?.sector }, peakJob.peakGrade))}`] : null,
         topMil ? ['Military', `${esc(topMil.rankTitle)}, ${esc(branchOf(topMil).name)}`] : null,
         responder ? ['First responder', esc(responder.rankTitle)] : null,
         ['Credentials', Object.values(state.credentials.held).filter((h) => h.status === 'active').length],

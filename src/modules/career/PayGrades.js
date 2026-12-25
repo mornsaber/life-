@@ -157,6 +157,11 @@ const officialOf = (pid, grade, at, countryId) => { try { return gradeNamer?.(pi
 export function gradeTag(x, grade, at = {}) {
   return officialOf(x?.professionId ?? x?.id, grade, at) ?? `${gradePrefix(x)}${grade}`;
 }
+/** A rung's grade by its real name (GS-13, HEO, Band 6), or '' where the game's own G/B code is all there is: shown to players, "G11" would read as a rank. */
+export function gradeName(x, grade, at = {}) {
+  const t = gradeTag(x, grade, at);
+  return t === `${gradePrefix(x)}${grade}` ? '' : t;
+}
 export function payGradeLabel(job, countryId) {
   const code = officialOf(job.professionId, job.grade, { levelId: job.levelId, title: job.title, track: job.track }, countryId);
   if (code) return code;

@@ -161,7 +161,14 @@ export function megaRanks(profession) {
   // Above the deputy chief, in order (a city's own titles, like the NYPD's inspectors, come from its agency).
   if (POLICE.includes(id)) return ['Assistant Chief', 'Bureau Chief', 'Chief of Patrol', 'Chief of Department'];
   if (FIRE.includes(id)) return ['Deputy Assistant Chief', 'Assistant Chief', 'Chief of Department'];
-  if (CORRECTIONS.includes(id)) return ['Complex Warden', 'Regional Deputy Director', 'Deputy Commissioner of Corrections'];
+  // Each kind of prison service its own chain, below its own head: a county jail's majors and chiefs
+  // under the Jail Administrator (a state's deputy commissioner of corrections sat there, above a
+  // jail's commander and below its administrator); a state system's regional directors under its
+  // director; the federal Bureau of Prisons' complex wardens and deputy regional directors under a
+  // Regional Director (it has no commissioner).
+  if (id === 'jail') return ['Detention Major', 'Deputy Chief of Detention', 'Assistant Jail Administrator'];
+  if (id === 'federalPrisons') return ['Complex Warden', 'Senior Deputy Assistant Director', 'Deputy Regional Director'];
+  if (CORRECTIONS.includes(id)) return ['Complex Warden', 'Regional Director', 'Deputy Director of Corrections'];
   if (id === 'education') return ['Network Superintendent', 'Chief Academic Officer'];
   if (MEGA_BY_ID[id]) return MEGA_BY_ID[id];
   if (profession.sector === 'federal') return ['Division Director', 'Deputy Associate Administrator', 'Associate Administrator'];

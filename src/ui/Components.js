@@ -626,8 +626,10 @@ export function trackLadder(levels, currentId, available = () => true, prefix = 
       .map((l, i) => {
         const cls = l.id === currentId ? 'now' : currentIdx > -1 && i < currentIdx ? 'done' : available(l) ? 'todo' : 'na';
         const t = cls === 'now' && nowTitle ? nowTitle : l.title;
-        return `<li class="${cls}" title="${esc(t)} [${esc(tag(l))}]${available(l) ? '' : ' — not at this employer'}">
-          <span class="ladder-dot">${esc(tag(l))}</span>${badge(l) ? `<span class="ladder-badge">${badge(l)}</span>` : ''}<span class="ladder-title">${esc(t)}</span></li>`;
+        // A rung with no real grade name (the game's own G7) shows a plain dot, not a code that reads as a rank.
+        const g = tag(l);
+        return `<li class="${cls}" title="${esc(t)}${g ? ` [${esc(g)}]` : ''}${available(l) ? '' : ' — not at this employer'}">
+          <span class="ladder-dot">${esc(g || '•')}</span>${badge(l) ? `<span class="ladder-badge">${badge(l)}</span>` : ''}<span class="ladder-title">${esc(t)}</span></li>`;
       })
       .join('')}</ol></div>`;
   };
