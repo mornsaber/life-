@@ -54,7 +54,7 @@ import { hasCredential as holds } from '../../modules/credentials/LicensingEngin
 import { PROFESSION_LIST, getProfession, SECTOR_LABEL, JOB_FIELDS, FIELD_GROUPS, professionsFor, fieldIdsFor } from '../../modules/career/JobTrees.js';
 import { applicationEligibility, promotionStatus, levelCheck, veteranPlacementNote } from '../../modules/career/CareerEngine.js';
 import { ladderFor, ABILITIES, TRACK_LABEL, lateralLevel, isAssignmentLevel } from '../../modules/career/Ladder.js';
-import { EMPLOYER_SIZES, ratingLabel, onBands, gradePrefix, gradeTag, payGradeLabel, payGradeShort, nextStepIn, BAND_MIN, BAND_MAX, BONUS_TARGET } from '../../modules/career/PayGrades.js';
+import { EMPLOYER_SIZES, ratingLabel, onBands, gradeName, payGradeLabel, payGradeShort, nextStepIn, BAND_MIN, BAND_MAX, BONUS_TARGET } from '../../modules/career/PayGrades.js';
 import { benefitsSummary } from '../../modules/career/Employers.js';
 import { chainOfCommand } from '../../modules/org/Organizations.js';
 import { assignmentFor } from '../../modules/career/Units.js';
@@ -118,8 +118,8 @@ const employerLabel = (job) => {
 
 /** A grade's real name in brackets ("[GS-7]", "[Band 6]"), or nothing where the game's own G/B code is all there is. */
 const gradeNote = (x, grade, at) => {
-  const t = gradeTag(x, grade, at);
-  return t === `${gradePrefix(x)}${grade}` ? '' : ` [${t}]`;
+  const t = gradeName(x, grade, at);
+  return t ? ` [${t}]` : '';
 };
 
 /** Emeritus faculty: title, teaching, research — or, for current faculty, whether retiring would confer it. */
@@ -744,7 +744,7 @@ function progression(state, job, profession, size) {
   const currentId = job.headOf && !job.headOf.mapped ? null : job.levelId;
   // Each rung shows the rank insignia worn there (where the career wears rank).
   const cc = state.character.countryId ?? 'US';
-  let html = trackLadder(job.titleMap ? here.map((l) => (job.titleMap[l.id] ? { ...l, title: job.titleMap[l.id] } : l)) : here, currentId ?? '__post__', undefined, (l) => gradeTag(job, l.grade, { levelId: l.id, title: l.title, track: l.track }), (l) => jobInsignia({ ...job, levelId: l.id, title: l.title }, profession, insigniaCountry(state, profession)) ?? '', job.appointedTitle ?? null);
+  let html = trackLadder(job.titleMap ? here.map((l) => (job.titleMap[l.id] ? { ...l, title: job.titleMap[l.id] } : l)) : here, currentId ?? '__post__', undefined, (l) => gradeName(job, l.grade, { levelId: l.id, title: l.title, track: l.track }), (l) => jobInsignia({ ...job, levelId: l.id, title: l.title }, profession, insigniaCountry(state, profession)) ?? '', job.appointedTitle ?? null);
   // What bigger agencies here have that this one doesn't: not the detective assignments (they're
   // assignments, not rungs), not another country's ranks, not a rank this force's own titles don't use.
   const here_ids = new Set(here.map((l) => l.id));

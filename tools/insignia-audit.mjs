@@ -30,7 +30,7 @@ export function ladderBadges(nation, branch, track, year) {
  */
 const ALLOW = [
   ['JP', /Chief of Staff, (GSDF|ASDF|MSDF) \/ Chief of Staff, Joint Staff/], // both are four-star generals (Shō), an appointment, not a higher rank
-  ['IN', /Lieutenant General \/ Vice Chief of the (Army|Naval|Air) Staff/], // the Vice Chief is a lieutenant general
+  ['IN', /(Lieutenant General|Vice Admiral|Air Marshal) \/ Vice Chief of the (Army|Naval|Air) Staff/], // the Vice Chief is a lieutenant general
   ['RU', /^(Praporshchik|Podporuchik|Poruchik|Shtabs-Kapitan|Junior Unter-Ofitser|Senior Unter-Ofitser|Feldfebel|Kaptenarmus|Podpraporshchik|Zauryad-Praporshchik|Kvartirmeyster|Botsmanmat|Botsman|Senior Botsman)/], // the Soviet boards copied the Tsar's
   ['JP', /Taishō|Gensui|Sōchō|Jun-i|Shōho|1-sa/], // a Gensui wore a Taishō's insignia; a sergeant major and a warrant officer looked alike
   ['US', /Quartermaster Sergeant|First Sergeant|Coxswain|Quartermaster|Boatswain's Mate|Technical Sergeant|^Colonel \/ Colonel Commandant/], // WWII's T/Sgt wore today's SFC stripes // three chevrons and a tie; the old rating badges
@@ -39,7 +39,7 @@ const ALLOW = [
   // The Ottoman army's stars (from 1909) carried over to the Republic's ranks of 1934; the Polish People's
   // Army's Generał armii wore today's four stars; Pakistan's and Bangladesh's chief rates follow India's.
   ['TR', /Mülazım|Kaymakam|Miralay|Mirliva|Ferik|Riyale|Nefer/], ['PL', /Generał armii/], ['PK', /Master Chief/], ['BD', /Master Chief/],
-  ['IT', /Maresciallo|Generale d'Armata/], ['FR', /Chef de bataillon/], ['CA', /Master Seaman/], /* renamed, not re-badged */ ['DE', /Obermatrose|Obermaat|Unteroffizier|Offizierstellvertreter/],
+  ['IT', /Maresciallo|Generale d'Armata/], ['FR', /Chef de bataillon/], ['CA', /Master Seaman|Able Seaman|Ordinary Seaman/], /* renamed, not re-badged */ ['DE', /Obermatrose|Obermaat|Unteroffizier|Offizierstellvertreter/],
 ];
 const allowed = (cc, text) => ALLOW.some(([c, re]) => c === cc && re.test(text));
 
