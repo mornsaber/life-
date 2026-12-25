@@ -11,7 +11,8 @@ import { Random } from '../src/core/Random.js';
 import { setCurrentCountry } from '../src/core/Locale.js';
 import { MODULES } from '../src/modules/registry.js';
 import { PollutionModule, LEAD_BAN, ASBESTOS_BAN, leadBanned } from '../src/modules/health/Pollution.js';
-import { GreenMovementModule, societyHere } from '../src/modules/civic/GreenMovement.js';
+import { GreenMovementModule, societyHere, societiesHere } from '../src/modules/civic/GreenMovement.js';
+import { greenCard } from '../src/ui/views/GreenCard.js';
 import { CAUSES, causesNow } from '../src/modules/civic/Activism.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
@@ -118,6 +119,21 @@ const tests = {
       const { state } = life({ countryId: 'GB', startYear: 1950, age: 40 });
       assert.ok(causesNow(state, 1990, false).some(([id]) => id === 'disabilityRights'));
       assert.ok(!causesNow(state, 1996, false).some(([id]) => id === 'disabilityRights'), 'won with the DDA');
+    } finally { setCurrentCountry('US'); }
+  },
+  'you can join Greenpeace yourself, from the Community and Volunteering tabs'() {
+    try {
+      const { engine, state } = life({ countryId: 'GB', startYear: 1955, age: 30 });
+      const orgs = societiesHere(state).map((x) => x.org);
+      assert.ok(orgs.includes('Greenpeace') && orgs.includes('Friends of the Earth'), orgs.join(', '));
+      assert.match(greenCard(state), /Greenpeace/);
+      engine.dispatch('greenMovement.join', 'Greenpeace');
+      assert.equal(state.green.member.org, 'Greenpeace');
+      assert.match(greenCard(state), /campaign/);
+      engine.dispatch('greenMovement.leave');
+      assert.equal(state.green.member, null);
+      const old = life({ countryId: 'GB', startYear: 1900, age: 30 }).state;
+      assert.ok(!societiesHere(old).some((x) => x.org === 'Greenpeace'), 'no Greenpeace in 1930');
     } finally { setCurrentCountry('US'); }
   },
 };

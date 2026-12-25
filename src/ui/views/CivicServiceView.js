@@ -15,6 +15,7 @@ import { stateIdOf } from '../../modules/life/Regions.js';
 import { stJohnCard } from './StJohnCard.js';
 import { STATES } from '../../modules/life/States.js';
 import { orgInEra } from '../../modules/world/Eras.js';
+import { greenCard } from './GreenCard.js';
 
 function nationalService(state) {
   const s = state.service;
@@ -134,5 +135,5 @@ export function civicServiceView(state) {
   const us = abroad
     ? `${nationalService(state) ? `<div class="grid-2">${nationalService(state)}</div>` : ''}${s2.sdf ? stateGuard(state) : ''}${Object.values(s2.teams ?? {}).some(Boolean) ? disasterTeams(state) : ''}`
     : `<div class="grid-2">${nationalService(state)}${stateGuard(state)}</div>${disasterTeams(state)}`;
-  return `${volunteerRoles(state)}${us}${gear}${veteranPosts(state)}${stJohnCard(state)}${history}`;
+  return `${volunteerRoles(state)}${greenCard(state)}${us}${gear}${veteranPosts(state)}${stJohnCard(state)}${history}`;
 }

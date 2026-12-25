@@ -45,23 +45,26 @@ const pending = (state) => state.prompts.some((p) => p.type?.startsWith('greenMo
 const free = (state) => regimeHere(state)?.press !== 'state';
 const ENGLISH = ['US', 'GB', 'CA', 'AU', 'NZ', 'IE', 'ZA'];
 
-/** The society you could join here and now (null: none open to you). */
-export function societyHere(state) {
+/** Every society you could join here and now, the likeliest first ([] where none are open to you). */
+export function societiesHere(state) {
+  const out = [];
   const y = yearNow(state);
   const c = cc(state);
-  if (!free(state)) return null;
+  if (!free(state)) return out;
   const gp = { CA: 1972, NZ: 1974, US: 1975, GB: 1977, FR: 1977, AU: 1977, NL: 1978, DE: 1980, SE: 1983, DK: 1984, IT: 1986, ES: 1984, IE: 1980, AT: 1983, CH: 1984, BE: 1984, JP: 1989, AR: 1987, BR: 1992, IN: 2001, MX: 1993 }[c];
-  if (gp && y >= gp) return { org: 'Greenpeace', dues: 60, kind: 'direct' };
+  if (gp && y >= gp) out.push({ org: 'Greenpeace', dues: 60, kind: 'direct' });
   const foe = { US: 1969, GB: 1971, FR: 1971, SE: 1971, NL: 1972, AU: 1974, IE: 1974, NZ: 1975, DE: 1975 }[c];
-  if (foe && y >= foe) return { org: 'Friends of the Earth', dues: 45, kind: 'campaign' };
-  if (c === 'IN' && y >= 1973) return { org: 'the Chipko andolan, hugging the trees against the loggers', dues: 0, kind: 'direct' };
-  if (c === 'KE' && y >= 1977) return { org: 'the Green Belt Movement, planting trees with the women\'s groups', dues: 0, kind: 'campaign' };
-  if (c === 'AU' && y >= 1976) return { org: 'the Tasmanian Wilderness Society', dues: 30, kind: 'direct' };
-  if (y >= 1961) return { org: c === 'US' || c === 'CA' ? 'the World Wildlife Fund' : 'WWF', dues: 40, kind: 'conserve' };
-  if (c === 'US' && y >= 1892) return { org: 'the Sierra Club', dues: 30, kind: 'conserve' };
-  if (c === 'GB' && y >= 1889) return { org: y >= 1904 ? 'the Royal Society for the Protection of Birds' : 'the Society for the Protection of Birds', dues: 20, kind: 'conserve' };
-  return null;
+  if (foe && y >= foe) out.push({ org: 'Friends of the Earth', dues: 45, kind: 'campaign' });
+  if (c === 'IN' && y >= 1973) out.push({ org: 'the Chipko andolan, hugging the trees against the loggers', dues: 0, kind: 'direct' });
+  if (c === 'KE' && y >= 1977) out.push({ org: 'the Green Belt Movement, planting trees with the women\'s groups', dues: 0, kind: 'campaign' });
+  if (c === 'AU' && y >= 1976) out.push({ org: 'the Tasmanian Wilderness Society', dues: 30, kind: 'direct' });
+  if (y >= 1961) out.push({ org: c === 'US' || c === 'CA' ? 'the World Wildlife Fund' : 'WWF', dues: 40, kind: 'conserve' });
+  if (c === 'US' && y >= 1892) out.push({ org: 'the Sierra Club', dues: 30, kind: 'conserve' });
+  if (c === 'GB' && y >= 1889) out.push({ org: y >= 1904 ? 'the Royal Society for the Protection of Birds' : 'the Society for the Protection of Birds', dues: 20, kind: 'conserve' });
+  return out;
 }
+/** The society you could join here and now (null: none open to you). */
+export const societyHere = (state) => societiesHere(state)[0] ?? null;
 
 /** The campaign of the year where you are. arrest: the chance direct action ends in a cell. */
 const CAMPAIGNS = [
@@ -159,6 +162,49 @@ export const GreenMovementModule = {
     if (g.member?.dues) ctx.spend(ctx.today(g.member.dues), `${g.member.org} membership`, { allowDebt: false });
     const rng = rngOf(state);
     milestones(ctx, rng) || joining(ctx, rng) || campaign(ctx, rng) || greens(ctx, rng);
+  },
+  actions: {
+    /** Join a society of the day yourself (the Community or Volunteering tab). */
+    join(ctx, org) {
+      const { state } = ctx;
+      const g = ensure(state);
+      if (age(state) < 12) return ctx.toast('Old enough to join at 12', 'warn');
+      if (g.member) return ctx.toast(`Already a member of ${g.member.org}`, 'warn');
+      const soc = societiesHere(state).find((x) => x.org === org) ?? societyHere(state);
+      if (!soc) return ctx.toast('No society you can join here and now', 'warn');
+      g.member = { org: soc.org.replace(/,.*/, ''), since: yearNow(state), dues: soc.dues, kind: soc.kind };
+      g.aware = true;
+      ctx.stat('happiness', 2);
+      return ctx.log(`You joined ${soc.org}.${soc.dues ? ' The subscription comes out once a year.' : ''}`, '🌳', 'good');
+    },
+    leave(ctx) {
+      const g = ensure(ctx.state);
+      if (!g.member) return ctx.toast('Not a member of anything', 'warn');
+      const org = g.member.org;
+      g.member = null;
+      return ctx.log(`You let your ${org} membership lapse.`, '🍂', 'muted');
+    },
+    /** Turn up for this year's campaign (once a year): the same choice the campaign prompt gives. */
+    campaign(ctx) {
+      const { state } = ctx;
+      const g = ensure(state);
+      if (!g.member) return ctx.toast('Join a society first', 'warn');
+      if (g.lastCampaign === state.character.age) return ctx.toast('Once a year', 'warn');
+      g.lastCampaign = state.character.age;
+      const y = yearNow(state);
+      const c = CAMPAIGNS.find((x) => y >= x.years[0] && y <= x.years[1] && (!x.where || x.where.includes(cc(state))));
+      if (!c) {
+        g.campaigns = (g.campaigns ?? 0) + 1;
+        ctx.stat('happiness', 2);
+        return ctx.log(`You spent your weekends with ${g.member.org}: litter picks, leaflets, a stall in the high street.`, '🌱', 'good');
+      }
+      ctx.prompt({ type: 'greenMovement.campaign', icon: c.icon, title: 'The Campaign', text: c.text, data: { id: c.id }, options: [
+        ...(c.arrest ? [{ id: 'direct', label: '⛓️ Go to the front line', hint: 'Attention, and maybe a night in a cell', tone: 'danger' }] : []),
+        { id: 'support', label: '🪧 March, sign, write to your representative' },
+        { id: 'skip', label: '🙂 Leave it to others' },
+      ] });
+      return undefined;
+    },
   },
   resolvers: {
     earthDay(ctx, data, optionId) {
