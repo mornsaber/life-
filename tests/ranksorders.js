@@ -35,9 +35,32 @@ const tests = {
     const at = (cc, y, i) => { setEraYear(y); return periodRank(cc, 'army', 'officer', i, FORCES[cc].branches.army.officer[i]); };
     assert.equal(at('TR', 1920, 5), 'Miralay');
     assert.equal(at('TR', 1950, 5), 'Albay');
-    assert.equal(at('EG', 1940, 3), 'Bimbashi');
+    // Royal Egypt: a Sagh was a major, a Bimbashi (Nasser in 1952) a lieutenant-colonel, a Miralai a brigadier.
+    assert.equal(at('EG', 1940, 3), 'Sagh');
+    assert.equal(at('EG', 1940, 4), 'Bimbashi');
+    assert.equal(at('EG', 1940, 6), 'Miralai');
+    assert.notEqual(at('EG', 1940, 6), at('EG', 1940, 7));
     assert.equal(at('IR', 1970, 9), 'Arteshbod');
     assert.match(at('IR', 1990, 9), /^Sepahbod/);
+    setEraYear(null);
+  },
+  'Ukraine kept the Soviet ranks until its reforms; the navies\' flag ranks match the armies\''() {
+    const at = (cc, b, t, y, i) => { setEraYear(y); return periodRank(cc, b, t, i, FORCES[cc].branches[b][t][i]); };
+    assert.equal(at('UA', 'army', 'officer', 2005, 6), 'General-maior');
+    assert.equal(at('UA', 'army', 'officer', 2005, 9), 'General armii Ukrainy');
+    assert.equal(at('UA', 'army', 'enlisted', 2005, 6), 'Praporshchyk');
+    assert.equal(at('UA', 'army', 'officer', 2022, 6), 'Brygadnyi general');
+    assert.equal(at('UA', 'navy', 'officer', 2010, 6), 'Kontr-admiral');
+    assert.equal(at('UA', 'navy', 'officer', 2022, 6), 'Komodor');
+    // Iran: the naval Sarvan is a lieutenant; grade for grade with the army's Sartips and Sepahbod.
+    assert.match(at('IR', 'navy', 'officer', 1990, 2), /^Navsarvan \(Lieutenant\)/);
+    assert.match(at('IR', 'navy', 'officer', 1990, 9), /^Daryabod/);
+    assert.equal(at('IR', 'navy', 'officer', 1970, 9), 'Daryasalar');
+    // Vietnam: Thượng tá below Đại tá, glossed so.
+    assert.match(at('VN', 'army', 'officer', 2020, 5), /Thượng tá \(Colonel\)/);
+    assert.match(at('VN', 'army', 'officer', 2020, 6), /Đại tá \(Senior Colonel\)/);
+    assert.equal(at('AR', 'army', 'enlisted', 1980, 0), 'Soldado conscripto');
+    setEraYear(null);
   },
   'orders of the regime of the day'() {
     assert.match(names(ordersAt('RU', 1880)), /St\. Anna/);

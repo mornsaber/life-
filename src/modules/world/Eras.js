@@ -1353,11 +1353,27 @@ const OLD_RANKS = [
   ['TR', 'navy', 'officer', 0, 'Mülazım-ı Sani', 1934], ['TR', 'navy', 'officer', 1, 'Mülazım-ı Evvel', 1934], ['TR', 'navy', 'officer', 4, 'Kaymakam', 1934], ['TR', 'navy', 'officer', 5, 'Miralay', 1934],
   ['TR', 'navy', 'officer', 7, 'Riyale', 1934], ['TR', 'navy', 'officer', 8, 'Ferik', 1934], ['TR', 'navy', 'officer', 9, 'Birinci Ferik', 1934], ['TR', 'navy', 'enlisted', 0, 'Nefer', 1934],
   // Egypt's army kept the Ottoman ranks (Yuzbashi, Bimbashi, Miralai) and the title Pasha for generals until after the revolution.
-  ['EG', 'army', 'officer', 0, 'Mulazim Tani', 1953], ['EG', 'army', 'officer', 2, 'Yuzbashi', 1953], ['EG', 'army', 'officer', 3, 'Bimbashi', 1953], ['EG', 'army', 'officer', 4, 'Kaimakam', 1953],
-  ['EG', 'army', 'officer', 5, 'Miralai', 1953], ['EG', 'army', 'officer', 6, 'Lewa (Pasha)', 1953], ['EG', 'army', 'officer', 7, 'Lewa (Pasha)', 1953], ['EG', 'army', 'officer', 8, 'Fariq (Pasha)', 1953], ['EG', 'army', 'officer', 9, 'Fariq Awwal (Pasha)', 1953],
+  // The royal army's ladder: Sagh a major, Bimbashi a lieutenant-colonel (Nasser in 1952), Kaimakam a
+  // colonel, Miralai a brigadier, Lewa a major-general (Naguib); its other ranks Ombashi and Shawish.
+  ['EG', 'army', 'officer', 0, 'Mulazim Tani', 1953], ['EG', 'army', 'officer', 2, 'Yuzbashi', 1953], ['EG', 'army', 'officer', 3, 'Sagh', 1953], ['EG', 'army', 'officer', 4, 'Bimbashi', 1953],
+  ['EG', 'army', 'officer', 5, 'Kaimakam', 1953], ['EG', 'army', 'officer', 6, 'Miralai', 1953], ['EG', 'army', 'officer', 7, 'Lewa (Pasha)', 1953], ['EG', 'army', 'officer', 8, 'Fariq (Pasha)', 1953], ['EG', 'army', 'officer', 9, 'Fariq Awwal (Pasha)', 1953],
+  ['EG', 'army', 'enlisted', 0, 'Nafar (Private)', 1953], ['EG', 'army', 'enlisted', 1, 'Ombashi (Corporal)', 1953], ['EG', 'army', 'enlisted', 2, 'Shawish (Sergeant)', 1953], ['EG', 'army', 'enlisted', 3, 'Bashshawish (Sergeant-Major)', 1953],
   // Imperial Iran's generals (to the revolution): Sartip, Sarlashkar, Sepahbod, Arteshbod.
   ['IR', 'army', 'officer', 6, 'Sartip', 1979], ['IR', 'army', 'officer', 7, 'Sarlashkar', 1979], ['IR', 'army', 'officer', 8, 'Sepahbod', 1979], ['IR', 'army', 'officer', 9, 'Arteshbod', 1979],
-  ['IR', 'navy', 'officer', 9, 'Daryabod', 1979],
+  // The Imperial Navy's flag ranks had no second Daryadar: Daryadar, Daryaban, Daryabod and the admiral, Daryasalar.
+  ['IR', 'navy', 'officer', 6, 'Daryadar', 1979], ['IR', 'navy', 'officer', 7, 'Daryaban', 1979], ['IR', 'navy', 'officer', 8, 'Daryabod', 1979], ['IR', 'navy', 'officer', 9, 'Daryasalar', 1979],
+  // Independent Ukraine kept the Soviet ranks until the reforms: the praporshchyk and the yefreitor went
+  // in 2016 (approximation: from 2017), the colonel-general and the general of the army in 2020, when the
+  // brigadier general and the navy's commodore came in. Before 1991 a Ukrainian served in the Soviet forces.
+  ['UA', 'army', 'enlisted', 0, 'Riadovyi', 2017], ['UA', 'army', 'enlisted', 1, 'Yefreitor', 2017], ['UA', 'army', 'enlisted', 5, 'Starshyna', 2017], ['UA', 'army', 'enlisted', 6, 'Praporshchyk', 2017], ['UA', 'army', 'enlisted', 7, 'Starshyi praporshchyk', 2017], ['UA', 'army', 'enlisted', 8, 'Starshyi praporshchyk', 2017],
+  ['UA', 'airforce', 'enlisted', 0, 'Riadovyi', 2017], ['UA', 'airforce', 'enlisted', 1, 'Yefreitor', 2017], ['UA', 'airforce', 'enlisted', 5, 'Starshyna', 2017], ['UA', 'airforce', 'enlisted', 6, 'Praporshchyk', 2017], ['UA', 'airforce', 'enlisted', 7, 'Starshyi praporshchyk', 2017], ['UA', 'airforce', 'enlisted', 8, 'Starshyi praporshchyk', 2017],
+  ['UA', 'navy', 'enlisted', 2, 'Starshyna 2-yi statti', 2017], ['UA', 'navy', 'enlisted', 3, 'Starshyna 1-yi statti', 2017], ['UA', 'navy', 'enlisted', 6, 'Michman', 2017], ['UA', 'navy', 'enlisted', 7, 'Starshyi michman', 2017], ['UA', 'navy', 'enlisted', 8, 'Starshyi michman', 2017],
+  ['UA', 'army', 'officer', 6, 'General-maior', 2020], ['UA', 'army', 'officer', 7, 'General-leitenant', 2020], ['UA', 'army', 'officer', 8, 'General-polkovnyk', 2020], ['UA', 'army', 'officer', 9, 'General armii Ukrainy', 2020],
+  ['UA', 'airforce', 'officer', 6, 'General-maior', 2020], ['UA', 'airforce', 'officer', 7, 'General-leitenant', 2020], ['UA', 'airforce', 'officer', 8, 'General-polkovnyk', 2020], ['UA', 'airforce', 'officer', 9, 'General armii Ukrainy', 2020],
+  // Approximation: the navy had no rank above admiral, so its two highest grades share it.
+  ['UA', 'navy', 'officer', 6, 'Kontr-admiral', 2020], ['UA', 'navy', 'officer', 7, 'Vitse-admiral', 2020], ['UA', 'navy', 'officer', 8, 'Admiral', 2020], ['UA', 'navy', 'officer', 9, 'Admiral', 2020],
+  // Argentina's soldiers were conscripts until the volunteer service of 1995.
+  ['AR', 'army', 'enlisted', 0, 'Soldado conscripto', 1995], ['AR', 'airforce', 'enlisted', 0, 'Soldado conscripto', 1995], ['AR', 'navy', 'enlisted', 0, 'Marinero conscripto', 1995],
   // The Polish People's Army's highest general (1944–90), and the Czechoslovak People's Army's.
   ['PL', 'army', 'officer', 9, 'Generał armii', 1991, 1944], ['CZ', 'army', 'officer', 9, 'Armádní generál', 1993, 1948],
 ];
@@ -1404,7 +1420,7 @@ export function periodBranch(nation, branch, name) {
   return OLD_BRANCHES.find(([n, b, , until]) => n === (nation ?? 'US') && b === branch && ERA_YEAR < until)?.[2] ?? name;
 }
 /** When each branch existed: air forces from the 1910s–30s, the US Air Force from 1947, the Space Force from 2019. */
-const BRANCH_FROM = { US: { airforce: 1947, spaceforce: 2019, coastguard: 1915 }, GB: { airforce: 1918 }, JP: { airforce: 1954 }, IT: { airforce: 1923 }, FR: { airforce: 1934 }, RU: { airforce: 1918 }, CA: { airforce: 1924 }, AU: { airforce: 1921 }, NZ: { airforce: 1937 }, DE: { airforce: 1935 }, IN: { airforce: 1932 }, '*': { airforce: 1920, spaceforce: 2019 } };
+const BRANCH_FROM = { US: { airforce: 1947, spaceforce: 2019, coastguard: 1915 }, GB: { airforce: 1918 }, JP: { airforce: 1954 }, IT: { airforce: 1923 }, FR: { airforce: 1934 }, RU: { airforce: 1918 }, CA: { airforce: 1924 }, AU: { airforce: 1921 }, NZ: { airforce: 1937 }, DE: { airforce: 1935 }, IN: { airforce: 1932 }, AR: { airforce: 1945 }, EG: { airforce: 1932 }, VN: { airforce: 1955 }, '*': { airforce: 1920, spaceforce: 2019 } };
 export function branchExists(state, cc, branch) {
   const y = yearNow(state);
   const from = BRANCH_FROM[cc]?.[branch] ?? BRANCH_FROM['*'][branch];

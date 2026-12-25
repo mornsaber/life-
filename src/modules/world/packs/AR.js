@@ -33,7 +33,8 @@ const PRISONS = { 'AR-B': 'Servicio Penitenciario Bonaerense', 'AR-X': 'Servicio
 const ARMY_OFFICERS = ['Subteniente', 'Teniente', 'Teniente primero', 'Capitán', 'Mayor', 'Teniente coronel', 'Coronel', 'General de brigada', 'General de división', 'Teniente general'];
 const ARMY_ENLISTED = ['Soldado voluntario', 'Cabo', 'Cabo primero', 'Sargento', 'Sargento primero', 'Sargento ayudante', 'Suboficial auxiliar', 'Suboficial principal', 'Suboficial mayor'];
 // The Armada has seven enlisted grades; the top rungs repeat Suboficial mayor in its senior posts.
-const NAVY_ENLISTED = ['Marinero (voluntario)', 'Cabo segundo', 'Cabo principal', 'Suboficial segundo', 'Suboficial primero', 'Suboficial principal', 'Suboficial mayor', 'Suboficial mayor (encargado de unidad)', 'Suboficial mayor de la Armada'];
+// The Armada's ladder has three corporals (segundo, primero, principal) below its four suboficiales.
+const NAVY_ENLISTED = ['Marinero (voluntario)', 'Cabo segundo', 'Cabo primero', 'Cabo principal', 'Suboficial segundo', 'Suboficial primero', 'Suboficial principal', 'Suboficial mayor', 'Suboficial mayor de la Armada'];
 const NAVY_OFFICERS = ['Guardiamarina', 'Teniente de corbeta', 'Teniente de fragata', 'Teniente de navío', 'Capitán de corbeta', 'Capitán de fragata', 'Capitán de navío', 'Contraalmirante', 'Vicealmirante', 'Almirante'];
 const AIR_OFFICERS = ['Alférez', 'Teniente', 'Primer teniente', 'Capitán', 'Mayor', 'Vicecomodoro', 'Comodoro', 'Brigadier', 'Brigadier mayor', 'Brigadier general'];
 

@@ -26,9 +26,10 @@ const MIN_MONTH = 4960000;
 const CEILING = 2340000 * 20 * 12;
 const prov = (name, extra = {}) => ({ name, incomeTax: [], propertyTax: 0.0003, salesTax: 0.1, rightToWork: false, cannabis: false, dui: { fineMult: 1, suspendYears: 1 }, minWage: ppp(MIN_MONTH * 12 / 2300), population: 'large', disasters: { flood: 0.06, hurricane: 0.04 }, ...extra });
 const ENLISTED = ['Binh nhì (Private 2nd class)', 'Binh nhất (Private 1st class)', 'Hạ sĩ (Corporal)', 'Trung sĩ (Sergeant)', 'Thượng sĩ (Senior Sergeant)', 'Thiếu úy QNCN (professional soldier)', 'Trung úy QNCN', 'Thượng úy QNCN', 'Đại úy QNCN'];
+// Thượng tá is the colonel and Đại tá the senior colonel (as the PLA's 上校 and 大校).
 // Approximation: ten steps from Thiếu úy to Đại tướng (the ladder also has Thượng úy and Thượng tướng).
-const OFFICERS = ['Thiếu úy (Second Lieutenant)', 'Trung úy (Lieutenant)', 'Đại úy (Captain)', 'Thiếu tá (Major)', 'Trung tá (Lieutenant Colonel)', 'Thượng tá (Senior Colonel)', 'Đại tá (Colonel)', 'Thiếu tướng (Major General)', 'Trung tướng (Lieutenant General)', 'Đại tướng (General)'];
-const NAVY_OFFICERS = ['Thiếu úy (Second Lieutenant)', 'Trung úy (Lieutenant)', 'Đại úy (Captain)', 'Thiếu tá (Major)', 'Trung tá (Lieutenant Colonel)', 'Thượng tá (Senior Colonel)', 'Đại tá (Colonel)', 'Chuẩn Đô đốc (Rear Admiral)', 'Phó Đô đốc (Vice Admiral)', 'Đô đốc (Admiral)'];
+const OFFICERS = ['Thiếu úy (Second Lieutenant)', 'Trung úy (Lieutenant)', 'Đại úy (Captain)', 'Thiếu tá (Major)', 'Trung tá (Lieutenant Colonel)', 'Thượng tá (Colonel)', 'Đại tá (Senior Colonel)', 'Thiếu tướng (Major General)', 'Trung tướng (Lieutenant General)', 'Đại tướng (General)'];
+const NAVY_OFFICERS = ['Thiếu úy (Second Lieutenant)', 'Trung úy (Lieutenant)', 'Đại úy (Captain)', 'Thiếu tá (Major)', 'Trung tá (Lieutenant Colonel)', 'Thượng tá (Colonel)', 'Đại tá (Senior Colonel)', 'Chuẩn Đô đốc (Rear Admiral)', 'Phó Đô đốc (Vice Admiral)', 'Đô đốc (Admiral)'];
 const town = (c) => c.split(',')[0];
 const only = (mine) => (b) => ({ ...Object.fromEntries(Object.keys(b ?? {}).map((k) => [k, null])), ...mine });
 
