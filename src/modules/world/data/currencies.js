@@ -298,6 +298,12 @@ Object.assign(PERIOD_FX, {
     [1998, 547.6], [2000, 680], [2002, 1161], [2004, 1891], [2005, 2090], [2007, 2147], [2008, 2.15], [2010, 4.3], [2013, 6.3], [2014, null], [2022, 6.7], [2023, 29], [2024, 36.5], [2025, 60]],
   VN: [[1914, null], [1989, 4464], [1990, 6483], [1991, 9390], [1992, 11202], [1993, 10641], [1995, 11014], [1997, 11683], [1998, 13268], [2000, 14168], [2002, 15280], [2005, 15859], [2008, 16302],
     [2009, 17065], [2010, 18612], [2011, 20509], [2014, 21148], [2016, 21935], [2018, 22602], [2020, 23208], [2022, 23271], [2023, 23787], [2024, 24165]],
+  // Iran: rials to the dollar (krans before 1932, at par). Approximate: the official rate to 1978, the free-market rate
+  // after the revolution, when the official one meant little (the 1990s multiple rates, the 2012 and 2018 collapses).
+  IR: [[1914, 11], [1920, 9], [1925, 10.5], [1930, 13], [1932, 16], [1936, 17], [1940, 32], [1946, 32.25], [1950, 40], [1953, 90], [1955, 76], [1957, 75.75],
+    [1972, 70], [1975, 67.6], [1978, 70.5], [1979, 100], [1980, 120], [1983, 300], [1985, 700], [1987, 1000], [1990, 1400], [1993, 1750], [1995, 4000], [1998, 6500],
+    [2000, 8100], [2002, 7900], [2005, 9000], [2008, 9400], [2010, 10300], [2012, 20000], [2013, 30000], [2015, 33000], [2017, 40000], [2018, 100000], [2019, 120000],
+    [2020, 220000], [2021, 260000], [2022, 300000], [2023, 500000], [2024, 600000]],
 });
 Object.assign(CURRENCY_HISTORY, {
   ...Object.fromEntries(['CI', 'SN', 'ML', 'NE', 'BF', 'BJ', 'TG', 'GW', 'CM', 'CF', 'TD', 'CG', 'GA', 'GQ'].map((cc) => [cc, [[1945, 'FRF', '₣', 'French franc', null, 5.18]]])),
@@ -315,6 +321,7 @@ Object.assign(CURRENCY_HISTORY, {
   AR: [[1970, 'ARM', 'm$n ', 'peso moneda nacional', 1e13, 2.27], [1983, 'ARL', '$L ', 'peso ley', 1e11], [1985, 'ARP', '$a ', 'peso argentino', 1e7], [1992, 'ARA', '₳', 'austral', 1e4]],
   VE: [[2008, 'VEB', 'Bs ', 'bolívar', 1e14, 5.2], [2018, 'VEF', 'Bs.F ', 'bolívar fuerte', 1e11], [2021, 'VES', 'Bs.S ', 'bolívar soberano', 1e6]],
   VN: [[1914, 'VNP', '$', 'Indochinese piastre', null, 2.3], [1985, 'VNC', '₫', 'old dong', 10]],
+  IR: [[1932, 'IRK', 'kr ', 'kran (qiran)', 1, 10.5]], // silver, about 10.5 to the dollar before 1914; the rial replaced it at par in 1932
 });
 
 /** The rate in a year from a PERIOD_FX list (null before it starts). */

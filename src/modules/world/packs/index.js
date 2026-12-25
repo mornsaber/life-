@@ -24,11 +24,15 @@ import { KE } from './KE.js';
 import { ZA } from './ZA.js';
 import { ID } from './ID.js';
 import { AR } from './AR.js';
+import { IR } from './IR.js';
+import { EG } from './EG.js';
+import { VN } from './VN.js';
 import { NATIONS } from './nations/index.js';
 import { SKETCHES } from './sketches/index.js';
 
 export const PACKS = [NZ, IE, ES, NL, SE, BR, SG, IL, PS, CN, NG, KE, ZA, ID, ...NATIONS, ...SKETCHES];
 PACKS.push(AR);
+PACKS.push(IR, EG, VN);
 
 const entryFor = (p, table, key) => {
   const own = p.tables?.[key];
