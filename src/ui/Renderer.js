@@ -76,6 +76,7 @@ const scenarioCard = (state) => { const c = CHALLENGES[state.challenge?.id]; if 
 import { societyView } from './views/SocietyView.js';
 import { inSociety } from '../modules/life/HighSociety.js';
 import { leisureNow, leisureCost, activityLabel } from '../modules/life/LeisureOfTheDay.js';
+import { gamblingCard } from './views/GamblingCard.js';
 const fandomCard = (state) => {
   const f = fandomOf(state);
   const s = sportHere(state);
@@ -370,7 +371,7 @@ export const VIEWS = {
     // One page, in sections you can jump between (the dock's Activities menu links straight to each).
     const parts = {
       quick: () => `${card('Activities', `<p class="muted">Each activity can be done once per year.</p><div class="action-grid">${items}</div>`, { icon: '🏃' })}${retirementLifeCard(state)}${fameCard(state)}${fameUseCard(state)}`,
-      out: () => leisureCard(state) + fandomCard(state),
+      out: () => leisureCard(state) + fandomCard(state) + gamblingCard(state),
       hobbies: () => hobbiesCard(state),
       works: () => worksCard(state),
       trips: () => featsCard(state),
