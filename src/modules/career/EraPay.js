@@ -41,7 +41,9 @@ export function womensRate(state, job) {
 const BARS = {
   GB: [{ sectors: ['federal'], until: 1946, what: 'the civil service' }, { ids: ['gb_foreignService'], until: 1973, what: 'the Diplomatic Service' }, { ids: ['education'], until: 1944, what: 'teaching' }],
   IE: [{ sectors: PUBLIC, until: 1973, what: 'the public service' }, { ids: ['education'], until: 1958, what: 'teaching' }],
-  US: [{ ids: ['education'], from: 1880, until: 1950, what: 'teaching' }, { sectors: ['federal'], from: 1932, until: 1937, what: 'federal service' }],
+  US: [{ ids: ['education'], from: 1880, until: 1950, what: 'teaching' }, { sectors: ['federal'], from: 1932, until: 1937, what: 'federal service' },
+    // Stewardesses: the airlines' no-marriage rule, until the EEOC's 1968 rulings (Sprogis v. United, 1971, ended the last).
+    { ids: ['flightAttendant'], from: 1930, until: 1968, what: 'the airlines (the no-marriage rule for stewardesses)' }],
   AU: [{ sectors: ['federal'], until: 1966, what: 'the Commonwealth public service' }, { ids: ['education'], until: 1966, what: 'teaching' }],
   CA: [{ sectors: ['federal'], until: 1955, what: 'the federal public service' }],
   NL: [{ sectors: ['federal'], until: 1957, what: 'the civil service' }, { ids: ['education'], until: 1957, what: 'teaching' }],

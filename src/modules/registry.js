@@ -407,6 +407,8 @@ import { ColonialSubjectsModule } from './world/ColonialSubjects.js';
 import { RemoteLifeModule } from './world/RemoteLife.js';
 import { SmallStatesModule } from './world/SmallStates.js';
 import { ScreensModule } from './life/hometech/Screens.js';
+import { AviationErasModule } from './career/eras/Aviation.js';
+import { TechErasModule } from './career/eras/TechEras.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -454,4 +456,6 @@ export const MODULES = [
   RemoteLifeModule,
   SmallStatesModule,
   ScreensModule,
+  AviationErasModule,
+  TechErasModule,
 ];
