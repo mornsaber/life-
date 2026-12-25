@@ -22,6 +22,7 @@ import { regionsHere } from '../../modules/life/Regions.js';
 import { moneyDayCard } from './MoneyDayCard.js';
 import { foodDressCards } from './FoodDressCards.js';
 import { creditBlock } from '../../modules/world/Regimes.js';
+import { spouseMoneyRow } from './SpouseWork.js';
 
 /** Your wallet: cards, rewards, payoff strategy and balance transfers. */
 function walletSection(state) {
@@ -164,7 +165,7 @@ export function moneyView(state) {
     f.bankruptcies ? ['Bankruptcies', `<span class="neg">${f.bankruptcies}</span>`] : null,
   ])}
   ${age >= 16 ? `<h4 class="sub">How you spend</h4><div class="toggle-row">${Object.entries(SPENDING).map(([id, sp]) => button(sp.label, 'finances.spending', { arg: id, variant: spendingOf(state) === sp ? 'small on' : 'small', hint: sp.hint })).join('')}</div>` : ''}
-  ${ly ? `<h4 class="sub">Last year</h4>${kv([['Gross income', money(ly.gross)], ly.ltcg ? ['…of which LTCG/dividends', money(ly.ltcg)] : null, ['Pre-tax retirement', money(ly.deductions ?? 0)], ['Federal income tax', money(ly.federalTax ?? ly.tax)], ly.stateTax || (state.character.countryId ?? 'US') === 'US' || countryOf(state).terms?.['State income tax'] ? ['State income tax', money(ly.stateTax ?? 0)] : null, ly.usAbroadTax ? ['US tax (citizen abroad)', money(ly.usAbroadTax)] : null, ['Living costs', money(ly.living)], ['Health insurance', money(ly.insurance ?? 0)], ['Loan payments', money(ly.loanPayment)]])}` : ''}`, { icon: '💰', accent: 'green' });
+  ${ly ? `<h4 class="sub">Last year</h4>${kv([['Gross income', money(ly.gross)], spouseMoneyRow(state), ly.ltcg ? ['…of which LTCG/dividends', money(ly.ltcg)] : null, ['Pre-tax retirement', money(ly.deductions ?? 0)], ['Federal income tax', money(ly.federalTax ?? ly.tax)], ly.stateTax || (state.character.countryId ?? 'US') === 'US' || countryOf(state).terms?.['State income tax'] ? ['State income tax', money(ly.stateTax ?? 0)] : null, ly.usAbroadTax ? ['US tax (citizen abroad)', money(ly.usAbroadTax)] : null, ['Living costs', money(ly.living)], ['Health insurance', money(ly.insurance ?? 0)], ['Loan payments', money(ly.loanPayment)]])}` : ''}`, { icon: '💰', accent: 'green' });
 
   const plans = Object.keys(r.plans).map((id) => {
     const s = planStatus(state, id);

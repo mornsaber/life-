@@ -14,6 +14,7 @@ import { rivalsCard, familyCard } from './CirclesView.js';
 import { serviceLabel, rankCodeOf } from '../../modules/people/RelativeService.js';
 import { openWith, openEligibility, acceptOdds } from '../../modules/people/OpenMarriage.js';
 import { heirsForPassOn } from '../../modules/people/PassOn.js';
+import { spouseWorkLine, spouseTaxLabel } from './SpouseWork.js';
 import { esc, money, button, card, meter, kv, empty, disclosure, select, chip, perYear } from '../Components.js';
 import {
   living, people, ageOf, partnerOf, spouseOf, livingChildren, RELATION_LABEL, fullName, spouseIncome, estateBalance, estateTax, heirShares, WILL_PLANS, WEDDINGS, ARREARS_HOLD,
@@ -350,7 +351,7 @@ function romance(state) {
       <div class="toggle-row">${Object.entries(WEDDINGS).map(([id, w]) => button(`${w.icon} ${w.label}`, 'people.wed', { arg: id, variant: 'small', hint: money(w.cost) })).join('')}
       ${button(p.prenup ? '📝 Prenup signed' : '📝 Sign a prenup', 'people.togglePrenup', { variant: p.prenup ? 'small on' : 'small', hint: 'Protects your assets in a divorce' })}</div>`;
   } else if (partner.relation === 'spouse') {
-    body = `<p>💑 Married to <b>${esc(partner.firstName)}</b> for ${age - (partner.since ?? age)} years · household income ${money((state.career.job?.salary ?? 0) + spouseIncome(state))}/yr · filing jointly${p.prenup ? ' · prenup' : ''}.</p>
+    body = `<p>💑 Married to <b>${esc(partner.firstName)}</b> for ${age - (partner.since ?? age)} years · household income ${money((state.career.job?.salary ?? 0) + spouseIncome(state))}/yr · ${spouseTaxLabel(state)}${p.prenup ? ' · prenup' : ''}.</p>
       <div class="toggle-row">${button('💔 File for divorce', 'people.fileForDivorce', { variant: 'small danger', hint: 'Splits marital property; custody and support' })}</div>`;
   } else body = `<p>💘 Dating <b>${esc(partner.firstName)}</b> since age ${partner.since}${partner.livingTogether ? ' · living together' : ''}.</p>`;
   if (partner && isRomantic(partner)) {
@@ -552,7 +553,7 @@ export function peopleView(state, ui = {}) {
   const family = by('mother', 'father', 'sibling');
   const kids = by('child');
   // The people in your life on top (BitLife's list of who's who); everything else is a row that opens on its own screen.
-  const top = `${picked ? personPanel(state, picked) : ''}${group('Partner', '💑', by('partner', 'fiance', 'spouse').filter((p) => p.alive), state)}${group('Children', '🧒', kids, state, kids.length ? '' : '')}${group('Family', '🏡', family, state)}${friendsCard(state, by('friend').filter((p) => p.alive))}${!living(state).length ? card('People', empty('Everyone you knew is gone.'), { icon: '🕯️' }) : ''}`;
+  const top = `${picked ? personPanel(state, picked) : ''}${group('Partner', '💑', by('partner', 'fiance', 'spouse').filter((p) => p.alive), state, spouseWorkLine(state))}${group('Children', '🧒', kids, state, kids.length ? '' : '')}${group('Family', '🏡', family, state)}${friendsCard(state, by('friend').filter((p) => p.alive))}${!living(state).length ? card('People', empty('Everyone you knew is gone.'), { icon: '🕯️' }) : ''}`;
   const rows = (...fns) => fns.map((f) => ({ html: () => f() }));
   return menuScreen(state, ui, { tab: 'people', top, label: 'People', groups: [
     { head: 'Your life with them', rows: rows(() => romance(state), () => familyLawCard(state), () => parentingCard(state), () => elderCareCard(state), () => laterLifeCard(state), () => petsCard(state), () => familyDepthCards(state), () => lettersCard(state), () => customsCard(state), () => group('Exes', '💔', by('ex'), state), () => rivalsCard(state)) },

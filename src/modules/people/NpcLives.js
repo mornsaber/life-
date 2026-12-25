@@ -198,7 +198,7 @@ function yearOf(ctx, p) {
     p.homemakerAsked = true;
     if (rng.chance(homemakerOdds(state))) p.homemaker = true;
   }
-  if (p.homemaker && age >= 35 && rng.chance(yearNow(state) >= 1970 ? 0.06 : 0.01)) p.homemaker = false;
+  if (p.homemaker && !p.work && age >= 35 && rng.chance(yearNow(state) >= 1970 ? 0.06 : 0.01)) p.homemaker = false;
   if (working && !p.retired && !p.homemaker) {
     if (!p.job && rng.chance(recession ? 0.45 : 0.75)) {
       // A child may follow a parent into the trade; someone who lost a job looks in their own field.
