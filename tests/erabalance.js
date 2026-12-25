@@ -66,7 +66,6 @@ async function playCell({ cc, year, per, seed }) {
   const { professionsFor, PROFESSIONS } = await import('../src/modules/career/JobTrees.js');
   const { applicationEligibility } = await import('../src/modules/career/CareerEngine.js');
   const { QUESTIONS } = await import('../src/modules/career/InterviewSystem.js');
-  const { countryPriceLevel } = await import('../src/modules/world/Countries.js');
   const { routineChoice } = await import('../src/core/Routine.js');
   const { CONDITIONS } = await import('../src/modules/health/index.js');
   const { isResidential } = await import('../src/modules/realestate/PropertyMarket.js');
@@ -150,9 +149,11 @@ async function playCell({ cc, year, per, seed }) {
       if (!s.retirement.retired && age >= persona.retireAt) act('retirement.retire');
       if (age >= 62) act('retirement.claimSocialSecurity');
       try { engine.ageUp(); } catch { r.errors += 1; break; }
-      if (process.env.ERA_DEBUG) { const k0 = countryPriceLevel(s) || 1; for (const x of s.finances.lastLedger?.expenses ?? []) { const key = `−${String(x.reason).replace(/[—:(].*$/, '').replace(/\d+/g, '#').trim().slice(0, 34)}`; (r.out ??= {})[key] = (r.out[key] ?? 0) + x.amount / k0; } for (const x of s.finances.lastLedger?.income ?? []) { const key = String(x.source).replace(/[—:(].*$/, '').replace(/\d+/g, '#').trim().slice(0, 40); (r.src ??= {})[key] = (r.src[key] ?? 0) + x.amount / k0; } }
+      if (process.env.ERA_DEBUG) { const k0 = 1; for (const x of s.finances.lastLedger?.expenses ?? []) { const key = `−${String(x.reason).replace(/[—:(].*$/, '').replace(/\d+/g, '#').trim().slice(0, 34)}`; (r.out ??= {})[key] = (r.out[key] ?? 0) + x.amount / k0; } for (const x of s.finances.lastLedger?.income ?? []) { const key = String(x.source).replace(/[—:(].*$/, '').replace(/\d+/g, '#').trim().slice(0, 40); (r.src ??= {})[key] = (r.src[key] ?? 0) + x.amount / k0; } }
       const a = s.character.age;
-      const k = countryPriceLevel(s) || 1;
+      // Money is already in PPP dollars (world/Countries.js) and a city's wage level is relative to its
+      // country's (career/PayGrades.localityMultiplier), so nothing more is divided out here.
+      const k = 1;
       if (s.career.job) r.peakGrade = Math.max(r.peakGrade, s.career.job.grade ?? 0);
       if (a === 40) { r.employed40 = Boolean(s.career.job || s.military.service || s.business?.current); r.pay40 = s.career.job ? s.career.job.salary / k : null; }
       if (a === 45) r.home45 = s.housing.properties.some((p) => p.use === 'primary');
