@@ -277,6 +277,8 @@ export const COUNTRY_RUNGS = {
 /** Rungs whose old name depends on the line of work (a coal "Area General Manager" was a colliery agent). */
 export const PROFESSION_RUNGS = {
   coalMining: [...R('Area General Manager', ['Colliery Agent', 1947]), ...R('Colliery Manager', ['Certificated Manager', 1872])],
+  // The traffic grades in the words of their day (approximation: Britain's dates, applied everywhere the career is found).
+  railwayStations: [...R('Junior Station Assistant', ['Lad Porter', 1985]), ...R('Station Assistant', ['Porter', 1985]), ...R('Senior Station Assistant', ['Leading Porter', 1985]), ...R('Signaller', ['Signalman', 2003]), ...R('Senior Signaller', ['Class 1 Signalman', 2003]), ...R('Station Supervisor', ['Station Foreman', 1985]), ...R('Station Manager', ['Stationmaster', 1975]), ...R('Area Station Manager', ['Stationmaster of a Principal Station', 1975]), ...R('Route Operations Director', ['District Traffic Superintendent', 1990]), ...R('Operations Director', ['Superintendent of the Line', 1990])],
   hospitality: R('Area General Manager', ['District Manager', 1970]),
   postal: [
     ...R('Senior Plant Manager', ['Postal Inspector', 1971]), ...R('Area Manager', ['Division Superintendent of Mails', 1971]),
