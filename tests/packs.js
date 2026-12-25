@@ -52,6 +52,9 @@ const LEAKS = {
   NG: PH_WORDS,
   KE: PH_WORDS,
   ID: PH_WORDS,
+  IR: PH_WORDS,
+  EG: PH_WORDS,
+  VN: PH_WORDS,
   ZA: /Australia(?!n Defence and Strategic)|Centrelink|\bATO\b|Medicare|Commonwealth|Age Pension|State Revenue|NSW|Queensland|Sydney|Melbourne|Canberra|Kapooka|Duntroon|\bRAAF\b|\bHMAS\b|Triple Zero|\bA\$|[Ss]uperannuation/,
   // A neighbour's war or reunification is news, not a leak: North and South Korea are named as such.
   CN: /(?<!from (South )?)(?<!North |South )Korea(?!n)|(?<!from South )Korean|₩|Seoul|Busan|Gyeong|Sobang|National Assembly|Hangul|\bROK\b|Chuseok|Suneung|Hakwon|hagwon/,

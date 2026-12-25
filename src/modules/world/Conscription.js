@@ -64,6 +64,20 @@ export const ERA_CONSCRIPTION = {
     { from: 1949, until: 1959, scheme: male('Compulsory Military Training', 4, { text: 'Compulsory military training: fourteen weeks, then part-time service.' }) },
     { from: 1962, until: 1973, scheme: ballot('National Service ballot', 3, 0.2, { text: 'Your birthday was drawn in the National Service ballot.' }) },
   ],
+  // Egypt: conscription by lot from Muhammad Ali's day, with the badal (a cash exemption) for families who could pay,
+  // until Law 140 of 1947 (approximation: the share called and the years served varied).
+  EG: [
+    { from: 1822, until: 1947, scheme: ballot('Conscription by lot (the badal buys exemption)', 36, 0.08, { text: 'The omda has put your name forward for the army. Families who can afford it pay the badal; yours must decide.' }) },
+    { from: 1947, until: 1955, scheme: male('Military service (Law 140 of 1947)', 36, { text: 'The badal is gone: your call-up has come for military service.' }) },
+  ],
+  // Iran in the war with Iraq: service lengthened and the front called whole year groups.
+  IR: [{ from: 1980, until: 1989, scheme: male('Sarbazi (wartime)', 24, { text: 'The war with Iraq: your call-up has come, and conscripts go to the front.' }) }],
+  // Vietnam: service for the duration of the war (the 1960 Military Service Law in the North, general mobilisation in
+  // the South), then three years (with the war in Cambodia), before the two years of the 2015 law.
+  VN: [
+    { from: 1960, until: 1976, scheme: male('Military service (for the duration of the war)', 60, { text: 'Your call-up has come: you serve until the war is won.' }) },
+    { from: 1976, until: 1991, scheme: male('Nghĩa vụ quân sự (three years)', 36, { text: 'Your call-up has come: three years in the People\'s Army, and possibly Cambodia or the northern border.' }) },
+  ],
 };
 /** When women were first called up (outside wartime volunteering): Israel from its founding, Norway 2015, Sweden 2017… */
 const WOMEN_CALLED_UP_FROM = { IL: 1949, NG: 1973, ER: 1995, NO: 2015, SE: 2017, DK: 2026, MA: 2019, MM: 2024, KP: 2003, CV: 1990, BO: 2000, TN: 2000, MY: 2004 };

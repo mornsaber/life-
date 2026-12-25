@@ -4,6 +4,7 @@
  * LivingHistory.ALL_EPISODES); effects: { log, icon, stats, cost, earn, risk, emigrate }.
  * Amounts are today's dollars, priced for the era and country when spent.
  */
+import { IR_EG_VN_EPISODES } from './IrEgVnEpisodes.js';
 const cc = (s) => s.character.countryId ?? 'US';
 const age = (s) => s.character.age;
 const male = (s) => s.character.gender !== 'female';
@@ -305,4 +306,5 @@ export const COUNTRY_EPISODES = [
       { id: 'sheets', label: '🏳️ Hang a sheet from your balcony', effect: L('After Capaci, Palermo hung white sheets from its balconies: "Out with the Mafia".', '🏳️', { stats: { happiness: 3 } }) },
       { id: 'pizzo', label: '🤐 Keep paying the pizzo', effect: L('You kept paying the protection money. Everyone did.', '🤐', { cost: 300 }) },
     ] },
+  ...IR_EG_VN_EPISODES,
 ];

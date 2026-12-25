@@ -283,7 +283,15 @@ export const PERIODS = [
   { cc: ['KR'], regime: G({ kind: 'authoritarian', name: 'an authoritarian republic', elections: 'controlled', press: 'state', surveillance: 0.12, leader: 'the President' }), active: (s) => yearNow(s) >= 1945 && !hap(s, 'koreaDemocracy') },
   { cc: ['TW'], regime: G({ kind: 'oneParty', name: 'a one-party state under martial law', elections: 'controlled', press: 'state', surveillance: 0.15, leader: 'the President' }), active: (s) => yearNow(s) >= 1945 && !hap(s, 'taiwanDemocracy') },
   { cc: ['ZA'], regime: G({ kind: 'apartheid', name: 'the apartheid state (only white South Africans vote)', elections: 'controlled', press: 'state', surveillance: 0.15, leader: 'the Prime Minister' }), active: (s) => hap(s, 'apartheid') && !hap(s, 'apartheidEnds') },
-  { cc: ['IR'], regime: MONARCH('the Shah\'s monarchy', 'the Shah', { elections: 'controlled', surveillance: 0.15 }), active: (s) => !hap(s, 'iranRevolution') },
+  // Iran before the revolution: the Qajar shahs; the Constitutional Revolution of 1906 and its Majlis; Reza Khan's
+  // Pahlavi throne (1925) and unveiling by decree; his son under Allied occupation and a fractious Majlis (1941-53);
+  // the 1953 coup against Mosaddegh and the Shah's autocracy, with SAVAK, and women's suffrage from 1963.
+  { cc: ['IR'], regime: MONARCH('Qajar Persia, ruled by the Shah', 'the Shah', { religion: 'state', women: 'restricted' }), active: (s) => yearNow(s) < 1906 && !hap(s, 'iranRevolution') },
+  { cc: ['IR'], regime: G({ kind: 'monarchy', name: 'Qajar Persia under the 1906 constitution, with an elected Majlis', elections: 'controlled', religion: 'state', women: 'restricted', leader: 'the Shah' }), active: (s) => yearNow(s) >= 1906 && yearNow(s) < 1925 && !hap(s, 'iranRevolution') },
+  { cc: ['IR'], regime: MONARCH('Reza Shah\'s Pahlavi monarchy, modernising by decree', 'Reza Shah', { elections: 'controlled', surveillance: 0.15, women: 'restricted' }), active: (s) => yearNow(s) >= 1925 && yearNow(s) < 1941 && !hap(s, 'iranRevolution') },
+  { cc: ['IR'], regime: G({ kind: 'monarchy', name: 'a constitutional monarchy under the young Shah, with a fractious Majlis', elections: 'controlled', women: 'restricted', leader: 'the Prime Minister' }), active: (s) => yearNow(s) >= 1941 && yearNow(s) < 1953 && !hap(s, 'iranRevolution') },
+  { cc: ['IR'], regime: MONARCH('the Shah\'s autocracy after the 1953 coup, watched by SAVAK', 'the Shah', { elections: 'controlled', surveillance: 0.18, women: 'restricted' }), active: (s) => yearNow(s) >= 1953 && yearNow(s) < 1963 && !hap(s, 'iranRevolution') },
+  { cc: ['IR'], regime: MONARCH('the Shah\'s monarchy of the White Revolution, watched by SAVAK', 'the Shah', { elections: 'controlled', surveillance: 0.18 }), active: (s) => yearNow(s) >= 1963 && !hap(s, 'iranRevolution') },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -660,7 +668,10 @@ const TIMELINES = {
   PH: [[1972, DEMO('the Philippine republic')], [1986, DICTATOR('Marcos\'s martial-law dictatorship', 'President Marcos')]],
   KR: [[1897, MONARCH('the Joseon kingdom', 'the King', { exit: 'closed' })], [1910, MONARCH('the Korean Empire', 'the Emperor')]],
   KP: [[1897, MONARCH('the Joseon kingdom', 'the King', { exit: 'closed' })], [1910, MONARCH('the Korean Empire', 'the Emperor')], [1948, G({ kind: 'colony', name: 'Korea north of the 38th parallel, under Soviet occupation', elections: 'none', press: 'state', leader: 'the Soviet Civil Administration', colony: 'RU' })]],
-  VN: [[1945, MONARCH('the Nguyễn empire', 'the Emperor')], [1976, ONE('a divided Vietnam: the communist North and the authoritarian South at war', 'the President')]],
+  // Vietnam: the Nguyễn emperors; partition (1954); the reunified state of collective farms, re-education camps and
+  // rationing until Đổi Mới (1986), after which today's government applies.
+  VN: [[1945, MONARCH('the Nguyễn empire', 'the Emperor')], [1976, ONE('a divided Vietnam: the communist North and the authoritarian South at war', 'the President')],
+    [1986, TOTAL('the reunified Socialist Republic of Vietnam: collective farms, re-education camps and rationing', 'the General Secretary')]],
   KH: [[1953, MONARCH('the Kingdom of Cambodia', 'the King')], [1970, KING('Sihanouk\'s kingdom', 'Prince Sihanouk')], [1975, WAR('the Khmer Republic at war')], [1979, TOTAL('Democratic Kampuchea, the Khmer Rouge state', 'Brother Number One')], [1993, ONE('the Vietnamese-backed People\'s Republic')]],
   MM: [[1885, MONARCH('the Konbaung kingdom', 'the King')], [1962, DEMO('the Union of Burma')], [2011, JUNTA('military rule')], [2021, OLIGARCHY('a military-guided democracy')]],
   MY: [[1874, MONARCH('the Malay sultanates', 'the Sultan')]],
@@ -688,7 +699,11 @@ const TIMELINES = {
   ES: [[1923, OLIGARCHY('the Restoration monarchy of rigged elections', 'the Prime Minister')], [1931, DICTATOR('Primo de Rivera\'s dictatorship', 'General Primo de Rivera')], [1936, DEMO('the Second Republic', 'the President')], [1939, WAR('the Spanish Civil War')]],
   GR: [[1832, OTTOMAN_RULE('Ottoman Greece')], [1924, KING('the Kingdom of Greece')], [1935, DEMO('the Second Hellenic Republic')], [1936, KING('the restored Kingdom of Greece', 'the Prime Minister')], [1941, DICTATOR('Metaxas\'s dictatorship, under the King', 'General Metaxas')], [1945, G({ kind: 'colony', name: 'Greece under Axis occupation', elections: 'none', press: 'state', leader: 'the occupation authorities', colony: 'DE' })], [1967, KING('the Kingdom of Greece, after its civil war')], [1974, JUNTA('the Regime of the Colonels')]],
   PT: [[1910, KING('the Kingdom of Portugal')], [1926, WAR('the First Republic of coups and crises')]],
-  EG: [[1953, KING('the Kingdom of Egypt, under British influence', 'the King')]],
+  // Egypt: the kingdom (1922); the Free Officers (1952); Nasser's republic of the Arab Socialist Union; Sadat; Mubarak's
+  // thirty years under the emergency law; the generals after Tahrir; Morsi's elected year; the army-backed interim of 2013.
+  EG: [[1953, KING('the Kingdom of Egypt, under British influence', 'the King', { women: 'restricted' })], [1956, JUNTA('the Revolutionary Command Council of the Free Officers', 'the Revolutionary Command Council', { women: 'restricted' })],
+    [1970, ONE('Nasser\'s republic, ruled through the Arab Socialist Union', 'President Nasser')], [1981, AUTH('Sadat\'s republic', 'President Sadat')], [2011, AUTH('Mubarak\'s republic, under the emergency law', 'President Mubarak')],
+    [2012, JUNTA('the Supreme Council of the Armed Forces, after Tahrir', 'the Supreme Council of the Armed Forces')], [2013, OLIGARCHY('an elected Islamist presidency (the Muslim Brotherhood)', 'President Morsi')], [2014, JUNTA('the army-backed interim government after the 2013 coup', 'the interim President')]],
   IR: [],
 };
 for (const [cc, rows] of Object.entries(TIMELINES)) if (!rows.length) delete TIMELINES[cc];
