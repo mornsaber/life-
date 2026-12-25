@@ -13,7 +13,7 @@
 import { localAgency } from '../modules/world/LocalAgencies.js';
 import { drawGlyphs, setCrownStyle, swordAlong, batonAlong } from './InsigniaShapes.js';
 import { crownOf } from '../modules/world/Crown.js';
-import { eraYear, PRESENT, getEraState, periodRank } from '../modules/world/Eras.js';
+import { eraYear, PRESENT, getEraState, periodRank, periodText } from '../modules/world/Eras.js';
 import { stateIdHook } from '../modules/life/StateIdHook.js';
 /** The Länder of the GDR, for the Volkspolizei's badge (world/PeriodRungs.js has its ranks). */
 const EAST_LAENDER = ['DE-SN', 'DE-TH', 'DE-BB', 'DE-ST', 'DE-MV'];
@@ -1499,6 +1499,13 @@ function rawJobInsignia(job, profession, country = 'US') {
     const r = brPmRank(t);
     if (r !== undefined) return r;
   }
+  // Titles that name their rank (Poland's police and fire service; the Soviet-pattern shoulder boards of
+  // Ukraine and Vietnam): the rank the title names, whatever rung of the ladder carries it.
+  if ((POLICE_LIKE.includes(key) || FIRE_LIKE.includes(key)) && TITLED_RANKS[country]) {
+    const t = String((job?.titleMap ?? job?.employer?.titleMap)?.[id] ?? localAgency(country, key)?.titles?.[id] ?? profession?.levels?.find((l) => l.id === id)?.title ?? '');
+    const r = TITLED_RANKS[country](t, key);
+    if (r !== undefined) return r;
+  }
   // A detective rung with a uniformed rank's title (France's Capitaine, Italy's Commissario) wears that rank.
   if (POLICE_LIKE.includes(key)) {
     const titles = localAgency(country, key)?.titles;
@@ -1518,6 +1525,62 @@ function rawJobInsignia(job, profession, country = 'US') {
   if (EMS_LIKE.includes(key)) return draw(ladderRank(profession, id, 'ems', (x) => emsRank(x), POLICE_SEQ, 'major'), country) || null;
   return null;
 }
+
+/**
+ * Ranks read off the title, for services whose titles name the rank (undefined: no rank in the title,
+ * the ladder's pattern applies).
+ *   Poland    the Policja and the PSP (silver): belki (bars) for the posterunkowi and strażacy, a galon
+ *             above them for the senior NCOs, stars edged in braid for the aspiranci, one to three stars
+ *             for the junior officers (podkomisarz/młodszy kapitan to nadkomisarz/starszy kapitan), stars
+ *             on two bars for the senior officers, a zigzag (wężyk) for the generals. The militia's
+ *             army ranks (1945–90) wore the same stars by rung (podporucznik MO one, porucznik two…).
+ *             Approximation: the NCO bars and the aspirants' edging are simplified; the State Police
+ *             of 1919–39 is drawn on the same pattern.
+ *   Ukraine   the Soviet boards of the militsiya and National Police (and the DSNS fire service):
+ *   Vietnam   stripes for sergeants, one lengthwise stripe and small stars for company officers, two
+ *             stripes and big stars for field officers, a zigzag for generals (Vietnam's four-star grades).
+ */
+const plBelki = (n, galon = 0) => svg(30, `${Array.from({ length: galon }, (_, i) => `<rect x="5" y="${6 + i * 7}" width="20" height="4.5" rx="1" fill="${SILVER}"/>`).join('')}${Array.from({ length: n }, (_, i) => `<rect x="5" y="${6 + galon * 7 + i * 5}" width="20" height="2.6" rx="1" fill="${SILVER}"/>`).join('')}`, 36);
+const PL_TITLED = [
+  // The militia's and the ZSP's army ranks (1945–91), and the State Police's przodownicy (1919–44), as the day words them.
+  [/^Szeregowy/, () => ''], [/^Kapral/, () => plBelki(2)], [/^Starszy przodownik/, () => plBelki(1, 1)], [/^Przodownik/, () => plBelki(3)], [/^Chorąży/, () => starsWith(1, '★', SILVER, 'frame')],
+  [/^Podporucznik/, () => starsWith(1, '★', SILVER)], [/^Porucznik/, () => starsWith(2, '★', SILVER)], [/^Kapitan (MO|pożarnictwa)/, () => starsWith(3, '★', SILVER)],
+  [/^Major/, () => starsWith(1, '★', SILVER, 'bars2')], [/^Podpułkownik/, () => starsWith(2, '★', SILVER, 'bars2')], [/^Pułkownik|\(pułkownik pożarnictwa\)/, () => starsWith(3, '★', SILVER, 'bars2')],
+  [/^Generał brygady/, () => starsWith(1, '★', SILVER, 'zigzag')], [/^Generał dywizji/, () => starsWith(2, '★', SILVER, 'zigzag')],
+  [/^Starszy posterunkowy/, () => plBelki(2)], [/^Posterunkowy/, () => plBelki(1)],
+  [/^Sierżant sztabowy/, () => plBelki(2, 1)], [/^Starszy sierżant/, () => plBelki(1, 1)], [/^Sierżant/, () => plBelki(3)],
+  [/^Strażak/, () => ''], [/^Starszy strażak/, () => plBelki(1)], [/^Starszy sekcyjny/, () => plBelki(3)], [/^Sekcyjny/, () => plBelki(2)],
+  [/^Starszy ogniomistrz/, () => plBelki(1, 2)], [/^Ogniomistrz/, () => plBelki(1, 1)],
+  [/^Aspirant sztabowy/, () => starsWith(4, '★', SILVER, 'frame')], [/^Starszy aspirant/, () => starsWith(3, '★', SILVER, 'frame')],
+  [/^Młodszy aspirant/, () => starsWith(1, '★', SILVER, 'frame')], [/^Aspirant/, () => starsWith(2, '★', SILVER, 'frame')],
+  [/^(Podkomisarz|Młodszy kapitan)/, () => starsWith(1, '★', SILVER)], [/^(Nadkomisarz|Starszy kapitan)/, () => starsWith(3, '★', SILVER)], [/^(Komisarz|Kapitan)/, () => starsWith(2, '★', SILVER)],
+  [/^(Podinspektor|Młodszy brygadier)/, () => starsWith(1, '★', SILVER, 'bars2')], [/^(Młodszy inspektor|Brygadier)/, () => starsWith(2, '★', SILVER, 'bars2')],
+  [/^(Inspektor|Starszy brygadier)/, () => starsWith(3, '★', SILVER, 'bars2')],
+  [/^(Nadinspektor|Nadbrygadier)/, () => starsWith(1, '★', SILVER, 'zigzag')], [/^(Generalny inspektor|Generał brygadier)/, () => starsWith(2, '★', SILVER, 'zigzag')],
+];
+const UA_TITLED = [
+  [/\bRyadovyi\b/i, () => ''], [/\bMolodshyi serzhant\b/i, () => board({ cross: 2 })], [/\bStarshyi serzhant\b/i, () => board({ wide: true })], [/\bSerzhant\b/i, () => board({ cross: 3 })],
+  [/\bMolodshyi leitenant\b/i, () => board({ gaps: 1, small: 1 })], [/\bStarshyi leitenant\b/i, () => board({ gaps: 1, small: 3 })], [/\bleitenant\b/i, () => board({ gaps: 1, small: 2 })],
+  [/\bkapitan\b/i, () => board({ gaps: 1, small: 4 })], [/\bmaior\b/i, () => board({ gaps: 2, big: 1 })], [/\bpidpolkovnyk\b/i, () => board({ gaps: 2, big: 2 })], [/\bpolkovnyk\b/i, () => board({ gaps: 2, big: 3 })],
+  [/3rd rank/i, () => board({ zigzag: true, big: 1 })], [/2nd rank/i, () => board({ zigzag: true, big: 2 })], [/1st rank/i, () => board({ zigzag: true, big: 3 })],
+];
+const VN_TITLED = [
+  [/Hạ sĩ/, () => board({ cross: 1 })], [/Trung sĩ/, () => board({ cross: 2 })], [/Thượng sĩ/, () => board({ cross: 3 })],
+  [/Thiếu úy/, () => board({ gaps: 1, small: 1 })], [/Trung úy/, () => board({ gaps: 1, small: 2 })], [/Thượng úy/, () => board({ gaps: 1, small: 3 })], [/Đại úy/, () => board({ gaps: 1, small: 4 })],
+  [/Thiếu tá/, () => board({ gaps: 2, big: 1 })], [/Trung tá/, () => board({ gaps: 2, big: 2 })], [/Thượng tá/, () => board({ gaps: 2, big: 3 })], [/Đại tá/, () => board({ gaps: 2, big: 4 })],
+  [/Thiếu tướng/, () => board({ zigzag: true, big: 1 })], [/Trung tướng/, () => board({ zigzag: true, big: 2 })], [/Thượng tướng/, () => board({ zigzag: true, big: 3 })], [/Đại tướng/, () => board({ zigzag: true, big: 4 })],
+];
+const PL_LSRG = [[/^Dowódca zmiany/, () => gradeSlide(1, SILVER)], [/^Kierownik zmiany/, () => gradeSlide(2, SILVER)], [/^Zastępca kierownika/, () => gradeSlide(3, GOLD)], [/^Kierownik Lotniskowej/, () => gradeSlide(4, GOLD)]];
+const byTable = (table) => (t) => { const hit = table.find(([re]) => re.test(t)); return hit ? hit[1]() : undefined; };
+const TITLED_RANKS = {
+  // An airport's own fire service (Lotniskowa Służba Ratowniczo-Gaśnicza) is the airport's staff, not the PSP: the
+  // game's grade slides for its supervisors (a game convention, as for the services with no ranks of their own).
+  // Read as the day words it (the militia's Sierżant MO for today's Aspirant); a fire post with no rank in its
+  // title (the municipal brigades before 1950) wears none rather than an American bugle.
+  PL: (t, key) => (key === 'airportFire' ? PL_LSRG.find(([re]) => re.test(t))?.[1]() ?? null : byTable(PL_TITLED)(periodText(t)) ?? (FIRE_LIKE.includes(key) ? null : undefined)),
+  UA: (t) => byTable(UA_TITLED)(t),
+  VN: (t) => byTable(VN_TITLED)(t),
+};
 
 /** Italian police rank by title (undefined: not an Italian police title). */
 const itTowers = (n, bar = false) => svg(Math.max(16, n * 12 + 4), `${Array.from({ length: n }, (_, i) => `<path d="M${4 + i * 12} 24 V12 H${6 + i * 12} V9 H${8 + i * 12} V12 H${10 + i * 12} V9 H${12 + i * 12} V12 H${14 + i * 12} V24 Z" fill="${GOLD}"/>`).join('')}${bar ? `<rect x="3" y="27" width="${n * 12}" height="2.4" fill="${GOLD}"/>` : ''}`);

@@ -12,7 +12,7 @@ import { MODULES } from '../src/modules/registry.js';
 import { hire } from '../src/modules/career/CareerEngine.js';
 import { createEmployer } from '../src/modules/career/Employers.js';
 import { professionsFor } from '../src/modules/career/JobTrees.js';
-import { setEraYear, setEraState } from '../src/modules/world/Eras.js';
+import { setEraYear, setEraState, periodText } from '../src/modules/world/Eras.js';
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 import '../src/modules/registry.js';
 import { flagEmojiToImg, flagEmojiInPage } from '../src/ui/Components.js';
@@ -120,6 +120,32 @@ const tests = {
     assert.match(b.svg, /CAPTAIN/);
     assert.doesNotMatch(b.svg, /SERGEANT/);
     assert.match(b.label, /^Gold/);
+  },
+  'Polish, Ukrainian and Vietnamese police wear the rank their title names, in the words of the day'() {
+    const stars = (svg) => (svg.match(/★/g) ?? []).length;
+    const asPL = (y) => { setEraState({ era: { start: 1900, events: {} }, character: { countryId: 'PL', birthYear: y - 30, age: 30 } }); setEraYear(y); };
+    try {
+      const pol = getProfession('statePolice');
+      // A podkomisarz (a militia podporucznik in 1975) wears one star, a nadkomisarz (kapitan MO) three.
+      for (const y of [1975, 2020]) {
+        asPL(y);
+        assert.equal(stars(jobInsignia({ professionId: 'statePolice', levelId: 'lieutenant' }, pol, 'PL')), 1, `podkomisarz ${y}`);
+        assert.equal(stars(jobInsignia({ professionId: 'statePolice', levelId: 'major' }, pol, 'PL')), 3, `nadkomisarz ${y}`);
+      }
+      asPL(1975);
+      assert.equal(periodText('Aspirant (dochodzeniowiec)'), 'Sierżant MO (dochodzeniowiec)');
+      assert.equal(periodText('Posterunkowy (szkolenie podstawowe)'), 'Szeregowy MO (szkolenie podstawowe)');
+      assert.equal(periodText('Młodszy brygadier (dowódca JRG)'), 'Kapitan pożarnictwa (dowódca jednostki)');
+      assert.equal(periodText('Straż Graniczna'), 'Wojska Ochrony Pogranicza (WOP)');
+      assert.doesNotMatch(jobInsignia({ professionId: 'statePolice', levelId: 'investigator' }, pol, 'PL'), /★/, 'a militia sergeant wears bars, not an aspirant\'s stars');
+      asPL(1930);
+      assert.equal(periodText('Aspirant (dochodzeniowiec)'), 'Przodownik (Policja Śledcza)');
+      assert.equal(periodText('Młodszy inspektor (komendant miejski)'), 'Podinspektor (komendant miejski)');
+    } finally { setEraState(null); setEraYear(null); }
+    const titled = (cc, title) => stars(jobInsignia({ professionId: 'police', levelId: 'lieutenant', titleMap: { lieutenant: title } }, getProfession('police'), cc));
+    assert.equal(titled('UA', 'Starshyi leitenant politsii (criminal police)'), 3);
+    assert.equal(titled('VN', 'Thiếu úy'), 1);
+    assert.equal(titled('VN', 'Đại tá (Deputy Director, C07)'), 4);
   },
 };
 
