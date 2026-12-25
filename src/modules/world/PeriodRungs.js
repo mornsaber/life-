@@ -516,3 +516,37 @@ REFUSE.JP = A([['Sanitation Worker', 'Seisō Sagyōin (sanitation worker)'], ['S
 REFUSE.IE = REFUSE.GB; REFUSE.AU = REFUSE.GB; REFUSE.NZ = REFUSE.GB; REFUSE.BE = REFUSE.FR; REFUSE.AT = REFUSE.DE;
 // Scoped to the sanitation career (a sixth value), so "Assistant Commissioner" stays a police rank elsewhere.
 for (const [cc, rows] of Object.entries(REFUSE)) COUNTRY_RUNGS[cc] = [...(COUNTRY_RUNGS[cc] ?? []), ...rows.map(([modern, old, until, from]) => [modern, old, until, from ?? 0, null, ['sanitation']])];
+
+/*
+ * The airline pilot's ladder (careers-private.js) in the words of the country and the year. Its own
+ * words are America's today: regional airlines (the Regional Airline Association's word, about
+ * 1981; "commuter airlines" from deregulation in 1978), the majors (the trunk lines of the Civil
+ * Aeronautics Board, 1938–78; the local-service carriers beside them, 1945–78), the FAA's "check
+ * airman", and the wide-bodies (the 747 entered service in January 1970). Everywhere else a pilot
+ * is a first officer, senior first officer or captain, flies long-haul, and is checked by a
+ * training captain (Australia's check-and-training captains, Canada's check pilots).
+ */
+const PILOT_US = [
+  ...R('Regional First Officer', ['Co-pilot', 1945], ['Local Service First Officer', 1979, 1945], ['Commuter First Officer', 1985, 1979]),
+  ...R('Regional Captain', ['Captain', 1945], ['Local Service Captain', 1979, 1945], ['Commuter Captain', 1985, 1979]),
+  ...R('Major Airline First Officer', ['Senior Co-pilot', 1945], ['Trunk Line First Officer', 1979, 1945]),
+  ...R('Major Airline Captain', ['Senior Captain', 1945], ['Trunk Line Captain', 1979, 1945]),
+  // Before the 747, Pan Am's and TWA's ocean captains.
+  ...R('International Widebody Captain', ['International Captain', 1970]),
+  // The Link trainer (1934) before the jet-age flight simulator.
+  ...R('Check Airman / Simulator Instructor', ['Check Pilot', 1934], ['Check Pilot / Link Trainer Instructor', 1958, 1934]),
+];
+const PILOT_ABROAD = [
+  ...R('Regional First Officer', ['First Officer', 9999]),
+  ...R('Regional Captain', ['Captain', 9999]),
+  ...R('Major Airline First Officer', ['Senior First Officer', 9999]),
+  ...R('Major Airline Captain', ['Senior Captain', 9999]),
+  ...R('International Widebody Captain', ['Captain, Overseas Routes', 1958], ['Long-haul Captain', 9999, 1958]),
+  ...R('Check Airman / Simulator Instructor', ['Training Captain', 9999]),
+];
+COUNTRY_RUNGS.US = [...(COUNTRY_RUNGS.US ?? []), ...PILOT_US];
+COUNTRY_RUNGS['*'] = [...(COUNTRY_RUNGS['*'] ?? []), ...PILOT_ABROAD];
+// Britain's (and Ireland's) "flying instructor" until the European licences of 1999–2000 made it "flight instructor".
+for (const cc of ['GB', 'IE']) COUNTRY_RUNGS[cc] = [...(COUNTRY_RUNGS[cc] ?? []), ...R('Flight Instructor', ['Flying Instructor', 2000]).map((r) => [...r.slice(0, 3), 0, null, ['aviation', 'charterAviation']])];
+for (const cc of ['AU', 'NZ']) COUNTRY_RUNGS[cc] = [...(COUNTRY_RUNGS[cc] ?? []), ...R('Check Airman / Simulator Instructor', ['Check and Training Captain', 9999])];
+COUNTRY_RUNGS.CA = [...(COUNTRY_RUNGS.CA ?? []), ...R('Check Airman / Simulator Instructor', ['Check Pilot', 9999])];

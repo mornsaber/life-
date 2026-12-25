@@ -28,6 +28,7 @@ import { levelById, ladderFor } from '../Ladder.js';
 import { hire, leaveJob } from '../CareerEngine.js';
 import { createEmployer } from '../Employers.js';
 import { unemploymentBenefit } from '../../world/CountryLaw.js';
+import { flagAirline } from '../../world/Airlines.js';
 
 const AIR = ['aviation', 'charterAviation', 'flightAttendant', 'airTrafficControl'];
 const PILOTS = ['aviation', 'charterAviation'];
@@ -49,7 +50,7 @@ export function flagCarrier(c, y) {
     // Deutsche Luft Hansa (1926–45); the new Lufthansa flew from 1955.
     DE: [[1926, 'Deutsche Luft Hansa'], [1945, null], [1955, 'Lufthansa']],
     NL: [[1919, 'KLM']],
-    AU: [[1920, 'Qantas']],
+    AU: [[1920, 'Qantas'], [1934, 'Qantas Empire Airways'], [1967, 'Qantas']],
     CA: [[1937, 'Trans-Canada Air Lines'], [1965, 'Air Canada']],
     JP: [[1951, 'Japan Air Lines']],
     IE: [[1936, 'Aer Lingus']],
@@ -57,8 +58,10 @@ export function flagCarrier(c, y) {
     // Pan Am flew the flag abroad without being one (1927–91).
     US: [[1927, 'Pan Am'], [1992, null]],
   }[c];
+  // Elsewhere the flag carrier marked in world/Airlines.js (Swissair, Garuda, El Al).
+  if (!T) return flagAirline(c, y);
   let name = null;
-  for (const [from, n] of T ?? []) if (y >= from) name = n;
+  for (const [from, n] of T) if (y >= from) name = n;
   return name;
 }
 

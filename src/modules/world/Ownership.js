@@ -21,6 +21,7 @@ import { COUNTRIES } from './Countries.js';
 import { statuteOverride } from '../politics/StatuteBook.js';
 import { SECTORS, PLANNED_EXCEPTIONS, OWNERSHIP } from './OwnershipHistory.js';
 import { getProfession } from '../career/JobTrees.js';
+import { stateAirline, airlineName, AIRLINE_FIRMS } from './Airlines.js';
 
 export { SECTORS };
 // Regimes.js hands over its lookup (importing it here would loop through the career modules).
@@ -117,7 +118,7 @@ const WEST = {
     banking: () => ['the State Bank of India', 'Punjab National Bank', 'Bank of Baroda', 'Canara Bank'] },
   US: { rail: (c, y) => (y >= 1976 && y < 1987 ? ['Amtrak', 'Conrail'] : ['Amtrak']), power: () => ['the Tennessee Valley Authority'] },
   CA: { rail: () => ['Canadian National Railways'], airline: (c, y) => [y < 1965 ? 'Trans-Canada Air Lines' : 'Air Canada'], power: () => ['the provincial hydro-electric commission'] },
-  AU: { rail: () => ['the state Government Railways'], telecom: (c, y) => [y < 1975 ? 'the Postmaster-General\'s Department' : 'Telecom Australia'], airline: () => ['Qantas', 'Trans Australia Airlines'], power: () => ['the State Electricity Commission'] },
+  AU: { rail: () => ['the state Government Railways'], telecom: (c, y) => [y < 1975 ? 'the Postmaster-General\'s Department' : 'Telecom Australia'], airline: (c, y) => (y < 1986 ? ['Qantas Empire Airways', 'Trans Australia Airlines'] : y < 1993 ? ['Qantas Airways', 'Australian Airlines'] : ['Qantas Airways']), power: () => ['the State Electricity Commission'] },
   NZ: { rail: () => ['New Zealand Railways'], telecom: () => ['the New Zealand Post Office (telephones)'], airline: (c, y) => [y < 1965 ? 'TEAL' : 'Air New Zealand'], power: () => ['the New Zealand Electricity Department'], health: (c) => [`the ${c} public hospital`] },
   MX: { banking: () => ['Bancomer (nationalised)', 'Banamex (nationalised)'], rail: () => ['Ferrocarriles Nacionales de México'], power: () => ['Comisión Federal de Electricidad'] },
   ES: { rail: () => ['RENFE'], airline: () => ['Iberia'], telecom: () => ['Telefónica'], health: (c) => [`Hospital del INSALUD, ${c}`] },
@@ -174,6 +175,8 @@ const PRIVATE_AFTER = {
 export function privateEmployerName(state, profession, cc, city, rng) {
   const sector = sectorOf(profession);
   if (!sector) return null;
+  // Airlines are named one by one (world/Airlines.js): the privatised flag carrier is one of many.
+  if (sector === 'airline') return null;
   const y = yearNow(state);
   if (planned(cc)) {
     if (sector === 'farming') return rng.pick([`the family smallholding outside ${city || 'the village'}`, 'a peasant farm of a few hectares']);
@@ -224,8 +227,12 @@ export const OwnershipModule = {
     // Only a clear change of hands moves an existing employer: a sector all the state's, or all sold.
     if (!wasState && share >= 1) {
       const old = job.employer.name;
-      const name = stateEnterpriseName(state, profession, cc, job.employer.city, rng) ?? `the state ${SECTORS[sector]?.label ?? 'enterprise'}`;
+      // An airline: your own, if the state now owns it; else the state airline that took it over.
+      const air = sector === 'airline' && !planned(cc) ? stateAirline(cc, yearNow(state), (list) => rng.pick(list), job.employer.firmId) : null;
+      const name = (air && airlineName(air, yearNow(state))) ?? stateEnterpriseName(state, profession, cc, job.employer.city, rng) ?? `the state ${SECTORS[sector]?.label ?? 'enterprise'}`;
       job.employer.name = name; job.employer.ownership = 'state';
+      if (air) job.employer.firmId = air.id; else delete job.employer.firmId;
+      if (name === old) return ctx.log(`${old} was taken into public ownership. Same work, the same name, and the government now its owner.`, '🏛️', 'milestone');
       const org = state.orgs?.byId?.[job.employer.orgId]; if (org) org.name = name;
       const revolution = planned(cc);
       ctx.log(revolution
@@ -235,7 +242,9 @@ export const OwnershipModule = {
       const old = job.employer.name;
       const list = PRIVATE_AFTER[cc]?.[sector];
       const bare = old.replace(/\s*\([^)]*\)\s*$/, '');
-      const name = list ? rng.pick(list) : sector === 'farming' ? `${bare.replace(/^the /, 'the former ')}, now a private farming company` : `${bare} (privatised)`;
+      // A named airline keeps its name (Qantas, British Airways).
+      const airline = sector === 'airline' && AIRLINE_FIRMS.find((f) => f.id === job.employer.firmId);
+      const name = airline ? old : list ? rng.pick(list) : sector === 'farming' ? `${bare.replace(/^the /, 'the former ')}, now a private farming company` : `${bare} (privatised)`;
       job.employer.name = name; job.employer.ownership = null;
       const org = state.orgs?.byId?.[job.employer.orgId]; if (org) org.name = name;
       const shares = Math.round((job.salary ?? 20000) * 0.04);

@@ -28,6 +28,9 @@ import { regimeHere } from './Regimes.js';
 import { setLiveryHook } from '../../ui/UniformPatterns.js';
 import { setGreatBuyer, setFirmLookup } from './FirmHooks.js';
 import { clamp, Random } from '../../core/Random.js';
+import { AIRLINE_FIRMS, airSizeAt, airStateAt } from './Airlines.js';
+import { stateShare } from './Ownership.js';
+import { cityName } from '../career/Employers.js';
 
 /** Its own random stream (so this module's draws never shift anyone else's). */
 const sideRng = (state, salt = 0) => new Random((((state.world?.seed ?? 1) * 2654435761) ^ ((state.character?.age ?? 0) * 7919 + 4021 + salt)) >>> 0);
@@ -48,27 +51,8 @@ const BIG_N = { staff: 'Associate', senior: 'Senior Associate', auditManager: 'M
 export const JP_CORPORATE = { jrAnalyst: 'Shain (staff)', analyst: 'Shunin (senior staff)', srAnalyst: 'Kakarichō (subsection chief)', specialist: 'Kakarichō (specialist)', teamLead: 'Kakarichō (team chief)', opsManager: 'Kachō (section chief)', principal: 'Kachō-dairi (deputy section chief)', director: 'Buchō (department head)', seniorDirector: 'Honbuchō (division head)', vp: 'Jōmu torishimariyaku (managing director)', fellow: 'Senmon-shoku (expert)', ceo: 'Shachō (president)' };
 
 export const FIRMS = [
-  // Airlines.
-  F('panam', AIR, US, [[1927, 1991, 'Pan American World Airways (Pan Am)']], { weight: 2, end: 'Pan Am stopped flying on 4 December 1991, broke after Lockerbie, the Gulf War and the fare wars. Its people lost their jobs, and many their pensions.' }),
-  F('twa', AIR, US, [[1930, 1950, 'Transcontinental & Western Air (TWA)'], [1950, 2001, 'Trans World Airlines (TWA)']], { into: 'american', layoff: 0.3 }),
-  F('eastern', AIR, US, [[1934, 1991, 'Eastern Air Lines']], { end: 'Eastern Air Lines shut down in January 1991 after two years of strikes and bankruptcy under Frank Lorenzo.' }),
-  F('braniff', AIR, US, [[1930, 1965, 'Braniff Airways'], [1965, 1982, 'Braniff International Airways']], { end: 'Braniff grounded its fleet in May 1982: the first big airline to die after deregulation.', livery: [[1965, 'Emilio Pucci\'s designs for Braniff\'s "End of the Plain Plane" (1965)']] }),
-  F('american', AIR, US, [[1930, 1934, 'American Airways'], [1934, 9999, 'American Airlines']], { weight: 3 }),
-  F('united', AIR, US, [[1931, 9999, 'United Airlines']], { weight: 3 }),
-  F('delta', AIR, US, [[1945, 9999, 'Delta Air Lines']], { weight: 3 }),
-  F('northwest', AIR, US, [[1934, 2010, 'Northwest Airlines']], { into: 'delta', layoff: 0.15 }),
-  F('continental', AIR, US, [[1937, 2012, 'Continental Airlines']], { into: 'united', layoff: 0.15 }),
-  F('usair', AIR, US, [[1953, 1979, 'Allegheny Airlines'], [1979, 1997, 'USAir'], [1997, 2015, 'US Airways']], { into: 'american', layoff: 0.15 }),
-  F('southwest', AIR, US, [[1971, 9999, 'Southwest Airlines']], { weight: 2 }),
-  F('imperial', AIR, GB, [[1924, 1940, 'Imperial Airways']], { into: 'boac', layoff: 0.1 }),
-  F('boac', AIR, GB, [[1940, 1974, 'British Overseas Airways Corporation (BOAC)']], { into: 'ba', layoff: 0.1 }),
-  F('ba', AIR, GB, [[1974, 9999, 'British Airways']], { weight: 3 }),
-  F('bcal', AIR, GB, [[1970, 1988, 'British Caledonian']], { into: 'ba', layoff: 0.3 }),
-  F('laker', AIR, GB, [[1966, 1982, 'Laker Airways']], { end: 'Laker Airways collapsed in February 1982, its cheap Skytrain undercut by the big carriers.' }),
-  F('virgin', AIR, GB, [[1984, 9999, 'Virgin Atlantic']]),
-  F('lufthansa', AIR, ['DE'], [[1926, 1945, 'Deutsche Luft Hansa'], [1955, 9999, 'Lufthansa']], { weight: 3 }),
-  F('jal', AIR, ['JP'], [[1951, 9999, 'Japan Air Lines']], { weight: 2 }),
-  F('ana', AIR, ['JP'], [[1957, 9999, 'All Nippon Airways']], { weight: 2 }),
+  // Airlines, by country and year (world/Airlines.js).
+  ...AIRLINE_FIRMS,
 
   // Banks and investment houses.
   F('jpmorgan', BANK, US, [[1895, 2000, 'J.P. Morgan & Co.']], { into: 'jpmc', layoff: 0.15 }),
@@ -205,7 +189,7 @@ export const FIRMS = [
 
   // Carriers.
   F('ups', ['logistics', 'trucking'], US, [[1907, 1919, 'American Messenger Company'], [1919, 9999, 'United Parcel Service (UPS)']], { weight: 3 }),
-  F('fedex', ['logistics', 'trucking', 'aviation'], US, [[1971, 2000, 'Federal Express'], [2000, 9999, 'FedEx']], { weight: 2 }),
+  F('fedex', ['logistics', 'trucking', 'aviation'], US, [[1971, 2000, 'Federal Express'], [2000, 9999, 'FedEx']], { weight: 2, air: { size: 'large', lh: 1989, cargo: true } }),
   F('wasteMgmt', ['trucking'], US, [[1968, 9999, 'Waste Management, Inc.']], { weight: 0.5 }),
   F('biffa', ['trucking'], GB, [[1912, 9999, 'Biffa']], { weight: 0.5 }),
 
@@ -245,7 +229,6 @@ export const FIRMS = [
   F('bhp', ['oilGas', 'manufacturing', 'coalMining', 'petroleumEng'], ['AU'], [[1885, 2001, 'BHP'], [2001, 2018, 'BHP Billiton'], [2018, 9999, 'BHP']], { weight: 3 }),
   F('holden', CAR, ['AU'], [[1931, 1998, 'General Motors-Holden\'s'], [1998, 2017, 'Holden']], { weight: 2, end: 'Holden closed its Elizabeth plant in October 2017, and with it the last car-making in Australia.' }),
   F('westpac', BANK, ['AU'], [[1817, 1982, 'Bank of New South Wales'], [1982, 9999, 'Westpac']], { weight: 3 }),
-  F('qantasPrivate', AIR, ['AU'], [[1995, 9999, 'Qantas']], { weight: 3 }),
   F('woolworthsAu', ['retail'], ['AU'], [[1924, 9999, 'Woolworths']], { weight: 3 }),
   F('coles', ['retail'], ['AU'], [[1914, 9999, 'Coles']], { weight: 2 }),
   F('tataSteel', ['manufacturing', 'ironworking', 'welding'], ['IN'], [[1907, 2005, 'Tata Iron and Steel Company (TISCO)'], [2005, 9999, 'Tata Steel']], { weight: 3 }),
@@ -255,9 +238,6 @@ export const FIRMS = [
   F('reliance', ['oilGas', 'manufacturing', 'chemicalEng', 'petroleumEng'], ['IN'], [[1973, 9999, 'Reliance Industries']], { weight: 2 }),
   F('icici', BANK, ['IN'], [[1994, 9999, 'ICICI Bank']], { weight: 2 }),
   F('hdfc', BANK, ['IN'], [[1994, 9999, 'HDFC Bank']], { weight: 2 }),
-  F('jet', AIR, ['IN'], [[1993, 2019, 'Jet Airways']], { weight: 2, end: 'Jet Airways stopped flying in April 2019, unable to pay for fuel; 16,000 people were left unpaid.', noSeverance: true }),
-  F('kingfisher', AIR, ['IN'], [[2005, 2012, 'Kingfisher Airlines']], { end: 'Kingfisher Airlines was grounded in October 2012 with months of salaries unpaid.', noSeverance: true }),
-  F('indigo', AIR, ['IN'], [[2006, 9999, 'IndiGo']], { weight: 3 }),
   F('fiat', CAR, ['IT'], [[1899, 2014, 'Fiat'], [2014, 2021, 'Fiat Chrysler Automobiles'], [2021, 9999, 'Stellantis']], { weight: 3 }),
   F('olivetti', ['tech', 'manufacturing', 'design'], ['IT'], [[1908, 9999, 'Olivetti']], { weight: 2 }),
   F('pirelli', ['manufacturing', 'chemicalEng'], ['IT'], [[1872, 9999, 'Pirelli']]),
@@ -269,13 +249,11 @@ export const FIRMS = [
   F('corteIngles', ['retail'], ['ES'], [[1940, 9999, 'El Corte Inglés']], { weight: 2 }),
   F('vale', ['manufacturing', 'coalMining', 'oilGas'], ['BR'], [[1997, 2007, 'Companhia Vale do Rio Doce'], [2007, 9999, 'Vale']], { weight: 2 }),
   F('bradesco', BANK, ['BR'], [[1943, 9999, 'Bradesco']], { weight: 3 }),
-  F('varig', AIR, ['BR'], [[1927, 2006, 'Varig']], { weight: 2, end: 'Varig, Brazil\'s flag carrier, stopped most of its flights in 2006 and was sold off in pieces.' }),
   F('embraer', ['aerospaceEng', 'manufacturing'], ['BR'], [[1994, 9999, 'Embraer']], { weight: 2 }),
   F('cemex', ['manufacturing', 'trades'], ['MX'], [[1931, 9999, 'Cemex']], { weight: 2 }),
   F('modelo', ['manufacturing'], ['MX'], [[1925, 9999, 'Grupo Modelo']]),
   F('bimbo', ['manufacturing', 'logistics'], ['MX'], [[1945, 9999, 'Grupo Bimbo']], { weight: 2 }),
   F('telmex', ['tech', 'lineworker', 'switchboard'], ['MX'], [[1990, 9999, 'Telmex']], { weight: 2 }),
-  F('mexicana', AIR, ['MX'], [[1921, 2010, 'Mexicana de Aviación']], { weight: 2, end: 'Mexicana stopped flying in August 2010 and never flew again.' }),
 
   // South Korea, Turkey, Egypt, Nigeria, Argentina, Indonesia; China and Russia only after their planned years
   // (the namer names no private firm while the state owns everything).
@@ -373,8 +351,36 @@ const SCANDALS = [
 /* Hiring                                                              */
 /* ------------------------------------------------------------------ */
 
-setFirmNamer((state, profession, cc, size) => {
+/**
+ * An airline job: one of the country's airlines of the year, near the size drawn (a commuter line
+ * for a small one, the flag carrier or a trunk line for the biggest), at the airline's own size —
+ * so only the airlines that flew long-haul have long-haul captains. A state-owned employer is a
+ * state airline of the day; a private one, where the state owns some, one the state didn't.
+ */
+const SIZES = ['micro', 'small', 'medium', 'large', 'enterprise', 'mega'];
+function airlineFor(state, profession, cc, size, stateOwned) {
+  const y = yearNow(state);
+  let list = firmsFor(profession.id, cc, y).filter((f) => f.air);
+  if (stateOwned) list = list.filter((f) => airStateAt(f, y));
+  else if (stateShare(state, 'airline', cc, y) > 0) list = list.filter((f) => !airStateAt(f, y));
+  state.firmDraws = (state.firmDraws ?? 0) + 1;
+  const rng = sideRng(state, state.firmDraws * 131 + 17);
+  // A small employer abroad may be a flying school rather than an airline (America keeps its own names).
+  const school = cc !== 'US' && profession.id === 'aviation' && SIZES.indexOf(size) <= 1 && y >= 1915 && (!list.some((f) => airSizeAt(f, y) === 'small') || rng.chance(0.5));
+  if (school && !stateOwned) return { name: `the ${cityName(state.character?.regionId)} ${y < 1950 ? 'aero club and flying school' : 'flying school'}`, size: 'small' };
+  if (!list.length) return null;
+  const want = SIZES.indexOf(size);
+  const near = (f) => [3, 1, 0.25][Math.abs(SIZES.indexOf(airSizeAt(f, y)) - want)] ?? 0.05;
+  const total = list.reduce((s, f) => s + f.weight * near(f), 0);
+  let r = rng.float(0, total);
+  const f = list.find((x) => { r -= x.weight * near(x); return r <= 0; }) ?? list[0];
+  return { name: firmName(f, y), firmId: f.id, size: airSizeAt(f, y), titles: null };
+}
+
+setFirmNamer((state, profession, cc, size, { stateOwned = false } = {}) => {
   if (regimeHere(state).business === 'state') return null;
+  if (AIR.includes(profession.id)) return airlineFor(state, profession, cc, size, stateOwned);
+  if (stateOwned) return null;
   if (!['large', 'enterprise', 'mega'].includes(size)) {
     // A small Japanese firm still has its kakarichō and buchō.
     return cc === 'JP' && profession.id === 'corporate' ? { titles: JP_CORPORATE } : null;
@@ -424,6 +430,8 @@ function firmYear(ctx) {
   if (!f) return;
   const y = yearNow(state);
   const now = firmName(f, y);
+  // An airline grows into its size (Qantas of 1925 was a few biplanes); it never shrinks your rung away.
+  if (f.air && now && SIZES.indexOf(airSizeAt(f, y)) > SIZES.indexOf(job.employer.size)) job.employer.size = airSizeAt(f, y);
   if (now) {
     if (now !== job.employer.name) {
       const was = job.employer.name;
@@ -436,7 +444,7 @@ function firmYear(ctx) {
   const rng = sideRng(state, 34);
   if (next) {
     const was = job.employer.name;
-    job.employer = { ...job.employer, name: firmName(next, y), firmId: next.id };
+    job.employer = { ...job.employer, name: firmName(next, y), firmId: next.id, ...(next.air && SIZES.indexOf(airSizeAt(next, y)) > SIZES.indexOf(job.employer.size) ? { size: airSizeAt(next, y) } : {}), ...(next.air ? { ownership: airStateAt(next, y) ? 'state' : null } : {}) };
     if (rng.chance(f.layoff ?? 0.15)) {
       const pay = severance(job);
       ctx.log(`${was} became part of ${job.employer.name}, and the merger had two of everything. Your job was one of the ones cut.`, '📦', 'bad');

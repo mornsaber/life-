@@ -9,7 +9,7 @@
  */
 import { cityAgencies, pickAgency, agencyName } from '../world/CityAgencies.js';
 import { localEmployer } from '../world/LocalEmployers.js';
-import { stateEmployerFor, stateEnterpriseName, privateEmployerName } from '../world/Ownership.js';
+import { stateEmployerFor, stateEnterpriseName, privateEmployerName, sectorOf } from '../world/Ownership.js';
 import { REGIONS } from '../life/Regions.js';
 import { EMPLOYER_SIZES } from './PayGrades.js';
 import { STATES } from '../life/States.js';
@@ -233,7 +233,8 @@ export function createEmployer(rng, state, profession, regionId, { agencyId = nu
   const historic = !stateOwned && !merged && company ? privateEmployerName(state, profession, cc ?? 'US', cityName(regionId), rng) : null;
   if (historic) name = historic;
   // A big private employer may be a firm of the day by name (Pan Am, Arthur Andersen, Woolworths).
-  const firm = !stateOwned && !merged && !historic && !agency && company ? firmNamer?.(state, profession, cc ?? 'US', size) : null;
+  // (An airline in state hands is still a named airline: BOAC, TAA, Air India.)
+  const firm = (!stateOwned || sectorOf(profession) === 'airline') && !merged && !historic && !agency && company ? firmNamer?.(state, profession, cc ?? 'US', size, { stateOwned }) : null;
   if (firm?.name) { name = firm.name; size = firm.size ?? size; }
   // A national agency is the employer ("Secret Intelligence Service (MI6)"); what follows the
   // dash in its listing ("Vauxhall Cross", "Heathrow") is the site you work at.
