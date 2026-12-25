@@ -39,6 +39,7 @@ import { eraYear, yearNow } from '../world/Eras.js';
 import { machineryWord, tractorFrom } from './FarmOfTheDay.js';
 import { REGIONS } from '../life/Regions.js';
 import { PACKS } from '../world/packs/index.js';
+import { policyOfDay } from './FarmPolicy.js';
 
 export const HA = 2.471;
 export const DOWN = 0.2;
@@ -285,6 +286,9 @@ export const capacity = (state, f = state.farm) => Math.floor((pastureAcres(f) *
 function policy(state, f, s) {
   const fc = farmCountry(state);
   const acres = farmedAcres(f);
+  // Before today's scheme: the policy of the day (FarmPolicy.js).
+  const ofDay = policyOfDay(state, f, { ...s, herdBase: f.herd?.head ? f.herd.head * LIVESTOCK[f.herd.kind].revenue * fc.prod : 0 }, fc.scheme, acres);
+  if (ofDay) return ofDay;
   const green = f.practices.cover || f.practices.noTill || f.practices.organic != null;
   const lines = [];
   const add = (label, amount) => {

@@ -8,6 +8,7 @@ import { yearNow } from '../../modules/world/Eras.js';
 import { esc, money, button, card, kv, empty, meter } from '../Components.js';
 import { CROPS, LIVESTOCK, COVERAGE, DOWN, FIELDS, buyCheck, leaseCheck, landValue, landPrice, leaseRent, canFarmHere, area, plotsFor, cropsHere, farmCountry, farmedAcres, ensureFarm, workload, ownLabour, capacity, pastureAcres, buildCost, herdValue, countryOf } from '../../modules/farm/Farm.js';
 import { regionOf } from '../../modules/life/Regions.js';
+import { farmBusinessCard } from './FarmBusinessCard.js';
 
 function landCard(state) {
   const f = state.farm;
@@ -124,5 +125,5 @@ export function farmView(state) {
   if (state.character.age < 18) return card('Farm', empty('You can buy or lease farmland at 18.'), { icon: '🚜' });
   const f = ensureFarm(state.farm);
   if (!f.acres && !f.leased) return landCard(state);
-  return `${farmCard(state)}${f.mode === 'operate' ? `${fieldsCard(state)}${herdCard(state)}${runningCard(state)}` : ''}${landCard(state)}`;
+  return `${farmCard(state)}${f.mode === 'operate' ? `${fieldsCard(state)}${herdCard(state)}${runningCard(state)}` : ''}${farmBusinessCard(state)}${landCard(state)}`;
 }
