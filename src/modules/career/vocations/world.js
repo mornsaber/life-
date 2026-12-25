@@ -6,10 +6,13 @@
  */
 import { yearNow } from '../../world/Eras.js';
 import { PUBLIC_SERVICE, regulatorFrom } from './blocks.js';
+import { missionFields, societyFor } from '../../community/ClergyCalling.js';
+import { COUNTRIES } from '../../world/Countries.js';
 
 const y = (s) => yearNow(s);
 const cc = (s) => s.character.countryId ?? 'US';
 const prof = (s) => s.career?.job?.professionId;
+const faithOf = (s) => s.career?.job?.tradition ?? (prof(s) === 'anglicanClergy' ? 'anglican' : s.community?.faith?.traditionId) ?? 'catholic';
 const home = (s) => s.character.posting?.home?.countryId ?? cc(s);
 
 export const EMPIRE = {
@@ -71,7 +74,7 @@ export const FAITH = {
   ],
   postingOdds: 0.06,
   postings: [
-    { id: 'mission', name: (s) => (y(s) < 1960 ? 'The Missions' : 'A Mission Parish Abroad'), icon: '⛪', professions: ['clergy', 'catholicClergy', 'anglicanClergy', 'jesuits', 'moc'], minGrade: 2, years: 3, places: ['IN', 'KE', 'NG', 'BR', 'PH', 'PE', 'CN', 'JP', 'CD', 'PG'], happiness: 5, stress: 5, text: 'Your bishop or superior is sending you to the missions abroad.' },
+    { id: 'mission', name: (s) => (y(s) < 1960 ? 'The Missions' : 'A Mission Parish Abroad'), icon: '⛪', professions: ['clergy', 'catholicClergy', 'anglicanClergy', 'jesuits', 'moc'], minGrade: 2, years: 3, when: (s) => missionFields(faithOf(s), cc(s), y(s)).length > 0 && (prof(s) !== 'clergy' || societyFor(faithOf(s), cc(s), y(s)) != null), places: (s) => missionFields(faithOf(s), cc(s), y(s)), happiness: 5, stress: 5, text: (s, place) => { const soc = societyFor(faithOf(s), cc(s), y(s)); return `Your bishop or superior is sending you to the missions abroad${soc ? `, with ${soc}` : ''}${place && COUNTRIES[place] ? `: ${COUNTRIES[place].flag ?? ''} ${COUNTRIES[place].name}` : ''}.`; } },
   ],
   awards: [
     { id: 'proEcclesia', name: 'the Pro Ecclesia et Pontifice cross', icon: '✝️', from: 1888, professions: ['catholicClergy', 'romanCuria', 'holySeeDiplomacy', 'jesuits', 'swissGuard', 'vaticanGendarmerie'], minYears: 15, minPerformance: 75, chance: 0.06, prestige: 2 },
