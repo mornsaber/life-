@@ -28,6 +28,7 @@ import { yearlyCount, bumpYearly, hasFelony } from '../../core/State.js';
 import { partnerOf, ageOf } from './People.js';
 import { priceLevel } from '../world/Countries.js';
 import { stateIdOf } from '../life/Regions.js';
+import { intlSourcesOpen, INTL_SOURCES, sameSexAdoptionLegal } from './AdoptionHistory.js';
 
 const cc = (state) => state.character.countryId ?? 'US';
 const fert = (state) => (state.people.fertility ??= { tryingYears: 0, workup: null, frozen: null, cycles: 0, surrogacy: null });
@@ -86,7 +87,8 @@ export function adoptionOpen(state, id) {
   if (!state.era) return true;
   const y = yearNowOf(state);
   if (y < (ADOPTION_LAW[state.character.countryId ?? 'US'] ?? 1920)) return false;
-  if (id === 'international') return y >= 1955;
+  // From abroad only while a sending country's door is open to families here (AdoptionHistory.js).
+  if (id === 'international') return intlSourcesOpen(state, y).length > 0;
   if (id === 'foster') return y >= ((state.character.countryId ?? 'US') === 'US' ? 1980 : 1975);
   return true;
 }
@@ -199,11 +201,14 @@ export const FertilityModule = {
       if (state.character.age < (route === 'foster' ? 21 : 25)) return ctx.toast(`Adoptive parents must be ${route === 'foster' ? 21 : 25}+`, 'warn');
       if (state.people.expecting) return ctx.toast('A child is already on the way', 'warn');
       if (hasFelony(state)) return ctx.toast('Agencies won\'t approve applicants with a felony record', 'warn');
+      const pt = partnerOf(state);
+      if (state.era && pt && pt.gender === state.character.gender && !sameSexAdoptionLegal(state)) return ctx.toast('Two men or two women cannot adopt together here yet: only one of you could apply, as a single person', 'warn');
+      const from = route === 'international' ? rng.pick(intlSourcesOpen(state)) ?? null : null;
       const cost = Math.round(r.cost * (cc(state) === 'US' ? 1 : Math.max(0.4, priceLevel(state))));
       if (!ctx.spend(cost, `Adoption (${route})`)) return ctx.toast(`About ${money(cost)}`, 'warn');
-      const wait = rng.int(r.wait[0], r.wait[1]);
-      state.people.expecting = { since: state.character.age, dueAge: state.character.age + wait, adopted: true, via: route, childAge: rng.int(r.age[0], r.age[1]) };
-      return ctx.log(route === 'foster' ? 'You were approved as foster-to-adopt parents. A child will be placed with you next year.' : `Your home study was approved. The wait for ${route === 'infant' ? 'a birth mother\'s match' : 'a referral from abroad'} is about ${wait} year${wait > 1 ? 's' : ''}.`, '🏠', 'milestone');
+      const wait = rng.int(r.wait[0], r.wait[1]) + (from ? INTL_SOURCES[from].wait?.(yearNowOf(state)) ?? 0 : 0);
+      state.people.expecting = { since: state.character.age, dueAge: state.character.age + wait, adopted: true, via: route, childAge: rng.int(r.age[0], r.age[1]), ...(from ? { from } : {}) };
+      return ctx.log(route === 'foster' ? 'You were approved as foster-to-adopt parents. A child will be placed with you next year.' : `Your home study was approved. The wait for ${route === 'infant' ? 'a birth mother\'s match' : `a referral from ${from ? INTL_SOURCES[from].note : 'abroad'}`} is about ${wait} year${wait > 1 ? 's' : ''}.`, '🏠', 'milestone');
     },
   },
 };

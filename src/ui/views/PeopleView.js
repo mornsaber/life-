@@ -68,6 +68,7 @@ import { toned, personTone } from '../../modules/people/SkinTone.js';
 import { familyPrestige, prestigeTier } from '../../modules/people/FamilyLegacy.js';
 import { TEMPERAMENTS, epithetOf, standing, memoirEligibility } from '../../modules/people/Remembered.js';
 import { flagImg } from '../Flags.js';
+import { familyLawCard } from './FamilyLawView.js';
 import { grandchildrenOf, grandparentRights } from '../../modules/people/LateLife.js';
 import { circlesNow } from '../../modules/life/Reputation.js';
 import { hasTech, eraYear, yearNow, dcExists } from '../../modules/world/Eras.js';
@@ -547,7 +548,7 @@ export function peopleView(state, ui = {}) {
   const family = by('mother', 'father', 'sibling');
   const kids = by('child');
   // The people in your life first; the family's history, letters and legacy after.
-  return `${picked ? personPanel(state, picked) : ''}${romance(state)}
+  return `${picked ? personPanel(state, picked) : ''}${romance(state)}${familyLawCard(state)}
     ${group('Partner', '💑', by('partner', 'fiance', 'spouse').filter((p) => p.alive), state)}
     ${group('Children', '🧒', kids, state, kids.length ? '' : '')}
     ${parentingCard(state)}

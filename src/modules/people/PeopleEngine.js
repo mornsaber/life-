@@ -440,18 +440,22 @@ function candidates(ctx, n) {
 
 /** Whether divorce is barred here and now (legal/LawOfTheDay.js sets it): a reason or null. */
 export const DIVORCE_BAR = { fn: null };
-export function divorce(ctx, spouse, { contested = false } = {}) {
+/**
+ * kind: 'divorce', or another way out (people/DivorceWays.js): 'annulment', 'act' of Parliament, 'reno',
+ * 'talaq', 'khula'. easy: no grounds to prove. share: what the spouse takes, when the law says otherwise.
+ */
+export function divorce(ctx, spouse, { contested = false, kind = 'divorce', easy = false, share: shareOverride = null } = {}) {
   const { state, rng } = ctx;
   const p = state.people;
   const yearsMarried = state.character.age - (spouse.since ?? state.character.age);
   // Before no-fault divorce (politics/StatuteBook.js) a divorce needs grounds — adultery,
   // cruelty, desertion — and the one at fault comes off worse in the settlement.
-  const grounds = !statuteIn(state, 'noFaultDivorce');
+  const grounds = !statuteIn(state, 'noFaultDivorce') && !easy;
   const fault = grounds ? p.fault?.who ?? null : null;
   ctx.spend(Math.round((contested ? 25000 : 8000) * (grounds && !fault ? 1.5 : 1) * priceLevel(state)), 'Divorce legal fees', { allowDebt: true });
   if (grounds) ctx.log(fault === 'you' ? 'With no divorce without fault, your adultery was the grounds: the court was not kind to you.' : fault === 'them' ? `With no divorce without fault, ${spouse.firstName}'s adultery was the grounds: the court took your side.` : 'With no divorce without fault, the lawyers had to prove grounds: months of private detectives and testimony.', '⚖️', fault === 'you' ? 'bad' : 'info');
   // Marital property splits 50/50 unless a prenup protects it (and fault shifts it).
-  const share = (p.prenup ? 0.2 : 0.5) + (fault === 'you' ? 0.15 : fault === 'them' ? -0.15 : 0);
+  const share = shareOverride ?? (p.prenup ? 0.2 : 0.5) + (fault === 'you' ? 0.15 : fault === 'them' ? -0.15 : 0);
   p.fault = null;
   if (p.open?.partnerId === spouse.id) p.open = null;
   const cashSplit = Math.max(0, Math.round(state.finances.cash * share));
@@ -510,7 +514,7 @@ export function divorce(ctx, spouse, { contested = false } = {}) {
   p.prenup = false;
   delete p.lifeInsurance.spouse;
   const custodyNote = minorChildren(state).length ? ` Custody: ${minorChildren(state).map((c) => `${c.firstName} — ${{ you: 'with you', joint: 'joint', ex: `with ${spouse.firstName}` }[c.custody]}`).join(', ')}.` : '';
-  ctx.log(`Your divorce from ${spouse.firstName} was finalized after ${yearsMarried} years. ${spouse.firstName} received about $${assets.toLocaleString()} in marital property.${p.alimony ? ` Alimony: $${p.alimony.annual.toLocaleString()}/yr ${p.alimony.pay ? 'paid by you' : 'paid to you'}.` : ''}${custodyNote}`, '💔', 'bad');
+  ctx.log(`${{ annulment: `Your marriage to ${spouse.firstName} was annulled`, talaq: `Your marriage to ${spouse.firstName} ended by talaq`, khula: `Your marriage to ${spouse.firstName} ended by khula` }[kind] ?? `Your divorce from ${spouse.firstName} was finalized`} after ${yearsMarried} years. ${spouse.firstName} received about $${assets.toLocaleString()} in marital property.${p.alimony ? ` Alimony: $${p.alimony.annual.toLocaleString()}/yr ${p.alimony.pay ? 'paid by you' : 'paid to you'}.` : ''}${custodyNote}`, '💔', 'bad');
   ctx.stat('happiness', -15);
   ctx.stat('stress', 15);
 }
