@@ -425,6 +425,7 @@ import { LocalPaperModule } from './life/LocalPaper.js';
 import { LandReformModule } from './farm/LandReform.js';
 import { CrossingsModule } from './world/Crossings.js';
 import { PerformingArtsModule } from './career/performing/PerformingArts.js';
+import { StudioLifeModule } from './career/studio/StudioLife.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -490,4 +491,5 @@ export const MODULES = [
   LandReformModule,
   CrossingsModule,
   PerformingArtsModule,
+  StudioLifeModule,
 ];

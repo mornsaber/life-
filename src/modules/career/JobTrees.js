@@ -84,6 +84,7 @@ export const JOB_FIELDS = {
   intl: { label: 'International Organisations', icon: '🌐', ids: ['unSecretariat', 'unAgencies', 'euInstitutions', 'nato', 'intlFinance', 'intlJustice', 'icrc', 'maltaRelief', 'maltaDiplomacy', 'oecd', 'wto', 'interpol', 'commonwealthSec', 'africanUnion', 'aseanSec', 'oas', 'councilOfEurope'] },
   holySee: { label: 'Faith & the Church', icon: '⛪', ids: ['clergy', 'catholicClergy', 'anglicanClergy', 'jesuits', 'moc', 'romanCuria', 'holySeeDiplomacy', 'swissGuard', 'vaticanGendarmerie'] },
 };
+JOB_FIELDS.arts.ids.push('fashionDesign', 'modelling');
 
 /** The fields, in the broad kinds of work they belong to (the job board's headings). */
 export const FIELD_GROUPS = [
