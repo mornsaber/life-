@@ -29,7 +29,9 @@ const ENLISTED = ['Sarbaz (Private)', 'Sarbaz-e Yekom (Private First Class)', 'S
 const OFFICERS = ['Setvan-e Sevom (Second Lieutenant)', 'Setvan-e Yekom (Lieutenant)', 'Sarvan (Captain)', 'Sargord (Major)', 'Sarhang-e Dovom (Lieutenant Colonel)', 'Sarhang (Colonel)', 'Sartip-e Dovom (Brigadier General 2nd class)', 'Sartip (Brigadier General)', 'Sarlashkar (Major General)', 'Sepahbod (Lieutenant General)'];
 // The Islamic Republic has not conferred Arteshbod since 1979: Sepahbod is the top rank in use (the shah's
 // Arteshbod comes back for earlier years through world/Eras.js).
-const NAVY_OFFICERS = ['Navban-e Sevom (Ensign)', 'Navban-e Yekom (Lieutenant)', 'Navsarvan (Lieutenant Commander)', 'Nakhoda-ye Sevom (Commander)', 'Nakhoda-ye Dovom (Captain, junior)', 'Nakhoda-ye Yekom (Captain)', 'Daryadar-e Dovom (Rear Admiral, junior)', 'Daryadar (Rear Admiral)', 'Daryaban (Vice Admiral)', 'Daryasalar (Admiral)'];
+// Grade for grade with the army's: Navsarvan is the naval Sarvan (a lieutenant), the Nakhodas the field
+// grades, Daryadar to Daryabod the Sartips to the Sepahbod (Daryasalar, the admiral, is the Arteshbod's peer).
+const NAVY_OFFICERS = ['Navban-e Sevom (Ensign)', 'Navban-e Yekom (Lieutenant, junior grade)', 'Navsarvan (Lieutenant)', 'Nakhoda-ye Sevom (Lieutenant Commander)', 'Nakhoda-ye Dovom (Commander)', 'Nakhoda-ye Yekom (Captain)', 'Daryadar-e Dovom (Rear Admiral 2nd class)', 'Daryadar (Rear Admiral, lower half)', 'Daryaban (Rear Admiral)', 'Daryabod (Vice Admiral)'];
 const town = (c) => c.split(',')[0];
 const only = (mine) => (b) => ({ ...Object.fromEntries(Object.keys(b ?? {}).map((k) => [k, null])), ...mine });
 

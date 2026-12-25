@@ -6,7 +6,7 @@
  *   ★ star · ✦ the Bath star (a British pip) · ✶ ✷ ✵ ✱ six- and eight-pointed stars · ♛ a crown
  *   (the pattern of the day: see setCrownStyle) · ⚜ the royal arms · ☸ the Ashoka wheel · ✿ ❀ a
  *   flower · ☪ ☾ crescents · ✠ a Maltese cross · ❂ ☀ a sun · 🦅 an eagle · 🍁 a maple leaf ·
- *   ⚔ crossed swords · ⚓ an anchor · ❦ a leaf
+ *   ⚔ crossed swords · ⚓ an anchor · ❦ a leaf · ☫ the Islamic Republic of Iran's emblem
  */
 const f = (n) => Math.round(n * 100) / 100;
 let crownStyle = 'tudor';
@@ -94,7 +94,14 @@ const swords = (cx, cy, r, c) => `${swordAlong(cx - r * 0.78, cy + r * 0.78, cx 
 const anchor = (cx, cy, r, c) => `<circle cx="${f(cx)}" cy="${f(cy - r * 0.78)}" r="${f(r * 0.18)}" fill="none" stroke="${c}" stroke-width="${f(r * 0.1)}"/><path d="M${f(cx)} ${f(cy - r * 0.6)} V${f(cy + r * 0.85)} M${f(cx - r * 0.45)} ${f(cy - r * 0.4)} H${f(cx + r * 0.45)} M${f(cx - r * 0.75)} ${f(cy + r * 0.3)} Q${f(cx - r * 0.6)} ${f(cy + r * 0.95)} ${f(cx)} ${f(cy + r * 0.88)} Q${f(cx + r * 0.6)} ${f(cy + r * 0.95)} ${f(cx + r * 0.75)} ${f(cy + r * 0.3)}" stroke="${c}" stroke-width="${f(r * 0.13)}" fill="none" stroke-linecap="round"/>`;
 const leaf = (cx, cy, r, c) => `<path d="M${f(cx)} ${f(cy - r)} C${f(cx + r * 0.9)} ${f(cy - r * 0.4)} ${f(cx + r * 0.7)} ${f(cy + r * 0.6)} ${f(cx)} ${f(cy + r)} C${f(cx - r * 0.7)} ${f(cy + r * 0.6)} ${f(cx - r * 0.9)} ${f(cy - r * 0.4)} ${f(cx)} ${f(cy - r)} Z" fill="${c}"/>`;
 
+/** Iran's emblem since 1980 (☫): a sword between two pairs of crescents, the whole like a tulip. */
+const iranEmblem = (x, y, r, c) => {
+  const w = f(r * 0.2);
+  const arc = (dx, k) => `<path d="M${f(x + dx * 0.25 * r)} ${f(y - r * k)} Q${f(x + dx * r * (0.55 + k * 0.4))} ${f(y)} ${f(x + dx * 0.25 * r)} ${f(y + r * k)}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
+  return `${arc(-1, 0.55)}${arc(-1, 0.9)}${arc(1, 0.55)}${arc(1, 0.9)}<rect x="${f(x - r * 0.09)}" y="${f(y - r)}" width="${f(r * 0.18)}" height="${f(r * 1.9)}" fill="${c}"/>`;
+};
 const SHAPES = {
+  '☫': iranEmblem,
   '★': (x, y, r, c) => star(x, y, r, c, 5),
   '✦': (x, y, r, c) => bath(x, y, r * 1.2, c),
   '◆': (x, y, r, c) => `<rect x="${f(x - r * 0.6)}" y="${f(y - r * 0.6)}" width="${f(r * 1.2)}" height="${f(r * 1.2)}" transform="rotate(45 ${f(x)} ${f(y)})" fill="${c}"/>`,

@@ -13,7 +13,7 @@
 import { localAgency } from '../modules/world/LocalAgencies.js';
 import { drawGlyphs, setCrownStyle, swordAlong, batonAlong } from './InsigniaShapes.js';
 import { crownOf } from '../modules/world/Crown.js';
-import { eraYear, PRESENT, getEraState } from '../modules/world/Eras.js';
+import { eraYear, PRESENT, getEraState, periodRank } from '../modules/world/Eras.js';
 import { stateIdHook } from '../modules/life/StateIdHook.js';
 /** The Länder of the GDR, for the Volkspolizei's badge (world/PeriodRungs.js has its ranks). */
 const EAST_LAENDER = ['DE-SN', 'DE-TH', 'DE-BB', 'DE-ST', 'DE-MV'];
@@ -86,8 +86,9 @@ const board = ({ cross = 0, wide = false, wideCross = false, vstars = 0, gaps = 
   const sp = [[16, 30], [10, 22], [22, 22], [16, 14]];
   for (let i = 0; i < small; i++) b += `<text x="${sp[i][0]}" y="${sp[i][1]}" font-size="7" text-anchor="middle" fill="${GOLD}">★</text>`;
   if (huge) b += `<text x="16" y="26" font-size="17" text-anchor="middle" fill="${GOLD}">★</text>`;
-  const bp = [[16, 32], [16, 22], [16, 12]];
-  for (let i = 0; i < big; i++) b += `<text x="${bp[i][0]}" y="${bp[i][1]}" font-size="11" text-anchor="middle" fill="${GOLD}">★</text>`;
+  // Four big stars (a Vietnamese senior colonel's, a general's) sit closer and a little smaller.
+  const bp = big >= 4 ? [[16, 34], [16, 26], [16, 18], [16, 10]] : [[16, 32], [16, 22], [16, 12]];
+  for (let i = 0; i < Math.min(4, big); i++) b += `<text x="${bp[i][0]}" y="${bp[i][1]}" font-size="${big >= 4 ? 9 : 11}" text-anchor="middle" fill="${GOLD}">★</text>`;
   return svg(32, b, 40);
 };
 /** Korean police: mugunghwa (rose of Sharon) leaves and flowers; Japanese police: a rank plate with bars and stars. */
@@ -106,6 +107,27 @@ export const crownBadge = (kind = 'sovereign') => svg(34, kind === 'viceRegal'
 /** Russian/Soviet-pattern shoulder boards. */
 const SHOULDER = ['RU', 'BY', 'UA', 'KZ', 'UZ', 'AZ', 'AM', 'KG', 'TJ', 'MN', 'VN', 'KP', 'LA'];
 const HISPANIC = ['ES', 'MX', 'AR', 'CO', 'PE', 'CL', 'VE', 'EC', 'BO', 'UY', 'PY', 'GT', 'HN', 'SV', 'NI', 'CR', 'PA', 'DO', 'CU'];
+/**
+ * An officer ladder's shape, read from its titles in the words of the year: how many company officers,
+ * field officers and generals (or flag officers) it has. Ladders differ: Belarus and Kazakhstan have
+ * four company grades (junior lieutenant to captain), Ukraine three from lieutenant, Vietnam four
+ * field grades, Argentina and Mexico four company grades, Poland's navy no commodore. Drawing by
+ * index alone gave a captain a major's star and a colonel a general's board. Null when unreadable.
+ */
+const FIELD_TITLE = /\b(ma[iy]or|major|maior|sojwa|comandante|kapitan 3|captain 3rd|lieutenant[ -]commander|capitán de corbeta|capitaine de corvette|capitano di corvetta|komandor podporucznik)\b/i;
+const FLAG_TITLE = /(general|generał|tướng|admiral|admirał|amiral|almirante|ammiraglio|đô đốc|brigadier|komodor|kommodor|commodore|jang\b)/i;
+const ONE_STAR_FLAG = /(commodore|komodor|kommodor|\(LH\)|lower half|flotill)/i;
+export function ladderShape(nation, branch, track = 'officer') {
+  if (!nation) return null;
+  let titles = [];
+  try { titles = (branchOf({ nation, branch })?.[track] ?? []).map((t, i) => periodRank(nation, branch, track, i, t)); } catch { return null; }
+  const c = titles.findIndex((t) => FIELD_TITLE.test(t));
+  const s = titles.findIndex((t, i) => i > c && FLAG_TITLE.test(t));
+  if (c < 1 || s <= c) return null;
+  return { titles, c, f: s - c, g: titles.length - s, commodore: ONE_STAR_FLAG.test(titles[s]) };
+}
+/** Flag officer k's place among its ladder's distinct flag titles (a title held at two grades wears one badge). */
+const flagStep = (shape, k) => new Set(shape.titles.slice(shape.c + shape.f, shape.c + shape.f + k + 1)).size;
 const six = (n, color = GOLD) => svg(n * 12 + 8, Array.from({ length: n }, (_, i) => `<text x="${10 + i * 12}" y="23" font-size="14" text-anchor="middle" fill="${color}">✶</text>`).join(''));
 const eight = (n, color = GOLD) => svg(n * 13 + 8, Array.from({ length: n }, (_, i) => `<text x="${10 + i * 13}" y="23" font-size="16" text-anchor="middle" fill="${color}">✷</text>`).join(''));
 const diamonds = (n, color = SILVER) => svg(n * 12 + 8, Array.from({ length: n }, (_, i) => `<text x="${10 + i * 12}" y="23" font-size="13" text-anchor="middle" fill="${color}">◆</text>`).join(''));
@@ -136,9 +158,16 @@ const MIL_STYLES = {
   },
   // Spain and Spanish America: six-pointed stars for lieutenants and captains, eight-pointed for field
   // officers, crossed sword and baton for generals; red slashes for corporals, gold for sergeants.
-  ...Object.fromEntries(HISPANIC.map((cc) => [cc, (k, n) => {
+  ...Object.fromEntries(HISPANIC.map((cc) => [cc, (k, n, branch = 'army', nation = cc) => {
     if (k === 'E') return n <= 1 ? '' : n <= 3 ? slashes(n - 1) : n <= 6 ? slashes(n - 3, GOLD) : chevrons(3, n - 6);
     if (k === 'W') return six(1, SILVER);
+    // Spain has three company grades; Argentina and Mexico four (a teniente primero, a capitán segundo):
+    // read the ladder so a capitán keeps six-pointed stars and a coronel his eight-pointed ones.
+    // Approximation: stars counted up within each tier.
+    const sh = ladderShape(nation, branch ?? 'army');
+    if (sh && n - 1 < sh.c) return six(Math.min(4, n));
+    if (sh && n - 1 < sh.c + sh.f) return eight(Math.min(4, n - sh.c));
+    if (sh) return swordBaton(`<text x="19" y="33" font-size="9" text-anchor="middle" fill="${GOLD}">${'✷'.repeat(Math.min(4, flagStep(sh, n - 1 - sh.c - sh.f)))}</text>`);
     if (n >= 7) return swordBaton(`<text x="19" y="33" font-size="9" text-anchor="middle" fill="${GOLD}">${'✷'.repeat(Math.min(4, n - 6))}</text>`);
     return [six(1), six(2), six(3), eight(1), eight(2), eight(3)][n - 1];
   }])),
@@ -273,6 +302,25 @@ const starsStyle = ({ glyph = '★', field = 'bar', gen = 'swordBaton', emblem =
   if (gen === 'emblem') return starsWith(m, glyph, color, null, emblem || '♛');
   return starsWith(m, glyph, color, gen);
 };
+const SILVER_PL = SILVER;
+/** A Polish soldier's shoulder strap: bars, a sergeant's galon, a chorąży's edging and stars. */
+const plStrap = (n, branch = 'army') => {
+  if (n <= 1) return '';
+  // The navy's straps are dark blue with gold (yellow) bars; the army's and air force's silver on their colour.
+  const naval = branch === 'navy';
+  const SILVER = naval ? GOLD : SILVER_PL;
+  let b = `<rect x="6" y="2" width="20" height="36" rx="4" fill="${naval ? '#1d2b4f' : branch === 'airforce' ? '#5b6f8c' : '#4b5a3a'}" stroke="#2c3524" stroke-width="1"/>`;
+  const barsAt = (k, from = 30) => Array.from({ length: k }, (_, i) => `<rect x="8" y="${from - i * 5}" width="16" height="3" fill="${SILVER}"/>`).join('');
+  if (n <= 3) b += barsAt(n - 1);
+  else if (n <= 6) b += `<rect x="7" y="5" width="18" height="2.4" fill="${SILVER}"/>${barsAt(n - 3)}`;
+  else {
+    b += `<rect x="7.5" y="3.5" width="17" height="33" rx="3" fill="none" stroke="${SILVER}" stroke-width="1.4"/>`;
+    const k = n === 7 ? 1 : 3;
+    b += Array.from({ length: k }, (_, i) => `<text x="16" y="${33 - i * 8}" font-size="7" text-anchor="middle" fill="${SILVER}">★</text>`).join('');
+    if (n >= 9) b += `<rect x="9" y="7" width="14" height="2.4" fill="${SILVER}"/>`;
+  }
+  return svg(32, b, 40);
+};
 /** Indonesia: gold bars, then melati (jasmine), then stars. */
 const idStyle = (k, n) => {
   if (k === 'E') return n <= 1 ? '' : chevrons(Math.min(3, n - 1), Math.max(0, n - 4), '', n >= 5 ? GOLD : RED_CHEVRON);
@@ -308,7 +356,10 @@ const FAMILY = {
   SE: starsStyle({ glyph: '✦', field: 'bar', gen: 'emblem', emblem: '♛♛♛' }),
   DK: starsStyle({ glyph: '✶', field: 'bar', gen: 'wreath', color: SILVER }),
   FI: starsStyle({ glyph: '✿', field: 'bar', gen: 'emblem', emblem: '♌', enlisted: SILVER }),
-  PL: starsStyle({ glyph: '★', field: 'bars2', gen: 'zigzag', color: SILVER, enlisted: SILVER }),
+  // Poland: no chevrons. Privates and corporals wear silver bars (belki) across the shoulder strap,
+  // sergeants a galon over them, warrant officers (chorążowie) stars inside a galon edging.
+  // Approximation: the galon drawn as a band at the strap's top, the senior warrant's extra bar ours.
+  PL: (k, n, branch) => k === 'E' ? plStrap(n, branch) : starsStyle({ glyph: '★', field: 'bars2', gen: 'zigzag', color: SILVER, enlisted: SILVER })(k, n),
   EE: starsStyle({ glyph: '★', field: 'bar', gen: 'wreath' }),
   LV: starsStyle({ glyph: '★', field: 'bar', gen: 'wreath' }),
   LT: starsStyle({ glyph: '★', field: 'bar', gen: 'wreath' }),
@@ -354,7 +405,8 @@ const DEVICE = { navy: '★', coastguard: '⛨', noaa: '▲', usphs: '⚕' };
 /** Lace for officer grade n: 1 full stripe, .5 thin, 2 broad. */
 const LACE = [[1], [1, 0.5], [1, 1], [1, 0.5, 1], [1, 1, 1], [1, 1, 1, 1], [2], [2, 1], [2, 1, 1], [2, 1, 1, 1], [2, 1, 1, 1, 1]];
 function navalLace(n, device = '', curl = false, color = GOLD) {
-  const lace = LACE[Math.max(0, Math.min(10, n - 1))];
+  // n 0: a midshipman's or guardiamarina's single thin stripe, below an ensign's.
+  const lace = n <= 0 ? [0.5] : LACE[Math.min(10, n - 1)];
   let y = 38;
   let body = '';
   for (const w of lace) {
@@ -379,10 +431,30 @@ const crow = (n, { rocker = false, starsAbove = 0, color = RED } = {}) => {
 const groupRate = (n) => svg(30, Array.from({ length: n }, (_, i) => `<rect x="${6 + i * 7}" y="6" width="4" height="22" transform="rotate(-30 ${8 + i * 7} 17)" fill="${SILVER}" stroke="${NAVY}" stroke-width="0.6"/>`).join(''));
 const anchors = (crossed, crown = '') => svg(34, `${crown ? `<text x="17" y="10" font-size="9" text-anchor="middle" fill="${GOLD}">${crown}</text>` : ''}${crossed ? `<text x="12" y="28" font-size="15" text-anchor="middle" fill="${GOLD}" transform="rotate(-25 12 22)">⚓</text><text x="22" y="28" font-size="15" text-anchor="middle" fill="${GOLD}" transform="rotate(25 22 22)">⚓</text>` : `<text x="17" y="28" font-size="17" text-anchor="middle" fill="${GOLD}">⚓</text>`}`);
 
+/**
+ * The lace a navy's officer wears, by the ladder's shape rather than its index (LACE is the US Navy's,
+ * ensign to admiral with a commodore): a navy with four junior grades (guardiamarina, teniente de
+ * corbeta, de fragata, de navío) has its lieutenant on two stripes and its capitán de navío on four,
+ * and one without a commodore (Poland's, Argentina's) has its rear admiral on a broad stripe and one.
+ */
+function laceGrade(nation, branch, n) {
+  const sh = nation ? ladderShape(nation, branch) : null;
+  if (!sh || sh.f !== 3) return n;
+  const i = n - 1;
+  if (i < sh.c) return Math.max(0, 3 - (sh.c - 1 - i));
+  if (i < sh.c + sh.f) return 4 + (i - sh.c);
+  // Flag officers count from the vice admiral (a broad stripe and two) where the ladder has one: a navy
+  // with two grades below him (Iran's) gives the lower both the commodore's single broad stripe.
+  const flags = sh.titles.slice(sh.c + sh.f);
+  const kv = flags.findIndex((t) => /vice|vitse|wicead/i.test(t));
+  const step = flagStep(sh, i - sh.c - sh.f);
+  if (kv >= 0) return Math.min(11, Math.max(7, 9 + step - flagStep(sh, kv)));
+  return Math.min(11, (sh.commodore ? 6 : 7) + step);
+}
 function navalInsignia(kind, n, nation, branch) {
   const commonwealth = COMMONWEALTH.includes(nation ?? '');
   if (kind === 'W') return warrant(Math.max(1, n));
-  if (kind === 'O') return navalLace(n, nation ? '' : DEVICE[branch] ?? '★', Boolean(nation));
+  if (kind === 'O') return navalLace(laceGrade(nation, branch, n), nation ? '' : DEVICE[branch] ?? '★', Boolean(nation));
   if (nation && !commonwealth) return null;
   if (commonwealth) {
     // Able rating, leading rating, petty officer, chief, then the warrant officers.
@@ -484,10 +556,30 @@ export function militaryInsignia(code, nation = null, { branch = null, title = n
     // wide stripe; starshina the lengthwise stripe; warrant officers (praporshchik) stars down the middle.
     if (m[1] === 'OR' || m[1] === 'E') return board([{}, { cross: 1 }, { cross: 2 }, { cross: 3 }, { wideCross: true }, { wide: true }, { vstars: 2 }, { vstars: 3 }, { vstars: 3, wideCross: true }][Math.min(8, n - 1)], army);
     if (m[1] === 'W') return board({ small: Math.min(3, n + 1) }, army);
+    // Soviet-pattern boards by the ladder's own shape: company officers' small stars on one stripe
+    // (junior lieutenant one, lieutenant two, senior lieutenant three, captain four), field officers'
+    // big stars on two (Vietnam's senior colonel four), generals' and admirals' on the zigzag (a
+    // general of the army, or a Vietnamese Đại tướng, the most).
+    const sh = ladderShape(nation, branch);
+    if (sh) {
+      const i = n - 1;
+      if (i < sh.c) {
+        // A ladder that starts at lieutenant (Ukraine's) has no one-star rung; one that skips the
+        // senior lieutenant (Vietnam's, North Korea's) goes from two stars to the captain's four.
+        const junior = /junior|mladsh|molodsh|thiếu úy|second|sowi/i.test(sh.titles[0]);
+        const smallStars = sh.c >= 4 ? i + 1 : sh.c === 3 ? (junior ? [1, 2, 4] : [2, 3, 4])[i] : i + 1;
+        return board({ gaps: 1, small: Math.min(4, smallStars) }, army);
+      }
+      if (i < sh.c + sh.f) return board({ gaps: 2, big: Math.min(4, i - sh.c + 1) }, army);
+      const title = sh.titles[i] ?? '';
+      if (/general armii|general of the army|army general|marshal|marshal/i.test(title)) return board({ zigzag: true, huge: true }, army);
+      if (/đại tướng/i.test(title)) return board({ zigzag: true, big: 4 }, army);
+      return board({ zigzag: true, big: Math.min(4, flagStep(sh, i - sh.c - sh.f)) }, army);
+    }
     // Junior lieutenant one star, lieutenant two, captain four; a major's single big star on two stripes.
     return board([{ gaps: 1, small: 1 }, { gaps: 1, small: 2 }, { gaps: 1, small: 4 }, { gaps: 2, big: 1 }, { gaps: 2, big: 2 }, { gaps: 2, big: 3 }, { zigzag: true, big: 1 }, { zigzag: true, big: 2 }, { zigzag: true, big: 3 }, { zigzag: true, huge: true }, { zigzag: true, huge: true, small: 1 }][Math.min(10, n - 1)], army);
   }
-  const own = MIL_STYLES[nation ?? '']?.(m[1] === 'OR' || m[1] === 'E' ? 'E' : m[1] === 'W' ? 'W' : 'O', n);
+  const own = MIL_STYLES[nation ?? '']?.(m[1] === 'OR' || m[1] === 'E' ? 'E' : m[1] === 'W' ? 'W' : 'O', n, branch, nation);
   if (own !== undefined) return own;
   if (m[1] === 'OF' && commonwealth) {
     // Second lieutenant to brigadier: pips and crowns; generals: crossed sword and baton.

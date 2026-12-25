@@ -62,6 +62,25 @@ const tests = {
     assert.ok(count > 3000, `${count} badges`);
     assert.equal(left.size, 0, `glyphs left as text: ${[...left].slice(0, 12).join(' | ')}`);
   },
+  'a ladder\'s badges follow its shape, not its index (a captain is no major, a colonel no general)'() {
+    const at = (cc, branch, code) => militaryInsignia(code, cc, { branch });
+    const stars = (s) => (s.match(/data-glyph="★"/g) ?? []).length;
+    setEraYear(PRESENT);
+    // Belarus: junior lieutenant one star … captain four small stars; the colonel's three big stars, not a general's zigzag.
+    assert.equal(stars(at('BY', 'army', 'OF-4')), 4);
+    assert.doesNotMatch(at('BY', 'army', 'OF-7'), /M8 6 L12 10/);
+    assert.match(at('BY', 'army', 'OF-8'), /M8 6 L12 10/);
+    // Ukraine starts at lieutenant (two stars); Vietnam's Đại tá wears four big stars on two stripes.
+    assert.equal(stars(at('UA', 'army', 'OF-1')), 2);
+    assert.equal(stars(at('VN', 'army', 'OF-7')), 4);
+    assert.doesNotMatch(at('VN', 'army', 'OF-7'), /M8 6 L12 10/);
+    // Argentina: a capitán's six-pointed stars, a coronel's eight-pointed, generals from the general de brigada.
+    assert.notEqual(at('AR', 'army', 'OF-4'), at('AR', 'army', 'OF-5'));
+    assert.doesNotMatch(at('AR', 'army', 'OF-7'), /baton|sword/i);
+    // Poland: bars, not chevrons, for a kapral.
+    assert.doesNotMatch(at('PL', 'army', 'OR-3'), /<path d="M\d+ \d+ L/);
+    setEraYear(null);
+  },
   'no two ranks side by side share a badge, and old ranks wear their own'() {
     const flags = auditInsignia(['US', 'GB', 'DE', 'FR', 'RU', 'JP', 'IT', 'IN', 'CA', 'AU', 'CN', 'PK', 'ZA', 'AT', 'PL', 'TR'], [1820, 1900, 1940, 1990]);
     assert.deepEqual(flags.slice(0, 8), []);
