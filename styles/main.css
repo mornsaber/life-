@@ -1243,3 +1243,26 @@ main.phone .subtab { border-radius: 999px; }
 .appbar-who { cursor: default; }
 .appbar-face { flex: none; }
 .appbar-text .linklike { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Menu-list tabs (views/MenuList.js): rows that open a section on its own screen ---------- */
+.section-list { margin: 12px 0; gap: 6px; }
+.section-list .menu-head { margin-top: 12px; }
+.section-list .menu-row { padding: 11px 12px; gap: 12px; border-radius: 12px; }
+.section-list .menu-icon { font-size: 22px; width: 30px; }
+.section-list .menu-text b { font-size: 15px; }
+.section-list .menu-chev { font-size: 22px; }
+.menu-row { color: inherit; font: inherit; }
+.sub-head { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 6px 0; }
+.sub-head > .btn { flex: none; white-space: nowrap; max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
+.sub-head h3 { font-size: 18px; font-weight: 800; margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sub-body > .disclosure-flat { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.job-board .job-row.job-pick { display: block; padding: 0; }
+.job-pick-btn {
+  width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 2px;
+  background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.job-pick-btn:hover .job-pick-text b, .job-pick-btn:focus-visible .job-pick-text b { color: var(--blue); }
+.job-pick-text { flex: 1; min-width: 0; font-size: 14px; line-height: 1.3; }
+.job-pick .job-icon { font-size: 20px; width: 28px; flex: none; }
+.job-pick.locked .job-pick-text { opacity: 0.6; }
+.job-pick .menu-chev { font-size: 20px; }
