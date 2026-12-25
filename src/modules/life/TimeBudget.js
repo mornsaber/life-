@@ -1,7 +1,8 @@
 /**
  * Your week: 168 hours, and where the free ones go.
  *
- *   Fixed     sleep (from your routine), your job or school, chores and commuting.
+ *   Fixed     sleep (from your routine), your job or school, chores and commuting (more chores in a
+ *             house without a tap or a washing machine: hometech/Chores.js).
  *   Free      split across six buckets, each with a steady yearly effect:
  *               overtime   performance and pay — and burnout
  *               family     closer to your partner and children
@@ -18,6 +19,7 @@ import { Random } from '../../core/Random.js';
 import { practise, SKILLS } from './Skills.js';
 import { partnerOf, livingChildren, clampRel } from '../people/People.js';
 import { priceLevel } from '../world/Countries.js';
+import { extraChoreHours } from './hometech/Chores.js';
 
 export const BUCKETS = {
   overtime: { label: 'Extra work', icon: '💼', hint: 'Performance up, burnout up' },
@@ -38,7 +40,7 @@ const sleepHours = (state) => ({ short: 42, normal: 56, long: 63 }[state.health?
 export function fixedHours(state) {
   const job = state.career.job ? (state.career.job.partTime ? 22 : 42) : 0;
   const school = state.education?.enrolled || (state.character.age < 18 && state.character.age >= 5) ? 32 : 0;
-  return sleepHours(state) + Math.max(job, school) + 20;
+  return sleepHours(state) + Math.max(job, school) + 20 + extraChoreHours(state);
 }
 export const freeHours = (state) => Math.max(0, 168 - fixedHours(state));
 export const usedHours = (state) => Object.values(timeOf(state).buckets).reduce((s, h) => s + h, 0);
