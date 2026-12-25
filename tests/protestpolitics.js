@@ -6,6 +6,7 @@
  *   node tests/protestpolitics.js
  */
 import assert from 'node:assert/strict';
+import { sync as syncWorld } from '../src/modules/world/History.js';
 import { Engine } from '../src/core/Engine.js';
 import { Store } from '../src/core/State.js';
 import { Random } from '../src/core/Random.js';
@@ -26,6 +27,8 @@ function life(cc, year, { gender = 'female', seed = 7, age = 30, regionId } = {}
   state.character.age = age;
   if (regionId) state.character.regionId = regionId;
   state.prompts = [];
+  // Jumping the age skips the year tick, so bring the world (regimes, laws) up to the life's year by hand.
+  syncWorld(state);
   return { engine, state, ctx: engine.context() };
 }
 const done = () => setCurrentCountry('US');

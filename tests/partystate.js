@@ -98,12 +98,17 @@ const tests = {
     assert.doesNotMatch(html, /Minority leader/);
   },
   'officers join the Party through their unit, and Party standing weighs on promotion boards'() {
-    const { engine, state, ctx } = life({ gender: 'male' }, 5);
-    year(engine, state, 22);
-    state.education.degrees.push({ type: 'highschool', programId: 'highschool', year: 18 }, { type: 'bachelor', programId: 'bachelor', major: 'engineering', schoolId: 'state', gpa: 3.7, year: 22 });
-    enlist(ctx, { branch: 'army', track: 'officer', component: 'active', specialty: 'infantry' });
-    assert.ok(state.military.service);
-    year(engine, state, 2);
+    // A cadet can fail the commissioning course (a fifth or so do): take the first seed whose officer is commissioned.
+    let engine, state;
+    for (let seed = 5; seed < 30; seed++) {
+      ({ engine, state } = life({ gender: 'male' }, seed));
+      year(engine, state, 22);
+      state.education.degrees.push({ type: 'highschool', programId: 'highschool', year: 18 }, { type: 'bachelor', programId: 'bachelor', major: 'engineering', schoolId: 'state', gpa: 3.7, year: 22 });
+      enlist(engine.context(), { branch: 'army', track: 'officer', component: 'active', specialty: 'infantry' });
+      assert.ok(state.military.service);
+      year(engine, state, 2);
+      if (state.military.service?.track === 'officer') break;
+    }
     assert.equal(state.cpc?.status, 'member');
     const svc = state.military.service;
     assert.ok(partyBoardFactor(state, svc) >= 0.7);

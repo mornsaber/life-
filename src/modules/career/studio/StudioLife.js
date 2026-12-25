@@ -18,7 +18,7 @@
  *
  * Sums are today's US dollars (ctx.today). At most one of these prompts a year.
  *
- * state.studio = { tv: year|null, towers: year|null, ownPlace: year|null, aged: true, clefs: true, articled: true, seen: { key: 1 } }
+ * state.studioLife = { tv: year|null, towers: year|null, ownPlace: year|null, aged: true, clefs: true, articled: true, seen: { key: 1 } }
  */
 import { Random } from '../../../core/Random.js';
 import { addHonor } from '../../../core/State.js';
@@ -28,8 +28,8 @@ import { commitOffense } from '../../legal/JusticeSystem.js';
 import { leaveJob } from '../CareerEngine.js';
 import { michelinHere, tvCookFrom, tvShowOf, tippingOf, clefsFrom, showingOf, backdropsFor, housingDriveOf } from './StudioData.js';
 
-const studio = (state) => (state.studio ??= { tv: null, towers: null, ownPlace: null, seen: {} });
-export const studioOf = (state) => state.studio ?? { seen: {} };
+const studio = (state) => (state.studioLife ??= { tv: null, towers: null, ownPlace: null, seen: {} });
+export const studioOf = (state) => state.studioLife ?? { seen: {} };
 const side = (state, salt) => new Random(((state.world?.seed ?? 7) * 2654435761 + yearNow(state) * 7919 + salt) >>> 0);
 const cc = (state) => state.character.countryId ?? 'US';
 const job = (state) => state.career?.job ?? null;
