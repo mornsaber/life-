@@ -413,6 +413,10 @@ import { SyndicatesModule } from './crime/Syndicates.js';
 import { DryYearsModule } from './crime/DryYears.js';
 import { HomeFrontModule } from './world/HomeFront.js';
 import { FrontierModule } from './world/Frontier.js';
+import { RoadsOfTheDayModule } from './vehicles/RoadsOfTheDay.js';
+import { TransitHistoryModule } from './transit/TransitHistory.js';
+import { CollectingModule } from './life/Collecting.js';
+import { PensionHistoryModule } from './retirement/PensionHistory.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -466,4 +470,8 @@ export const MODULES = [
   DryYearsModule,
   HomeFrontModule,
   FrontierModule,
+  RoadsOfTheDayModule,
+  TransitHistoryModule,
+  CollectingModule,
+  PensionHistoryModule,
 ];

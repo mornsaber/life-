@@ -55,7 +55,7 @@ function collectionCard(state) {
   const kinds = collectablesNow(state);
   const groups = kinds.map((c) => { const lots = e.collection.filter((x) => x.kind === c.id); return lots.length ? `<li class="region-row"><span>${c.icon} <b>${esc(c.label)}</b> <small>${lots.length} lot${lots.length === 1 ? '' : 's'}</small></span><small>worth ${money(lots.reduce((s, x) => s + x.value, 0))}</small>${button('Sell at auction', 'estate.sellCollection', { arg: c.id, variant: 'tiny ghost' })}</li>` : ''; }).join('');
   const cost = Math.round(LOT * priceLevel(state));
-  return card('Collections', `${groups ? `<ul class="history">${groups}</ul>` : ''}<div class="action-grid">${kinds.map((c) => button(`${c.icon} ${c.label}`, 'estate.collect', { arg: c.id, variant: 'small', hint: money(cost), disabled: state.finances.cash < cost })).join('')}</div><p class="fine">Markets rise and fall by decade; some lots turn out to be fakes. The auctioneer takes a fifth when you sell.</p>`, { icon: '🖼️', open: Boolean(groups) });
+  return card('Collections', `${groups ? `<ul class="history">${groups}</ul>` : ''}<div class="action-grid">${kinds.map((c) => button(`${c.icon} ${c.label}`, 'estate.collect', { arg: c.id, variant: 'small', hint: money(cost), disabled: state.finances.cash < cost })).join('')}</div>${groups ? button('🔍 Have it appraised', 'collecting.appraise', { variant: 'tiny ghost', hint: 'Find the fakes before a buyer does' }) : ''}<p class="fine">Markets rise and fall by decade; some lots turn out to be fakes. The auctioneer takes a fifth when you sell.</p>`, { icon: '🖼️', open: Boolean(groups) });
 }
 
 export function propertyView(state) {

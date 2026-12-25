@@ -49,6 +49,10 @@ export const COLLECTABLES = {
   books: { label: 'First editions', icon: '📚', from: 1900, drift: () => 0.03 },
   watches: { label: 'Vintage watches', icon: '⌚', from: 1980, drift: (y) => (y < 2015 ? 0.07 : 0.03) },
   comics: { label: 'Comic books', icon: '💥', from: 1975, drift: (y) => (y < 1993 ? 0.1 : y < 2000 ? -0.08 : 0.06) },
+  // Sports cards: the 1980s boom, the "junk wax" bust of the 1990s, the pandemic boom of 2020–21. Approximation: yearly drifts.
+  cards: { label: 'Sports cards', icon: '⚾', from: 1975, drift: (y) => (y < 1980 ? 0.04 : y < 1992 ? 0.15 : y < 2001 ? -0.1 : y < 2020 ? 0.03 : y < 2022 ? 0.4 : -0.12) },
+  // Beanie Babies: bought as an investment in 1996–99, worth almost nothing after the 1999 crash.
+  beanies: { label: 'Beanie Babies (tags on)', icon: '🧸', from: 1996, drift: (y) => (y < 1999 ? 0.5 : y < 2002 ? -0.45 : -0.1) },
 };
 export const collectablesNow = (state, y = yearNow(state)) => Object.entries(COLLECTABLES).filter(([, c]) => y >= c.from).map(([id, c]) => ({ id, ...c }));
 export const LOT = 20000;

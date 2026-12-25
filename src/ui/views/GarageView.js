@@ -8,6 +8,7 @@ import { esc, money, button, card, kv, chip } from '../Components.js';
 import { vehicleInEra, VEHICLE_TYPES, CATEGORIES, vehiclesOf, typeOf, premiumFor, riskMultiplier, purchaseCheck, autoRate, loanPayment, leasePayment, canCharter } from '../../modules/vehicles/Vehicles.js';
 import { hasCredential } from '../../modules/credentials/LicensingEngine.js';
 import { yearNow, creditScoresExist } from '../../modules/world/Eras.js';
+import { gettingAroundCard } from './GettingAroundCards.js';
 
 function ownedCard(state) {
   const list = vehiclesOf(state);
@@ -60,7 +61,7 @@ function showroom(state, ui = {}) {
 
 export function garageView(state, ui = {}) {
   if (!state.vehicles) return '';
-  return `${commuteCard(state)}${ownedCard(state)}${state.character.age >= 16 ? showroom(state, ui) : ''}`;
+  return `${commuteCard(state)}${gettingAroundCard(state)}${ownedCard(state)}${state.character.age >= 16 ? showroom(state, ui) : ''}`;
 }
 
 /** How you get to work or school, and what it costs. */
