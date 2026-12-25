@@ -375,6 +375,10 @@ import { AtelierModule } from './media/AvantGarde.js';
 import { BroadcastModule } from './media/Broadcast.js';
 import { FoodOfTheDayModule } from './life/FoodOfTheDay.js';
 import { DressOfTheDayModule } from './life/DressOfTheDay.js';
+import { ProtestMovementsModule } from './civic/ProtestMovements.js';
+import { ExileModule } from './world/Exile.js';
+import { RevolutionArcsModule } from './world/RevolutionArcs.js';
+import { CampaignErasModule } from './politics/CampaignEras.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -390,4 +394,8 @@ export const MODULES = [
   BroadcastModule,
   FoodOfTheDayModule,
   DressOfTheDayModule,
+  ProtestMovementsModule,
+  ExileModule,
+  RevolutionArcsModule,
+  CampaignErasModule,
 ];

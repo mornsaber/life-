@@ -15,6 +15,7 @@ import { regimeHere, setRegimeOverrides } from './Regimes.js';
 import { sanctionsOn } from './Regimes.js';
 import { commitOffense } from '../legal/JusticeSystem.js';
 import { COUNTRIES } from './Countries.js';
+import { historicRevolutionHere } from './RevolutionArcs.js';
 
 const UNFREE = ['authoritarian', 'oneParty', 'junta', 'theocracy', 'hybrid', 'absoluteMonarchy', 'totalitarian', 'transitional'];
 const SPARKS = ['A street vendor set himself alight outside a government office.', 'The election results were announced before the polls closed.', 'A young woman died in police custody.', 'Bread prices doubled overnight.', 'A leaked video showed the leader\'s family on a yacht while hospitals ran out of medicine.'];
@@ -27,7 +28,7 @@ export function revolutionTick(main) {
   const { state } = main;
   const cc = here(state);
   const reg = regimeHere(state);
-  if (!UNFREE.includes(reg.kind) || state.character.age < 14) return;
+  if (!UNFREE.includes(reg.kind) || state.character.age < 14 || historicRevolutionHere(state)) return;
   const rng = sideRng(state);
   const w = state.world;
   w.unrest ??= {};
