@@ -184,7 +184,8 @@ function offerPosting(ctx, pack) {
   const open = (pack.postings ?? []).filter((p) => applies(state, pack, p) && gradeOf(state) >= (p.minGrade ?? 0) && yearsIn(state, pack) >= (p.minYears ?? 0) && !(p.once && v.postings.some((x) => x.id === p.id)));
   if (!open.length || !rng.chance(pack.postingOdds ?? 0.1)) return false;
   const p = rng.pick(open);
-  const place = p.places ? rng.pick(p.places.filter((c) => COUNTRIES[c] && c !== cc(state))) : null;
+  const places = typeof p.places === 'function' ? p.places(state) : p.places;
+  const place = places ? rng.pick(places.filter((c) => COUNTRIES[c] && c !== cc(state))) ?? null : null;
   ctx.prompt({
     type: 'vocation.posting', icon: p.icon ?? '🧳', title: nameOf(state, p),
     text: typeof p.text === 'function' ? p.text(state, place) : `${p.text}${place ? ` In ${COUNTRIES[place].flag ?? ''} ${COUNTRIES[place].name}.` : ''}`,

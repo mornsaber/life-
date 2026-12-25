@@ -36,6 +36,7 @@ import { isEmployed } from '../../core/State.js';
 import { branchOf, rankOf } from '../../modules/military/MilitaryEngine.js';
 import { courtTitle } from '../../modules/legal/Judiciary.js';
 import { holySeeCard } from './HolySeeView.js';
+import { clergyLifeCard } from './ClergyLifeCard.js';
 import { engineParts } from './EngineViews.js';
 import { menuScreen, subArg } from './MenuList.js';
 import { previewPay } from '../../modules/career/SeniorMoves.js';
@@ -619,7 +620,7 @@ export function careerView(state, ui = {}) {
     r(() => (['merchantMarine', 'maritimeFaculty'].includes(job.professionId) ? merchantReserveCard(state) : ''), { id: 'reserve' }),
   ] : [];
   const gettingOn = [workLifeCard, careerPlayCard, advancementCard, companyCard, ministryCard, boardroomCard, chiefCard, governorCard, postingsCard, commandCard, wearCard].map((f) => r(() => f(state)));
-  const field = [medPracticeCard, vocationCard, caseFilesCard, lawPracticeCard, policeCard, fireCard, emsCard, principalCard, crewCard, caseBookCard, scenesCard, clinicalCard, sesCard, researchCard, labCard, scienceCard, publishingCard, emeritusCard, careerCredentialsSummary, unionCards, (st) => equipmentCard(st, 'job'), gearCard, shipCard, bureauCard, mediaCards, sportCard, proSportCard, (st) => (job && getProfession(job.professionId)?.intl ? intlOrgsCard(st) : ''), holySeeCard].map((f) => r(() => f(state)));
+  const field = [medPracticeCard, vocationCard, caseFilesCard, lawPracticeCard, policeCard, fireCard, emsCard, principalCard, crewCard, caseBookCard, scenesCard, clinicalCard, sesCard, researchCard, labCard, scienceCard, publishingCard, emeritusCard, careerCredentialsSummary, unionCards, (st) => equipmentCard(st, 'job'), gearCard, shipCard, bureauCard, mediaCards, sportCard, proSportCard, (st) => (job && getProfession(job.professionId)?.intl ? intlOrgsCard(st) : ''), holySeeCard, clergyLifeCard].map((f) => r(() => f(state)));
   const finding = [
     r(board, { id: 'board', when: () => true, icon: '📰', title: 'Job Board', sub: () => (job ? 'Openings elsewhere' : `${opens} job${opens === 1 ? '' : 's'} open to you`), child: (pid) => jobDetail(state, pid) }),
     r(() => directEntryCard(state), { id: 'directEntry' }),

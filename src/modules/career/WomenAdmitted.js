@@ -19,8 +19,10 @@ export const WOMEN_ADMITTED = {
   diplomacy: { US: 1922, NO: 1921, SE: 1925, FR: 1930, GB: 1946, default: 1935 },
   judges: { US: 1870, GB: 1962, FR: 1946, DE: 1922, IT: 1963, JP: 1949, IN: 1937, default: 1925 },
   // Ordination: the Church of England's first women priests in 1994 (deacons 1987); the American
-  // Episcopal Church's in 1976; Rome and the Jesuits ordain no women.
-  anglicanClergy: { US: 1976, CA: 1976, NZ: 1977, AU: 1992, GB: 1994, IE: 1990, default: 1994 },
+  // Episcopal Church's in 1976; Kenya's in 1983, Southern Africa's in 1992; the Church of Nigeria
+  // ordains no women priests. Rome and the Jesuits ordain no women. (Women bishops and other
+  // churches' ministers: community/ClergyCalling.js.)
+  anglicanClergy: { US: 1976, CA: 1976, NZ: 1977, KE: 1983, AU: 1992, ZA: 1992, GB: 1994, IE: 1990, NG: 9999, default: 1994 },
   catholicClergy: { default: 9999 },
   clergy: { US: 1853, GB: 1917, default: 1920 },
   // Airline captains: Emily Warner (Frontier) 1973; British Airways' first woman pilot 1987.
