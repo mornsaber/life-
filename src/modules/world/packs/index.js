@@ -23,10 +23,12 @@ import { NG } from './NG.js';
 import { KE } from './KE.js';
 import { ZA } from './ZA.js';
 import { ID } from './ID.js';
+import { AR } from './AR.js';
 import { NATIONS } from './nations/index.js';
 import { SKETCHES } from './sketches/index.js';
 
 export const PACKS = [NZ, IE, ES, NL, SE, BR, SG, IL, PS, CN, NG, KE, ZA, ID, ...NATIONS, ...SKETCHES];
+PACKS.push(AR);
 
 const entryFor = (p, table, key) => {
   const own = p.tables?.[key];
