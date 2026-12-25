@@ -5,6 +5,7 @@
  */
 import { optionOfDay } from '../../modules/world/Eras.js';
 import { showbizOf, showbizKind } from '../../modules/career/Showbiz.js';
+import { performingSection } from './PerformingView.js';
 import { clubOf } from '../../modules/career/SportClubs.js';
 import { institutionOf, KINDS as INSTITUTION_KINDS } from '../../modules/career/Institutions.js';
 import '../../modules/career/engines/MoreCareers.js';
@@ -256,7 +257,7 @@ function institutionSection(state) {
 /** Every engine that applies to the job you hold: the first one open, the rest folded. */
 export function engineSections(state) {
   if (!state.career.job) return '';
-  const parts = [institutionSection(state), showbizSection(state), clubSection(state), emSection(state), diplomacySection(state), missionsSection(state), classroomSection(state), officeSection(state), dealsSection(state), shiftSection(state), investigationSection(state), caseSection(state), bookSection(state), projectSection(state), seasonSection(state), audienceSection(state), routeSection(state), tradeSection(state)].filter(Boolean);
+  const parts = [institutionSection(state), showbizSection(state), performingSection(state), clubSection(state), emSection(state), diplomacySection(state), missionsSection(state), classroomSection(state), officeSection(state), dealsSection(state), shiftSection(state), investigationSection(state), caseSection(state), bookSection(state), projectSection(state), seasonSection(state), audienceSection(state), routeSection(state), tradeSection(state)].filter(Boolean);
   if (parts.length) parts[0] = parts[0].replace('<details class="disclosure"', '<details class="disclosure" open');
   return parts.join('') + incidentsSection(state);
 }

@@ -16,6 +16,7 @@ import { Random, clamp } from '../../core/Random.js';
 import { addHonor, currentYear } from '../../core/State.js';
 import { priceLevel } from '../world/Countries.js';
 import { yearNow } from '../world/Eras.js';
+import { screenIndustry, bigStage } from './performing/Industries.js';
 
 const GENRES = ['drama', 'comedy', 'action', 'thriller', 'romance', 'horror', 'sci-fi'];
 const TITLES = [['The', 'A', 'Last', 'Before the', 'After the', 'Inside the'], ['Harbour', 'Silence', 'Long Night', 'Northern Line', 'Garden', 'Verdict', 'Heist', 'Storm', 'Summer']];
@@ -43,9 +44,9 @@ function menuOf(state, k) {
   const y = yearNow(state);
   if (k === 'acting') return {
     ...(y >= 1948 ? { series: ROLES.series } : y >= 1925 ? { series: { ...ROLES.series, label: '📻 A radio serial', pay: 30000 } } : {}),
-    ...(y >= 1910 ? { studio: { ...ROLES.studio, label: y < 1927 ? '🎞️ A part in a silent picture' : ROLES.studio.label, pay: ROLES.studio.pay * (y < 1950 ? 0.3 : 1) } } : {}),
+    ...(y >= 1910 ? { studio: { ...ROLES.studio, label: y < 1927 ? '🎞️ A part in a silent picture' : (state.character.countryId ?? 'US') === 'US' ? ROLES.studio.label : `🎬 A supporting part in a picture (${screenIndustry(state.character.countryId, y)?.name ?? 'the studios'})`, pay: ROLES.studio.pay * (y < 1950 ? 0.3 : 1) } } : {}),
     ...(y >= 1960 ? { indie: ROLES.indie } : {}),
-    stage: { ...ROLES.stage, label: y < 1900 ? '🎭 A season at the Theatre Royal' : ROLES.stage.label },
+    stage: { ...ROLES.stage, label: y < 1900 ? '🎭 A season at the Theatre Royal' : `🎭 A play on ${bigStage(state.character.countryId ?? 'US', y)}` },
   };
   return {
     ...(y >= 1950 ? { label: RECORDS.label } : y >= 1900 ? { label: { ...RECORDS.label, label: '💿 A record for the gramophone', pay: 20000 } } : {}),
@@ -70,6 +71,7 @@ export function showbizTick(main) {
   const genre = rng.pick(GENRES);
   const typecast = S.typecast;
   const menu = menuOf(state, k);
+  if (state.performing?.blacklisted && !state.performing.blacklisted.lifted) { delete menu.series; delete menu.studio; } // the blacklist: career/performing/PerformingArts.js
   const options = Object.entries(menu).filter(([id]) => !typecast || k === 'music' || id !== 'indie' || S.agent?.tier === 'major').map(([id, r]) => ({ id, label: r.label, hint: `≈$${Math.round(r.pay * priceLevel(state) * (S.agent ? 1.3 : 1)).toLocaleString()}` }));
   options.push({ id: 'pass', label: '🛋️ Turn everything down this year' });
   main.prompt({ type: 'showbiz.offer', icon: k === 'acting' ? '🎬' : '🎤', title: S.agent ? 'Your Agent Calls' : 'This Year\'s Auditions', text: k === 'acting' ? `What's on the table this year${typecast ? ` — mostly ${typecast} parts; you've been typecast` : ''}. The genre: ${genre}.` : 'The label wants to know what\'s next.', data: { genre }, options });
