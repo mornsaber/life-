@@ -255,9 +255,6 @@ export const AGENCIES = {
   RO: {
     gendarmerie: { name: 'Jandarmeria Română', employers: ['Inspectoratul de Jandarmi Județean'], titles: { gendarme: 'Jandarm', corporal: 'Caporal', sergeant: 'Sergent', adjutant: 'Plutonier', lieutenant: 'Locotenent', captain: 'Căpitan', major: 'Maior', ltColonel: 'Locotenent-colonel', colonel: 'Colonel', general: 'General' } },
   },
-  UA: {
-    gendarmerie: { name: 'Natsionalna Hvardiya Ukrainy (NGU)', employers: ['NGU Brigade'], titles: { gendarme: 'Soldat', corporal: 'Starshyi soldat', sergeant: 'Serzhant', adjutant: 'Starshyna', lieutenant: 'Leitenant', captain: 'Kapitan', major: 'Maior', ltColonel: 'Pidpolkovnyk', colonel: 'Polkovnyk', general: 'General' }, fromYear: 2014 },
-  },
   MA: {
     gendarmerie: { name: 'Gendarmerie Royale', employers: ['Compagnie de la Gendarmerie Royale'], titles: { gendarme: 'Gendarme', corporal: 'Brigadier', sergeant: 'Maréchal des logis', adjutant: 'Adjudant', lieutenant: 'Lieutenant', captain: 'Capitaine', major: 'Commandant', ltColonel: 'Lieutenant-colonel', colonel: 'Colonel', general: "Général de corps d'armée" } },
   },
