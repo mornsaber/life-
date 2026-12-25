@@ -9,6 +9,7 @@ import { PRODUCTS, LABS, BUYS, priceHere, canImport, kg } from '../../modules/cr
 import { JUVENILE_CRIMES, juvenileCrimeHere } from '../../modules/crime/Gangs.js';
 import { corruptionHere, drugLawHere, gunsHere, crimeLevelHere } from '../../modules/crime/CrimeWorld.js';
 import { underworldCard } from './UnderworldView.js';
+import { syndicateCards } from './SyndicateCards.js';
 import { meOf } from '../../modules/legal/Underworld.js';
 import { partnerOf } from '../../modules/people/People.js';
 import { schemesOf, SCHEMES, regulatorsHere } from '../../modules/crime/WhiteCollar.js';
@@ -247,7 +248,7 @@ export function crimeView(state, ui = {}) {
 
 export function underworldView(state) {
   const card0 = underworldCard(state);
-  return card0 || card('The Underworld', empty(meOf(state) ? '' : 'No outfit knows your name yet. Build a reputation on the street first.'), { icon: '🕴️' });
+  return (card0 || card('The Underworld', empty(meOf(state) ? '' : 'No outfit knows your name yet. Build a reputation on the street first.'), { icon: '🕴️' })) + syndicateCards(state);
 }
 
 /** With nothing open: your record, and how earlier cases ended. */
