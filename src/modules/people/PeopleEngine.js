@@ -48,6 +48,7 @@ import { childMortality, childCause, maternalRisk, childbirthCause, periodRng } 
 import { longevityFactor } from '../world/Eras.js';
 import { parentsEstate, spouseDied } from './Succession.js';
 import { statuteIn } from '../politics/StatuteBook.js';
+import { spouseEarnings, spouseKept } from './SpouseWork.js';
 
 /** Where a partner from abroad comes from: playable countries (with their own names) and a few others. */
 const NATIONALITIES = ['CA', 'MX', 'DE', 'IN', 'PH', 'BR', 'KR', 'NG', 'FR', 'CN', 'GB', 'Ukraine'];
@@ -57,7 +58,6 @@ const MAJORS = ['business', 'nursing', 'education', 'computerScience', 'biology'
 const INHERITANCE = { low: [0, 5000], middle: [10000, 150000], upper: [200000, 1500000] };
 const CHILD_SUPPORT = { first: 0.17, each: 0.08, cap: 0.35 };
 export const ARREARS_HOLD = 5000;
-const SPOUSE_OWN_SPENDING = 0.5;
 export const WEDDINGS = { courthouse: { label: 'Courthouse wedding', cost: 300, icon: '🏛️' }, small: { label: 'Small wedding', cost: 12000, icon: '💐' }, big: { label: 'Big wedding', cost: 35000, icon: '💒' } };
 const HOLD_LICENSES = ['driverLicense', 'cdlA', 'realEstate', 'barLicense', 'cpa', 'rn', 'teachingCert', 'journeymanElectrician', 'journeymanPlumber', 'cosmetologyLicense'];
 
@@ -238,16 +238,17 @@ function partnerTick(ctx) {
   const age = ageOf(state, partner);
   if (age >= 22 && age < 65) {
     partner.careerIncome = Math.round(partner.careerIncome * rng.float(1.0, 1.03));
-    partner.income = partner.job ? partner.careerIncome : 0;
+    partner.income = partner.job ? spouseEarnings(state, partner) : 0;
   } else if (age >= 65) {
     // A state pension only where one exists yet (from 1889 in Germany, 1908 in Britain, 1935 in the US).
     partner.income = (statuteIn(state, 'statePension') ? spouseSocialSecurity(partner) : 0) + (partner.sector === 'public' ? Math.round(partner.careerIncome * 0.3) : 0);
     partner.job = null;
   }
   if (partner.relation === 'spouse' && partner.income > 0) {
-    ctx.earn(partner.income, `${partner.firstName}'s income`, { ssCovered: false });
-    // Their own spending (car, phone, clothes, their own savings) — the rest pools into the household.
-    ctx.spend(Math.round(partner.income * SPOUSE_OWN_SPENDING), `${partner.firstName}'s personal spending`, { allowDebt: true });
+    // Tagged as the spouse's, for how the couple is taxed (life/Taxes.js coupleTax).
+    if (ctx.earn(partner.income, `${partner.firstName}'s income`, { ssCovered: false })) state.finances.ledger.income.at(-1).spouse = true;
+    // Their own spending (car, phone, clothes, their own savings) — the rest pools into the household (people/SpouseWork.js: joint or separate).
+    ctx.spend(spouseKept(state, partner), `${partner.firstName}'s personal spending`, { allowDebt: true });
   }
   // Endings: dating partners drift away; unhappy spouses file.
   if (partner.relation !== 'spouse' && partner.relationship < 25 && rng.chance(0.45)) {

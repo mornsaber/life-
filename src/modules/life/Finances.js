@@ -18,7 +18,7 @@ import { ltcgTax } from '../investing/Assets.js';
 import { coverage } from '../health/Insurance.js';
 import { isMarried, spouseIncome, minorChildren, ageOf } from '../people/People.js';
 import { fileBankruptcy, ch13Tick, debtCrisisPrompt, dmpOfferPrompt, dmpTick, startDmp } from './Bankruptcy.js';
-import { itemizedDeductions, standardDeduction, carryUnpaidTax } from './Taxes.js';
+import { itemizedDeductions, standardDeduction, carryUnpaidTax, coupleTax } from './Taxes.js';
 import { cardObligation, settleCards } from './CreditCards.js';
 import { countryOf, nationalIncomeTax, socialContributions, childBenefit } from '../world/Countries.js';
 import { knob } from '../../core/Difficulty.js';
@@ -134,7 +134,9 @@ export const Finances = {
     const agi = Math.max(0, ordinary - deductions);
     // Married filing jointly: brackets and the standard deduction double (≈ splitting income in half).
     const married = isMarried(state);
-    const joint = (fn, amount) => (married ? 2 * fn(amount / 2) : fn(amount));
+    // How the couple is taxed (life/Taxes.js coupleTax): income split, each separately, or as one.
+    const spouseShare = ordinary > 0 ? f.ledger.income.reduce((sum, i) => sum + (i.spouse ? i.amount : 0), 0) / ordinary : 0;
+    const joint = (fn, amount) => (married ? coupleTax(state, fn, amount, spouseShare) : fn(amount));
     // States tax capital gains as ordinary income.
     // The legislature can cut or raise the state's rates (politics/Laws).
     const stateRate = { cut: 0.8, standard: 1, hike: 1.2 }[lawValue(state, 'stateIncomeTax')] ?? 1;

@@ -440,6 +440,7 @@ import { CybercrimeModule } from './crime/Cybercrime.js';
 import { ClergyLifeModule } from './community/ClergyLife.js';
 import { PrisonErasModule } from './legal/PrisonEras.js';
 import { PolicingScandalsModule } from './world/PolicingScandals.js';
+import { SpouseWorkModule } from './people/SpouseWork.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -520,4 +521,5 @@ export const MODULES = [
   ClergyLifeModule,
   PrisonErasModule,
   PolicingScandalsModule,
+  SpouseWorkModule,
 ];

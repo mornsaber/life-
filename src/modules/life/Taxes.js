@@ -12,6 +12,7 @@
  * }
  */
 import { STANDARD_DEDUCTION } from '../career/CareerEngine.js';
+import { yearNow } from '../world/Eras.js';
 
 const US = (state) => (state.character.countryId ?? 'US') === 'US';
 /** Who collects: the IRS in America, the tax office elsewhere. */
@@ -45,6 +46,53 @@ export function itemizedDeductions(state, { stateTax, agi }) {
 }
 
 export const standardDeduction = (married) => STANDARD_DEDUCTION * (married ? 2 : 1);
+
+/**
+ * How a married couple's income was taxed, by country, from the year given:
+ *   split      income splitting: the joint return halves the income and doubles the tax on the
+ *              half (the US joint return, Revenue Act 1948; West Germany's Ehegattensplitting
+ *              after the 1957 constitutional ruling, from 1958; France's quotient familial, 1945;
+ *              Ireland after Murphy v Attorney General, 1980)
+ *   separate   each spouse is taxed on their own income (Britain's independent taxation, 1990;
+ *              Sweden 1971; Italy after the 1976 constitutional ruling; Spain 1989; Japan's
+ *              Shoup reforms, 1950; Canada, Australia and New Zealand always; the US before 1948,
+ *              outside the community-property states)
+ *   aggregate  the wife's income is added to the husband's and taxed as his, at his top rate
+ *              (Britain until 1990, Ireland until 1980, West Germany until 1958…)
+ * Approximation: Britain's married man's allowance and wife's earned income relief, the US
+ * community-property states before 1948, Ireland's 2000 individualisation and optional
+ * separate assessment are not modelled; '*' is a rough default for the rest of the world.
+ */
+const COUPLE_TAX = {
+  US: [[0, 'separate'], [1948, 'split']],
+  GB: [[0, 'aggregate'], [1990, 'separate']],
+  IE: [[0, 'aggregate'], [1980, 'split']],
+  DE: [[0, 'aggregate'], [1958, 'split']],
+  FR: [[0, 'aggregate'], [1945, 'split']],
+  SE: [[0, 'aggregate'], [1971, 'separate']],
+  NL: [[0, 'aggregate'], [1973, 'separate']],
+  DK: [[0, 'aggregate'], [1970, 'separate']],
+  IT: [[0, 'aggregate'], [1976, 'separate']],
+  ES: [[0, 'aggregate'], [1989, 'separate']],
+  JP: [[0, 'aggregate'], [1950, 'separate']],
+  CA: [[0, 'separate']], AU: [[0, 'separate']], NZ: [[0, 'separate']],
+  '*': [[0, 'aggregate'], [1975, 'separate']],
+};
+export const COUPLE_TAX_LABEL = { split: 'filing jointly (income split)', separate: 'taxed separately', aggregate: 'taxed as one (her income added to his)' };
+/** 'split' | 'separate' | 'aggregate': how a married couple is taxed here this year. */
+export function coupleTaxMode(state, country = state.character.countryId ?? 'US') {
+  const y = yearNow(state);
+  const rules = COUPLE_TAX[country] ?? COUPLE_TAX['*'];
+  return rules.filter(([from]) => y >= from).at(-1)[1];
+}
+/** Tax `fn` on a married couple's `amount`, `spouseShare` of it the spouse's own (0..1). */
+export function coupleTax(state, fn, amount, spouseShare = 0) {
+  const mode = coupleTaxMode(state);
+  if (mode === 'split') return 2 * fn(amount / 2);
+  if (mode === 'aggregate') return fn(amount);
+  const s = Math.max(0, Math.min(1, spouseShare));
+  return fn(amount * (1 - s)) + (s ? fn(amount * s) : 0);
+}
 
 /** Yearly odds the IRS audits last year's return. */
 export function auditOdds(state) {
