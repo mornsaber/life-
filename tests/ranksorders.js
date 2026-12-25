@@ -37,7 +37,7 @@ const tests = {
     assert.equal(at('TR', 1950, 5), 'Albay');
     assert.equal(at('EG', 1940, 3), 'Bimbashi');
     assert.equal(at('IR', 1970, 9), 'Arteshbod');
-    assert.equal(at('IR', 1990, 9), 'Sepahbod');
+    assert.match(at('IR', 1990, 9), /^Sepahbod/);
   },
   'orders of the regime of the day'() {
     assert.match(names(ordersAt('RU', 1880)), /St\. Anna/);

@@ -68,6 +68,8 @@ t('the law book carries public ownership of each sector, at history\'s value', (
 t('privatise a sector by statute: your employer changes hands', () => {
   const w = life('GB', 1960);
   hire(w.ctx, { professionId: 'railroad', levelId: getProfession('railroad').levels[0].id, employer: employer(w, 'railroad') });
+  // Shield the job from a random layoff: this test is about who owns the employer, not about keeping the job.
+  w.state.career.job.abilities = [...(w.state.career.job.abilities ?? []), 'tenure'];
   w.state.prompts = []; w.engine.ageUp(); w.state.prompts = [];
   assert.equal(w.state.career.job.employer.ownership, 'state');
   setLaw(w.state, 'GB', 'ownership_rail', false);

@@ -18,6 +18,8 @@ function life(cc, birth, age, seed = 4) {
   const engine = new Engine({ store: new Store(memory()), rng: new Random(seed), modules: MODULES });
   engine.newLife({ countryId: cc, startYear: birth });
   for (let i = 0; i < age; i++) { engine.state.prompts = []; engine.state.stats.health = 90; engine.ageUp(); }
+  // A life can still end young (accident, epidemic): try the next seed rather than test a dead person.
+  if (!engine.state.character.alive && seed < 40) return life(cc, birth, age, seed + 1);
   return { engine, state: engine.state };
 }
 /** A grown person in a given year, without living the years (for the pure lookups). */

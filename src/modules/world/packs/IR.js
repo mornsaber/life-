@@ -26,7 +26,9 @@ const R = (...colors) => colors.map((c) => [c, 1]);
 const MIN_MONTH = 104000000;
 const prov = (name, extra = {}) => ({ name, incomeTax: [], propertyTax: 0.002, salesTax: 0.1, rightToWork: false, cannabis: false, dui: { fineMult: 1, suspendYears: 1 }, minWage: ppp(MIN_MONTH * 12 / 2300), population: 'large', disasters: { earthquake: 0.04, flood: 0.03 }, ...extra });
 const ENLISTED = ['Sarbaz (Private)', 'Sarbaz-e Yekom (Private First Class)', 'Sarjukheh (Corporal)', 'Gorouhban-e Sevom (Sergeant 3rd class)', 'Gorouhban-e Dovom (Sergeant 2nd class)', 'Gorouhban-e Yekom (Sergeant 1st class)', 'Ostovar-e Dovom (Warrant Officer 2nd class)', 'Ostovar-e Yekom (Warrant Officer 1st class)', 'Ostovar-e Yekom (senior)'];
-const OFFICERS = ['Setvan-e Sevom (Second Lieutenant)', 'Setvan-e Yekom (Lieutenant)', 'Sarvan (Captain)', 'Sargord (Major)', 'Sarhang-e Dovom (Lieutenant Colonel)', 'Sarhang (Colonel)', 'Sartip-e Dovom (Brigadier General 2nd class)', 'Sartip (Brigadier General)', 'Sarlashkar (Major General)', 'Arteshbod (General)'];
+const OFFICERS = ['Setvan-e Sevom (Second Lieutenant)', 'Setvan-e Yekom (Lieutenant)', 'Sarvan (Captain)', 'Sargord (Major)', 'Sarhang-e Dovom (Lieutenant Colonel)', 'Sarhang (Colonel)', 'Sartip-e Dovom (Brigadier General 2nd class)', 'Sartip (Brigadier General)', 'Sarlashkar (Major General)', 'Sepahbod (Lieutenant General)'];
+// The Islamic Republic has not conferred Arteshbod since 1979: Sepahbod is the top rank in use (the shah's
+// Arteshbod comes back for earlier years through world/Eras.js).
 const NAVY_OFFICERS = ['Navban-e Sevom (Ensign)', 'Navban-e Yekom (Lieutenant)', 'Navsarvan (Lieutenant Commander)', 'Nakhoda-ye Sevom (Commander)', 'Nakhoda-ye Dovom (Captain, junior)', 'Nakhoda-ye Yekom (Captain)', 'Daryadar-e Dovom (Rear Admiral, junior)', 'Daryadar (Rear Admiral)', 'Daryaban (Vice Admiral)', 'Daryasalar (Admiral)'];
 const town = (c) => c.split(',')[0];
 const only = (mine) => (b) => ({ ...Object.fromEntries(Object.keys(b ?? {}).map((k) => [k, null])), ...mine });
