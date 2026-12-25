@@ -16,8 +16,17 @@
  *             long service (the twenty years here is approximate)
  *   India     the President's Police Medal for Distinguished Service and the Police Medal for
  *             Meritorious Service (1951)
- *   America   departments' own awards: a medal of valor and a meritorious service medal (federal and
- *             state long-service medals vary too much to model)
+ *             Britain's Ambulance Service (Emergency Duties) Long Service and Good Conduct Medal (1996,
+ *             20 years); Australia's Ambulance Service Medal (1988) and Australian Corrections Medal
+ *             (2017), and the National Medal for corrective services too; Canada's Corrections
+ *             Exemplary Service Medal (1984, 20 years)
+ *   America   departments' own awards: a medal of valor, a meritorious service medal and the
+ *             department commendation bar, one more award for each commendation (federal and state
+ *             long-service medals vary too much to model; the bar's colours vary by department)
+ *   (No long-service medal for Britain's prison officers is modelled: they had none of their own.)
+ *
+ * Order of wear: long service after the decorations and commemorative medals (precedence 70), so the
+ * medal case and the tunic (ui/DressRules.js wearOrder) put them last.
  *   gallantry Britain's King's/Queen's Police Medal for Gallantry (to 1974), then the Queen's Gallantry
  *             Medal (1974); Canada's Medal of Bravery (1972); Australia's Bravery Medal (1975);
  *             India's President's Police Medal for Gallantry (1951); France's medal for courage
@@ -38,10 +47,12 @@ const crown = (y) => (y >= 1952 && y < 2023 ? 'Queen' : 'King');
 const LONG = [
   ['GB', ['police'], 1951, 9999, (y) => (y >= 2010 ? 20 : 22), () => 'Police Long Service and Good Conduct Medal', [[BLUE, 2], [WHITE, 1], [BLUE, 2], [WHITE, 1], [BLUE, 2]]],
   ['GB', ['fire'], 1954, 9999, () => 20, () => 'Fire Brigade Long Service and Good Conduct Medal', [[RED, 2], [GOLDEN, 1], [RED, 2], [GOLDEN, 1], [RED, 2]]],
-  ['AU', ['police', 'fire', 'ems'], 1975, 9999, () => 15, () => 'National Medal', [[GOLDEN, 1], [BLUE, 1], [GOLDEN, 1], [BLUE, 1], [GOLDEN, 1]]],
+  ['GB', ['ems'], 1996, 9999, () => 20, () => 'Ambulance Service (Emergency Duties) Long Service and Good Conduct Medal', [[GREEN, 2], [WHITE, 1], [GOLDEN, 1], [WHITE, 1], [GREEN, 2]]],
+  ['AU', ['police', 'fire', 'ems', 'corrections'], 1975, 9999, () => 15, () => 'National Medal', [[GOLDEN, 1], [BLUE, 1], [GOLDEN, 1], [BLUE, 1], [GOLDEN, 1]]],
   ['AU', ['police'], 2013, 9999, () => 15, () => 'National Police Service Medal', [[BLUE, 2], [WHITE, 1], [BLUE, 2]]],
   ['CA', ['police'], 1983, 9999, () => 20, () => 'Police Exemplary Service Medal', [[BLUE, 2], [WHITE, 1], [BLUE, 2]]],
   ['CA', ['fire'], 1985, 9999, () => 20, () => 'Fire Services Exemplary Service Medal', [[RED, 2], [GOLDEN, 1], [RED, 2]]],
+  ['CA', ['corrections'], 1984, 9999, () => 20, () => 'Corrections Exemplary Service Medal', [[GREEN, 2], [GOLDEN, 1], [GREEN, 2]]],
   ['CA', ['ems'], 1994, 9999, () => 20, () => 'Emergency Medical Services Exemplary Service Medal', [[GOLDEN, 1], [BLUE, 2], [GOLDEN, 1]]],
   ['FR', ['police'], 1903, 9999, () => 20, () => 'Médaille d\'honneur de la police nationale', [[BLUE, 2], [WHITE, 1], [RED, 2]]],
   ['FR', ['fire'], 1900, 9999, () => 20, () => 'Médaille d\'honneur des sapeurs-pompiers', [[RED, 2], [BLUE, 1], [RED, 2]]],
@@ -52,6 +63,8 @@ const DISTINGUISHED = [
   ['GB', ['ems'], 2012, 9999, (y) => `${crown(y)}'s Ambulance Service Medal`, [[GREEN, 2], [WHITE, 1], [GREEN, 2]]],
   ['AU', ['police'], 1986, 9999, () => 'Australian Police Medal', [[BLUE, 2], [WHITE, 1], [BLUE, 2]]],
   ['AU', ['fire'], 1988, 9999, () => 'Australian Fire Service Medal', [[RED, 2], [GOLDEN, 1], [RED, 2]]],
+  ['AU', ['ems'], 1988, 9999, () => 'Ambulance Service Medal', [[GREEN, 2], [WHITE, 1], [GREEN, 2]]],
+  ['AU', ['corrections'], 2017, 9999, () => 'Australian Corrections Medal', [[BLUE, 2], [GOLDEN, 1], [BLUE, 2]]],
   ['IN', ['police'], 1951, 9999, () => 'President\'s Police Medal for Distinguished Service', [[BLUE, 2], [WHITE, 1], [RED, 1], [WHITE, 1], [BLUE, 2]]],
   ['US', ['police', 'fire', 'ems'], 1900, 9999, () => 'Meritorious Service Medal (department)', [[BLUE, 2], [GOLDEN, 1], [BLUE, 2]]],
 ];
@@ -80,14 +93,14 @@ export const ServiceMedalsModule = {
     const { state } = ctx;
     const job = state.career?.job;
     const service = serviceOfJob(job);
-    if (!job || !['police', 'fire', 'ems'].includes(service)) return;
+    if (!job || !['police', 'fire', 'ems', 'corrections'].includes(service)) return;
     const cc = state.character.countryId ?? 'US';
     const y = yearNow(state);
     const rng = rngOf(state);
     const give = (kind, name, ribbon, citation, prestige) => {
       const id = `svc.${kind}.${name}`;
       if (held(state, id)) return false;
-      addHonor(state, { id, source: 'civil', name, icon: '🎖️', prestige, precedence: prestige, citation, ribbon });
+      addHonor(state, { id, source: 'civil', name, icon: '🎖️', prestige, precedence: kind === 'long' ? 70 : prestige, citation, ribbon });
       ctx.log(`You were awarded the ${name}.`, '🎖️', 'milestone');
       return true;
     };
@@ -96,6 +109,14 @@ export const ServiceMedalsModule = {
     for (const [c, svcs, from, until, years, name, ribbon] of LONG) {
       if (c !== cc || !svcs.includes(service) || y < from || y >= until || !clean) continue;
       if (yearsIn(state, job) >= years(y)) give('long', name(y), ribbon, `For ${years(y)} years of service and good conduct.`, 6);
+    }
+    // An American department's commendation bar: one award for each commendation on file (police/PoliceLife.js).
+    const commends = service === 'police' && cc === 'US' ? state.police?.commendations ?? 0 : 0;
+    if (commends > 0) {
+      const bar = (state.honors ?? []).find((h) => h.id === 'svc.commendation');
+      if (bar) bar.awards = commends;
+      // Approximation: each department chooses its own colours.
+      else addHonor(state, { id: 'svc.commendation', source: 'civil', name: 'Department Commendation', icon: '📜', prestige: 3, precedence: 50, awards: commends, citation: 'For excellent police duty.', ribbon: [['#2e6b3a', 2], [WHITE, 1], ['#2e6b3a', 2]] });
     }
     // Distinguished service at the top; merit lower down.
     const senior = (job.grade ?? 0) >= 7 || job.track === 'mgmt';

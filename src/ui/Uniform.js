@@ -26,6 +26,7 @@ import { womensService } from '../modules/military/WomensServices.js';
 import { emergent, techKnown, namedWars } from '../modules/industry/IndustryEngine.js';
 import { COMMONWEALTH_FORCES } from './Insignia.js';
 import { skinToneOf } from '../modules/people/SkinTone.js';
+import { paradeBelt, paradeSword, ribbonsOnDuty, wearOrder, stripesOf } from './DressRules.js';
 
 /**
  * The job you dress for: your career's, or an elected office that is itself a uniformed post (the
@@ -322,29 +323,41 @@ function dressCloth(cc, branch, y, civil, officer = false) {
   return y < 1914 ? { coat: '#1d2540', legs: '#1d2540', stripe: '#b3202a' } : { coat: '#4f5a3a', legs: '#4f5a3a' };
 }
 /** What parade dress adds: medals in place of ribbons, white gloves, a sword for officers, the trouser stripe. */
-function dressExtras(state, officer, c, civil) {
+function dressExtras(state, officer, c, civil, { cc = state.character.countryId ?? 'US', branch = null } = {}) {
   // Full-size medals replace the ribbon bar: four to a row across the left breast (inside x 62–79),
-  // each on its own ribbon with the disc below; a second row hangs below the first.
-  const medals = (state.honors ?? []).filter((h) => h.ribbon).slice(0, 8).map((h, i) => {
-    const stripes = Array.isArray(h.ribbon) ? h.ribbon.map((r) => (Array.isArray(r) ? r[0] : r)) : ['#8b0a1d'];
+  // each on its own ribbon with the disc below; a second row hangs below the first. In their order of
+  // wear (ui/DressRules.js), the senior nearest the centre of the chest.
+  const medals = wearOrder(state.honors, cc).slice(0, 8).map((h, i) => {
     const x = 62.2 + (i % 4) * 4.3;
     const yy = 53.5 + Math.floor(i / 4) * 8.6;
-    const ribbon = stripes.map((col, k) => `<rect x="${(x + (k * 3.6) / stripes.length).toFixed(2)}" y="${yy}" width="${(3.6 / stripes.length).toFixed(2)}" height="3.4" fill="${col}"/>`).join('');
+    const ribbon = stripeRects(stripesOf(h), x, yy, 3.6, 3.4);
     return `${ribbon}<circle cx="${(x + 1.8).toFixed(2)}" cy="${(yy + 5.2).toFixed(2)}" r="1.65" fill="${/gold|Cross|Star/i.test(h.name ?? '') ? GOLD : SILVER}" stroke="rgba(0,0,0,.35)" stroke-width=".3"/>`;
   }).join('');
-  const gloves = `<circle cx="34" cy="96" r="5.2" fill="#fafafa"/><circle cx="86" cy="96" r="5.2" fill="#fafafa"/>`;
-  const cc = state.military?.service?.nation ?? state.character.countryId ?? 'US';
   const y = yearNow(state);
-  const branch = state.military?.service?.branch;
-  // Officers' swords at parades: Britain and the Commonwealth, France, the navies and the US Marines;
-  // the US Army gave them up after the 1930s, the Soviet and German armies after 1945 (a dirk at most).
-  const swords = ['GB', 'CA', 'AU', 'NZ', 'IN', 'FR', 'PK', 'BD'].includes(cc) || ['navy', 'marines', 'coastguard'].includes(branch) || y < 1940;
-  const sword = officer && !civil && swords ? `<path d="M30 92 L22 140" stroke="${SILVER}" stroke-width="2"/><path d="M27 92 h7" stroke="${GOLD}" stroke-width="2.4"/>` : '';
+  const rule = { officer, civil };
+  // The sword hangs at the left hip (the viewer's right), its hilt just inside the gloved hand, from
+  // the slings of the belt: a black scabbard with gilt mounts in the navies, steel or brown leather elsewhere.
+  const kind = paradeBelt(cc, branch, y, rule);
+  const naval = ['navy', 'coastguard'].includes(branch);
+  const scabbard = naval ? '#141414' : kind === 'samBrowne' ? '#6b3e1e' : SILVER;
+  const sword = paradeSword(cc, branch, y, rule)
+    ? `<path d="M79.6 96 L83.6 101 M79.6 96 L84.8 108" stroke="${kind === 'samBrowne' ? '#6b3e1e' : '#141414'}" stroke-width=".7"/><path d="M83 95.6 L89.4 142" stroke="${scabbard}" stroke-width="2.2" stroke-linecap="round"/><path d="M88.9 138.4 L89.5 142.6" stroke="${GOLD}" stroke-width="2.4"/><path d="M82 87.6 L82.8 94.6" stroke="${naval ? '#f2efe6' : '#2a2a2a'}" stroke-width="1.6" stroke-linecap="round"/><path d="M79.6 95 Q82.6 97 85.6 95.2" stroke="${GOLD}" stroke-width="1.3" fill="none"/>${GLOVE(86)}`
+    : '';
   const stripe = c.stripe ? `<rect x="56" y="104" width="2" height="48" fill="${c.stripe}"/><rect x="62" y="104" width="2" height="48" fill="${c.stripe}"/>` : '';
-  // The Sam Browne's cross-strap: officers before the Second World War, and the Commonwealth's on parade since.
-  const samBrowne = officer && (!civil || civil === 'police') && (y < 1945 || ['GB', 'CA', 'AU', 'NZ', 'IN', 'PK', 'BD'].includes(cc)) && branch !== 'navy';
-  const belt = samBrowne ? `<path d="M40 60 L80 96" stroke="#6b3e1e" stroke-width="2.4"/><rect x="40" y="94" width="40" height="3" fill="#6b3e1e"/>` : officer ? '' : `<rect x="40" y="94" width="40" height="3" fill="#f4f4f4"/>`;
-  return `${belt}${medals}${gloves}${sword}${stripe}`;
+  // The cross-strap runs from the right shoulder (the viewer's left) to the left hip.
+  const strap = (col) => `<path d="M46 46.5 L79 95" stroke="${col}" stroke-width="2.4"/><rect x="40" y="94" width="40" height="3" fill="${col}"/><rect x="58.6" y="94.2" width="2.8" height="2.6" fill="none" stroke="${GOLD}" stroke-width=".5"/>`;
+  const belt = kind === 'samBrowne' ? strap('#6b3e1e')
+    : kind === 'policeSam' ? strap(['US', 'CA'].includes(cc) ? '#141414' : '#6b3e1e')
+      : kind === 'white' ? '<rect x="40" y="94" width="40" height="3" fill="#f4f4f4"/>' : '';
+  return `${belt}${medals}${sword}${stripe}`;
+}
+/** A white-gloved hand (outlined, so it shows on a white page). */
+const GLOVE = (cx) => `<circle cx="${cx}" cy="96.6" r="4.7" fill="#fafafa" stroke="rgba(0,0,0,.28)" stroke-width=".5"/>`;
+/** A ribbon's stripes, each as wide as its share, across a box. */
+function stripeRects(stripes, x, y, w, h) {
+  const total = stripes.reduce((s, [, n]) => s + n, 0) || 1;
+  let at = x;
+  return stripes.map(([col, n]) => { const sw = (w * n) / total; const r = `<rect x="${at.toFixed(2)}" y="${y}" width="${(sw + 0.02).toFixed(2)}" height="${h}" fill="${col}"/>`; at += sw; return r; }).join('');
 }
 /** The cloth of the service in the year. */
 /**
@@ -769,28 +782,34 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   // Ribbons on the left breast, three to a row.
   // (Not on a stab vest or fire kit: ribbons go on the tunic.)
   // (On parade, full-size medals are worn instead: dressExtras.)
-  const ribbons = (work && !work.ribbons) || field || (dress && !work) || (!dress && (c.vest || c.turnout)) ? '' : (state.honors ?? []).filter((h) => h.ribbon).slice(0, 9).map((h, i) => {
-    const stripes = Array.isArray(h.ribbon) ? h.ribbon.map((s) => (Array.isArray(s) ? s[0] : s)) : ['#8b0a1d'];
+  const worn = wearOrder(state.honors, cc);
+  const ribbons = (work && !work.ribbons) || field || (dress && !work) || (!dress && (c.vest || c.turnout)) || (!dress && !ribbonsOnDuty(civil, cc)) ? '' : worn.slice(0, 9).map((h, i) => {
     // Three to a row, kept on the chest (inside x 62–79) and below the shoulder strap.
-    // A part-filled top row sits centred over the one below, as racks are worn.
-    const total = Math.min(9, (state.honors ?? []).filter((x) => x.ribbon).length);
-    const row = Math.floor(i / 3);
-    const inRow = Math.min(3, total - row * 3);
-    const x = 62 + (i % 3) * 5.8 + ((3 - inRow) * 5.8) / 2; const yy = 60 - row * 3.4;
-    return stripes.map((col, k) => `<rect x="${(x + (k * 5.2) / stripes.length).toFixed(2)}" y="${yy}" width="${(5.2 / stripes.length).toFixed(2)}" height="2.8" fill="${col}"/>`).join('');
+    // The senior ribbon at the top, nearest the centre of the chest; a part-filled top row sits
+    // centred over the one below, as racks are worn.
+    const total = Math.min(9, worn.length);
+    const rows = Math.ceil(total / 3);
+    const first = total - (rows - 1) * 3;
+    const row = i < first ? 0 : 1 + Math.floor((i - first) / 3);
+    const col = i < first ? i : (i - first) % 3;
+    const inRow = row === 0 ? first : 3;
+    const x = 62 + col * 5.8 + ((3 - inRow) * 5.8) / 2; const yy = 60 - (rows - 1 - row) * 3.4;
+    return stripeRects(stripesOf(h), x, yy, 5.2, 2.8);
   }).join('');
   const quals = qualBadges(state).length && !field ? `<path d="M62 50 Q70 46 78 50 Q70 49 62 50 Z" fill="${SILVER}"/>` : '';
   const pat = c.camo ? camoPattern(cc, branch, y) : null;
   if (pat) c = { ...c, coat: pat.base, legs: pat.base };
   const spots = [[48, 52, 6], [66, 70, 5], [54, 86, 7], [72, 92, 5], [50, 120, 6], [68, 130, 5], [60, 60, 4], [45, 100, 4], [75, 112, 4], [58, 138, 4]];
   const camo = pat ? spots.map(([x, yy, r], i) => { const f = pat.spots[i % pat.spots.length]; return pat.shape === 'pixel' ? `<rect x="${x - r * 0.7}" y="${yy - r * 0.5}" width="${r * 1.4}" height="${r}" fill="${f}" opacity=".8"/><rect x="${x - r * 0.2}" y="${yy + r * 0.3}" width="${r * 0.8}" height="${r * 0.6}" fill="${f}" opacity=".8"/>` : pat.shape === 'fleck' ? `<circle cx="${x}" cy="${yy}" r="${r * 0.45}" fill="${f}" opacity=".85"/><circle cx="${x + 3}" cy="${yy + 2}" r="${r * 0.3}" fill="${f}" opacity=".85"/>` : `<ellipse cx="${x}" cy="${yy}" rx="${r}" ry="${r * 0.7}" fill="${f}" opacity=".75"/>`; }).join('') : '';
+  // Bare hands at work; white gloves on parade.
+  const hand = dress && !work ? '#fafafa' : skin;
   const legs = skirt ? `<path d="M44 104 L76 104 L80 134 L40 134 Z" fill="${c.coat}"/><rect x="47" y="134" width="8" height="18" fill="#d9c2a3"/><rect x="65" y="134" width="8" height="18" fill="#d9c2a3"/>` : `<rect x="45" y="104" width="13" height="48" fill="${c.legs}"/><rect x="62" y="104" width="13" height="48" fill="${c.legs}"/>`;
   return `<svg class="uniform-svg" viewBox="0 0 120 160" width="${small ? 75 : 150}" height="${small ? 100 : 200}" role="img" aria-label="Uniform">
     ${legs}<rect x="44" y="152" width="14" height="6" rx="2" fill="#1d1d1d"/><rect x="62" y="152" width="14" height="6" rx="2" fill="#1d1d1d"/>
     <path d="M40 46 Q60 38 80 46 L82 106 L38 106 Z" fill="${c.coat}"/>${work?.long ? `<path d="M38 104 L82 104 L${skirt ? 84 : 86} 140 L${skirt ? 36 : 34} 140 Z" fill="${c.coat}"/>` : ''}${camo}
-    <rect x="28" y="48" width="12" height="44" rx="5" fill="${c.coat}"/><rect x="80" y="48" width="12" height="44" rx="5" fill="${c.coat}"/>
-    <circle cx="34" cy="96" r="5" fill="${skin}"/><circle cx="86" cy="96" r="5" fill="${skin}"/>
-    ${(work && !work.buttons) || field ? '' : [60, 70, 80, 90].map((yy) => `<circle cx="60" cy="${yy}" r="1.4" fill="${work?.buttons ?? GOLD}"/>`).join('')}${dress && !work ? dressExtras(state, officer, c, civil) : ''}
+    ${hand === skin ? `<circle cx="34" cy="96.6" r="4.7" fill="${skin}"/><circle cx="86" cy="96.6" r="4.7" fill="${skin}"/>` : `${GLOVE(34)}${GLOVE(86)}`}
+    <path d="M40.6 45.8 Q31.4 46 29 52.6 L28.6 93 L39.6 93 L40.4 52 Z" fill="${c.coat}"/><path d="M79.4 45.8 Q88.6 46 91 52.6 L91.4 93 L80.4 93 L79.6 52 Z" fill="${c.coat}"/><path d="M40.4 52 L39.6 93 M79.6 52 L80.4 93" stroke="rgba(0,0,0,.25)" stroke-width=".6"/>
+    ${(work && !work.buttons) || field ? '' : [60, 70, 80, 90].map((yy) => `<circle cx="60" cy="${yy}" r="1.4" fill="${work?.buttons ?? GOLD}"/>`).join('')}${dress && !work ? dressExtras(state, officer, c, civil, { cc, branch }) : ''}
     <rect x="54" y="36" width="12" height="8" fill="${skin}"/>${work ? (dress && work.gala ? work.gala.over : work.over) : ''}${hairBack(female, y, hc)}<circle cx="60" cy="30" r="11" fill="${skin}"/>${hairFront(female, hc)}<circle cx="56" cy="31" r="1.1" fill="#2a1d14"/><circle cx="64" cy="31" r="1.1" fill="#2a1d14"/><path d="M57 35.5 Q60 37.3 63 35.5" stroke="#7a3f2c" stroke-width=".9" fill="none" stroke-linecap="round"/>
     <g transform="translate(0 -9)">${work ? (dress && work.gala ? work.gala.hat : work.hat) : (bareheaded ? '' : field ? fieldCap(cc, branch, y) : `${seniorCap(headdress(cc, branch, y, civil === 'fire' && ['GB', 'IE', 'AU', 'NZ'].includes(cc) && /^(lieutenant|captain)$/.test(job?.acting?.levelId ?? job?.levelId ?? '') ? false : officer, whiteShirt ? 'fireDress' : stationChief ? 'fireDressDark' : look, female), senior, redTabs)}${last ? `<g transform="translate(0 9)">${capBadge(cc, branch, y, officer, corps)}</g>` : ''}`)}</g>${redTabs && !field ? '<rect x="52" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/><rect x="63" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/>' : ''}
     ${ribbons}${work ? '' : quals}
