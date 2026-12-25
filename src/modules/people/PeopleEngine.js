@@ -18,7 +18,7 @@
  * bus (credential:suspend/reinstate, career:clearanceRevoked, legal:offense,
  * retirement:addPension, housing:sell).
  */
-import { heirsForPassOn } from './PassOn.js';
+import { heirsForPassOn, offstageYears } from './PassOn.js';
 import { eraSum, wageScale } from '../economy/EraEconomy.js';
 import { currentCountry } from '../../core/Locale.js';
 import { rememberOn } from './Grudges.js';
@@ -193,6 +193,8 @@ function mortalityTick(ctx) {
     const age = ageOf(state, person);
     if (age < 0) continue;
     // At the rates of their day (health/PeriodHealth.js): a child in 1880 often didn't reach five.
+    // A death already written (a parent who passed the story on: their gravestone gives the year).
+    if (person.fatedAge != null) { if (age >= person.fatedAge) personDies(ctx, person, 'old age'); continue; }
     const young = age < 18;
     const risk = young ? Math.max(0.0004, childMortality(state, age)) : backgroundMortality(age) * 1.4 * longevityFactor(state, age);
     if (rng.chance(risk)) personDies(ctx, person, age >= 85 ? 'old age' : young && age < 15 ? childCause(state, age, periodRng(state)) : null);
@@ -862,7 +864,10 @@ export const PeopleEngine = {
       const { state } = ctx;
       if (optionId !== 'yes' || !heirsForPassOn(state).length) return;
       state.character.passedOn = true;
-      ctx.die('The story passed to the next generation');
+      // The life goes on offstage: how many more years, from the period's life expectancy.
+      const off = offstageYears(state, ctx.rng);
+      state.character.offstage = off;
+      ctx.die(`Passed the story on at ${state.character.age}; lived ${off.years} more year${off.years === 1 ? '' : 's'}, offstage`);
     },
     date(ctx, _data, optionId) {
       const { state } = ctx;

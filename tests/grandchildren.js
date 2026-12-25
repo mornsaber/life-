@@ -39,11 +39,16 @@ const tests = {
     engine.dispatch('people.passOn');
     engine.resolvePrompt(state.prompts.find((p) => p.type === 'people.passOn').id, 'yes');
     assert.equal(state.character.alive, false);
-    assert.match(state.character.causeOfDeath, /passed to the next generation/);
+    assert.match(state.character.causeOfDeath, /Passed the story on at 52; lived \d+ more years?, offstage/);
+    assert.ok(state.character.offstage.diedAge > 52, 'the life ran on offstage');
     assert.ok(state.legacy, 'the estate was settled');
     const heir = engine.continueAsChild('kid');
     assert.equal(heir?.character.firstName, 'Ruth');
     assert.ok(heir.character.alive);
+    // The parent lives on in Ruth's life, to the year on the gravestone.
+    const parent = heir.people.list.find((p) => ['mother', 'father'].includes(p.relation) && p.fatedAge);
+    assert.ok(parent?.alive, 'the parent who passed it on is still alive');
+    assert.equal(parent.fatedAge, state.character.offstage.diedAge);
   },
   'no one to pass it to: a young child, or none'() {
     const { engine, state } = family();

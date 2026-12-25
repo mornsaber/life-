@@ -4,7 +4,7 @@
  * Each kind of money follows how rich the place was (GDP per head against today, from
  * HistoricalData) by its own elasticity, the same curve MoneyOfTheDay's price basket uses:
  *
- *   wage    a year's pay (0.55: a US wage in 1850 about a fifth of today's, in 1950 a half)
+ *   wage    a year's pay: real US earnings (US_REAL_EARNINGS: about a sixth of today's in 1850, 70% in 1955)
  *   living  everyday costs, services, fines, fees (0.5)
  *   house   a house (0.85: far cheaper then, though not against a wage)
  *   rent    a month's rent (0.7)
@@ -29,9 +29,32 @@ export function eraRichness(state, country = state?.character?.countryId ?? 'US'
   return Math.min(1, Math.max(0.02, then / now));
 }
 
-/** How far this kind of money was scaled in this life's year and place. */
+/**
+ * Real average annual earnings in the United States against 2018 (today's dollars): wages rose
+ * faster than output per head from the 1920s to the early 1970s, then stalled, so a 1955 worker
+ * earned about 70% of today's pay in real terms, not the half that GDP per head would say.
+ * Approximate, from the long-run series of real average earnings (BLS, historical statistics).
+ */
+const US_REAL_EARNINGS = [[1800, 0.12], [1820, 0.13], [1850, 0.17], [1870, 0.2], [1890, 0.26], [1900, 0.29], [1910, 0.33], [1920, 0.4], [1929, 0.45],
+  [1933, 0.38], [1940, 0.5], [1945, 0.6], [1950, 0.62], [1955, 0.7], [1960, 0.75], [1965, 0.82], [1970, 0.88], [1973, 0.92], [1980, 0.88], [1990, 0.88], [2000, 0.95], [2010, 0.97], [2018, 1]];
+function usEarnings(y) {
+  if (y >= 2018) return 1;
+  if (y <= US_REAL_EARNINGS[0][0]) return US_REAL_EARNINGS[0][1];
+  const i = US_REAL_EARNINGS.findIndex(([fy]) => fy > y);
+  const [y0, r0] = US_REAL_EARNINGS[i - 1];
+  const [y1, r1] = US_REAL_EARNINGS[i];
+  return r0 + ((r1 - r0) * (y - y0)) / (y1 - y0);
+}
+
+/**
+ * How far this kind of money was scaled in this life's year. The era follows America's history;
+ * where you live is placed against America in that same year by countryWageFactor (so a country's
+ * own rise or fall counts once). Pay follows real earnings; prices follow output per head.
+ */
 export function eraScale(state, kind = 'living') {
-  const r = eraRichness(state);
+  if (!state?.character) return 1;
+  if (kind === 'wage') return usEarnings(yearNow(state));
+  const r = eraRichness(state, 'US');
   return r >= 1 ? 1 : r ** (ERA_ELASTICITY[kind] ?? 0.5);
 }
 

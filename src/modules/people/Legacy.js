@@ -405,7 +405,8 @@ export function buildHeirState(rng, old, childId) {
   const deceasedParent = {
     id: rng.id('per_'), firstName: old.character.firstName, lastName: old.character.lastName, gender: old.character.gender,
     relation: old.character.gender === 'female' ? 'mother' : 'father', ageOffset: old.character.age - childAge,
-    relationship: child.relationship, alive: false, diedAge: old.character.age, income: 0, nationality: (old.character.citizenships ?? [old.migration?.birthCountry ?? old.character.countryId ?? 'US'])[0],
+    // A parent who passed the story on lives on (to the year on their gravestone); otherwise they died.
+    relationship: child.relationship, ...(old.character.offstage ? { alive: true, fatedAge: old.character.offstage.diedAge, retired: true } : { alive: false, diedAge: old.character.age }), income: 0, nationality: (old.character.citizenships ?? [old.migration?.birthCountry ?? old.character.countryId ?? 'US'])[0],
   };
   const list = [deceasedParent];
   const spouse = spouseOf(old);

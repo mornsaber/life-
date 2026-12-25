@@ -851,6 +851,8 @@ export function periodCurrency(cc, currency) {
   // Where the rates after 1914 are known, money of the day all the way to the present, not today's
   // value: a 1930 factory hand in Britain earns about £125 a year, not £9,000.
   const fx = ERA_YEAR >= 1914 && currency ? periodFxAt(PERIOD_FX[cc], ERA_YEAR) : null;
+  // A year the series leaves blank (occupation, civil war, hyperinflation): today's value, in today's money.
+  if (!fx && ERA_YEAR >= 1914 && currency && PERIOD_FX[cc]?.some(([y]) => y <= ERA_YEAR)) return currency;
   if (fx) {
     // Today's money is reckoned at purchasing power; the rates are market rates: scale the series so
     // last year's money of the day meets today's, and the rest of the century keeps its proportions.

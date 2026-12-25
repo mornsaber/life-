@@ -904,8 +904,9 @@ export class Renderer {
       name: `${styledName(state)}${postNominals(state) ? ` ${postNominals(state)}` : ''}`,
       distinctions,
       born: c.birthYear,
-      died: currentYear(state),
-      age: c.age,
+      // A story passed on: the life ran on offstage to its own end.
+      died: c.offstage?.diedYear ?? currentYear(state),
+      age: c.offstage?.diedAge ?? c.age,
       cause: c.causeOfDeath,
       epitaph,
       honors: state.honors,

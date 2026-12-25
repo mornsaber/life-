@@ -255,6 +255,68 @@ PERIOD_FX.BD = [...fromRows(PERIOD_FX.PK, 1914, 1972), [1972, 7.9], [1974, 8.1],
   [2000, 52.1], [2001, 55.8], [2002, 57.9], [2003, 58.2], [2004, 59.5], [2005, 64.3], [2006, 68.9], [2008, 68.6], [2010, 69.6], [2011, 74.2], [2012, 81.9], [2013, 78.1], [2014, 77.6], [2016, 78.5],
   [2017, 80.4], [2018, 83.5], [2019, 84.5], [2020, 84.9], [2021, 85.1], [2022, 91.7], [2023, 106.3], [2024, 116.5]];
 
+/*
+ * The pegged and the rest (approximate, as above). Currencies tied to one the game already has take
+ * its rows: the CFA franc (2 old French francs from 1948, 50 new from 1960, 100 after the 1994
+ * devaluation, 655.957 to the euro), the CFP franc (5.5 old francs, then 119.33 to the euro), the
+ * East Caribbean dollar ($4.80 to the pound, then EC$2.70 to the US dollar from 1976), the rand
+ * area, Brunei on the Singapore dollar, Bhutan on the rupee and Nepal at about 1.6 of it; the Gulf
+ * paid in the Indian ("Gulf") rupee until its own riyals and dinars (1959-73). Argentina's five
+ * pesos and Venezuela's bolívares by their redenominations (hyperinflation years null); Vietnam's
+ * dong from 1989 (before, today's value). Not covered: the US-dollar economies (they read as the US
+ * does, today's dollars with a note) and the smallest states.
+ */
+const sampled = (rows, years, f) => [...new Set([...rows.map(([y]) => y), ...years])].sort((a, b) => a - b).map((y) => { const r = periodFxAt(rows, y); return [y, r == null ? null : f(y, r)]; });
+const CFA = sampled(PERIOD_FX.FR, [1945, 1948, 1960, 1994, 2002], (y, r) => (y < 1945 ? r : y < 1948 ? r / 1.7 : y < 1960 ? r / 2 : y < 1994 ? r * 50 : y < 2002 ? r * 100 : r * 655.957));
+const CFP = sampled(PERIOD_FX.FR, [1945, 1949, 1960, 2002], (y, r) => (y < 1945 ? r : y < 1949 ? r / 2.4 : y < 1960 ? r / 5.5 : y < 2002 ? r / 0.055 : r * 119.33));
+const XCD = [...tiedToSterling(1976, () => 4.8), [1976, 2.7]];
+const NPR = sampled(PERIOD_FX.IN, [1932], (y, r) => (y < 1932 ? r : r * 1.6));
+const gulfRupee = (until) => fromRows(PERIOD_FX.IN, 1914, until);
+for (const cc of ['CI', 'SN', 'ML', 'NE', 'BF', 'BJ', 'TG', 'CM', 'CF', 'TD', 'CG', 'GA']) PERIOD_FX[cc] = CFA;
+PERIOD_FX.GW = [...fromRows(CFA, 1914, 1975), [1975, null], ...fromRows(CFA, 1997, 2100)];
+PERIOD_FX.GQ = [...fromRows(CFA, 1914, 1969), [1969, null], ...fromRows(CFA, 1985, 2100)];
+for (const cc of ['NC', 'PF', 'WF']) PERIOD_FX[cc] = CFP;
+for (const cc of ['AG', 'DM', 'GD', 'KN', 'LC', 'VC', 'AI', 'MS']) PERIOD_FX[cc] = XCD;
+for (const cc of ['LS', 'NA', 'SZ']) PERIOD_FX[cc] = PERIOD_FX.ZA;
+PERIOD_FX.BN = PERIOD_FX.SG;
+PERIOD_FX.BT = PERIOD_FX.IN;
+PERIOD_FX.NP = NPR;
+Object.assign(PERIOD_FX, {
+  SA: [[1914, null], [1928, 4.0], [1952, 3.75], [1960, 4.5], [1971, 4.15], [1973, 3.7], [1975, 3.5], [1981, 3.4], [1986, 3.75]],
+  AE: [...gulfRupee(1966), [1966, 4.76], [1973, 3.96], [1978, 3.87], [1980, 3.67]],
+  QA: [...gulfRupee(1966), [1966, 4.76], [1973, 3.95], [1978, 3.85], [1980, 3.64]],
+  BH: [...gulfRupee(1965), [1965, 0.476], [1971, 0.4], [1980, 0.376]],
+  KW: [...gulfRupee(1961), [1961, 0.357], [1971, 0.33], [1975, 0.29], [1980, 0.27], [1990, null], [1991, 0.29], [2000, 0.305], [2010, 0.287], [2015, 0.3], [2024, 0.307]],
+  OM: [...gulfRupee(1970), [1970, 0.357], [1971, 0.416], [1973, 0.345], [1986, 0.3845]],
+  MY: [...fromRows(PERIOD_FX.SG, 1914, 1967), [1967, 3.06], [1975, 2.39], [1980, 2.18], [1985, 2.48], [1990, 2.7], [1995, 2.5], [1997, 2.81], [1998, 3.92], [1999, 3.8], [2006, 3.67], [2008, 3.33],
+    [2010, 3.22], [2012, 3.09], [2014, 3.27], [2015, 3.91], [2017, 4.3], [2018, 4.04], [2020, 4.2], [2022, 4.4], [2023, 4.56], [2024, 4.58]],
+  AR: [[1914, 2.3], [1920, 2.5], [1930, 2.6], [1932, 3.9], [1940, 4.0], [1949, 9], [1950, 14], [1955, 30], [1958, 50], [1959, 83], [1962, 115], [1965, 170], [1967, 350], [1970, 3.8], [1972, 9.9], [1975, 37],
+    [1976, 140], [1977, 400], [1978, 800], [1979, 1320], [1980, 1840], [1981, 4400], [1982, 26000], [1983, 10.5], [1984, 68], [1985, 0.6], [1986, 0.94], [1987, 2.1], [1988, 8.75], [1989, 423],
+    [1990, 4876], [1991, 9536], [1992, 0.99], [2002, 3.06], [2005, 2.9], [2008, 3.16], [2010, 3.9], [2012, 4.55], [2014, 8.08], [2016, 14.8], [2018, 28.1], [2019, 48.1], [2020, 70.5], [2021, 95],
+    [2022, 130], [2023, 296], [2024, 915], [2025, 1150]],
+  VE: [[1914, 5.2], [1934, 3.9], [1941, 3.35], [1964, 4.5], [1976, 4.29], [1984, 7.5], [1986, 14.5], [1989, 34.7], [1990, 46.9], [1992, 68.4], [1994, 148.5], [1995, 176.8], [1996, 417.3],
+    [1998, 547.6], [2000, 680], [2002, 1161], [2004, 1891], [2005, 2090], [2007, 2147], [2008, 2.15], [2010, 4.3], [2013, 6.3], [2014, null], [2022, 6.7], [2023, 29], [2024, 36.5], [2025, 60]],
+  VN: [[1914, null], [1989, 4464], [1990, 6483], [1991, 9390], [1992, 11202], [1993, 10641], [1995, 11014], [1997, 11683], [1998, 13268], [2000, 14168], [2002, 15280], [2005, 15859], [2008, 16302],
+    [2009, 17065], [2010, 18612], [2011, 20509], [2014, 21148], [2016, 21935], [2018, 22602], [2020, 23208], [2022, 23271], [2023, 23787], [2024, 24165]],
+});
+Object.assign(CURRENCY_HISTORY, {
+  ...Object.fromEntries(['CI', 'SN', 'ML', 'NE', 'BF', 'BJ', 'TG', 'GW', 'CM', 'CF', 'TD', 'CG', 'GA', 'GQ'].map((cc) => [cc, [[1945, 'FRF', '₣', 'French franc', null, 5.18]]])),
+  ...Object.fromEntries(['NC', 'PF', 'WF'].map((cc) => [cc, [[1945, 'FRF', '₣', 'French franc', null, 5.18]]])),
+  ...Object.fromEntries(['AG', 'DM', 'GD', 'KN', 'LC', 'VC', 'AI', 'MS'].map((cc) => [cc, [[1949, 'GBP', '£', 'pound sterling', null, POUND], [1965, 'BWD', 'BWI$', 'British West Indies dollar', null]]])),
+  LS: [...(CURRENCY_HISTORY.ZA ?? []), [1980, 'ZAR', 'R ', 'rand', null]],
+  NA: [...(CURRENCY_HISTORY.ZA ?? []), [1993, 'ZAR', 'R ', 'rand', null]],
+  SZ: [...(CURRENCY_HISTORY.ZA ?? []), [1974, 'ZAR', 'R ', 'rand', null]],
+  BN: [...(CURRENCY_HISTORY.SG ?? []), [1967, 'MYD', '$', 'Malayan dollar', null]],
+  MY: [...(CURRENCY_HISTORY.SG ?? [])],
+  BT: [[1974, 'INR', 'Rs ', 'Indian rupee', null, 3.0]],
+  NP: [[1932, 'INR', 'Rs ', 'Indian rupee', null, 3.0]],
+  ...Object.fromEntries([['AE', 1966], ['QA', 1966], ['BH', 1965], ['KW', 1961], ['OM', 1970]].map(([cc, y]) => [cc, [[y, 'INR', 'Rs ', 'Gulf rupee', null, 3.0]]])),
+  SA: [[1928, 'SAR', 'SR ', 'riyal', null, 4.0]],
+  AR: [[1970, 'ARM', 'm$n ', 'peso moneda nacional', 1e13, 2.27], [1983, 'ARL', '$L ', 'peso ley', 1e11], [1985, 'ARP', '$a ', 'peso argentino', 1e7], [1992, 'ARA', '₳', 'austral', 1e4]],
+  VE: [[2008, 'VEB', 'Bs ', 'bolívar', 1e14, 5.2], [2018, 'VEF', 'Bs.F ', 'bolívar fuerte', 1e11], [2021, 'VES', 'Bs.S ', 'bolívar soberano', 1e6]],
+  VN: [[1914, 'VNP', '$', 'Indochinese piastre', null, 2.3], [1985, 'VNC', '₫', 'old dong', 10]],
+});
+
 /** The rate in a year from a PERIOD_FX list (null before it starts). */
 export function periodFxAt(rows, year) {
   let fx = null;
