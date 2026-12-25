@@ -403,6 +403,9 @@ import { PetsByEraModule } from './people/PetsByEra.js';
 import { GatheringsModule } from './people/Gatherings.js';
 import { FamilyFirmModule } from './business/FamilyFirm.js';
 import { ProSportModule } from './career/sport/ProCareers.js';
+import { ColonialSubjectsModule } from './world/ColonialSubjects.js';
+import { RemoteLifeModule } from './world/RemoteLife.js';
+import { SmallStatesModule } from './world/SmallStates.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -446,4 +449,7 @@ export const MODULES = [
   GatheringsModule,
   FamilyFirmModule,
   ProSportModule,
+  ColonialSubjectsModule,
+  RemoteLifeModule,
+  SmallStatesModule,
 ];

@@ -75,7 +75,7 @@ export function colonialForce(state, cc = state?.character?.countryId ?? 'US') {
     f.navy = y < 1934 ? 'the Royal Indian Marine' : 'the Royal Indian Navy';
     f.airforce = y >= 1932 ? (y < 1945 ? 'the Indian Air Force' : 'the Royal Indian Air Force') : null;
   } else if (ruler === 'GB' && cc === 'MM') { f.army = 'the Burma Rifles'; f.ranks = RANKS.sepoy; }
-  else if (ruler === 'GB' && EAST_AFRICA.includes(cc)) { f.army = y >= 1902 ? 'the King\'s African Rifles' : 'the East African Rifles'; f.ranks = RANKS.askari; }
+  else if (ruler === 'GB' && EAST_AFRICA.includes(cc)) { f.army = y >= 1902 ? 'the King\'s African Rifles' : cc === 'MW' ? 'the Central Africa Regiment' : cc === 'UG' ? 'the Uganda Rifles' : 'the East African Rifles'; f.ranks = RANKS.askari; }
   else if (ruler === 'GB' && WEST_AFRICA.includes(cc)) { f.army = y >= 1928 ? 'the Royal West African Frontier Force' : y >= 1900 ? 'the West African Frontier Force' : `the ${cc === 'NG' ? 'Lagos Hausa Force' : 'Gold Coast Constabulary'}`; f.ranks = RANKS.askari; }
   else if (ruler === 'GB' && cc === 'SD') { f.army = y >= 1925 ? 'the Sudan Defence Force' : 'the Egyptian Army in the Sudan'; f.ranks = RANKS.askari; }
   else if (ruler === 'GB' && cc === 'MY') { f.army = y >= 1933 ? 'the Malay Regiment' : 'the Malay States Guides'; f.ranks = RANKS.scouts; f.officers = OFFICERS.GB; }
