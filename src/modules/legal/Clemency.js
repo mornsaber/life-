@@ -24,6 +24,7 @@ import { clamp } from '../../core/Random.js';
 import { yearlyCount, bumpYearly, prestige, SPENT_AFTER } from '../../core/State.js';
 import { OFFENSES } from './Offenses.js';
 import { stateOf } from '../life/Regions.js';
+import { STATES } from '../life/States.js';
 import { statuteIn, statuteOverride, REHAB_FROM } from '../politics/StatuteBook.js';
 
 export const SEAL_COST = 1200;
@@ -122,6 +123,15 @@ export function spendOldConvictions(ctx) {
   }
 }
 
+/** Who can commute a death sentence: the governor in America, the head of state (or, in Britain before 1965, the Home Secretary) elsewhere. */
+export function clemencyFrom(state, row) {
+  const c = (row?.state && STATES[row.state]?.country) || (state.character.countryId ?? 'US');
+  if (c === 'US') return `The Governor of ${STATES[row?.state]?.name ?? stateOf(state).name}`;
+  if (c === 'GB' && yearNow(state) < 1965) return 'The Home Secretary';
+  const by = PARDON[c] ?? `the head of state of ${COUNTRIES[c]?.name ?? 'that country'}`;
+  return by[0].toUpperCase() + by.slice(1);
+}
+
 export const ClemencyActions = {
   /** One petition seals every eligible conviction. */
   sealRecord(ctx) {
@@ -148,11 +158,12 @@ export const ClemencyActions = {
     if (inc?.deathRow) {
       bumpYearly(state, 'legal.pardon');
       if (rng.chance(0.03)) {
+        const who = clemencyFrom(state, inc.deathRow);
         delete inc.deathRow;
         inc.facility = 'a maximum-security prison';
-        return ctx.log('The governor granted clemency and commuted your sentence to life.', '🕊️', 'good');
+        return ctx.log(`${who} granted clemency and commuted your sentence to life.`, '🕊️', 'good');
       }
-      return ctx.log('Your clemency petition was denied.', '🕊️', 'bad');
+      return ctx.log(`Your clemency petition to ${clemencyFrom(state, inc.deathRow).replace(/^The/, 'the')} was denied.`, '🕊️', 'bad');
     }
     if (inc) return ctx.toast('Pardon petitions open after you finish your sentence.', 'warn');
     const target = state.legal.record.filter((r) => pardonStatus(state, r).ok).sort((a, b) => (OFFENSES[b.offenseId]?.prison?.[1] ?? 0) - (OFFENSES[a.offenseId]?.prison?.[1] ?? 0))[0];

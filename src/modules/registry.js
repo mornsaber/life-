@@ -392,6 +392,9 @@ import { DivorceWaysModule } from './people/DivorceWays.js';
 import { LoveAndLossModule } from './people/LoveAndLoss.js';
 import { SchoolLifeModule } from './education/SchoolLife.js';
 import { BeliefLifeModule } from './community/BeliefLife.js';
+import { FamousTrialsModule } from './legal/FamousTrials.js';
+import { DeathRowModule } from './legal/DeathRow.js';
+import { SpyLifeModule } from './career/SpyLife.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -424,4 +427,7 @@ export const MODULES = [
   LoveAndLossModule,
   SchoolLifeModule,
   BeliefLifeModule,
+  FamousTrialsModule,
+  DeathRowModule,
+  SpyLifeModule,
 ];

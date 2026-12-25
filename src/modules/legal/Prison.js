@@ -252,7 +252,7 @@ export function deathRowTick(ctx) {
   // Sentenced under the law of an earlier year: its method, and its executioner.
   const dp = row.routine ? { status: 'active', method: row.method, where: row.where, country: true } : deathPenaltyIn(row.state);
   const status = dp?.status;
-  if (status === 'active' && years >= DEATH_ROW_YEARS_BEFORE_EXECUTION && rng.chance(0.08)) {
+  if (status === 'active' && years >= DEATH_ROW_YEARS_BEFORE_EXECUTION && !(row.stayUntil > state.character.age) && rng.chance(0.08)) {
     ctx.die(dp.country ? `Executed by ${dp.method} in ${dp.where}` : `Executed by the State of ${STATES[row.state].name}`);
     return;
   }
