@@ -398,6 +398,10 @@ import { SpyLifeModule } from './career/SpyLife.js';
 import { HolidaysModule } from './community/Holidays.js';
 import { FundraisingModule } from './civic/Fundraising.js';
 import { LanguageLifeModule } from './world/LanguageLife.js';
+import { SiblinghoodModule } from './people/Siblinghood.js';
+import { PetsByEraModule } from './people/PetsByEra.js';
+import { GatheringsModule } from './people/Gatherings.js';
+import { FamilyFirmModule } from './business/FamilyFirm.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -436,4 +440,8 @@ export const MODULES = [
   HolidaysModule,
   FundraisingModule,
   LanguageLifeModule,
+  SiblinghoodModule,
+  PetsByEraModule,
+  GatheringsModule,
+  FamilyFirmModule,
 ];
