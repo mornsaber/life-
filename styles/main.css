@@ -43,6 +43,10 @@
 * { box-sizing: border-box; }
 
 html { -webkit-text-size-adjust: 100%; }
+/* No double-tap zoom: a quick second tap on a card, a figure or a menu row zoomed the page to that
+   block (the uniform drawn three times its size, the heading cut off at the edge). Pinch zoom stays. */
+html, body { touch-action: manipulation; }
+.uniform-svg { max-width: 100%; height: auto; }
 
 body {
   margin: 0;
