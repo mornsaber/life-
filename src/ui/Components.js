@@ -100,6 +100,21 @@ const foldKey = (title) => `card.${String(title).replace(/<[^>]+>/g, '').toLower
 /** Which folds are open on screen: set by ui/Renderer.js before each render (null in tests: build everything). */
 let FOLDS = null;
 export const setFolds = (folds) => { FOLDS = folds; };
+/** True when a live renderer is drawing the page (folds known); false in tests and headless builds. */
+export const foldsLive = () => FOLDS != null;
+/** Build with every fold's body in place (as in tests), e.g. to read a section's summary line for a menu row. */
+export function withAllFolds(fn) {
+  const was = FOLDS;
+  FOLDS = null;
+  try { return fn(); } finally { FOLDS = was; }
+}
+/** A menu-list screen shows one section on its own: the fold with this key renders open, without its header. */
+let OPEN_FOLD = null;
+export function withOpenFold(key, fn) {
+  const was = OPEN_FOLD;
+  OPEN_FOLD = key;
+  try { return fn(); } finally { OPEN_FOLD = was; }
+}
 /** Catalogs and secondary panels start folded (one tap to open; the game remembers). */
 const FOLDED_BY_DEFAULT = new Set(['Showroom', 'Disaster Response Teams', 'Executive Search', 'Businesses in Your Field', 'Risky Business', 'Volunteering & Mentoring', 'Licenses for Your Job', 'Convert', 'Find a Congregation', 'Career History', 'Political History', 'Laws in Force', 'Legislatures', 'Veterans Posts', 'Selective Service', 'Government Climate', 'Department Fleet & Facilities', 'Labor in Texas', 'Diplomas',
   // Career tab reference cards: the year's decisions live in "This Year at Work".
@@ -107,6 +122,7 @@ const FOLDED_BY_DEFAULT = new Set(['Showroom', 'Disaster Response Teams', 'Execu
 
 export function card(title, body, { icon = '', accent = '', extra = '', className = '', open = !FOLDED_BY_DEFAULT.has(String(title).replace(/^Labor in .+/, 'Labor in Texas')), summary = '', fold = true } = {}) {
   const heading = `<h3>${icon ? `<span class="card-icon" aria-hidden="true">${flagEmojiToImg(icon)}</span>` : ''}${flagEmojiToImg(t(title))}</h3>${summary ? `<span class="card-sum">${flagEmojiToImg(summary)}</span>` : ''}${extra}`;
+  if (OPEN_FOLD && foldKey(title) === OPEN_FOLD) return `<section class="card ${accent ? `accent-${accent}` : ''} ${className}"><div class="card-body">${body}</div></section>`;
   if (!title || !fold) {
     return `<section class="card ${accent ? `accent-${accent}` : ''} ${className}">
     ${title ? `<header class="card-head">${heading}</header>` : ''}
@@ -635,6 +651,7 @@ export function statusPill(status) {
 /** Folds a view wants open until you choose otherwise (e.g. the first of your work sections). */
 export const DEFAULT_OPEN = new Set();
 export function disclosure(key, summary, body, { open = false, count = null } = {}) {
+  if (OPEN_FOLD && key === OPEN_FOLD) return `<div class="disclosure-flat">${typeof body === 'function' ? body() : body}</div>`;
   open = open || DEFAULT_OPEN.has(key);
   const shown = !FOLDS || (FOLDS[key] ?? open);
   return `<details class="disclosure" data-key="${esc(key)}"${(FOLDS ? shown : open) ? ' open' : ''}${shown ? '' : ' data-lazy'}><summary>${flagEmojiToImg(summary)}${count != null ? ` <span class="count">${count}</span>` : ''}</summary><div class="disclosure-body">${shown ? (typeof body === 'function' ? body() : body) : ''}</div></details>`;

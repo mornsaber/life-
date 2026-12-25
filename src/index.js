@@ -197,9 +197,12 @@ function handleAction(el) {
       renderer.ui[key] = value;
       return renderer.render(engine.state);
     }
+    case 'ui.sub':
+      return renderer.openSub(arg);
     case 'ui.go': {
       const [tab, kv = ''] = String(arg).split('|');
       const [key, value] = kv.split('=');
+      if (key === 'sub') { renderer.setTab(tab); return renderer.openSub(value); }
       if (key) renderer.ui[key] = value;
       return renderer.setTab(tab);
     }
@@ -376,6 +379,8 @@ document.addEventListener('keydown', (event) => {
   }
   const tag = event.target.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return undefined;
+  // A section opened from a menu list: Escape goes back up one level.
+  if (event.key === 'Escape' && renderer.ui.sub && !dialog) { const at = String(renderer.ui.sub); return renderer.openSub(at.includes('/') ? at.slice(0, at.lastIndexOf('/')) : ''); }
 
   // Tab bar: roving focus with arrows / Home / End.
   if (event.target.dataset?.section && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {

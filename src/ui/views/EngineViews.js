@@ -254,10 +254,18 @@ function institutionSection(state) {
   return disclosure('engine.institution', `${K.icon} Running ${esc(I.name)}`, `${meter(I.staffing, { label: '👥 Staffing', suffix: '%' })}${meter(I.quality, { label: `📈 ${K.quality}` })}${meter(I.morale, { label: '🙂 Staff morale' })}${kv([['League table', I.rank ? `${I.rank} of 40` : '—'], ['Budget', I.budget > 0 ? `Investing (+${I.budget})` : I.budget < 0 ? `Cutting (${I.budget})` : 'Balanced'], ['Inspections', ratings || 'None yet']])}<p class="fine">Each year: a budget decision. Every third year: an inspection — two Inadequates in a row and the board will remove you. Scandals come; how you handle them decides whether they're about the institution or about you.</p>`, { count: I.rank ? `#${I.rank}` : null });
 }
 
+/** The year's sections of your job one by one, each a fold built when called (the Career tab's menu rows). */
+export function engineParts(state) {
+  if (!state.career.job) return [];
+  return [...ENGINE_SECTIONS, incidentsSection].map((f) => () => f(state));
+}
+const ENGINE_SECTIONS = [institutionSection, showbizSection, performingSection, clubSection, emSection, diplomacySection, missionsSection, classroomSection, officeSection, dealsSection, shiftSection, investigationSection, caseSection, bookSection, projectSection, seasonSection, audienceSection, routeSection, tradeSection];
+const engineList = (state) => ENGINE_SECTIONS.map((f) => f(state)).filter(Boolean);
+
 /** Every engine that applies to the job you hold: the first one open, the rest folded. */
 export function engineSections(state) {
   if (!state.career.job) return '';
-  const parts = [institutionSection(state), showbizSection(state), performingSection(state), clubSection(state), emSection(state), diplomacySection(state), missionsSection(state), classroomSection(state), officeSection(state), dealsSection(state), shiftSection(state), investigationSection(state), caseSection(state), bookSection(state), projectSection(state), seasonSection(state), audienceSection(state), routeSection(state), tradeSection(state)].filter(Boolean);
+  const parts = engineList(state);
   // The first open by default, through the fold itself: rewriting its tag left a fold marked open but
   // not yet built, which re-rendered the page on every frame and swallowed every tap.
   const first = parts.length ? /data-key="([^"]+)"/.exec(parts[0])?.[1] : null;

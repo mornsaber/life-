@@ -508,10 +508,28 @@ export class Renderer {
     this.render(this.engine.state);
   }
 
+  /**
+   * Open a section of a menu-list tab on its own screen ('tab:row', 'tab:row/child'), or go back
+   * to the list (''). Focus follows: the new screen's back button, or the row you came from.
+   */
+  openSub(arg) {
+    const prev = this.ui.sub ?? '';
+    this.ui.sub = arg || null;
+    const back = Boolean(prev) && (!arg || prev.startsWith(`${arg}/`));
+    if (!back) this.root?.ownerDocument?.defaultView?.scrollTo?.(0, 0);
+    this.render(this.engine.state);
+    const doc = this.root?.ownerDocument;
+    if (!doc) return;
+    const rows = [...this.root.querySelectorAll('[data-action="ui.sub"]')];
+    const target = back ? rows.find((b) => b.dataset.arg === prev) : this.root.querySelector('.sub-head button');
+    target?.focus?.({ preventScroll: true });
+  }
+
   setTab(tab) {
     if (!VIEWS[tab]) return;
     this.tab = tab;
     this.ui.menu = null;
+    this.ui.sub = null;
     this.root?.ownerDocument?.defaultView?.scrollTo?.(0, 0);
     (this.lastTab ??= {})[sectionOf(tab).id] = tab;
     try {

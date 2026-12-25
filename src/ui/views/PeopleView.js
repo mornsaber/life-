@@ -2,6 +2,7 @@
  * People tab: family, partner, children, friends and exes, dating, and the
  * Legacy card (will, life insurance, 529 plans, estate estimate, lineage).
  */
+import { menuScreen } from './MenuList.js';
 import { adoptionOpen } from '../../modules/people/Fertility.js';
 import { ivfOpen } from '../../modules/health/MedicineArrives.js';
 import { registerLabel, personAncestry } from '../../modules/world/Standing.js';
@@ -550,26 +551,13 @@ export function peopleView(state, ui = {}) {
   const by = (...rel) => all.filter((p) => rel.includes(p.relation) && ageOf(state, p) >= 0);
   const family = by('mother', 'father', 'sibling');
   const kids = by('child');
-  // The people in your life first; the family's history, letters and legacy after.
-  return `${picked ? personPanel(state, picked) : ''}${romance(state)}${familyLawCard(state)}
-    ${group('Partner', '💑', by('partner', 'fiance', 'spouse').filter((p) => p.alive), state)}
-    ${group('Children', '🧒', kids, state, kids.length ? '' : '')}
-    ${parentingCard(state)}
-    ${group('Family', '🏡', family, state)}
-    ${friendsCard(state, by('friend').filter((p) => p.alive))}
-    ${elderCareCard(state)}
-    ${laterLifeCard(state)}
-    ${petsCard(state)}
-    ${familyDepthCards(state)}
-    ${lettersCard(state)}
-    ${customsCard(state)}
-    ${group('Exes', '💔', by('ex'), state)}
-    ${familyHistoryCard(state)}
-    ${dynastyCard(state)}
-    ${legacyCard(state)}
-    ${rivalsCard(state)}${familyCard(state)}${familyLegacyCard(state)}${grandchildrenCard(state)}${rememberedCard(state)}${lineage(state)}
-    ${nameCard(state)}
-    ${!living(state).length ? card('People', empty('Everyone you knew is gone.'), { icon: '🕯️' }) : ''}`;
+  // The people in your life on top (BitLife's list of who's who); everything else is a row that opens on its own screen.
+  const top = `${picked ? personPanel(state, picked) : ''}${group('Partner', '💑', by('partner', 'fiance', 'spouse').filter((p) => p.alive), state)}${group('Children', '🧒', kids, state, kids.length ? '' : '')}${group('Family', '🏡', family, state)}${friendsCard(state, by('friend').filter((p) => p.alive))}${!living(state).length ? card('People', empty('Everyone you knew is gone.'), { icon: '🕯️' }) : ''}`;
+  const rows = (...fns) => fns.map((f) => ({ html: () => f() }));
+  return menuScreen(state, ui, { tab: 'people', top, label: 'People', groups: [
+    { head: 'Your life with them', rows: rows(() => romance(state), () => familyLawCard(state), () => parentingCard(state), () => elderCareCard(state), () => laterLifeCard(state), () => petsCard(state), () => familyDepthCards(state), () => lettersCard(state), () => customsCard(state), () => group('Exes', '💔', by('ex'), state), () => rivalsCard(state)) },
+    { head: 'Family story', rows: rows(() => familyHistoryCard(state), () => dynastyCard(state), () => legacyCard(state), () => familyCard(state), () => familyLegacyCard(state), () => grandchildrenCard(state), () => rememberedCard(state), () => lineage(state), () => nameCard(state)) },
+  ] });
 }
 
 /** Letters, calls and news from family far away. */
