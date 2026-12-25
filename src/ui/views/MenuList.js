@@ -60,10 +60,12 @@ export function subHead({ icon = '', title, back, backLabel = 'Back' }) {
 /**
  * A tab drawn as a menu list.
  *   top      — html always shown above the list (the essentials)
- *   groups   — [{ head, rows: [{ id, html: () => string, when?: () => bool, icon?, title?, sub?: string | (html, info) => string, child?: (id) => { icon, title, html } | null }] }]
+ *   after    — html shown below the list (long, less-used cards that would push the rows down)
+ *   groups   — [{ head, rows: [{ id, html: () => string, when?: () => bool, hide?: bool, icon?, title?, sub?: string | (html, info) => string, child?: (id) => { icon, title, html } | null }] }]
+ *   (`hide`: the row opens by its path but isn't listed, because `top` already shows its section)
  * Rows whose html is empty don't appear; a row with `when` appears when it says so (its html is built only once opened). Returns the list, or the open section's screen.
  */
-export function menuScreen(state, ui, { tab, top = '', groups, label = 'Back' }) {
+export function menuScreen(state, ui, { tab, top = '', after = '', groups, label = 'Back' }) {
   const [openId, childId] = subPath(ui, tab);
   const live = foldsLive();
   // Rows are read with every fold built (for their summary lines); a row with its own `when` test
@@ -87,7 +89,7 @@ export function menuScreen(state, ui, { tab, top = '', groups, label = 'Back' })
     return `${subHead({ icon: row.icon, title: row.title, back: '', backLabel: label })}<div class="sub-body">${html}</div>`;
   }
   const multi = built.length > 1;
-  const list = built.map((g) => `${multi && g.head ? `<li class="menu-head">${esc(g.head)}</li>` : ''}${g.rows.map((r) => menuRow({ icon: r.icon, title: r.title, sub: r.sub, arg: subArg(tab, r.id) })).join('')}`).join('');
-  if (!live) return `${top}<div class="menu-all">${built.flatMap((g) => g.rows).map((r) => r.built).join('')}</div>`;
-  return `${top}${list ? `<ul class="menu-list section-list">${list}</ul>` : ''}`;
+  const list = built.map((g) => ({ ...g, rows: g.rows.filter((r) => !r.hide) })).filter((g) => g.rows.length).map((g) => `${multi && g.head ? `<li class="menu-head">${esc(g.head)}</li>` : ''}${g.rows.map((r) => menuRow({ icon: r.icon, title: r.title, sub: r.sub, arg: subArg(tab, r.id) })).join('')}`).join('');
+  if (!live) return `${top}${after}<div class="menu-all">${built.flatMap((g) => g.rows).map((r) => r.built).join('')}</div>`;
+  return `${top}${list ? `<ul class="menu-list section-list">${list}</ul>` : ''}${after}`;
 }

@@ -145,6 +145,17 @@ const creditTitle = (state) => {
   return name ? name[0].toUpperCase() + name.slice(1) : 'Credit score';
 };
 
+/** Shortcuts down this long tab: each opens its card and scrolls to it (Renderer.jumpTo). */
+function moneyJumps(state) {
+  const to = [
+    state.investing ? ['📈 Invest', 'card.invest,card.savings-investing'] : null,
+    ['💳 Debt', 'card.credit-debt,card.debts'],
+    ['🏦 Retirement', 'card.retirement'],
+    ['🧾 Taxes', 'card.taxes'],
+  ].filter(Boolean);
+  return `<div class="toggle-row chips-row money-jumps" role="group" aria-label="Go to">${to.map(([label, key]) => button(label, 'ui.jump', { arg: key, variant: 'tiny' })).join('')}</div>`;
+}
+
 export function moneyView(state) {
   const f = state.finances;
   const r = state.retirement;
@@ -163,8 +174,9 @@ export function moneyView(state) {
     [esc(creditTitle(state)), esc(creditLabel(state))],
     f.bankruptcies ? ['Bankruptcies', `<span class="neg">${f.bankruptcies}</span>`] : null,
   ])}
+  ${moneyJumps(state)}
   ${age >= 16 ? `<h4 class="sub">How you spend</h4><div class="toggle-row">${Object.entries(SPENDING).map(([id, sp]) => button(sp.label, 'finances.spending', { arg: id, variant: spendingOf(state) === sp ? 'small on' : 'small', hint: sp.hint })).join('')}</div>` : ''}
-  ${ly ? `<h4 class="sub">Last year</h4>${kv([['Gross income', money(ly.gross)], ly.ltcg ? ['…of which LTCG/dividends', money(ly.ltcg)] : null, ['Pre-tax retirement', money(ly.deductions ?? 0)], ['Federal income tax', money(ly.federalTax ?? ly.tax)], ly.stateTax || (state.character.countryId ?? 'US') === 'US' || countryOf(state).terms?.['State income tax'] ? ['State income tax', money(ly.stateTax ?? 0)] : null, ly.usAbroadTax ? ['US tax (citizen abroad)', money(ly.usAbroadTax)] : null, ['Living costs', money(ly.living)], ['Health insurance', money(ly.insurance ?? 0)], ['Loan payments', money(ly.loanPayment)]])}` : ''}`, { icon: '💰', accent: 'green' });
+  ${ly ? disclosure('money.lastYear', `🧾 Last year: ${money(ly.gross)} gross`, kv([['Gross income', money(ly.gross)], ly.ltcg ? ['…of which LTCG/dividends', money(ly.ltcg)] : null, ['Pre-tax retirement', money(ly.deductions ?? 0)], ['Federal income tax', money(ly.federalTax ?? ly.tax)], ly.stateTax || (state.character.countryId ?? 'US') === 'US' || countryOf(state).terms?.['State income tax'] ? ['State income tax', money(ly.stateTax ?? 0)] : null, ly.usAbroadTax ? ['US tax (citizen abroad)', money(ly.usAbroadTax)] : null, ['Living costs', money(ly.living)], ['Health insurance', money(ly.insurance ?? 0)], ['Loan payments', money(ly.loanPayment)]])) : ''}`, { icon: '💰', accent: 'green' });
 
   const plans = Object.keys(r.plans).map((id) => {
     const s = planStatus(state, id);

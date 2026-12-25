@@ -199,6 +199,8 @@ function handleAction(el) {
     }
     case 'ui.sub':
       return renderer.openSub(arg);
+    case 'ui.jump':
+      return renderer.jumpTo(arg);
     case 'ui.go': {
       const [tab, kv = ''] = String(arg).split('|');
       const [key, value] = kv.split('=');

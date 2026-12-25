@@ -22,10 +22,11 @@ const adult = () => {
 const count = (h, a) => (h.match(new RegExp(`data-action="${a.replace('.', '\\.')}"`, 'g')) ?? []).length;
 
 const tests = {
-  'rows are compact: no per-person actions until you open someone'() {
+  'rows are compact: one-tap Time for your closest, everything else when you open someone'() {
     const { state } = adult();
     const h = VIEWS.people(state, {});
-    assert.equal(count(h, 'people.spendTime'), 0);
+    const close = state.people.list.filter((p) => p.alive && ['spouse', 'fiance', 'partner', 'child', 'mother', 'father'].includes(p.relation)).length;
+    assert.equal(count(h, 'people.spendTime'), close, 'Time on the rows of partner, children and parents only');
     assert.equal(count(h, 'bonds.interact'), 0);
     assert.ok(count(h, 'ui.set') >= 1, 'an Open button per person');
   },
@@ -33,7 +34,7 @@ const tests = {
     const { state } = adult();
     const mum = state.people.list.find((p) => p.alive && ['mother', 'father'].includes(p.relation));
     const h = VIEWS.people(state, { person: mum.id });
-    assert.equal(count(h, 'people.spendTime'), 1);
+    assert.equal((h.match(new RegExp(`data-action="people\\.spendTime" data-arg="${mum.id}"`, 'g')) ?? []).length, 1, 'once: in the panel, not again on the row');
     assert.match(h, /Time together/);
     assert.match(h, /people\.askForMoney/);
   },

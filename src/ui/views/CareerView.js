@@ -229,19 +229,54 @@ function managementConsole(job) {
     <div class="row-end">${button('🎳 Team offsite', 'career.teamBuilding', { variant: 'small', hint: '+Morale' })}</div>`, { icon: '🏢', accent: 'yellow' });
 }
 
-function currentJob(state) {
+/**
+ * The top of the Career tab: your job in two lines, the meters, the year's moves and the shortcuts
+ * people reach for most (another job, a transfer, quitting). One tap each, no scrolling to find them;
+ * the badge, the pay sum and the fine print are on the This Job screen (jobDetailsCard).
+ */
+function jobDesk(state) {
   const job = state.career.job;
   const profession = getProfession(job.professionId);
   const status = promotionStatus(state);
-  const size = job.employer.size;
-  const lateral = lateralLevel(profession, size, job.levelId);
-  const relocatable = job.remote || job.sector === 'federal' || TRANSFER_SIZES.includes(size);
+  const lateral = lateralLevel(profession, job.employer.size, job.levelId);
+  const relocatable = job.remote || job.sector === 'federal' || TRANSFER_SIZES.includes(job.employer.size);
   const nextHint = status.eligible
     ? `🌟 Eligible for ${status.options.map((o) => `${esc(o.title)}${gradeNote(job, o.grade, { levelId: o.id, title: o.title, track: o.track })}`).join(' or ')} — reviews trigger at 75%+ performance`
     : `🪜 Next: ${esc(status.reason)}`;
   const trainee = traineeProgram(job);
+  const flag = trainee ? ` · <span class="warn-text">${esc(trainee.label)}</span>` : job.probationLeft > 0 ? ` · <span class="warn-text">probation ${job.probationLeft} yr</span>` : '';
+  const regions = relocatable && !profession.dutyStation ? regionsHere(state).filter((r) => r.id !== state.character.regionId) : [];
+  const applied = state.yearly['career.apply'] ?? 0;
+  return card('', `
+    <h3 class="desk-title"><span aria-hidden="true">${profession.icon}</span> ${esc(job.title)}</h3>
+    <p class="desk-line">${esc(employerLabel(job))} · <b>${money(job.salary)}</b>/yr · ${ratingLabel(job.performance)}${job.warnings ? ` · <span class="neg">${job.warnings} warning${job.warnings > 1 ? 's' : ''}</span>` : ''}${flag}</p>
+    <div class="meters-3 desk-meters">
+      ${meter(job.performance, { label: '📈 Work' })}
+      ${meter(job.boss, { label: '🤝 Boss' })}
+      ${meter(job.coworkers, { label: '👥 Team' })}
+    </div>
+    <p class="promo ${status.eligible ? 'ready' : ''}">${nextHint}</p>
+    <div class="action-grid desk-actions">${WORKPLACE_ACTIONS.map((a) => button(`${a.icon} ${a.label}`, `career.${a.id}`, { variant: 'small', title: a.id === 'askRaise' ? (onBands(job) ? 'Out-of-cycle raise up your band' : 'Quality Step Increase') : a.desc })).join('')}
+      ${lateral ? button(`🔀 Move to ${esc(lateral.title)}`, 'career.switchTrack', { variant: 'small', title: `${TRACK_LABEL[lateral.track]} track` }) : ''}
+      ${crossings(state).map((c) => button(esc(c.label), 'civilianStaff.cross', { arg: c.to, variant: 'small', title: c.hint, disabled: Boolean(c.disabled) })).join('')}
+    </div>
+    ${summerPanel(state, job)}
+    <div class="toggle-row desk-moves">
+      ${button('📰 Find another job', 'ui.sub', { arg: subArg('career', 'board'), variant: 'small', title: `Applications this year: ${applied}/${APPLICATIONS_PER_YEAR}` })}
+      ${regions.length ? `<span class="transfer" data-collect-root><select data-part="region" aria-label="Transfer to">${regions.map((r) => `<option value="${r.id}">${r.icon} ${esc(r.name)}</option>`).join('')}</select>${button('📍 Transfer', 'career.transfer', { variant: 'small', collect: true })}</span>` : relocatable && !profession.dutyStation ? button('📍 Request transfer', 'career.transfer', { variant: 'small', collect: true }) : ''}
+      ${button('🚪 Quit', 'career.quit', { variant: 'danger small' })}
+    </div>`, { accent: 'cyan', className: 'job-desk' });
+}
 
-  return card(esc(job.title), `
+/** The job in full: badge, employer, pay rows, status, the sector's own rows (on the This Job screen). */
+function jobDetailsCard(state) {
+  const job = state.career.job;
+  if (!job) return '';
+  const profession = getProfession(job.professionId);
+  const status = promotionStatus(state);
+  const size = job.employer.size;
+  const trainee = traineeProgram(job);
+  return card('Job Details', `
     <div class="job-head">
       <div style="display:flex;gap:.6rem;align-items:center"><div style="flex:1;min-width:0">${rankBadge(payGradeShort(job, state.character.countryId), job.title, (job.grade - 1) / 9, { icon: profession.icon, insignia: jobInsignia(job, profession, insigniaCountry(state, profession)) ?? '' })}</div>${breastBadgeFigure(job, profession, insigniaCountry(state, profession))}</div>${rollCall(state, job)}${agencyPanel(state, job)}
       <div class="job-meta">
@@ -261,26 +296,11 @@ function currentJob(state) {
           ...medicineRows(state, job),
           ...teachingRows(state, job),
           ['Training budget', `${money(job.employer.budget.left)} of ${money(job.employer.budget.annual)}`],
+          ['Applications this year', `${state.yearly['career.apply'] ?? 0}/${APPLICATIONS_PER_YEAR}`],
         ])}
       </div>
     </div>
-    <div class="meters-3">
-      ${meter(job.performance, { label: '📈 Performance' })}
-      ${meter(job.boss, { label: '🤝 Boss' })}
-      ${meter(job.coworkers, { label: '👥 Coworkers' })}
-    </div>
-    <p class="promo ${status.eligible ? 'ready' : ''}">${nextHint}</p>
-    <div class="action-grid">${WORKPLACE_ACTIONS.map((a) => button(`${a.icon} ${a.label}`, `career.${a.id}`, { hint: a.id === 'askRaise' ? (onBands(job) ? 'Out-of-cycle raise up your band' : 'Quality Step Increase') : a.desc })).join('')}
-      ${lateral ? button(`🔀 Move to ${esc(lateral.title)}`, 'career.switchTrack', { hint: `${TRACK_LABEL[lateral.track]} track` }) : ''}
-      ${crossings(state).map((c) => button(esc(c.label), 'civilianStaff.cross', { arg: c.to, hint: c.hint, disabled: Boolean(c.disabled) })).join('')}
-    </div>
-    ${summerPanel(state, job)}
-    <div class="row-end">
-      ${relocatable && !profession.dutyStation ? `<span class="transfer" data-collect-root>${regionsHere(state).filter((r) => r.id !== state.character.regionId).length ? `<select data-part="region">${regionsHere(state).filter((r) => r.id !== state.character.regionId).map((r) => `<option value="${r.id}">${r.icon} ${esc(r.name)}</option>`).join('')}</select>` : ''}${button('📍 Request transfer', 'career.transfer', { variant: 'small', collect: true })}</span>` : ''}
-      ${button('🚪 Quit', 'career.quit', { variant: 'danger small' })}
-    </div>
-    ${transferAbroadRow(state, job)}
-    <p class="fine">Applications this year: ${state.yearly['career.apply'] ?? 0}/${APPLICATIONS_PER_YEAR}</p>`, { icon: profession.icon, accent: 'cyan' });
+    ${transferAbroadRow(state, job)}`, { icon: '🪪', fold: false });
 }
 
 /** The law on civilian staff in a sworn service (their own row on the Career tab). */
@@ -543,7 +563,8 @@ export function jobBoard(state, ui = {}, scope = 'career', { pick = null } = {})
   const gov = scope === 'career' && state.character.age >= 16 ? professionsFor(state).filter((p) => isPublicProfession(p) && !ALSO_CAREER.has(p.id)) : [];
   const govOpen = gov.filter((p) => applicationEligibility(state, p.id).ok).length;
   const govNote = gov.length ? `<p class="fine">🏛️ Government jobs (${govOpen} open to you of ${gov.length}): police, fire, the civil service, national agencies and international organisations are on the Public Service tab. ${button('🏛️ Public Service jobs', 'ui.tab', { arg: 'gov', variant: 'tiny' })}</p>` : '';
-  const header = `${ruralNote}${govNote}${field === 'open' ? best : ''}<div class="toggle-row chips-row" role="group" aria-label="Filter jobs by field">${chips}</div>${tools}`;
+  // Search and filters first, then the best bets; the pointer to government work after them.
+  const header = `${ruralNote}<div class="toggle-row chips-row" role="group" aria-label="Filter jobs by field">${chips}</div>${tools}${field === 'open' ? best : ''}${govNote}`;
   const sorted = (list) => [...list].sort(SORTS[sort][1]);
   if (field === 'open') {
     if (!open.length) return `${header}<ul class="job-board"><li class="empty">Nothing you can apply for right now — pick a field to see what each job requires.</li></ul>`;
@@ -586,9 +607,11 @@ export function careerView(state, ui = {}) {
     return `<p>${P.icon} <b>${esc(P.title)}</b> at <b>${esc(b.name)}</b> — ${perYear(b.ownerPost.salary)} · ${b.ownerPost.years} yr in the post${last ? ` · board: ${esc(last.verdict)}` : ''}</p>`;
   }).join('');
   const ownJob = posts.length ? card('Your Job: Your Own Company', `${postLines}<p class="fine">Set your focus and make the year's big moves from the Business tab.</p>`, { icon: '👔', accent: 'cyan' }) : '';
+  // Out of work (and old enough), the board is the tab itself: no row to open first.
+  const boardOnTop = foldsLive() && !job && state.character.age >= 16 && !state.legal.incarceration;
   const current = job
-    ? currentJob(state) + ownJob
-    : ownJob || otherWorkCard(state) || card('Employment', empty(state.character.age < 16 ? state.character.age >= 12 ? 'Full jobs start at 16 — try a part-time job below.' : 'Too young to work. Enjoy being a kid!' : state.legal.incarceration ? 'You are incarcerated.' : state.retirement.retired ? 'You are retired. Applying for a job will un-retire you.' : 'You are unemployed. The Job Board below lists who is hiring.'), { icon: '💼' });
+    ? jobDesk(state) + ownJob
+    : ownJob || otherWorkCard(state) || (boardOnTop && !state.retirement.retired ? '' : card('Employment', empty(state.character.age < 16 ? state.character.age >= 12 ? 'Full jobs start at 16 — try a part-time job below.' : 'Too young to work. Enjoy being a kid!' : state.legal.incarceration ? 'You are incarcerated.' : state.retirement.retired ? 'You are retired. Applying for a job will un-retire you.' : 'You are unemployed. The Job Board below lists who is hiring.'), { icon: '💼' }));
   // Jobs and businesses you ran, one timeline.
   const stints = [
     ...state.career.history.map((h) => ({ kind: 'job', h, end: h.endAge })),
@@ -604,9 +627,10 @@ export function careerView(state, ui = {}) {
   const commute = mins ? `<p class="fine">🚗 You commute <b>${mins} minutes</b> each way from ${esc(cityName(state.character.regionId))} to ${esc(job.employer.city)}: fuel, wear and long days. ${!state.era || yearNow(state) >= 1995 ? 'Working remotely (Job Market) ends it.' : ''}</p>` : '';
   const status = job ? promotionStatus(state) : null;
   // The top of the tab: your job's essentials. Everything else is a row that opens its own screen.
-  const top = `${current}${commute}${militaryLeaveCard(state)}`;
+  const top = `${current}${commute}${militaryLeaveCard(state)}${boardOnTop ? card('Job Board', jobBoard(state, ui, 'career', { pick: 'career' }), { icon: '📰', fold: false }) : ''}`;
   const r = (html, extra = {}) => ({ html, ...extra });
   const yourJob = job ? [
+    r(() => jobDetailsCard(state), { id: 'details' }),
     r(() => ladderFold(state, job), { id: 'ladder', title: 'Career ladder', sub: () => (status.eligible ? '🌟 Up for promotion' : status.reason ?? '') }),
     r(() => payFold(state, job), { id: 'pay', title: 'Pay, benefits & powers', sub: () => `${money(job.salary)}/yr${job.employer.benefits?.pension ? ` · ${PENSION_PLANS[job.employer.benefits.pension].short}` : ''}` }),
     r(() => unionFold(state, job), { id: 'union', title: 'Union', icon: '✊', sub: (h, info) => info.title }),
@@ -621,7 +645,7 @@ export function careerView(state, ui = {}) {
   const gettingOn = [workLifeCard, careerPlayCard, advancementCard, companyCard, ministryCard, boardroomCard, chiefCard, governorCard, postingsCard, commandCard, wearCard].map((f) => r(() => f(state)));
   const field = [medPracticeCard, vocationCard, caseFilesCard, lawPracticeCard, policeCard, fireCard, emsCard, principalCard, crewCard, caseBookCard, scenesCard, clinicalCard, sesCard, researchCard, labCard, scienceCard, publishingCard, emeritusCard, careerCredentialsSummary, unionCards, (st) => equipmentCard(st, 'job'), gearCard, shipCard, bureauCard, mediaCards, sportCard, proSportCard, (st) => (job && getProfession(job.professionId)?.intl ? intlOrgsCard(st) : ''), holySeeCard].map((f) => r(() => f(state)));
   const finding = [
-    r(board, { id: 'board', when: () => true, icon: '📰', title: 'Job Board', sub: () => (job ? 'Openings elsewhere' : `${opens} job${opens === 1 ? '' : 's'} open to you`), child: (pid) => jobDetail(state, pid) }),
+    r(board, { id: 'board', when: () => true, hide: boardOnTop, icon: '📰', title: 'Job Board', sub: () => (job ? 'Openings elsewhere' : `${opens} job${opens === 1 ? '' : 's'} open to you`), child: (pid) => jobDetail(state, pid) }),
     r(() => directEntryCard(state), { id: 'directEntry' }),
     r(() => jobMarketCard(state), { id: 'market' }),
     r(() => executiveSearchCard(state), { id: 'execSearch' }),
