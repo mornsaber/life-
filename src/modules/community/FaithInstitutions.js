@@ -24,6 +24,7 @@ import { TRADITIONS } from './Religions.js';
 import { FAITH_BODIES, DECKS, bodyName, trainingName, hasBody, ritesFor, comingOfAgeFor } from './FaithBodies.js';
 import { travelBlock } from '../world/Travel.js';
 import { COUNTRIES } from '../world/Countries.js';
+import { riteEraBlock } from './RiteEras.js';
 
 const LEVEL_RANK = { seminarian: 0, associate: 1, minister: 2, chaplain: 2, senior: 3, regional: 4 };
 const cc = (state) => state.character.countryId ?? 'US';
@@ -148,6 +149,8 @@ export function riteCheck(state, rite) {
   if (age < (rite.minAge ?? 0)) return { ok: false, reason: `From ${rite.minAge}` };
   if (rite.maxAge && age > rite.maxAge) return { ok: false, reason: `Up to ${rite.maxAge}` };
   if (rite.once && state.community.rites?.[rite.id] != null) return { ok: false, reason: `Done at ${state.community.rites[rite.id]}` };
+  const era = riteEraBlock(state, rite.id);
+  if (era) return { ok: false, reason: era };
   if (rite.devout && faith.attendance !== 'devout') return { ok: false, reason: 'Devout members' };
   if (rite.married && !(state.people?.list ?? []).some((p) => p.alive !== false && p.relation === 'spouse')) return { ok: false, reason: 'Married couples' };
   if (rite.years && (state.career?.job || state.education?.enrolled)) return { ok: false, reason: 'Free of work and school' };
