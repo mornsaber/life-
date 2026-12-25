@@ -482,7 +482,28 @@ export const growthHere = (state, cc = here(state)) => countryOf(state, cc)?.gro
 export function industriesHere(state, cc = here(state), n = 99) {
   const c = countryOf(state, cc);
   if (!c?.out) return [];
-  return IDS.filter((id) => industryHere(state, id, cc)).map((id) => [id, industryShare(state, id, cc), c.health[IX[id]], c.jobsHealth[IX[id]]]).sort((p, q) => q[1] - p[1]).slice(0, n);
+  const v = viewOf(c);
+  v.list ??= IDS.filter((id) => industryHere(state, id, cc)).map((id) => [id, industryShare(state, id, cc), c.health[IX[id]], c.jobsHealth[IX[id]]]).sort((p, q) => q[1] - p[1]);
+  return v.list.slice(0, n).map((row) => row.slice());
+}
+/*
+ * industriesHere and townIndustry are pure in a country record's numbers, and the game asks for
+ * them many times a year (every job board, every region's house prices). They are kept per record
+ * and worked out afresh whenever any of those numbers has changed since.
+ */
+const VIEWS = new WeakMap();
+const sameNums = (a, b) => {
+  if (a == null || b == null) return a === b;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (!Object.is(a[i], b[i])) return false;
+  return true;
+};
+function viewOf(c) {
+  const v = VIEWS.get(c);
+  if (v && sameNums(v.out, c.out) && sameNums(v.a, c.a) && sameNums(v.health, c.health) && sameNums(v.jobsHealth, c.jobsHealth)) return v;
+  const fresh = { out: c.out?.slice(), a: c.a?.slice(), health: c.health?.slice(), jobsHealth: c.jobsHealth?.slice(), list: null, towns: new Map() };
+  VIEWS.set(c, fresh);
+  return fresh;
 }
 /** An industry's name in its day: software before the internet, the telegraph before the telephone. */
 const NAME_THEN = { software: [['internet', 'Software and the internet'], [null, 'Software']], telecom: [['telephone', 'Telegraph and telephones'], [null, 'The telegraph']], media: [['radio', 'Press, film and broadcasting'], [null, 'The press']], electronics: [['radio', 'Electrical goods and electronics'], [null, 'Electrical goods']] };
@@ -493,6 +514,14 @@ export function industryName(state, id) {
 }
 /** The town's trade: the industry a region lives by (steady for a region, from what the country has). */
 export function townIndustry(state, regionId, cc = here(state)) {
+  const c = countryOf(state, cc);
+  if (!c?.out) return townIndustryUncached(state, regionId, cc);
+  const towns = viewOf(c).towns;
+  const key = `${regionId}|${cc}`;
+  if (!towns.has(key)) towns.set(key, townIndustryUncached(state, regionId, cc));
+  return towns.get(key);
+}
+function townIndustryUncached(state, regionId, cc) {
   const list = industriesHere(state, cc, 14).filter(([id]) => !['retail', 'construction', 'banking'].includes(id));
   if (!list.length) return 'farming';
   // A place suited to a trade the country has: that is its trade.
