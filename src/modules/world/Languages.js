@@ -58,3 +58,12 @@ export const LanguagesModule = {
     ctx.log(`Your fluent ${lang} counts as professional language proficiency now — it opens doors in intelligence, diplomacy and the military.`, '🗣️', 'good');
   },
 };
+
+/**
+ * Every language you speak: the ones you grew up with (including a minority home tongue such as
+ * Welsh or Kurdish, world/LanguageLife.js) and the foreign ones you're fluent in.
+ */
+export function languagesSpoken(state) {
+  const home = state.languageLife?.speaks && state.languageLife.tongue ? [state.languageLife.tongue] : [];
+  return [...new Set([...nativeLanguages(birthCountryOf(state)), ...home, ...fluentForeign(state)])];
+}

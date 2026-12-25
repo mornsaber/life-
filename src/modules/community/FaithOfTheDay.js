@@ -25,6 +25,7 @@ import { TRADITIONS, RELIGION_MIX, congregationName, newCommunity } from './Reli
 import { ADMISSION_HOOKS } from '../education/EducationEngine.js';
 import { arrive } from '../world/Migration.js';
 import { COUNTRIES } from '../world/Countries.js';
+import { MORE_CLUBS, SCOUTS_BANNED } from './MoreClubs.js';
 
 const cc = (state) => state.character?.countryId ?? 'US';
 const WEST = ['GB', 'IE', 'US', 'CA', 'AU', 'NZ', 'FR', 'DE', 'NL', 'BE', 'LU', 'CH', 'AT', 'SE', 'NO', 'DK', 'FI', 'IS', 'IT', 'ES', 'PT'];
@@ -123,12 +124,15 @@ export const CLUBS = {
   temperance: { name: 'Temperance society', icon: '🚱', from: 1826, until: 1940, countries: [...ANGLO, 'SE', 'NO', 'FI', 'DK'], minAge: 10, dues: 5, perk: 'pledge', desc: 'Sign the pledge: no drink, and meetings with hymns and lectures.' },
   wi: { name: 'Women\'s Institute', icon: '🫙', from: 1897, countries: BRIT, gender: 'female', minAge: 16, dues: 15, perk: 'friends', fromHere: { GB: 1915, IE: 1910, AU: 1922, NZ: 1921, CA: 1897, ZA: 1930 }, desc: 'Jam, talks, campaigns and company.' },
   womensClub: { name: 'Women\'s club', icon: '☕', from: 1890, countries: ['US'], gender: 'female', minAge: 18, dues: 30, perk: 'friends', desc: 'Lectures, libraries and reform campaigns.' },
-  scouts: { name: 'Scouts', icon: '⚜️', from: 1908, countries: null, gender: 'male', mixedFrom: 1976, minAge: 8, maxAge: 17, dues: 10, perk: 'outdoors', desc: 'Camps, knots and badges.' },
-  guides: { name: 'Girl Guides', icon: '🌼', from: 1910, countries: null, gender: 'female', minAge: 7, maxAge: 17, dues: 10, perk: 'outdoors', desc: 'Camps, badges and service.' },
+  // Baden-Powell's Scouting for Boys (1908); the Boy Scouts of America (1910), girls from 2019;
+  // British Venture Scouts took girls from 1976.
+  scouts: { name: 'Scouts', icon: '⚜️', from: 1908, fromHere: { US: 1910 }, mixedHere: { US: 2019 }, banned: SCOUTS_BANNED, countries: null, gender: 'male', mixedFrom: 1976, minAge: 8, maxAge: 17, dues: 10, perk: 'outdoors', desc: 'Camps, knots and badges.' },
+  guides: { name: 'Girl Guides (Girl Scouts in America)', icon: '🌼', from: 1910, fromHere: { US: 1912 }, banned: SCOUTS_BANNED, countries: null, gender: 'female', minAge: 7, maxAge: 17, dues: 10, perk: 'outdoors', desc: 'Camps, badges and service.' },
   rotary: { name: 'Rotary Club', icon: '⚙️', from: 1905, countries: null, gender: 'male', mixedFrom: 1987, minAge: 25, dues: 300, perk: 'network', desc: 'Weekly lunches with the town\'s business and professional people; charity.' },
   lions: { name: 'Lions Club', icon: '🦁', from: 1917, countries: null, gender: 'male', mixedFrom: 1987, minAge: 21, dues: 120, perk: 'network', desc: 'Service projects and fundraising.' },
-  elks: { name: 'Elks Lodge', icon: '🦌', from: 1868, countries: ['US'], gender: 'male', mixedFrom: 1995, minAge: 21, dues: 80, perk: 'social', desc: 'A bar, a hall and charity.' },
+  elks: { name: 'Elks Lodge', icon: '🦌', from: 1868, countries: ['US'], gender: 'male', mixedFrom: 1995, raceBar: { US: ['white', 1973] }, minAge: 21, dues: 80, perk: 'social', desc: 'A bar, a hall and charity.' },
   grange: { name: 'The Grange', icon: '🌾', from: 1867, countries: ['US'], minAge: 14, dues: 20, perk: 'farm', rural: true, desc: 'Farmers\' fraternity: co-operative buying and suppers.' },
+  ...MORE_CLUBS,
   wmc: { name: 'Working men\'s club', icon: '🍺', from: 1862, countries: ['GB'], gender: 'male', mixedFrom: 2007, minAge: 18, dues: 20, perk: 'social', desc: 'Cheap beer, bingo, snooker and a turn on a Saturday.' },
 };
 
@@ -140,13 +144,19 @@ export function clubEligibility(state, id) {
   const here = cc(state);
   const from = c.fromHere?.[here] ?? c.from;
   if (state.era && y < from) return { ok: false, reason: `Founded in ${from}` };
-  if (state.era && c.until && y >= c.until) return { ok: false, reason: 'Past its day' };
+  const until = c.untilHere?.[here] ?? c.until;
+  if (state.era && until && y >= until) return { ok: false, reason: 'Past its day' };
   if (c.countries && !c.countries.includes(here)) return { ok: false, reason: 'Not here' };
   if (state.era && (c.banned?.[here] ?? []).some(([a, b]) => y >= a && y < b)) return { ok: false, reason: 'Banned here' };
   const age = state.character.age;
   if (age < c.minAge) return { ok: false, reason: `From age ${c.minAge}` };
   if (c.maxAge && age > c.maxAge) return { ok: false, reason: 'For children' };
-  if (c.gender && state.character.gender !== c.gender && !(c.mixedFrom && y >= c.mixedFrom)) return { ok: false, reason: c.gender === 'male' ? 'Men only' : 'Women only' };
+  const mixed = c.mixedHere?.[here] ?? c.mixedFrom;
+  if (c.gender && state.character.gender !== c.gender && !(mixed && y >= mixed)) return { ok: false, reason: c.gender === 'male' ? 'Men only' : 'Women only' };
+  const anc = state.character.ancestry;
+  if (c.onlyFor && anc && !c.onlyFor.includes(anc)) return { ok: false, reason: 'For Black Americans' };
+  const bar = c.raceBar?.[here];
+  if (state.era && bar && anc && anc !== bar[0] && y < bar[1]) return { ok: false, reason: `Whites only (until ${bar[1]})` };
   if (id === 'temperance' && officialAtheism(state)) return { ok: false, reason: 'Not here' };
   return { ok: true };
 }
@@ -177,7 +187,7 @@ function clubYear(ctx) {
     const c = CLUBS[m.id];
     if (!c) return false;
     if (c.maxAge && state.character.age > c.maxAge) { ctx.log(`You grew out of the ${c.name}.`, c.icon, 'info'); return false; }
-    if (state.era && c.until && yearNow(state) >= c.until) { ctx.log(`The ${c.name} wound up.`, c.icon, 'info'); return false; }
+    if (state.era && (c.untilHere?.[cc(state)] ?? c.until) && yearNow(state) >= (c.untilHere?.[cc(state)] ?? c.until)) { ctx.log(`The ${c.name} wound up.`, c.icon, 'info'); return false; }
     return true;
   });
   for (const m of fd.clubs) {
