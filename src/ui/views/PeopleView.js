@@ -69,6 +69,7 @@ import { familyPrestige, prestigeTier } from '../../modules/people/FamilyLegacy.
 import { TEMPERAMENTS, epithetOf, standing, memoirEligibility } from '../../modules/people/Remembered.js';
 import { flagImg } from '../Flags.js';
 import { familyLawCard } from './FamilyLawView.js';
+import { customsCard } from './CustomsCard.js';
 import { grandchildrenOf, grandparentRights } from '../../modules/people/LateLife.js';
 import { circlesNow } from '../../modules/life/Reputation.js';
 import { hasTech, eraYear, yearNow, dcExists } from '../../modules/world/Eras.js';
@@ -558,6 +559,7 @@ export function peopleView(state, ui = {}) {
     ${laterLifeCard(state)}
     ${petsCard(state)}
     ${lettersCard(state)}
+    ${customsCard(state)}
     ${group('Exes', '💔', by('ex'), state)}
     ${familyHistoryCard(state)}
     ${dynastyCard(state)}

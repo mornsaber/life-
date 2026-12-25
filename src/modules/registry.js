@@ -389,6 +389,7 @@ import { MoneyShocksModule } from './economy/MoneyShocks.js';
 import { GamblingModule } from './life/Gambling.js';
 import { AdopteesModule } from './people/Adoptees.js';
 import { DivorceWaysModule } from './people/DivorceWays.js';
+import { LoveAndLossModule } from './people/LoveAndLoss.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -418,4 +419,5 @@ export const MODULES = [
   GamblingModule,
   AdopteesModule,
   DivorceWaysModule,
+  LoveAndLossModule,
 ];
