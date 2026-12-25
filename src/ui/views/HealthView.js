@@ -22,7 +22,8 @@ import {
   CONDITIONS, KINDS, REHAB_COST, coverage, estimateOutOfPocket, vaCovers, dutyDisqualifier, disablingConditions, conditionMortality, VA_COMPENSATION, DUTY_STANDARD,
 } from '../../modules/health/index.js';
 
-import { THERAPIES, MEDS, therapyCost, isMental } from '../../modules/health/MentalHealth.js';
+import { THERAPIES, MEDS, therapyCost, isMental, ofDay } from '../../modules/health/MentalHealth.js';
+import { eraMindCard } from './EraMindCard.js';
 import { ssdiEligibility, ssdiAmount, approvalOdds, ATTORNEY_CAP, disabilityHere, disabilityName, stageLabel } from '../../modules/health/SSDI.js';
 import { countryOf } from '../../modules/world/Countries.js';
 import { VETERANS } from '../../modules/world/CountryLaw.js';
@@ -65,25 +66,26 @@ function preventionCard(state) {
 function carePlan(state, c) {
   if (!isMental(c) || c.remission) return '';
   const care = c.care ?? {};
-  const therapies = Object.entries(THERAPIES).filter(([, t]) => !t.ptsd || c.id === 'ptsd');
-  const meds = Object.entries(MEDS).filter(([, m]) => (!m.anxietyOnly || c.id === 'anxiety') && (!m.ptsdOnly || c.id === 'ptsd'));
+  const therapies = Object.entries(THERAPIES).filter(([, t]) => (!t.ptsd || c.id === 'ptsd') && ofDay(state, t));
+  const meds = Object.entries(MEDS).filter(([, m]) => (!m.anxietyOnly || c.id === 'anxiety') && (!m.ptsdOnly || c.id === 'ptsd') && ofDay(state, m));
   const t = care.therapy ? THERAPIES[care.therapy] : null;
   const m = care.meds ? MEDS[care.meds] : null;
+  if (!t && !m && !therapies.length && !meds.length) return '<small class="care-note">No talking cure or pill for this yet: rest, the doctor\'s tonic, the family\'s patience, or the asylum.</small>';
   const therapyOpts = [...therapies.map(([id, x]) => ({ value: id, label: `${x.icon} ${x.name}` })), ...(t ? [{ value: 'none', label: 'Stop therapy' }] : [])];
   const medOpts = [...meds.map(([id, x]) => ({ value: id, label: `${x.icon} ${x.name.split(' (')[0]}` })), ...(m ? [{ value: 'taper', label: '📉 Taper off (safer)' }, { value: 'stop', label: 'Stop now' }] : [])];
   return `<div class="care-plan">
-    <div class="care-line" data-collect-root>
+    ${t || therapies.length ? `<div class="care-line" data-collect-root>
       <span class="care-label">Therapy</span>
       <input type="hidden" data-part="c" value="${esc(c.id)}">${select('t', therapyOpts, { value: care.therapy ?? '' })}
       ${button(t ? 'Change' : 'Start', 'mental.therapy', { variant: 'tiny', collect: true })}
     </div>
-    ${t ? `<small class="care-note">${esc(t.name)}${care.waitlist ? ' · waitlisted' : ''}${care.inNetwork ? '' : ' · out of network'} · ≈${money(therapyCost(state, { ...care, waitlist: false }))}/yr ${button('Switch therapist', 'mental.switchTherapist', { arg: c.id, variant: 'tiny ghost' })}</small>` : `<small class="care-note">${esc(therapies[0][1].desc)}</small>`}
-    <div class="care-line" data-collect-root>
+    ${t ? `<small class="care-note">${esc(t.name)}${care.waitlist ? ' · waitlisted' : ''}${care.inNetwork ? '' : ' · out of network'} · ≈${money(therapyCost(state, { ...care, waitlist: false }))}/yr ${button('Switch therapist', 'mental.switchTherapist', { arg: c.id, variant: 'tiny ghost' })}</small>` : `<small class="care-note">${esc(therapies[0]?.[1].desc ?? '')}</small>`}` : ''}
+    ${m || meds.length ? `<div class="care-line" data-collect-root>
       <span class="care-label">Medication</span>
       <input type="hidden" data-part="c" value="${esc(c.id)}">${select('m', medOpts, { value: care.meds ?? '' })}
       ${button(m ? 'Change' : 'Start', 'mental.meds', { variant: 'tiny', collect: true })}
     </div>
-    ${m ? `<small class="care-note">${esc(m.name.split(' (')[0])} · year ${care.medYears}${care.taper ? ' · tapering' : ''} · side effects: ${esc(m.sideEffects)}</small>` : ''}
+    ${m ? `<small class="care-note">${esc(m.name.split(' (')[0])} · year ${care.medYears}${care.taper ? ' · tapering' : ''} · side effects: ${esc(m.sideEffects)}</small>` : ''}` : ''}
   </div>`;
 }
 
@@ -194,7 +196,7 @@ export function healthOverview(state) {
 /** 🫀 Conditions: what you have, the care for each, the mind, the record. */
 export function conditionsTab(state) {
   const x = healthParts(state);
-  return x ? `${x.conditions}${x.mind}${x.history}` : '';
+  return x ? `${x.conditions}${x.mind}${eraMindCard(state)}${x.history}` : '';
 }
 /** 🏥 Cover: insurance or the national system, medicines, medical debt, disability. */
 export function coverTab(state) {

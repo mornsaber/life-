@@ -22,22 +22,42 @@ import { coverageId } from './Insurance.js';
 import { regionOf } from '../life/Regions.js';
 import { closeFriends } from '../people/Friends.js';
 import { partnerOf, clampRel } from '../people/People.js';
+import { yearNow } from '../world/Eras.js';
+import { medicineLag } from './PeriodHealth.js';
 
 export const MENTAL = ['depression', 'anxiety', 'ptsd'];
 
+// `from`: the year each was in general use in the rich world (later elsewhere: PeriodHealth's
+// medicineLag); `until`: when doctors stopped prescribing it for this.
+// Approximation: talk therapy from 1920 (psychoanalysis and its offshoots were for the few before
+// then); group therapy spread after the Second World War; CBT as a named, taught method from
+// about 1980 (Beck's manual, 1979); EMDR (1989) and CPT (1988) in use from about 1990.
 export const THERAPIES = {
-  talk: { name: 'Talk therapy', icon: '🛋️', boost: 1, desc: 'Weekly sessions with a counselor.' },
-  cbt: { name: 'Cognitive behavioral therapy (CBT)', icon: '🧠', boost: 1.3, desc: 'Structured, skills-based, well studied for depression and anxiety.' },
-  trauma: { name: 'Trauma-focused therapy (EMDR / CPT)', icon: '🌀', boost: 1.6, ptsd: true, desc: 'The first-line treatment for PTSD.' },
-  group: { name: 'Support group', icon: '👥', boost: 0.6, cheap: true, desc: 'Free or nearly free; peers who get it.' },
+  talk: { name: 'Talk therapy', icon: '🛋️', boost: 1, from: 1920, desc: 'Weekly sessions with a counselor.' },
+  cbt: { name: 'Cognitive behavioral therapy (CBT)', icon: '🧠', boost: 1.3, from: 1980, desc: 'Structured, skills-based, well studied for depression and anxiety.' },
+  trauma: { name: 'Trauma-focused therapy (EMDR / CPT)', icon: '🌀', boost: 1.6, ptsd: true, from: 1990, desc: 'The first-line treatment for PTSD.' },
+  group: { name: 'Support group', icon: '👥', boost: 0.6, cheap: true, from: 1946, desc: 'Free or nearly free; peers who get it.' },
 };
 
+// Barbiturates (phenobarbital 1912) were the nerve pill until the benzodiazepines (Librium 1960,
+// Valium 1963) displaced them; the tricyclics (imipramine, 1958) were the first antidepressants
+// in wide use; fluoxetine (Prozac) reached American pharmacies in January 1988, venlafaxine in
+// 1994; prazosin for PTSD nightmares after the trials of the early 2000s.
 export const MEDS = {
-  ssri: { name: 'SSRI (sertraline, escitalopram)', icon: '💊', relief: 4, cost: 400, sideEffects: 'weight gain, emotional blunting, lower libido', desc: 'First-line antidepressant. Takes weeks to work.' },
-  snri: { name: 'SNRI (venlafaxine, duloxetine)', icon: '💊', relief: 4, cost: 600, sideEffects: 'nausea, blood pressure, rough withdrawal', desc: 'Also helps chronic pain.' },
-  benzo: { name: 'Benzodiazepine (alprazolam)', icon: '💤', relief: 7, cost: 300, anxietyOnly: true, tolerance: true, sideEffects: 'dependence, tolerance, withdrawal', desc: 'Calms anxiety fast — and stops working over time.' },
-  prazosin: { name: 'Prazosin', icon: '🌙', relief: 3, cost: 300, ptsdOnly: true, sideEffects: 'dizziness', desc: 'Quiets PTSD nightmares.' },
+  barbiturate: { name: 'Barbiturate (phenobarbital)', icon: '💤', relief: 5, cost: 150, anxietyOnly: true, tolerance: true, from: 1912, until: 1975, sideEffects: 'drowsiness, dependence, deadly with drink', desc: 'The nerve pill of its day: it sedates, and it is easy to overdose on.' },
+  tca: { name: 'Tricyclic antidepressant (imipramine, amitriptyline)', icon: '💊', relief: 4, cost: 250, from: 1958, sideEffects: 'dry mouth, weight gain, dizziness, dangerous in overdose', desc: 'The first antidepressants: they work, with heavy side effects.' },
+  ssri: { name: 'SSRI (sertraline, escitalopram)', icon: '💊', relief: 4, cost: 400, from: 1988, sideEffects: 'weight gain, emotional blunting, lower libido', desc: 'First-line antidepressant. Takes weeks to work.' },
+  snri: { name: 'SNRI (venlafaxine, duloxetine)', icon: '💊', relief: 4, cost: 600, from: 1994, sideEffects: 'nausea, blood pressure, rough withdrawal', desc: 'Also helps chronic pain.' },
+  benzo: { name: 'Benzodiazepine (diazepam, alprazolam)', icon: '💤', relief: 7, cost: 300, anxietyOnly: true, tolerance: true, from: 1963, sideEffects: 'dependence, tolerance, withdrawal', desc: 'Calms anxiety fast — and stops working over time.' },
+  prazosin: { name: 'Prazosin', icon: '🌙', relief: 3, cost: 300, ptsdOnly: true, from: 2003, sideEffects: 'dizziness', desc: 'Quiets PTSD nightmares.' },
 };
+
+/** Is this therapy or medicine offered here, this year? (Always, in a present-day life.) */
+export function ofDay(state, x) {
+  if (!x || !state?.era) return Boolean(x);
+  const y = yearNow(state);
+  return y >= (x.from ?? 0) + medicineLag(state) && !(x.until && y >= x.until);
+}
 
 const SESSIONS = 40;
 const COPAY = 40;
@@ -105,7 +125,10 @@ function careTick(ctx) {
   for (const c of activeConditions(state).filter(isMental)) {
     // The generic treat toggle (and kids/prisoners being "simply treated") means a default plan.
     if (c.treated && !c.care) {
-      c.care = { therapy: 'talk', meds: c.id === 'ptsd' ? null : 'ssri', fit: 1, inNetwork: true, medYears: 0 };
+      // The best of what exists in this year (nothing, before the talking cures and the pills).
+      const therapy = ['talk', 'group'].find((t) => ofDay(state, THERAPIES[t])) ?? null;
+      const meds = c.id === 'ptsd' ? null : ['ssri', 'tca'].find((m) => ofDay(state, MEDS[m])) ?? null;
+      if (therapy || meds) c.care = { therapy, meds, fit: 1, inNetwork: true, medYears: 0 };
     }
     if (!c.treated && c.care && !c.care.waitlist) c.care = null;
     const care = careOf(c);
@@ -129,6 +152,13 @@ function careTick(ctx) {
       }
     }
     // Medication: faster relief, side effects, tolerance.
+    // A drug doctors have stopped prescribing for this: moved onto its successor.
+    if (care.meds && !ofDay(state, MEDS[care.meds]) && MEDS[care.meds].until) {
+      const next = ofDay(state, MEDS.benzo) ? 'benzo' : null;
+      ctx.log(`Doctors stopped prescribing ${MEDS[care.meds].name.split(' (')[0].toLowerCase()}s for nerves${next ? '; yours switched you to Valium' : ''}.`, '💊');
+      care.meds = next;
+      care.medYears = next ? care.medYears : 0;
+    }
     if (care.meds) {
       const m = MEDS[care.meds];
       care.medYears += 1;
@@ -198,6 +228,7 @@ export const MentalHealth = {
       }
       const t = THERAPIES[type];
       if (!t) return;
+      if (!ofDay(state, t)) return ctx.toast('Nobody offers that here yet.', 'warn');
       if (isIncarcerated(state) && type !== 'group') return ctx.toast('Prison offers group programs only.', 'warn');
       const care = startTherapy(ctx, c, type);
       ctx.log(care.waitlist ? `Every therapist near you has a waitlist. You'll start ${t.name.toLowerCase()} next year.` : `You started ${t.name.toLowerCase()}${care.inNetwork ? '' : ' with a therapist who doesn\'t take insurance'}.`, t.icon);
@@ -211,6 +242,7 @@ export const MentalHealth = {
       if (type === 'stop' || type === 'taper') return stopMeds(ctx, c, { taper: type === 'taper' });
       const m = MEDS[type];
       if (!m) return;
+      if (!ofDay(state, m)) return ctx.toast('No doctor here prescribes that yet.', 'warn');
       if (m.anxietyOnly && id !== 'anxiety') return ctx.toast('That\'s prescribed for anxiety.', 'warn');
       if (m.ptsdOnly && id !== 'ptsd') return ctx.toast('That\'s prescribed for PTSD.', 'warn');
       if (c.care?.meds && c.care.meds !== type) stopMeds(ctx, c, { taper: false });
