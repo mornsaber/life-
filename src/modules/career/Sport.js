@@ -22,6 +22,7 @@ import { clamp } from '../../core/Random.js';
 import { leaveJob } from './CareerEngine.js';
 import { COUNTRIES } from '../world/Countries.js';
 import { showResult } from '../life/ResultCards.js';
+import { gamesFor, catchChance, banYears, dopingEra } from '../sport/SportGates.js';
 
 export const DISCIPLINES = {
   football: { label: '⚽ Football', cup: { name: 'FIFA World Cup', every: 2 }, olympic: false, strong: { BR: 1.5, AR: 1.5, FR: 1.5, DE: 1.3, ES: 1.4, GB: 1.2, IT: 1.2, NL: 1.2, PT: 1.2, MX: 0.8, US: 0.8, JP: 0.7, KR: 0.7 } },
@@ -33,14 +34,7 @@ export const DISCIPLINES = {
   rugby: { label: '🏉 Rugby union', cup: { name: 'Rugby World Cup', every: 3 }, olympic: false, strong: { NZ: 1.6, ZA: 1.6, IE: 1.3, FR: 1.3, GB: 1.2, AU: 1.1, AR: 0.9, JP: 0.6 } },
   cricket: { label: '🏏 Cricket', cup: { name: 'ICC Cricket World Cup', every: 3 }, olympic: false, strong: { IN: 1.6, AU: 1.6, GB: 1.2, NZ: 1.1, ZA: 1.1, PK: 1.0 } },
 };
-const HOSTS = {
-  1896: 'Athens', 1900: 'Paris', 1904: 'St. Louis', 1908: 'London', 1912: 'Stockholm', 1920: 'Antwerp', 1924: 'Paris', 1928: 'Amsterdam', 1932: 'Los Angeles', 1936: 'Berlin',
-  1948: 'London', 1952: 'Helsinki', 1956: 'Melbourne', 1960: 'Rome', 1964: 'Tokyo', 1968: 'Mexico City', 1972: 'Munich', 1976: 'Montreal', 1980: 'Moscow', 1984: 'Los Angeles',
-  1988: 'Seoul', 1992: 'Barcelona', 1996: 'Atlanta', 2000: 'Sydney', 2004: 'Athens', 2008: 'Beijing', 2012: 'London', 2016: 'Rio de Janeiro', 2020: 'Tokyo', 2024: 'Paris', 2028: 'Los Angeles', 2032: 'Brisbane',
-};
-/** The Games that weren't: the world wars, and the boycotts. */
-const NO_GAMES = [1916, 1940, 1944];
-const BOYCOTT = { 1980: ['US', 'CA', 'JP', 'KR', 'KE', 'CN', 'AR', 'TR', 'PK', 'NO'], 1984: ['RU', 'CU', 'PL', 'HU', 'BG', 'KP', 'VN', 'ET'] };
+/** The Games, their hosts, boycotts and exclusions, and doping by era: sport/SportGates.js. */
 /** When each world cup began, and the years it wasn't played. */
 const CUP_FROM = { football: 1930, basketball: 1950, rugby: 1987, cricket: 1975 };
 const NO_CUP = { football: [1942, 1946] };
@@ -93,7 +87,7 @@ function athleteYear(ctx) {
   const r = rating(state);
   const year = currentYear(state);
   // Doping: caught out later as often as not.
-  if (s.doped && rng.chance(0.18)) return banned(ctx);
+  if (s.doped && rng.chance(catchChance(state))) return banned(ctx);
   // The call-up.
   const inSquad = r >= 62 && rng.chance(clamp((r - 55) / 40, 0.05, 0.9));
   if (inSquad) {
@@ -103,12 +97,14 @@ function athleteYear(ctx) {
     if (!s.captain && s.caps >= 50 && r >= 75 && rng.chance(0.3)) { s.captain = true; ctx.log('The coach made you captain of your country.', '©️', 'milestone'); }
   }
   // The tournaments.
-  const olympicsHeld = year >= 1896 && !NO_GAMES.includes(year);
-  if (inSquad && d.olympic && year % 4 === 0 && olympicsHeld && (BOYCOTT[year] ?? []).includes(cc)) ctx.log(`${COUNTRIES[cc]?.name ?? cc} boycotted the ${HOSTS[year]} Games. You watched them on television, furious.`, '🚫', 'bad');
-  else if (inSquad && d.olympic && year % 4 === 0 && olympicsHeld && year < prosBarredUntil(s.discipline) && (AMATEUR_UNTIL[s.discipline] ?? 0) <= year) ctx.log(`As a professional you were barred from the ${HOSTS[year] ?? ''} Games: the Olympics were for amateurs.`, '🚫', 'info');
-  if (inSquad && d.olympic && year % 4 === 0 && olympicsHeld && !(BOYCOTT[year] ?? []).includes(cc) && !(year < prosBarredUntil(s.discipline) && (AMATEUR_UNTIL[s.discipline] ?? 0) <= year)) {
-    const city = HOSTS[year] ?? 'the Summer Games';
-    const event = `${HOSTS[year] ? `${city} ` : ''}${year}`;
+  const games = inSquad && d.olympic ? gamesFor(state, { sport: s.discipline, y: year }) : null;
+  const proBar = Boolean(games) && year < prosBarredUntil(s.discipline) && (AMATEUR_UNTIL[s.discipline] ?? 0) <= year;
+  const left = games && !games.bar && state.sportHistory?.dropped === year;
+  if (games?.bar || left) ctx.log(games.bar ?? 'You were left out of the Olympic team.', '🚫', 'bad');
+  else if (proBar) ctx.log(`As a professional you were barred from the ${games.label} Games: the Olympics were for amateurs.`, '🚫', 'info');
+  if (games && !games.bar && !left && !proBar) {
+    const city = games.city;
+    const event = games.label;
     const p = clamp((r - 66) / 100 * strength, 0, 0.45);
     const roll = rng.next();
     const place = roll < p * 0.35 ? 1 : roll < p * 0.7 ? 2 : roll < p ? 3 : 0;
@@ -132,9 +128,9 @@ function athleteYear(ctx) {
   }
   // The offer.
   if (!s.doped && r < 80 && r >= 55 && rng.chance(0.04) && !state.prompts.some((p) => p.type === 'sport.doping')) {
-    ctx.prompt({ type: 'sport.doping', icon: '💉', title: 'An Offer', text: 'A doctor your training partner swears by has something "undetectable". It would take a second off your times — or put you on the next level.', options: [
+    ctx.prompt({ type: 'sport.doping', icon: '💉', title: 'An Offer', text: dopingEra(year).offer, options: [
       { id: 'refuse', label: '🙅 Refuse' },
-      { id: 'take', label: '💉 Take it', tone: 'danger', hint: 'Better results; a positive test is a four-year ban' },
+      { id: 'take', label: '💉 Take it', tone: 'danger', hint: dopingEra(year).caught ? `Better results; a positive test is a ${banYears(state)}-year ban` : 'Better results; no tests yet, but it\'s your heart' },
     ] });
   }
 }
@@ -143,15 +139,16 @@ function banned(ctx) {
   const { state } = ctx;
   const s = state.sport;
   s.doped = false;
-  s.banUntil = state.character.age + 4;
+  const ban = banYears(state);
+  s.banUntil = state.character.age + ban;
   // Medals won while doping are taken back.
   const stripped = new Set(s.olympics.filter((o) => o.doped && o.place).map((o) => o.year));
   s.olympics = s.olympics.map((o) => (o.doped ? { ...o, place: 0, stripped: Boolean(o.place) } : o));
   state.honors = (state.honors ?? []).filter((h) => !(h.sport && stripped.has(h.year) && /Olympic/.test(h.name)));
   if (state.career.job?.professionId === 'athletics') leaveJob(ctx, 'Banned for doping', { fired: true });
   ctx.stat('happiness', -20);
-  ctx.emit('fame:scandal', { severity: 12, headline: 'a positive doping test and a four-year ban' });
-  return ctx.log(`A positive test. The anti-doping agency banned you for four years${stripped.size ? ', and the IOC took back your Olympic medals' : ''}. The headlines wrote themselves.`, '💉', 'bad');
+  ctx.emit('fame:scandal', { severity: 12, headline: 'a positive doping test and a ban' });
+  return ctx.log(`A positive test. ${currentYear(state) >= 2000 ? 'The anti-doping agency' : 'Your federation'} banned you for ${ban} years${stripped.size ? ', and the IOC took back your Olympic medals' : ''}. The headlines wrote themselves.`, '💉', 'bad');
 }
 
 /** Running sport: federation, IOC, FIFA. Host-city votes and the gifts that come with them. */

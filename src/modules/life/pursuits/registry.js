@@ -65,7 +65,7 @@ export function bodyFor(state, def) {
   const row = (def.body ?? []).filter(([from, , where]) => y >= from && (!where || where === '*' || where.includes(cc(state)))).at(-1);
   return row?.[1] ?? null;
 }
-/** Olympic years (none in the war years). */
-export const olympicYear = (y) => y >= 1896 && y % 4 === 0 && ![1916, 1940, 1944].includes(y);
+/** Olympic years (none in the war years; Tokyo 2020 was held in 2021). */
+export const olympicYear = (y) => (y >= 1896 && y % 4 === 0 && ![1916, 1940, 1944, 2020].includes(y)) || y === 2021;
 export const needsClub = (def) => def.club && ['sport', 'mind'].includes(def.kind);
 export const amateurDays = (state, def) => def.amateurUntil && yearNow(state) < def.amateurUntil;
