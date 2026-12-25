@@ -114,7 +114,7 @@ function periodPrison(state, years) {
   if (!historic(state) || y >= 1965) return null;
   if (c === 'GB') return y < 1868 ? (years <= 1 ? 'the county gaol' : 'Newgate Prison') : y < 1900 ? 'Pentonville Prison (the separate system)' : years <= 1 ? 'HM Prison Brixton' : 'HM Prison Wandsworth';
   if (c === 'US') return y >= 1934 && y < 1963 && years >= 10 ? 'Alcatraz' : y < 1930 ? (years <= 1 ? 'the county workhouse' : 'Sing Sing') : null;
-  if (c === 'FR') return y < 1953 && years >= 8 ? 'the penal colony in French Guiana (Devil\'s Island)' : 'La Santé';
+  if (c === 'FR') return y < 1938 && years >= 8 ? 'the penal colony in French Guiana (Devil\'s Island)' : 'La Santé';
   if (['RU', 'UA', 'BY', 'KZ', 'GE', 'AM', 'AZ', 'UZ', 'KG', 'TJ', 'TM', 'MD', 'EE', 'LV', 'LT'].includes(c) && y >= 1930 && y < 1960) return years <= 1 ? 'a prison in the city' : 'a Gulag labour camp';
   if (c === 'AU' && y < 1900) return 'Port Arthur';
   return null;
