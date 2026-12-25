@@ -417,6 +417,8 @@ import { RoadsOfTheDayModule } from './vehicles/RoadsOfTheDay.js';
 import { TransitHistoryModule } from './transit/TransitHistory.js';
 import { CollectingModule } from './life/Collecting.js';
 import { PensionHistoryModule } from './retirement/PensionHistory.js';
+import { OutbreaksModule } from './health/Outbreaks.js';
+import { MedicineArrivesModule } from './health/MedicineArrives.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -474,4 +476,6 @@ export const MODULES = [
   TransitHistoryModule,
   CollectingModule,
   PensionHistoryModule,
+  OutbreaksModule,
+  MedicineArrivesModule,
 ];

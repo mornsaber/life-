@@ -23,7 +23,7 @@
 import { Random, clamp } from '../../core/Random.js';
 import { yearNow } from './Eras.js';
 import { warIn } from './War.js';
-import { epidemicsNow } from '../health/PeriodHealth.js';
+import { epidemicsNow, epidemicPrompts } from '../health/PeriodHealth.js';
 import { REGIONS } from '../life/Regions.js';
 import { CONTINENT } from './Travel.js';
 import { COUNTRIES, priceLevel } from './Countries.js';
@@ -182,8 +182,8 @@ export function epidemicOptions(state, e) {
   const o = [];
   if (y < 1950) o.push({ id: 'flee', label: '🚂 Leave for the country until it passes', guard: 0.35, cost: 400, hint: 'If you can afford it' });
   o.push({ id: 'shut', label: '🚪 Shut the door and keep the children in', guard: 0.6, stats: { happiness: -3 } });
-  if (e.id === 'spanishFlu' || e.id === 'covid') o.push({ id: 'mask', label: '😷 Mask up and keep apart', guard: 0.7 });
-  if (e.id === 'covid' && y >= 2021) o.push({ id: 'vaccine', label: '💉 Get vaccinated', guard: 0.4 });
+  if (['spanishFlu', 'covid', 'sars', 'h1n1'].includes(e.id)) o.push({ id: 'mask', label: '😷 Mask up and keep apart', guard: 0.7 });
+  if ((e.id === 'covid' && y >= 2021) || e.id === 'h1n1') o.push({ id: 'vaccine', label: '💉 Get vaccinated', guard: 0.4 });
   const quacksUntil = cc(state) === 'US' ? 1938 : 1968;
   if (y < quacksUntil) o.push({ id: 'quack', label: '🧴 A bottle of patent remedy', guard: 1, cost: 15, hint: 'Guaranteed by the man selling it' });
   o.push({ id: 'nurse', label: '🤲 Nurse the sick', guard: 1.8, stats: { happiness: 3 }, hint: 'The neighbours will remember' });
@@ -229,7 +229,7 @@ function tick(ctx) {
   const d = state.character.age >= 12 ? DISASTERS.find((e) => !seen(state, e.id) && y >= e.years[0] && y <= e.years[1] && e.where(state)) : null;
   if (d) return prompt(ctx, 'disaster', d, d.text);
   const ph = state.periodHealth;
-  const e = epidemicsNow(state).find((x) => !seen(state, `epi.${x.id}`));
+  const e = epidemicsNow(state).find((x) => !seen(state, `epi.${x.id}`) && epidemicPrompts(state, x));
   // Children don't decide how the household meets an epidemic.
   if (e && ph && state.character.age >= 16) {
     ctx.prompt({ type: 'livingHistory.epidemic', icon: '🦠', title: `${e.name.replace(/^./, (c) => c.toUpperCase())} Is Here`, text: `${e.name.replace(/^./, (c) => c.toUpperCase())} has reached ${(REGIONS[state.character.regionId]?.name ?? 'your town').split(',')[0]}. What do you do?`, data: { id: e.id }, options: epidemicOptions(state, e).map(({ id, label, hint }) => ({ id, label, ...(hint ? { hint } : {}) })) });

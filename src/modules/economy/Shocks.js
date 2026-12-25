@@ -16,6 +16,7 @@ import { declineShock } from '../industry/Sync.js';
 import { Random } from '../../core/Random.js';
 import { REGIONS, regionsHere } from '../life/Regions.js';
 import { yearNow } from '../world/Eras.js';
+import { lockdownText } from '../health/Outbreaks.js';
 
 export const CAUSES = {
   financial: { label: 'a banking crisis', icon: '🏦', text: 'Banks that bet on bad loans are failing; credit has frozen.', sectors: { finance: 2.5, realestate: 2, insurance: 1.6, accounting: 1.3, corporate: 1.3 }, crash: [0.72, 0.82] },
@@ -94,7 +95,7 @@ export function shocksTick(main) {
       // The first year: lockdown, and how you live with it. The second: the vaccine.
       if (years === 0 && !p.lockdownAsked) {
         p.lockdownAsked = true;
-        main.prompt({ type: 'shocks.lockdown', icon: '🏠', title: 'Lockdown', text: 'The government has closed schools, shops and offices. You may leave home for food, medicine and an hour of exercise.', data: {}, options: [
+        main.prompt({ type: 'shocks.lockdown', icon: '🏠', title: 'Lockdown', text: lockdownText(state) ?? 'The government has closed schools, shops and offices. You may leave home for food, medicine and an hour of exercise.', data: {}, options: [
           { id: 'strict', label: '🏠 Follow the rules to the letter', hint: 'Safer; lonelier' },
           { id: 'bend', label: '🍷 See a few friends quietly', hint: 'Saner; riskier' },
           { id: 'protest', label: '📢 Join the protests against it', hint: 'A fine, and the virus doesn\'t care' },

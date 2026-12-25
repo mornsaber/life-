@@ -3,6 +3,7 @@
  * Legacy card (will, life insurance, 529 plans, estate estimate, lineage).
  */
 import { adoptionOpen } from '../../modules/people/Fertility.js';
+import { ivfOpen } from '../../modules/health/MedicineArrives.js';
 import { registerLabel, personAncestry } from '../../modules/world/Standing.js';
 import { professionalTitle, addressOf } from '../../modules/world/Titles.js';
 import { styledName } from '../../modules/world/Honours.js';
@@ -390,7 +391,7 @@ function familyPlanning(state) {
     : f.surrogacy ? '<p class="fine">🤝 Surrogacy under way: matching and the embryo transfer.</p>' : '';
   const treatments = carrier ? `
       ${(f.tryingYears ?? 0) >= 1 && !f.workup ? button('🩺 Fertility workup', 'fertility.workup', { variant: 'small', hint: `${f.tryingYears} yr trying` }) : ''}
-      ${yearNow(state) < 1978 ? '' : button('🧫 IVF cycle', 'fertility.ivf', { arg: 'own', variant: 'small', disabled: busy || Boolean(state.yearly['fertility.ivf']), hint: ivfHint() })}
+      ${!ivfOpen(state) ? '' : button('🧫 IVF cycle', 'fertility.ivf', { arg: 'own', variant: 'small', disabled: busy || Boolean(state.yearly['fertility.ivf']), hint: ivfHint() })}
       ${f.frozen?.eggs ? button(`❄️ IVF with eggs frozen at ${f.frozen.age}`, 'fertility.ivf', { arg: 'frozen', variant: 'small', disabled: busy || Boolean(state.yearly['fertility.ivf']), hint: `${f.frozen.eggs} left` }) : ''}
       ${yearNow(state) < 1984 ? '' : button('🧬 IVF with donor eggs', 'fertility.ivf', { arg: 'donor', variant: 'small', disabled: busy || Boolean(state.yearly['fertility.ivf']), hint: ivfHint(15000) })}` : '';
   return disclosure('family-planning', yearNow(state) < 1978 ? '👪 Adoption' : '👪 Fertility, surrogacy & adoption', `
