@@ -97,6 +97,10 @@ export const OFFENSES = {
   counterfeiting: { name: 'Counterfeiting Currency', icon: '💵', severity: 'felony', fine: [5000, 25000], prison: [2, 8], probation: 3, federal: true },
   counterfeitGoods: { name: 'Trafficking in Counterfeit Goods', icon: '👜', severity: 'felony', fine: [5000, 50000], prison: [0, 3], probation: 2, federal: true },
   computerIntrusion: { name: 'Computer Fraud & Abuse (Ransomware)', icon: '💻', severity: 'felony', fine: [10000, 100000], prison: [2, 10], probation: 3, federal: true },
+  // crime/Cybercrime.js and media/Newsroom.js: the phone phreaks, the hackers, and the tabloid voicemail hacking.
+  phoneFraud: { name: 'Telephone Fraud (Phreaking)', icon: '☎️', severity: 'misdemeanor', fine: [500, 5000], probation: 2, federal: true },
+  computerMisuse: { name: 'Computer Hacking (Unlawful Access)', icon: '🖥️', severity: 'felony', fine: [2000, 30000], prison: [0, 3], probation: 3, federal: true },
+  phoneHacking: { name: 'Conspiracy to Intercept Communications (Phone Hacking)', icon: '📵', severity: 'felony', fine: [0, 20000], prison: [0, 2], probation: 2 },
   moneyLaundering: { name: 'Money Laundering', icon: '🧺', severity: 'felony', fine: [10000, 250000], prison: [2, 10], probation: 3, federal: true },
   illegalGambling: { name: 'Illegal Gambling Business', icon: '🎲', severity: 'misdemeanor', fine: [2000, 20000], probation: 2, escalate: { after: 1, to: 'racketeering' } },
   extortion: { name: 'Extortion & Loansharking', icon: '🦈', severity: 'felony', fine: [5000, 50000], prison: [3, 10], probation: 3, violent: true },
