@@ -221,7 +221,10 @@ function outfitFor(state, job) {
         if (y >= 1990) return { kind: 'work', coat: '#4a6a9a', legs: '#2f3f5a', hat: knit('#2f3f5a'), over: hiVis(), buttons: null, rank: null, note: 'A railroader\'s high-visibility vest.' };
         return { kind: 'work', coat: '#4a5a6a', legs: '#3d5a80', hat: `<path d="M46 32 Q46 17 60 17 Q74 17 74 32 Z" fill="#3d5a80"/><path d="M50 18 V32 M55 17 V32 M60 17 V32 M65 17 V32 M70 18 V32" stroke="#fff" stroke-width=".6" opacity=".7"/><path d="M44 32 Q60 36 76 32" stroke="#3d5a80" stroke-width="3" fill="none"/>`, over: hickory(), buttons: null, rank: null, note: 'Hickory-stripe overalls and cap: the engineman\'s dress.' };
       }
-      return { kind: 'uniform', coat: NAVY, legs: NAVY, hat: peaked(NAVY, NAVY, GOLD), over: shirtTie() + doubleBreast(GOLD), buttons: null, rank: 'cap', note: 'The conductor\'s blue suit and cap.' };
+      // The conductor's cap plate stays on the cap; on the coat, gold braid round each cuff (one band for a
+      // conductor, none for a trainee). Approximation: roads differed (some wore silver, some service stars).
+      const braid = is(job, 'conductor') ? [0].map((i) => `<rect x="28.4" y="${86 - i * 3}" width="11.2" height="1.6" fill="${GOLD}"/><rect x="80.4" y="${86 - i * 3}" width="11.2" height="1.6" fill="${GOLD}"/>`).join('') : '';
+      return { kind: 'uniform', coat: NAVY, legs: NAVY, hat: peaked(NAVY, NAVY, GOLD), over: shirtTie() + doubleBreast(GOLD) + braid, buttons: null, rank: 'cap', note: is(job, 'conductor') ? 'The conductor\'s blue suit: the cap plate, and gold braid on the cuffs.' : 'The conductor\'s blue suit and cap.' };
     }
     case 'steamRailway': {
       if (is(job, 'inspector', 'shedMaster', 'superintendent')) return { kind: 'work', coat: '#1d1d1d', legs: '#2a2a2a', hat: y < 1960 ? bowler() : '', over: shirtTie('#1d1d1d'), buttons: null, rank: null, note: 'A locomotive man promoted to the bowler hat.' };
