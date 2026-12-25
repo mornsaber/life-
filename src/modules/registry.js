@@ -385,6 +385,8 @@ import { AtomicModule } from './science/AtomicProject.js';
 import { PollutionModule } from './health/Pollution.js';
 import { GreenMovementModule } from './civic/GreenMovement.js';
 import { DisabilityLivesModule } from './health/DisabilityLives.js';
+import { MoneyShocksModule } from './economy/MoneyShocks.js';
+import { GamblingModule } from './life/Gambling.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -410,4 +412,6 @@ export const MODULES = [
   PollutionModule,
   GreenMovementModule,
   DisabilityLivesModule,
+  MoneyShocksModule,
+  GamblingModule,
 ];
