@@ -28,6 +28,7 @@ import { yearNow } from '../world/Eras.js';
 import { OFFICES } from './Offices.js';
 import { stateIdOf } from '../life/Regions.js';
 import { regionStateAt } from '../world/HistoricalData.js';
+import { descentBar } from './Franchise.js';
 import { africanDescent } from '../people/Ancestry.js';
 import { priceLevel } from '../world/Countries.js';
 import { wageScale } from '../economy/EraEconomy.js';
@@ -179,6 +180,9 @@ export function standCheck(state, officeId) {
   const c = cc(state);
   const statehood = statehoodCheck(state, officeId);
   if (statehood) return statehood;
+  // Barred from the rolls by descent or the Jim Crow laws: not an elector, so not a candidate.
+  const elector = descentBar(state) ?? (/poll tax|Black men/.test(voteBar(state) ?? '') ? voteBar(state) : null);
+  if (elector) return `Only electors may stand: ${elector.charAt(0).toLowerCase()}${elector.slice(1)}`;
   if (officeId === 'gb_mp' && y < 1858) {
     const landed = (state.housing?.properties ?? []).length || (state.farm?.acres ?? 0) > 0;
     if (!landed || netWorth(state) < 40000) return 'A Member must own landed property (the qualification lasted until 1858)';
@@ -366,6 +370,8 @@ export function voteBar(state) {
   const age = state.character.age;
   const voteAge = y < (VOTING_AGE_18_FROM[c] ?? VOTING_AGE_18_FROM['*']) ? (c === 'JP' ? 20 : 21) : 18;
   if (age < voteAge) return `The voting age is ${voteAge}`;
+  const descent = descentBar(state);
+  if (descent) return descent;
   if (c === 'GB' || c === 'IE') {
     const owns = (state.housing?.properties ?? []).length > 0 || (state.farm?.acres ?? 0) > 0;
     const householder = owns || (!state.housing?.withParents && (state.housing?.rental || owns));
