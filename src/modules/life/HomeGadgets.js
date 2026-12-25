@@ -10,6 +10,9 @@
  *                America first) and reaches most homes a decade or two after the rich. When it is
  *                within reach you're asked once: buy outright, on hire purchase (from 1920: a deposit
  *                and weekly payments), or wait.
+ *   Diffusion    where hometech/Diffusion.js has a country's ownership curve, the well-off get it
+ *                when 1 home in 20 has one and ordinary homes when most of the street does; a
+ *                family growing up gets it when the curve passes its own place in the queue.
  *   Effects      a washing machine gives a housewife back a day a week; a fridge and clean water
  *                mean fewer stomach upsets; the wireless and the television bring the world in.
  *
@@ -20,6 +23,7 @@ import { yearNow } from '../world/Eras.js';
 import { priceLevel } from '../world/Countries.js';
 import { LAG } from './TownStory.js';
 import { regimeHere } from '../world/Regimes.js';
+import { DIFFUSION, diffusionDates, householdShare, shareWords } from './hometech/Diffusion.js';
 
 /** base: when it reached ordinary homes in Britain/America; rich: years earlier for the well-off; price today's dollars. */
 export const GADGETS = {
@@ -40,7 +44,9 @@ export const GADGETS = {
   video: { name: 'A video recorder', icon: '📼', base: 1984, rich: 6, needs: 'television', price: 900, happy: 2, until: 2008, text: 'A video recorder: you can watch the film on Sunday afternoon, if you can set the clock.' },
   computer: { name: 'A home computer', icon: '🖥️', base: 1988, rich: 8, needs: 'electric', price: 2500, smarts: 3, text: (y) => (y < 1990 ? 'A home computer: games loaded from a cassette, and BASIC programs copied from a magazine.' : 'A computer in the spare room.') },
   internet: { name: 'The internet at home', icon: '🌐', base: 1999, rich: 5, needs: 'computer', price: 400, smarts: 2, happy: 2, text: (y) => (y < 2004 ? 'The internet, through a modem that screeched and tied up the phone line.' : 'Broadband at home.') },
-  mobile: { name: 'A mobile phone', icon: '📱', base: 2000, rich: 10, price: 400, happy: 2, text: (y) => (y < 2009 ? 'A mobile phone: texts at ten pence each, and a game with a snake.' : 'A smartphone: the whole world in your pocket, and never out of reach.') },
+  mobile: { name: 'A mobile phone', icon: '📱', base: 2000, rich: 10, price: 400, happy: 2, until: 2014, text: (y) => (y < 1995 ? 'A mobile phone the size of a brick, and calls at a pound a minute.' : 'A mobile phone: texts at ten pence each, and a game with a snake.') },
+  smartphone: { name: 'A smartphone', icon: '📲', base: 2011, rich: 3, price: 700, happy: 2, smarts: 1, text: 'A smartphone: maps, music, the news and everyone you know in your pocket, and never out of reach.' },
+  console: { name: 'A games console', icon: '🎮', base: 1987, rich: 6, needs: 'television', price: 450, happy: 3, text: (y) => (y < 1983 ? 'A games console plugged into the television: bleeping tennis, and then Space Invaders at home.' : y < 1994 ? 'A games console under the television, and a plumber who jumps on mushrooms.' : y < 2006 ? 'A games console, a memory card and a lot of late nights.' : 'A games console, online with friends across the country.') },
 };
 export const gadgetsOf = (state) => state.homeGadgets?.owned ?? {};
 const cc = (state) => state.character.countryId ?? 'US';
@@ -48,6 +54,8 @@ const lag = (state, g) => Math.round((LAG[cc(state)] ?? 50) * (g.base >= 1950 ? 
 /** When ordinary homes here got it, and (rich) when the well-off did. */
 export function arrivesAt(state, id) {
   const g = GADGETS[id];
+  const d = DIFFUSION[id] && diffusionDates(id, cc(state));
+  if (d) return d;
   const base = g.base + lag(state, g);
   return { common: base, rich: base - (g.rich ?? 10) };
 }
@@ -55,6 +63,14 @@ const rich = (state) => (state.finances?.lastYear?.living ?? 0) > 30000 * priceL
 const hasHome = (state) => Boolean(state.housing?.rental || (state.housing?.properties ?? []).some((p) => p.use === 'primary'));
 const townHas = (state, utility) => Boolean(state.world?.townStory?.[state.character.regionId]?.[utility]) || yearNow(state) >= ({ water: 1900, gas: 1880, electric: 1930 }[utility] ?? 1900) + (LAG[cc(state)] ?? 50);
 const sideRng = (state, salt) => new Random(((state.world?.seed ?? 1) * 47123 + state.character.age * 911 + salt) >>> 0);
+
+/** Where this family stands in the queue for it, 0 (first) to 1: fixed for the life; the well-off stand near the front. */
+export function adopterRank(state, id) {
+  let h = ((state.world?.seed ?? 1) * 2654435761 + (state.character.birthYear ?? 0) * 97) >>> 0;
+  for (const ch of id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const u = (h % 10007) / 10007;
+  return rich(state) ? u * 0.4 : u;
+}
 
 /** The gadgets you could have this year, but don't. */
 export function gadgetsWithin(state, y = yearNow(state)) {
@@ -74,7 +90,12 @@ export function gadgetsTick(ctx) {
   }
   // A child grows up with what the family home has; the gadgets of your parents' house become yours to remember.
   if (state.character.age < 18) {
-    for (const x of gadgetsWithin(state, y)) if (x.utility || y >= arrivesAt(state, x.id).common + 5) hg.owned[x.id] = y;
+    for (const x of gadgetsWithin(state, y)) if (x.utility || !DIFFUSION[x.id] && y >= arrivesAt(state, x.id).common + 5) hg.owned[x.id] = y;
+    // Diffusion: the family has it once the share of homes here passes its place in the queue.
+    for (const [id, g] of Object.entries(GADGETS)) {
+      if (!DIFFUSION[id] || hg.owned[id] || g.until <= y || (g.needs && !hg.owned[g.needs])) continue;
+      if (adopterRank(state, id) < householdShare(id, cc(state), y)) hg.owned[id] = y;
+    }
     return;
   }
   if (!hasHome(state)) return;
@@ -93,7 +114,7 @@ export function gadgetsTick(ctx) {
   const hire = y >= 1920 && regimeHere(state).banking !== 'state';
   ctx.prompt({
     type: 'homeGadgets.offer', icon: next.icon, title: next.name,
-    text: `${y < arrivesAt(state, next.id).common ? 'The better-off families have one' : 'Half the street has one now'}. ${next.name} would cost about ${next.cost.toLocaleString()}.`,
+    text: `${DIFFUSION[next.id] ? `${shareWords(householdShare(next.id, cc(state), y)).replace(/^./, (c) => c.toUpperCase())} here have one` : y < arrivesAt(state, next.id).common ? 'The better-off families have one' : 'Half the street has one now'}. ${next.name} would cost about ${next.cost.toLocaleString()}.`,
     options: [
       { id: 'buy', label: '💰 Buy it outright', disabled: state.finances.cash < next.cost },
       ...(hire ? [{ id: 'hp', label: y < 1975 ? '🗓️ On hire purchase' : '🗓️ On credit', hint: 'A deposit, and payments for three years' }] : []),
