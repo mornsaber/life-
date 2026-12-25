@@ -171,18 +171,8 @@ function politics(ctx, job, rng) {
       ], data: { law, on } });
     }
   }
-  // Civilianisation drive: a sworn officer long on a desk, the post handed to a civilian.
-  if (!civilian && service === 'police' && statuteIn(state, 'policeCivilians') && money < 0.98 && !seen.review
-    && (job.yearsAtEmployer ?? 0) >= 10 && state.character.age >= 38 && rng.chance(0.08)) {
-    const to = crossings(state).find((c) => c.kind === 'civilian' && c.to === 'policeStaff');
-    if (to) {
-      seen.review = 1;
-      return void ctx.prompt({ type: 'civilianStaff.review', icon: '📋', title: 'The Civilianisation Review', text: 'The review has found your post "does not require police powers". A civilian can do it for two-thirds of the money. You can go back to response policing, or stay on the desk as police staff.', options: [
-        { id: 'street', label: '🚓 Back on the street', hint: 'Keep the warrant card; shifts and nights again' },
-        { id: 'civ', label: '🗂️ Stay, as a civilian', hint: 'Your pay protected for 3 years, then the civilian scale' },
-      ], data: { to: 'policeStaff', protectYears: 3 } });
-    }
-  }
+  // No civilianisation-review prompt: moving to the civilian side is the player's own choice
+  // (the Career tab's crossing), never a yearly nudge.
   if (!civilian) return;
   // Cuts: civilian staff go first.
   if (money < 0.9 && !seen.redundancy && rng.chance(0.2)) {
@@ -266,16 +256,8 @@ export const CivilianStaffModule = {
     const id = base(job);
     const seen = (job.civilianSeen ??= {});
     const rng = rngOf(state, 0xc1f);
-    // Light duty: hurt, or worn down by the years, a sworn officer is offered a civilian post in the same department.
-    if (CIVILIAN_FOR[id] && !seen.lightDuty && ((state.stats.health ?? 100) < 45 || (state.character.age >= 52 && (state.stats.fitness ?? 100) < 35))) {
-      const opts = crossings(state).filter((c) => c.kind === 'civilian');
-      if (!opts.length) return;
-      seen.lightDuty = 1;
-      return void ctx.prompt({ type: 'civilianStaff.lightDuty', icon: '🩹', title: 'Light Duty', text: `${(state.stats.health ?? 100) < 45 ? 'The surgeon won\'t sign you fit for full duty.' : 'The physical is getting harder to pass every year.'} The chief offers you a civilian post in the department instead: the same building, your years of service kept.`, options: [
-        ...opts.map((c) => ({ id: c.to, label: c.label.replace('Move to a civilian post: ', 'Take the post: '), hint: c.hint })),
-        { id: 'stay', label: '💪 Stay sworn and fight to pass the physical' },
-      ], data: {} });
-    }
+    // No prompt offering a sworn officer or firefighter a civilian post: the crossing stays on the
+    // Career tab for whoever wants it (health's own light duty, in the same job, still applies).
     // A capable civilian, put forward for the academy by their own department.
     if (SWORN_FOR[id] && !seen.academy && (job.yearsAtEmployer ?? 0) >= 2 && rng.chance(job.levelId === 'cso' ? 0.3 : 0.15)) {
       const c = crossings(state).find((x) => x.kind === 'sworn' && !x.disabled);

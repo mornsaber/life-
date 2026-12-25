@@ -56,14 +56,12 @@ const tests = {
     const old = worker('fireCivilian', 1, { age: 52 }).st;
     assert.ok(crossings(old).find((x) => x.kind === 'sworn')?.disabled, 'too old for the academy');
   },
-  'an injured firefighter is offered light duty in a civilian post'() {
+  'an injured firefighter is not nagged to move to a civilian post'() {
     const { e, st } = worker('fire', 3);
     st.stats.health = 30;
     e.ageUp();
-    const p = st.prompts.find((x) => x.type === 'civilianStaff.lightDuty');
-    assert.ok(p, 'light duty offered');
-    e.resolvePrompt(p.id, 'fireCivilian');
-    assert.equal(st.career.job.professionId, 'fireCivilian');
+    assert.ok(!st.prompts.some((x) => x.type === 'civilianStaff.lightDuty'));
+    assert.ok(crossings(st).some((x) => x.kind === 'civilian'), 'the move is still there to choose');
   },
   'a veteran still out of work a year on is offered a defence civilian post'() {
     const e = new Engine({ store: new Store(mem()), rng: new Random(9), modules: MODULES });
@@ -106,17 +104,11 @@ const tests = {
     e.ageUp();
     assert.ok(!st.prompts.some((x) => x.type === 'civilianStaff.veteran'));
   },
-  'the civilianisation review: back to the street, or a civilian with your pay protected'() {
+  'no civilianisation review pushes a sworn officer onto the civilian side'() {
     const { e, st } = worker('police', 3, { age: 45, year: 1985 });
     st.career.job.yearsAtEmployer = 15;
     st.serviceBudget = { police: 0.9, fire: 1, ems: 1, history: [] };
-    let p = null;
-    for (let i = 0; i < 40 && !p; i++) { st.prompts = []; st.career.job.civilianSeen = { lightDuty: 1 }; e.ageUp(); st.serviceBudget.police = 0.9; p = st.prompts.find((x) => x.type === 'civilianStaff.review'); if (st.character.age > 60) break; }
-    assert.ok(p, 'reviewed');
-    const before = st.career.job.salary;
-    e.resolvePrompt(p.id, 'civ');
-    assert.equal(st.career.job.professionId, 'policeStaff');
-    assert.equal(st.career.job.protectedPay.salary, before);
+    for (let i = 0; i < 15; i++) { st.prompts = []; e.ageUp(); st.serviceBudget.police = 0.9; assert.ok(!st.prompts.some((x) => x.type === 'civilianStaff.review')); }
   },
   'cuts: civilian staff are offered voluntary redundancy first'() {
     const { e, st } = worker('policeStaff', 2, { year: 1985 });
