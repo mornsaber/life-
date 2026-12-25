@@ -1326,3 +1326,49 @@ main.phone .subtab { border-radius: 999px; }
 .job-pick .job-icon { font-size: 20px; width: 28px; flex: none; }
 .job-pick.locked .job-pick-text { opacity: 0.6; }
 .job-pick .menu-chev { font-size: 20px; }
+/* Section rows as two-column tiles: every section of a tab within a thumb's reach, no long list. */
+.section-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.section-list .menu-head { grid-column: 1 / -1; margin: 6px 4px 0; }
+.section-list > li { min-width: 0; }
+.section-list .menu-row { height: 100%; padding: 8px 9px; gap: 7px; border-radius: 10px; align-items: flex-start; }
+.section-list .menu-icon { font-size: 18px; width: 22px; line-height: 1.2; }
+.section-list .menu-text b { font-size: 13.5px; line-height: 1.25; }
+.section-list .menu-text small { font-size: 11.5px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
+.section-list .menu-chev { display: none; }
+/* The job at the top of the Career tab: two lines, the meters, the moves. */
+.desk-line { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
+.desk-line b { color: var(--ink, inherit); }
+.desk-meters { grid-template-columns: repeat(3, 1fr) !important; gap: 8px !important; }
+.desk-meters .meter-label { font-size: 11px; }
+.desk-meters .meter-label span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .promo { margin: 6px 0; }
+.desk-actions { grid-template-columns: repeat(3, 1fr) !important; gap: 6px; margin-top: 8px; }
+.desk-actions .btn { padding: 7px 6px; font-size: 12.5px; line-height: 1.2; min-height: 0; justify-content: center; text-align: center; }
+.desk-moves { margin-top: 8px; gap: 6px; flex-wrap: wrap; align-items: center; }
+.desk-moves .transfer { display: inline-flex; gap: 4px; align-items: center; min-width: 0; }
+.desk-moves select { max-width: 130px; }
+.tab-panel.on-sub .sub-head { padding-top: 2px; }
+/* People: the quick moves with someone, on their row. */
+.people-quick { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 0 10px; gap: 6px; }
+.people-quick .btn { padding: 6px 4px; font-size: 12.5px; line-height: 1.2; justify-content: center; text-align: center; }
+.page-head.with-tabs { gap: 6px; margin-bottom: 10px; }
+.page-head.with-tabs > .btn { flex: none; padding: 6px 12px; }
+main.phone .page-head.with-tabs .subtabs { margin: 0; flex: 1; min-width: 0; }
+.desk-moves { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: row dense; }
+.desk-moves .btn { justify-content: center; }
+.desk-moves .transfer { grid-column: span 2; }
+.desk-moves .transfer select { flex: 1; min-width: 0; max-width: none; }
+.job-desk .card-body { padding-top: 10px; }
+.desk-title { margin: 0 0 2px; font-size: 17px; font-weight: 800; }
+@media (max-width: 560px) {
+  .person-row { grid-template-columns: 28px minmax(0, 1fr) auto; gap: 2px 8px; padding-bottom: 8px; }
+  .person-row .person-actions { grid-column: 3; grid-row: 1; flex-direction: column; align-items: stretch; gap: 4px; }
+  .person-row .meter { grid-column: 2 / -1; }
+  .person-row .meter .meter-label { font-size: 11px; margin-bottom: 1px; }
+  .person-row .person-info small { font-size: 12px; line-height: 1.3; }
+  .people { gap: 8px; }
+}
+.card { scroll-margin-top: 72px; }
+.money-jumps { margin: 0 0 8px; }
+/* The one header of a section screen stays in reach under the app bar as you scroll. */
+main.phone .sub-head { top: calc(57px + env(safe-area-inset-top)); z-index: 15; }

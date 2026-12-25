@@ -125,9 +125,12 @@ function personRow(state, p) {
     <span class="person-icon" aria-hidden="true">${p.alive ? personIcon(state, p) : '🕯️'}</span>
     <div class="person-info"><b>${esc(fullName(p))}</b><small>${esc(facts)}</small>${p.alive && p.service ? `<small class="traits">${militaryInsignia(rankCodeOf(p.service), p.service.nation, { branch: p.service.branch })} ${esc(serviceLabel(p.service))}${p.service.deployed ? ' · 🌍 deployed' : ''}</small>` : ''}${life}${traits}${p.alive && age >= 3 ? `<small class="traits">${TRAITS[traitOf(p)].icon} ${TRAITS[traitOf(p)].name} · ${closeness(p.relationship)}</small>` : ''}</div>
     ${p.alive ? meter(p.relationship, { label: 'Relationship', suffix: '' }) : '<span></span>'}
-    <div class="person-actions">${p.alive ? button(on ? '✓ Open' : 'Open', 'ui.set', { arg: `person=${on ? '' : p.id}`, variant: on ? 'tiny primary' : 'tiny' }) : ''}</div>
+    <div class="person-actions">${p.alive && !on && QUICK_TIME.has(p.relation) ? button('🫶 Time', 'people.spendTime', { arg: p.id, variant: 'tiny', disabled: Boolean(state.yearly[`people.time.${p.id}`]), title: `Spend time with ${p.firstName}` }) : ''}${p.alive ? button(on ? '✓ Open' : 'Open', 'ui.set', { arg: `person=${on ? '' : p.id}`, variant: on ? 'tiny primary' : 'tiny' }) : ''}</div>
   </li>`;
 }
+
+/** The people whose row carries a one-tap Time button (everyone else: Open). */
+const QUICK_TIME = new Set(['spouse', 'fiance', 'partner', 'child', 'mother', 'father']);
 
 /** The person you picked: everything you can do with them, in one place. */
 function personPanel(state, p) {
@@ -272,7 +275,7 @@ function friendsCard(state, friends) {
   const candidates = friends.filter((f) => f.relationship >= 65 && f.id !== best?.id && !f.formerPartner);
   const bestRow = `<p>${best ? `🫂 Best friend: <b>${esc(best.firstName)}</b> <small class="muted">since age ${F.since}${F.fallenOut != null ? ' · not speaking' : ''}</small>` : '<span class="muted">No best friend yet.</span>'}</p>${candidates.length ? `<div class="toggle-row">${candidates.slice(0, 4).map((f) => button(`🫂 ${esc(f.firstName)}`, 'friendGroups.best', { arg: f.id, variant: 'tiny', hint: best ? 'Make them your best friend instead' : 'Make them your best friend' })).join('')}</div>` : ''}`;
   const circles = groupsOf(state).map((g) => `${CIRCLES[g.circle]?.icon ?? '👥'} ${esc(CIRCLES[g.circle]?.label ?? g.circle)} (${g.list.length})`).join(' · ');
-  return card('Friends', `${note}${bestRow}${circles ? `<p class="fine">Friend groups: ${circles}</p>` : ''}<div class="toggle-row">${button('🤝 Make a new friend', 'people.makeFriend', { variant: 'small', disabled: Boolean(state.yearly['people.friend']) })}</div>${groups}
+  return card('Friends', `${note}${bestRow}${circles ? `<p class="fine">Friend groups: ${circles}</p>` : ''}${groups}
     <p class="fine">Spending time with a friend who moved away means a trip (≈$400) or a video call.</p>`, { icon: '🤝' });
 }
 
@@ -553,12 +556,31 @@ export function peopleView(state, ui = {}) {
   const family = by('mother', 'father', 'sibling');
   const kids = by('child');
   // The people in your life on top (BitLife's list of who's who); everything else is a row that opens on its own screen.
-  const top = `${picked ? personPanel(state, picked) : ''}${group('Partner', '💑', by('partner', 'fiance', 'spouse').filter((p) => p.alive), state, spouseWorkLine(state))}${group('Children', '🧒', kids, state, kids.length ? '' : '')}${group('Family', '🏡', family, state)}${friendsCard(state, by('friend').filter((p) => p.alive))}${!living(state).length ? card('People', empty('Everyone you knew is gone.'), { icon: '🕯️' }) : ''}`;
+  const top = `${picked ? personPanel(state, picked) : ''}${peopleQuick(state)}${group('Partner', '💑', by('partner', 'fiance', 'spouse').filter((p) => p.alive), state, spouseWorkLine(state))}${group('Children', '🧒', kids, state, kids.length ? '' : '')}${group('Family', '🏡', family, state)}${!living(state).length ? card('People', empty('Everyone you knew is gone.'), { icon: '🕯️' }) : ''}`;
+  // Friends (a long card) come after the rows, so the rows sit right under your family.
+  const after = friendsCard(state, by('friend').filter((p) => p.alive));
   const rows = (...fns) => fns.map((f) => ({ html: () => f() }));
-  return menuScreen(state, ui, { tab: 'people', top, label: 'People', groups: [
+  return menuScreen(state, ui, { tab: 'people', top, after, label: 'People', groups: [
     { head: 'Your life with them', rows: rows(() => romance(state), () => familyLawCard(state), () => parentingCard(state), () => elderCareCard(state), () => laterLifeCard(state), () => petsCard(state), () => familyDepthCards(state), () => lettersCard(state), () => customsCard(state), () => group('Exes', '💔', by('ex'), state), () => rivalsCard(state)) },
     { head: 'Family story', rows: rows(() => familyHistoryCard(state), () => dynastyCard(state), () => legacyCard(state), () => familyCard(state), () => familyLegacyCard(state), () => grandchildrenCard(state), () => rememberedCard(state), () => lineage(state), () => nameCard(state)) },
   ] });
+}
+
+/**
+ * The love-life moves people make most, on top of the tab (the Love Life row keeps the rest):
+ * a date when single, date night and a baby with a partner, a new friend.
+ */
+function peopleQuick(state) {
+  const partner = state.character.age >= 16 ? partnerOf(state) : null;
+  const dating = state.character.age >= 16;
+  const p = state.people;
+  const moves = [
+    dating && !partner ? button('💘 Go on some dates', 'people.date', { variant: 'small', disabled: Boolean(state.yearly['people.date']) }) : '',
+    partner && isRomantic(partner) ? button('💞 Date night', 'bonds.dateNight', { arg: partner.id, variant: 'small', disabled: (state.yearly[`romance.date.${partner.id}`] ?? 0) >= 2 }) : '',
+    partner && ['spouse', 'fiance', 'partner'].includes(partner.relation) ? button(p.expecting ? '🤰 Baby on the way' : '👶 Try for a baby', 'people.tryForBaby', { variant: 'small', disabled: Boolean(p.expecting) || Boolean(state.yearly['people.baby']) }) : '',
+    button('🤝 Make a new friend', 'people.makeFriend', { variant: 'small', disabled: Boolean(state.yearly['people.friend']) }),
+  ].filter(Boolean).join('');
+  return `<div class="toggle-row people-quick">${moves}</div>`;
 }
 
 /** Letters, calls and news from family far away. */

@@ -59,6 +59,7 @@ const tests = {
       r.ui.sub = 'career:job';
       const sub = r.html(state);
       assert.match(sub, /class="sub-head"/);
+      assert.doesNotMatch(sub, /class="page-head/, 'one header on a section screen, not two');
       assert.match(sub, /data-action="ui.sub" data-arg=""[^>]*>‹ Job/, 'back to the list');
       assert.match(sub, /class="tracks"/, 'the ladder itself');
       assert.doesNotMatch(sub, /data-key="job.ladder"/, 'shown open, not as a fold');
@@ -97,6 +98,34 @@ const tests = {
       assert.ok(!code, `no [B7]-style codes: ${code?.[0]}`);
       assert.deepEqual(subPath({ sub: picks[0] }, 'career'), ['board', picks[0].split('/')[1]]);
     } finally { setFolds(null); r.ui.sub = null; }
+  },
+  'the job\'s moves and shortcuts are one tap from the tab'() {
+    setFolds({});
+    try {
+      r.ui.sub = null;
+      const html = r.html(state);
+      const top = html.slice(0, html.indexOf('class="menu-list section-list"'));
+      for (const a of ['career.workHarder', 'career.askRaise', 'career.requestPromotion', 'career.quit']) assert.match(top, new RegExp(`data-action="${a.replace('.', '\\.')}"`), a);
+      assert.match(top, /data-action="ui.sub" data-arg="career:board"/, 'find another job, above the rows');
+      assert.match(top, /class="promo/, 'the promotion line');
+    } finally { setFolds(null); }
+  },
+  'out of work, the job board is on the tab itself'() {
+    const engine = new Engine({ store: new Store(memory()), rng: new Random(9), modules: MODULES });
+    const s = engine.newLife({ countryId: 'US' });
+    for (let i = 0; i < 20; i++) { s.prompts = []; s.stats.health = 90; engine.ageUp(); }
+    s.prompts = [];
+    if (s.career.job) s.career.job = null;
+    const rr = new Renderer({ root: null, toastRoot: null, engine });
+    rr.tab = 'career';
+    setFolds({});
+    try {
+      const html = rr.html(s);
+      assert.match(html, /id="job-search"/, 'the board, searchable, without a tap');
+      assert.ok(!rowArgs(html).includes('career:board'), 'and no row for it');
+      rr.ui.sub = 'career:board';
+      assert.match(rr.html(s), /class="sub-head"/, 'its path still opens (a job opens from it)');
+    } finally { setFolds(null); }
   },
   'without a live page every section is built (tests and headless builds)'() {
     const html = VIEWS.career(state, {});

@@ -371,7 +371,8 @@ export const VIEWS = {
     }).join('');
     // One page, in sections you can jump between (the dock's Activities menu links straight to each).
     const parts = {
-      quick: () => `${card('Activities', `<p class="muted">Each activity can be done once per year.</p><div class="action-grid">${items}</div>`, { icon: '🏃' })}${retirementLifeCard(state)}${fameCard(state)}${fameUseCard(state)}`,
+      // The nights out sit with the everyday activities too: the common things to do, one tap each.
+      quick: () => `${card('Activities', `<p class="muted">Each activity can be done once per year.</p><div class="action-grid">${items}</div>`, { icon: '🏃' })}${leisureCard(state)}${retirementLifeCard(state)}${fameCard(state)}${fameUseCard(state)}`,
       out: () => leisureCard(state) + fandomCard(state) + gamblingCard(state),
       hobbies: () => hobbiesCard(state),
       works: () => worksCard(state),
@@ -523,6 +524,25 @@ export class Renderer {
     const rows = [...this.root.querySelectorAll('[data-action="ui.sub"]')];
     const target = back ? rows.find((b) => b.dataset.arg === prev) : this.root.querySelector('.sub-head button');
     target?.focus?.({ preventScroll: true });
+  }
+
+  /**
+   * Bring a card on this page into view, opened (arg: its fold key, or several separated by commas,
+   * the first found wins). One render at most, and only when it was shut.
+   */
+  jumpTo(arg) {
+    const keys = String(arg ?? '').split(',').filter(Boolean);
+    const find = () => keys.map((k) => this.root?.querySelector?.(`details[data-key="${k}"]`)).find(Boolean);
+    let d = find();
+    if (!d) return;
+    if (!d.open) {
+      this.disclosures ??= loadFolds();
+      this.disclosures[d.dataset.key] = true;
+      saveFolds(this.disclosures);
+      this.render(this.engine.state);
+      d = find();
+    }
+    (d?.closest('section') ?? d)?.scrollIntoView?.({ block: 'start' });
   }
 
   setTab(tab) {
@@ -677,8 +697,15 @@ export class Renderer {
     const subs = section.tabs.length > 1 && section.id !== 'life'
       ? `<nav class="subtabs" role="tablist" aria-label="${section.label}">${section.tabs.map((t) => `<button role="tab" id="tab-${t.id}" class="subtab ${t.id === this.tab ? 'active' : ''}" data-action="ui.tab" data-arg="${t.id}" aria-selected="${t.id === this.tab}" aria-controls="tabpanel"><span aria-hidden="true">${t.icon}</span> ${tr(t.label)}</button>`).join('')}</nav>`
       : '';
-    return `<div class="page-head"><button class="btn ghost small" data-action="${groupId ? 'ui.menu' : 'ui.home'}" data-arg="${groupId ?? ''}" aria-label="Back">‹ ${esc(tr(groupId ? GROUPS[groupId].label(state) : 'Story'))}</button><h2>${exact?.icon ?? section.tabs.find((t) => t.id === this.tab)?.icon ?? item?.icon ?? section.icon} ${esc(tr(title))}</h2></div>${subs}
-      <div class="tab-panel" id="tabpanel" role="tabpanel" tabindex="-1">${periodText(VIEWS[this.tab](state, { ...this.ui, tips: this.settings.tips }))}</div>`;
+    const view = periodText(VIEWS[this.tab](state, { ...this.ui, tips: this.settings.tips }));
+    // A section open on its own screen (MenuList) brings its own back button and title: one header, not two.
+    const onSub = String(this.ui.sub ?? '').startsWith(`${this.tab}:`) && view.trimStart().startsWith('<div class="sub-head">');
+    const backTo = tr(groupId ? GROUPS[groupId].label(state) : 'Story');
+    const back = (label) => `<button class="btn ghost small" data-action="${groupId ? 'ui.menu' : 'ui.home'}" data-arg="${groupId ?? ''}" aria-label="Back to ${esc(backTo)}">${label}</button>`;
+    // With sibling screens, their switcher is the title: back and the switcher share one line.
+    const head = onSub ? '' : subs ? `<div class="page-head with-tabs">${back('‹')}${subs}</div>` : `<div class="page-head">${back(`‹ ${esc(backTo)}`)}<h2>${exact?.icon ?? section.tabs.find((t) => t.id === this.tab)?.icon ?? item?.icon ?? section.icon} ${esc(tr(title))}</h2></div>`;
+    return `${head}
+      <div class="tab-panel${onSub ? ' on-sub' : ''}" id="tabpanel" role="tabpanel" tabindex="-1">${view}</div>`;
   }
 
   /** The six stats as bars, above the dock. */
