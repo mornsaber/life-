@@ -21,6 +21,7 @@ import { yearlyCount, bumpYearly, addRecord } from '../../core/State.js';
 import { STATES } from '../life/States.js';
 import { deathPenaltyIn } from './JusticeSystem.js';
 import { OFFENSES } from './Offenses.js';
+import { paroleBar, collegeBar } from './PrisonEraRules.js';
 
 export const APPEAL_COST = 10000;
 
@@ -53,6 +54,8 @@ export function paroleEligibility(state) {
   const inc = state.legal.incarceration;
   if (!inc) return { ok: false, reason: 'Not incarcerated' };
   if (inc.deathRow) return { ok: false, reason: 'No parole on death row' };
+  const bar = paroleBar(state, inc);
+  if (bar) return { ok: false, reason: bar };
   if (inc.total >= 25) return { ok: false, reason: 'Life sentence — no parole' };
   const needed = Math.ceil(inc.total / 3);
   if (inc.served < needed) return { ok: false, reason: `Eligible after ${needed} yr served` };
@@ -88,6 +91,8 @@ export const PrisonActions = {
       else ctx.log('You studied for the GED. Not quite there yet.', '📚');
       return;
     }
+    const noCollege = collegeBar(state);
+    if (noCollege) return ctx.log(noCollege, '📚');
     inc.collegeYears = (inc.collegeYears ?? 0) + 1;
     if (inc.collegeYears >= 2 && !state.education.degrees.some((d) => d.type === 'associate' || d.type === 'bachelor')) {
       state.education.degrees.push({ type: 'associate', programId: 'associate', major: 'business', schoolId: 'online', gpa: Math.round(clamp(2.4 + state.stats.smarts / 100 + rng.float(-0.3, 0.3), 2, 4) * 100) / 100, year: state.character.age });

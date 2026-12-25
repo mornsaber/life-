@@ -14,6 +14,7 @@ import { randomName } from '../../core/State.js';
 import { commitOffense } from '../legal/JusticeSystem.js';
 import { priceLevel } from '../world/Countries.js';
 import { hasTech } from '../world/Eras.js';
+import { regimeOf } from '../legal/PrisonEraRules.js';
 
 const name = (rng) => { const n = randomName(rng, 'male'); return n.firstName; };
 
@@ -48,7 +49,8 @@ const INSIDE = [
 export function insideTick(ctx) {
   const { state, rng } = ctx;
   const inc = state.legal.incarceration;
-  if (!inc || inc.deathRow || inc.kind === 'juvenile' || !rng.chance(0.55)) return;
+  // The camps, the bagne, the lease camps and the like have their own years (legal/PrisonEras.js).
+  if (!inc || inc.deathRow || inc.kind === 'juvenile' || regimeOf(state, inc) || !rng.chance(0.55)) return;
   const pool = INSIDE.filter((e) => !e.gang || inc.gang);
   const e = rng.pick(pool);
   const who = name(rng);
