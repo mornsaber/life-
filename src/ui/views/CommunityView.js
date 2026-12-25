@@ -11,6 +11,7 @@ import { secretSocietiesCard } from './SecretSocietiesView.js';
 import { schismIssue } from '../../modules/community/Religions.js';
 import { faithDayCard } from './FaithDayCard.js';
 import { protestCard } from './ProtestCards.js';
+import { everydayCards } from './EverydayCards.js';
 import { esc, money, button, card, kv, chip, meter } from '../Components.js';
 import { TRADITIONS, ATTENDANCE, GIVING_LEVELS, VOLUNTEER_ORGS, volunteerInEra } from '../../modules/community/Community.js';
 import { clergyEligibility, traditionName } from '../../modules/community/Religions.js';
@@ -155,7 +156,7 @@ const mentorName = (state) => {
 };
 export function communityView(state) {
   if (!state.community) return '';
-  return `${faithCard(state)}${civicView(state)}${serviceCard(state)}${institutionsCard(state)}${religiousCard(state)}${joinCard(state)}${secretSocietiesCard(state)}${faithDayCard(state)}`;
+  return `${faithCard(state)}${civicView(state)}${serviceCard(state)}${institutionsCard(state)}${religiousCard(state)}${joinCard(state)}${secretSocietiesCard(state)}${faithDayCard(state)}${everydayCards(state)}`;
 }
 
 /** Party membership and how you've voted. */
