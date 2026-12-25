@@ -16,17 +16,26 @@ import { clamp } from '../../core/Random.js';
 import { commitOffense } from '../legal/JusticeSystem.js';
 import { OFFENSES } from '../legal/Offenses.js';
 import { priceLevel } from '../world/Countries.js';
+import { yearNow } from '../world/Eras.js';
 
+/**
+ * Who polices markets, sanctions and fraud, by country and year; and what, if anything, protects
+ * or pays a whistleblower then. The SEC dates from 1934; its award program from Dodd-Frank (2010,
+ * first awards 2012). Sarbanes-Oxley (2002) protected employees of listed companies. Britain's
+ * Public Interest Disclosure Act (1998) protects but pays nothing. Ontario's award program 2016.
+ */
+const by = (y, rows) => rows.find(([from]) => y >= from)?.[1];
 const REGULATORS = {
-  US: { markets: 'the SEC', sanctions: 'OFAC at the Treasury', prosecutor: 'federal prosecutors', award: 'the SEC whistleblower program' },
-  GB: { markets: 'the Financial Conduct Authority', sanctions: 'OFSI', prosecutor: 'the Serious Fraud Office', award: null },
-  CA: { markets: 'the provincial securities commission', sanctions: 'the RCMP', prosecutor: 'the Crown', award: 'the OSC whistleblower program' },
-  AU: { markets: 'ASIC', sanctions: 'DFAT\'s sanctions office', prosecutor: 'the Commonwealth DPP', award: null },
-  DE: { markets: 'BaFin', sanctions: 'customs investigators', prosecutor: 'the state prosecutor', award: null },
-  FR: { markets: 'the AMF', sanctions: 'customs (DNRED)', prosecutor: 'the national financial prosecutor (PNF)', award: null },
-  JP: { markets: 'the SESC', sanctions: 'METI', prosecutor: 'the special investigation department', award: null },
+  US: (y) => ({ markets: y >= 1934 ? 'the SEC' : 'the state securities commissioner', sanctions: y >= 1950 ? 'OFAC at the Treasury' : 'the Treasury', prosecutor: 'federal prosecutors', award: y >= 2011 ? 'the SEC whistleblower program' : null, protection: y >= 2002 ? 'Sarbanes-Oxley protects you; retaliation happens anyway' : null }),
+  GB: (y) => ({ markets: by(y, [[2013, 'the Financial Conduct Authority'], [1997, 'the Financial Services Authority'], [1986, 'the Securities and Investments Board'], [0, 'the Department of Trade']]), sanctions: y >= 2016 ? 'OFSI' : 'HM Treasury', prosecutor: y >= 1988 ? 'the Serious Fraud Office' : 'the Director of Public Prosecutions', award: null, protection: y >= 1999 ? 'The Public Interest Disclosure Act protects you, in theory' : null }),
+  CA: (y) => ({ markets: 'the provincial securities commission', sanctions: 'the RCMP', prosecutor: 'the Crown', award: y >= 2016 ? 'the OSC whistleblower program' : null, protection: null }),
+  AU: (y) => ({ markets: by(y, [[1998, 'ASIC'], [1991, 'the Australian Securities Commission'], [0, 'the state Corporate Affairs Commission']]), sanctions: 'DFAT\'s sanctions office', prosecutor: y >= 1984 ? 'the Commonwealth DPP' : 'the Crown', award: null, protection: null }),
+  DE: (y) => ({ markets: by(y, [[2002, 'BaFin'], [1995, 'the Federal Securities Supervisory Office'], [0, 'the stock exchange\'s supervisory board']]), sanctions: 'customs investigators', prosecutor: 'the state prosecutor', award: null, protection: null }),
+  FR: (y) => ({ markets: by(y, [[2003, 'the AMF'], [1967, 'the COB'], [0, 'the Ministry of Finance']]), sanctions: 'customs (DNRED)', prosecutor: y >= 2014 ? 'the national financial prosecutor (PNF)' : 'the public prosecutor', award: null, protection: null }),
+  JP: (y) => ({ markets: y >= 1992 ? 'the SESC' : 'the Ministry of Finance', sanctions: 'METI', prosecutor: 'the special investigation department', award: null, protection: null }),
 };
-export const regulatorsHere = (state) => REGULATORS[state.character.countryId ?? 'US'] ?? { markets: 'the financial regulator', sanctions: 'the sanctions authorities', prosecutor: 'the prosecutors', award: null };
+const FALLBACK = { markets: 'the financial regulator', sanctions: 'the sanctions authorities', prosecutor: 'the prosecutors', award: null, protection: null };
+export const regulatorsHere = (state) => REGULATORS[state.character.countryId ?? 'US']?.(yearNow(state)) ?? FALLBACK;
 
 export const SCHEMES = {
   books: {
@@ -86,7 +95,7 @@ export function whiteCollarTick(ctx) {
     data: { kind, stage: 'offer' },
     options: [
       { id: 'start', label: def.start, tone: 'danger', illegal: OFFENSES[def.offense].name },
-      ...(job ? [{ id: 'whistle', label: `📣 Report it to ${R.markets}`, hint: R.award ? 'Whistleblower awards are real; so is retaliation' : 'Protected, in theory' }] : []),
+      ...(job ? [{ id: 'whistle', label: `📣 Report it to ${R.markets}`, hint: R.award ? 'Whistleblower awards are real; so is retaliation' : R.protection ?? 'No law protects you yet' }] : []),
       { id: 'decline', label: '🙅 Refuse', hint: 'And find out what that costs you' },
     ],
   });
