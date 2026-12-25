@@ -65,7 +65,7 @@ const tests = {
     const a = armsOf(state);
     assert.ok(a.baronet && a.chapeau && a.helm === 'knight');
     assert.match(a.legend.join(' '), /red hand of Ulster/);
-    assert.match(armsSvg(a), /✋/);
+    assert.match(armsSvg(a), /data-charge="ulster"/);
     const { state: count } = grown();
     count.boughtTitles = [{ id: 'p', kind: 'papal', paid: 1, value: 1, year: 1950 }];
     const b = armsOf(count);

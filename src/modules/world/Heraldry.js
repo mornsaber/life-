@@ -35,20 +35,25 @@ export const TINCTURES = {
   or: { name: 'Or', hex: '#e2b52f', metal: true }, argent: { name: 'Argent', hex: '#f1f1ee', metal: true },
   gules: { name: 'Gules', hex: '#c0242f' }, azure: { name: 'Azure', hex: '#2456a6' }, vert: { name: 'Vert', hex: '#1f7a3e' },
   sable: { name: 'Sable', hex: '#26262b' }, purpure: { name: 'Purpure', hex: '#6d3d93' },
+  // A fur, for mantling linings: white with black ermine spots.
+  ermine: { name: 'Ermine', hex: '#f6f3ea', fur: true },
 };
 const METALS = ['or', 'argent'];
 const COLOURS = ['gules', 'azure', 'vert', 'sable', 'purpure'];
 export const DIVISIONS = { plain: '', perPale: 'per pale', perFess: 'per fess', perBend: 'per bend', quarterly: 'quarterly', perChevron: 'per chevron' };
 export const ORDINARIES = { none: '', fess: 'a fess', pale: 'a pale', bend: 'a bend', chevron: 'a chevron', cross: 'a cross', saltire: 'a saltire', chief: 'a chief' };
-/** Charges: a glyph and its blazon name (singular, plural). */
+/** Charges, by their blazon name (singular, plural): each is drawn as a shape (ui/Arms.js), never a font glyph. */
 export const CHARGES = {
-  mullet: ['★', 'mullet', 'mullets'], estoile: ['✶', 'estoile', 'estoiles'], crescent: ['☾', 'crescent', 'crescents'], fleur: ['⚜', 'fleur-de-lis', 'fleurs-de-lis'],
-  rose: ['✿', 'rose', 'roses'], tower: ['♜', 'tower', 'towers'], horse: ['♞', 'horse', 'horses'], cross: ['✠', 'cross formée', 'crosses formée'],
-  anchor: ['⚓', 'anchor', 'anchors'], sun: ['☀', 'sun in splendour', 'suns in splendour'], heart: ['♥', 'heart', 'hearts'], lion: ['♌', 'lion', 'lions'], key: ['⚷', 'key', 'keys'],
+  mullet: ['mullet', 'mullets'], estoile: ['estoile', 'estoiles'], crescent: ['crescent', 'crescents'], fleur: ['fleur-de-lis', 'fleurs-de-lis'],
+  rose: ['rose', 'roses'], tower: ['tower', 'towers'], horse: ['horse rampant', 'horses rampant'], cross: ['cross formée', 'crosses formée'],
+  anchor: ['anchor', 'anchors'], sun: ['sun in splendour', 'suns in splendour'], heart: ['heart', 'hearts'], lion: ['lion rampant', 'lions rampant'], key: ['key', 'keys'],
 };
 const MOTTOES = ['Fortis et fidelis', 'Semper paratus', 'Virtute et labore', 'Per ardua', 'Fide et fortitudine', 'Nil desperandum', 'Spero meliora', 'Labor omnia vincit', 'Veritas vincit',
   'Audaces fortuna juvat', 'Lux in tenebris', 'Constantia et fide', 'Dum spiro spero', 'Honor et virtus', 'Ad astra', 'Pro patria', 'Ex unitate vires', 'Festina lente'];
-const SUPPORTERS = { lion: 'lions', horse: 'horses', tower: 'griffins', key: 'stags', anchor: 'sea-horses', default: 'lions' };
+/** Supporters, chosen from the charge (a tower's griffins, a key's stags, an anchor's sea-horses); otherwise the country's usual beasts. */
+const SUPPORTERS = { lion: 'lions', horse: 'horses', tower: 'griffins', key: 'stags', anchor: 'sea-horses' };
+const EAGLE_LANDS = new Set(['DE', 'AT', 'PL', 'RU', 'CZ', 'SK', 'RS', 'AL', 'ME', 'LI']);
+export const supporterKind = (charge, cc) => SUPPORTERS[charge] ?? (EAGLE_LANDS.has(cc) ? 'eagles' : 'lions');
 
 const hash = (s) => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; };
 const pick = (h, list, salt) => list[(h >>> salt) % list.length];
@@ -118,7 +123,9 @@ export function familyShield(lastName = 'Smith') {
   const field = metalField ? pick(h, METALS, 3) : pick(h, COLOURS, 3);
   const second = metalField ? pick(h, COLOURS, 7) : pick(h, METALS, 7);
   const division = pick(h, Object.keys(DIVISIONS), 11);
-  const ordinary = division === 'quarterly' ? 'none' : pick(h, Object.keys(ORDINARIES), 14);
+  // No chief on a divided field (its charges would be counterchanged into the chief itself).
+  let ordinary = division === 'quarterly' ? 'none' : pick(h, Object.keys(ORDINARIES), 14);
+  if (division !== 'plain' && ordinary === 'chief') ordinary = 'none';
   const charge = pick(h, Object.keys(CHARGES), 18);
   let count = [1, 1, 2, 3, 3][(h >>> 22) % 5];
   // Charges set around an ordinary come in twos or threes (three around a chevron).
@@ -132,12 +139,97 @@ const honorsOf = (s) => s.honors ?? [];
 const MAX_BADGES = 7;
 /** A ribbon as stripes [[colour, width]], whatever form the honour stores it in. */
 const stripes = (ribbon, fallback) => (Array.isArray(ribbon) && ribbon.length ? ribbon.map((s) => (Array.isArray(s) ? [s[0], s[1] ?? 1] : [s, 1])) : [[fallback, 1]]);
-const firstColour = (ribbon, fallback) => (Array.isArray(ribbon) && ribbon[0] ? (Array.isArray(ribbon[0]) ? ribbon[0][0] : ribbon[0]) : fallback);
-const GRAND = /Garter|Thistle|Grand Cross|Grand Officer|Grand Cordon|Grand Collar|Großkreuz|Grand-Croix|Gran Cruz|Knight Grand|Dame Grand/i;
+/** The ribbon's main colour: its first stripe that isn't a grade's gold edging or white. */
+const mainColour = (ribbon, fallback) => stripes(ribbon, fallback).map(([c]) => c).find((c) => !/^#(d4af37|fff|ffffff)$/i.test(c)) ?? fallback;
+const GRAND = /Garter|Thistle|Grand Cross|Grand Officer|Grand Cordon|Grand Collar|Großkreuz|Grand-Croix|Gran Cruz|Gran Croce|Knight Grand|Dame Grand/i;
 const COMMANDER = /Knight Commander|Dame Commander|Knight Companion|Lady Companion|Commandeur|Commander of the|Komtur/i;
 const VALOUR = /Victoria Cross|Medal of Honor|George Cross|Param Vir Chakra|Cross of Valour/i;
-const DECORATION = /Cross|Star|Order|Medal for Gallantry|Military Medal|Conspicuous|Distinguished/i;
-const CAMPAIGN = /Service Medal|Campaign|Expedition|Commendation|Achievement|Good Conduct|Jubilee|Coronation|Long Service|Defence|Defense Service|Operational Service|\d{4}[–-]\d{2,4} Star|War Medal|Victory Medal|Korea Medal|Vietnam Medal|Afghanistan Medal|Campaign Star|commémorative|commemorativa|Ehrenkreuz|NATO Medal/i;
+/** Decorations for gallantry or distinguished service (crosses, the gallantry stars): these may hang below the shield. */
+const DECORATION = /Cross|Croix|Kreuz|Silver Star|Star of (Gallantry|Courage|Military Valour)|Conspicuous/i;
+/** Campaign, service and commemorative medals, commendations and mentions never go on arms. */
+const CAMPAIGN = /Service Medal|Campaign|Expedition|Commendation|Mention|Achievement|Good Conduct|Jubilee|Coronation|Long Service|Defence|Defense Service|Operational Service|\d{4}[–-]\d{2,4} Star|War Medal|Victory Medal|Korea Medal|Vietnam Medal|Afghanistan Medal|Campaign Star|commémorative|commemorativa|Ehrenkreuz|NATO Medal/i;
+
+/** The letters an honour carries: its own, or the "(KCB)" closing its name. */
+export const lettersOf = (h) => (typeof h.post === 'string' && h.post ? h.post : String(h.baseName ?? h.name ?? '').match(/\(([A-Z]{2,5})\)\s*$/)?.[1] ?? null);
+const isOrderHonour = (h) => Boolean(h.order) || h.source === 'order' || /\bOrder\b|Légion d'honneur|Legion of Honour/.test(h.name ?? '');
+/** A life peerage comes through the honours list but is a dignity, not an order: it shows as the coronet. */
+const isPeerage = (h) => h.tier === 'peer' || /^Life peer/.test(h.name ?? '');
+
+/**
+ * The orders whose circlet may surround the arms, and the grades that may use it. Garter and Thistle:
+ * every companion. The Bath, St Michael and St George, the Royal Victorian Order, the British Empire
+ * and the Indian orders: the top three classes (Grand Cross, Knight or Dame Commander, Companion or
+ * Commander); the lower classes hang the badge only. The Order of Canada and the Order of Military
+ * Merit: every level. Continental orders (the Légion d'honneur, the Bundesverdienstkreuz…) have no
+ * circlet: their badge hangs below the shield on its ribbon.
+ * Approximation: the Order of Australia and the New Zealand Order of Merit have no motto, so their
+ * circlets carry the order's name, for the knights, dames and companions (AK, AD, AC and AO; GNZM, KNZM, DNZM, CNZM).
+ */
+export const CIRCLETS = [
+  { re: /Garter/, letters: ['KG', 'LG'], motto: 'HONI SOIT QUI MAL Y PENSE', colour: '#1f3f8f', garter: true, pendant: false },
+  { re: /Thistle/, letters: ['KT', 'LT'], motto: 'NEMO ME IMPUNE LACESSIT', colour: '#1f6b3a', pendant: false },
+  { re: /Order of the Bath/, letters: ['GCB', 'KCB', 'DCB', 'CB'], motto: 'TRIA JUNCTA IN UNO', colour: '#b3122a' },
+  { re: /Star of India/, letters: ['GCSI', 'KCSI', 'CSI'], motto: 'HEAVEN\'S LIGHT OUR GUIDE', colour: '#4f8cc9' },
+  { re: /St Michael and St George/, letters: ['GCMG', 'KCMG', 'DCMG', 'CMG'], motto: 'AUSPICIUM MELIORIS AEVI', colour: '#1f5fbf' },
+  { re: /Indian Empire/, letters: ['GCIE', 'KCIE', 'CIE'], motto: 'IMPERATRICIS AUSPICIIS', colour: '#4b2a7b' },
+  { re: /Royal Victorian Order/, letters: ['GCVO', 'KCVO', 'DCVO', 'CVO'], motto: 'VICTORIA', colour: '#1f3f8f' },
+  { re: /British Empire/, letters: ['GBE', 'KBE', 'DBE', 'CBE'], motto: 'FOR GOD AND THE EMPIRE', colour: '#c2406f' },
+  { re: /Order of Canada/, letters: ['CC', 'OC', 'CM'], motto: 'DESIDERANTES MELIOREM PATRIAM', colour: '#c8102e' },
+  { re: /Order of Military Merit/, letters: ['CMM', 'OMM', 'MMM'], motto: 'OFFICIUM ANTE COMMODUM', colour: '#1f3f8f' },
+  { re: /Order of Australia/, letters: ['AK', 'AD', 'AC', 'AO'], motto: 'ORDER OF AUSTRALIA', colour: '#1f5fbf' },
+  { re: /New Zealand Order of Merit/, letters: ['GNZM', 'KNZM', 'DNZM', 'CNZM'], motto: 'NEW ZEALAND ORDER OF MERIT', colour: '#b3122a' },
+];
+/** The circlet an honour lets you put round your arms, or null. Honorary (foreign) awards don't. */
+export function circletFor(h) {
+  if (!h || h.source === 'foreign' || /honorary/i.test(h.name ?? '')) return null;
+  const letters = lettersOf(h);
+  const text = `${typeof h.order === 'string' ? h.order : ''} ${h.baseName ?? h.name ?? ''}`;
+  return CIRCLETS.find((c) => c.re.test(text) && c.letters.includes(letters)) ?? null;
+}
+/** Grades whose holders are entitled to supporters: the Garter, the Thistle and the Grand Crosses; in Canada, Companions of the Order of Canada and Commanders of the Order of Military Merit. */
+const SUPPORTER_LETTERS = new Set(['KG', 'LG', 'KT', 'LT', 'GCB', 'GCSI', 'GCMG', 'GCIE', 'GCVO', 'GBE', 'GNZM', 'CC', 'CMM']);
+export const supportersByHonour = (h) => Boolean(h) && h.source !== 'foreign' && SUPPORTER_LETTERS.has(lettersOf(h));
+
+/** Each order's or decoration's badge as it looks (ui/Arms.js draws it); null for an order shown only by its circlet. */
+const DESIGNS = [
+  [/Garter|Thistle/, null],
+  [/Légion d'honneur|Legion of Honour/i, 'legion'], [/Ordre national du Mérite/i, 'onm'],
+  [/Victoria Cross/, 'vc'], [/George Cross/, 'gc'], [/Medal of Honor/, 'moh'],
+  [/British Empire/, 'obe'], [/Order of the Bath/, 'bath'], [/St Michael and St George/, 'smg'], [/Royal Victorian Order/, 'rvo'],
+  [/Order of Merit \(OM\)/, 'om'], [/Companion of Honour/, 'ch'], [/Distinguished Service Order/, 'dso'], [/Knight Bachelor/, 'kb'],
+  [/Star of India/, 'star'], [/Indian Empire/, 'rose'],
+  [/Order of Australia/, 'australia'], [/Order of Canada/, 'canada'], [/New Zealand Order of Merit/, 'nzom'],
+  [/Verdienstorden|Verdienstkreuz|Federal Republic of Germany/, 'bvk'], [/[Mm]erito della Repubblica|Italian Republic/, 'omri'], [/Rising Sun/, 'risingSun'],
+  [/Croix de guerre/i, 'croixDeGuerre'], [/Military Cross/, 'mc'], [/Distinguished Flying Cross/, 'dfc'], [/Conspicuous Gallantry Cross/, 'cgc'], [/Distinguished Service Cross/, 'dsc'],
+  [/Eagle/, 'eagle'], [/\bStar\b|Étoile|Stern/, 'star'], [/\bSun\b|Soleil/, 'risingSun'],
+];
+export function badgeDesign(h) {
+  const text = `${typeof h.order === 'string' ? h.order : ''} ${h.baseName ?? h.name ?? ''}`;
+  const hit = DESIGNS.find(([re]) => re.test(text));
+  if (hit) return hit[1];
+  return /Medal/.test(text) && !/Order/.test(text) ? 'medal' : 'cross';
+}
+/** Silver for the lowest grades and the officers' gallantry crosses; gold for the rest; bronze for the VC. */
+const badgeMetal = (h, design) => (design === 'vc' ? 'bronze' : /^(Chevalier|Member|Medal) |Military Cross|Distinguished Flying Cross|Distinguished Service Cross|George Cross|Conspicuous Gallantry/.test(h.baseName ?? h.name ?? '') ? 'silver' : 'gold');
+
+/** Which honours hang below the shield: orders (one badge each) and decorations for gallantry, senior first; never campaign or service medals. */
+export function armsInsignia(honors) {
+  const seen = new Set();
+  const out = [];
+  const rank = (h) => (VALOUR.test(h.name ?? '') ? -1 : h.precedence ?? 99);
+  for (const h of [...honors].sort((a, b) => rank(a) - rank(b))) {
+    if (h.declined || isPeerage(h) || h.source === 'honoraryRank' || h.sport) continue;
+    const order = isOrderHonour(h);
+    const decoration = !order && (VALOUR.test(h.name ?? '') || (DECORATION.test(h.name ?? '') && !CAMPAIGN.test(h.name ?? '')));
+    if (!order && !decoration) continue;
+    const key = order && typeof h.order === 'string' ? h.order : h.baseName ?? h.name;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(h);
+  }
+  return out;
+}
+
 /** Your peak military grade, branch and track. */
 function peakMilitary(s) {
   const tours = [...(s.military?.history ?? []), s.military?.service].filter(Boolean);
@@ -145,11 +237,14 @@ function peakMilitary(s) {
   for (const t of tours) if (t.track === 'officer' && (!best || (t.grade ?? 0) > (best.grade ?? 0))) best = t;
   return best;
 }
-const HEAD_OF_GOVERNMENT = /president|_pm$|primeMinister|premier|chancellor/i;
+const BRITISH_STYLE = new Set(['GB', 'IE', 'AU', 'NZ', 'CA']);
+const T_ = (t) => TINCTURES[t]?.name ?? t;
+const article = (w) => (/^[aeiou]/i.test(w) ? 'an' : 'a');
 
 /** Everything on your achievement of arms, and why. */
 export function armsOf(state) {
   const c = state.character;
+  const cc = c.countryId ?? 'US';
   const shield = familyShield(c.lastName);
   const legend = [];
   const female = c.gender === 'female';
@@ -181,7 +276,8 @@ export function armsOf(state) {
   if (owned.some((t) => t.kind === 'manor')) legend.push('📜 A lordship of the manor is property, not a dignity: it adds nothing to the arms.');
   if (owned.some((t) => TITLE_MARKET[t.kind]?.fake)) legend.push('🎭 Novelty titles carry no arms: no herald recognises them.');
 
-  // The helm, or the hat for clergy.
+  // The helm, or the hat for clergy: a gentleman's steel helm in profile, visor closed; a knight's or
+  // baronet's affronty with the visor open; a peer's silver helm with gold bars; the sovereign's of gold.
   let helm = 'esquire';
   let hat = null;
   if (pope) { hat = 'tiara'; helm = null; legend.push('🗝️ The papal tiara and the crossed keys of Peter.'); }
@@ -192,32 +288,44 @@ export function armsOf(state) {
   else if (peer || noble) helm = 'peer';
   else if (knighted || baronet) { helm = 'knight'; legend.push(`⚔️ A knight's helm, visor open: ${female ? 'Dame' : 'Sir'} ${c.firstName}${baronet && !knighted ? ', a baronet' : ''}.`); }
 
-  // Orders: the highest becomes the circlet; the rest hang below as badges.
-  const grand = orders.find((h) => /Garter/.test(h.name)) ?? orders.find((h) => GRAND.test(h.name));
-  const circlet = grand ? { name: grand.baseName ?? grand.name, colour: firstColour(grand.ribbon, '#1f3f8f'), motto: /Garter/.test(grand.name) ? 'HONI SOIT QUI MAL Y PENSE' : String(typeof grand.order === 'string' ? grand.order : grand.name).replace(/\s*\([^)]*\)/g, '').toUpperCase().slice(0, 34) } : null;
-  if (circlet) legend.push(`🎗️ The circlet of the ${circlet.name.replace(/\s*\([^)]*\)/g, '')}.`);
-  const badges = [];
-  for (const h of honors) {
-    if (h === grand || badges.length >= MAX_BADGES) continue;
-    const kind = /Medal/i.test(h.name) && !/Order/i.test(h.name) ? 'medal' : 'cross';
-    if (VALOUR.test(h.name)) badges.push({ name: h.name, colour: firstColour(h.ribbon, '#8b0a1d'), ribbon: stripes(h.ribbon, '#8b0a1d'), valour: true, kind });
-    else if (orders.includes(h)) badges.push({ name: h.name, colour: firstColour(h.ribbon, '#6b4fa0'), ribbon: stripes(h.ribbon, '#6b4fa0'), kind: 'order' });
-    // Decorations may hang below the shield whatever your rank; campaign and service medals don't.
-    else if (h.source === 'military' && DECORATION.test(h.name) && !CAMPAIGN.test(h.name)) badges.push({ name: h.name, colour: firstColour(h.ribbon, '#5b2a86'), ribbon: stripes(h.ribbon, '#5b2a86'), kind });
-  }
-  if (badges.length) legend.push(`🏅 Hung below the shield: ${badges.map((b) => b.name.replace(/\s*\([^)]*\)/g, '')).join('; ')}.`);
+  // Mantling and crest: the livery colours (the shield's colour, lined with its metal); a peer's
+  // mantling is gules doubled ermine, the royal mantling Or doubled ermine.
+  const metal = METALS.includes(shield.field) ? shield.field : shield.second;
+  const colour = METALS.includes(shield.field) ? shield.second : shield.field;
+  const britishPeer = Boolean(peer) || (noble && BRITISH_STYLE.has(cc));
+  const mantling = helm ? (royal ? { outside: 'or', lining: 'ermine' } : britishPeer ? { outside: 'gules', lining: 'ermine' } : { outside: colour, lining: metal }) : null;
+  const crest = helm ? { charge: shield.charge, tincture: metal, wreath: [metal, colour] } : null;
+  if (crest) legend.push(`🪖 On the helm, ${royal ? 'the crown' : `a wreath ${T_(metal)} and ${T_(colour)}`} and the crest, ${article(CHARGES[shield.charge][0])} ${CHARGES[shield.charge][0]} ${T_(metal)}; the mantling ${T_(mantling.outside)} doubled ${T_(mantling.lining)}.`);
 
-  // Supporters.
-  const ledCountry = HEAD_OF_GOVERNMENT.test(state.politics?.office?.id ?? '') || (state.politics?.history ?? []).some((h) => HEAD_OF_GOVERNMENT.test(h.officeId ?? ''));
+  // Orders: the senior one with a circlet surrounds the shield (its badge hangs from it); every
+  // other order and each gallantry decoration hangs its badge below. Campaign medals don't appear.
+  const insignia = armsInsignia(honors);
+  const ringed = insignia.map((h) => [h, circletFor(h)]).find(([, ci]) => ci);
+  const circlet = ringed ? { name: (ringed[0].baseName ?? ringed[0].name).replace(/\s*\([^)]*\)/g, ''), order: ringed[1].re.source, colour: ringed[1].colour, motto: ringed[1].motto, garter: Boolean(ringed[1].garter) } : null;
+  if (circlet) legend.push(`🎗️ Round the shield, the circlet of your order, with its motto: ${circlet.name}.`);
+  const badges = [];
+  for (const h of insignia) {
+    const design = badgeDesign(h);
+    if (!design) continue;
+    badges.push({ name: h.name, design, metal: badgeMetal(h, design), colour: mainColour(h.ribbon, '#6b4fa0'), ribbon: stripes(h.ribbon, mainColour(h.ribbon, '#6b4fa0')), valour: VALOUR.test(h.name ?? ''), year: h.year ?? null, pendant: Boolean(ringed && h === ringed[0]) });
+  }
+
+  // Supporters: royals, peers and titled nobles; the Garter, the Thistle and Grand Crosses; and the
+  // Crown's representatives (a governor-general; a Canadian lieutenant governor).
   const mil = peakMilitary(state);
   const fieldMarshal = (mil?.grade ?? 0) >= 9;
   const offices = [state.politics?.office?.id, ...(state.politics?.history ?? []).map((h) => h.officeId)].filter(Boolean);
   const governorGeneral = offices.some((id) => /_gg$/.test(id));
-  const viceRegal = governorGeneral || offices.some((id) => /_lg$|_governor$/.test(id));
-  if (governorGeneral) badges.unshift({ name: 'The vice-regal badge', colour: '#1f2b6f', viceRegal: true });
-  badges.splice(MAX_BADGES);
-  const supporters = royal || peer || noble || grand || ledCountry || fieldMarshal || viceRegal ? SUPPORTERS[shield.charge] ?? SUPPORTERS.default : null;
-  if (supporters) legend.push(`🦁 Supporters (${supporters}): ${royal ? 'royalty' : peer || noble ? 'a peer\'s right' : grand ? 'a Grand Cross' : viceRegal ? `you served as the Crown's representative${governorGeneral ? ', and the vice-regal badge hangs below' : ''}` : ledCountry ? 'you led a government' : 'a field marshal'}.`);
+  const viceRegal = governorGeneral || offices.some((id) => /^ca_lg$/.test(id));
+  if (governorGeneral) badges.unshift({ name: 'The vice-regal badge', design: 'viceRegal', metal: 'gold', colour: '#1f2b6f', ribbon: [['#1f2b6f', 1]], viceRegal: true });
+  // The circlet's own badge stays (it hangs from the circlet); the row below keeps seven at most.
+  const pendant = badges.find((b) => b.pendant);
+  const row = badges.filter((b) => !b.pendant).slice(0, MAX_BADGES);
+  badges.splice(0, badges.length, ...(pendant ? [pendant] : []), ...row);
+  if (badges.length) legend.push(`🏅 Hung below the shield: ${badges.map((b) => b.name.replace(/\s*\([^)]*\)/g, '')).join('; ')}.`);
+  const byHonour = honors.find(supportersByHonour);
+  const supporters = royal || peer || noble || byHonour || viceRegal ? supporterKind(shield.charge, cc) : null;
+  if (supporters) legend.push(`🦁 Supporters (${supporters}): ${royal ? 'royalty' : peer || noble ? 'a peer\'s right' : byHonour ? `your ${lettersOf(byHonour)}` : `you served as the Crown's representative${governorGeneral ? ', and the vice-regal badge hangs below' : ''}`}.`);
 
   // Behind the shield: senior command.
   let behind = null;
@@ -226,21 +334,28 @@ export function armsOf(state) {
     legend.push(`${{ batons: '🎖️ Crossed batons', anchors: '⚓ Crossed anchors', wings: '🪽 Wings', swords: '⚔️ Crossed swords' }[behind]} behind the shield: ${fieldMarshal ? 'a five-star rank' : 'flag rank'}.`);
   }
 
-  const cc = c.countryId ?? 'US';
   const mon = authorityFor(cc).how === 'mon' && !hat;
   const bears = bearsArms(state);
   if (bears.yes) legend.unshift(`🛡️ You bear arms by ${bears.why}.`);
   if (mon) legend.unshift(royal ? '🌼 The chrysanthemum: the imperial crest.' : '⭕ The family kamon, in place of a shield.');
-  if (legend.length === 1) legend.push('What you do with your life — titles, orders, decorations, high command, vice-regal office, the Church — will add to them.');
+  if (legend.length <= 2) legend.push('What you do with your life — titles, orders, decorations, high command, vice-regal office, the Church — will add to them.');
   // Continental nobles wear their own coronets of rank (a count's nine pearls, not an earl's leaves).
   const continental = Boolean(coronet && !royal && ((cc !== 'GB' && !['IE', 'AU', 'NZ', 'CA'].includes(cc)) || (!peer && !noble && owned.some((t) => t.kind === 'papal'))));
-  return { ...shield, female, coronet, continental, helm, hat, baronet, chapeau, circlet, badges, supporters, behind, legend, mon, imperial: mon && Boolean(royal), armigerous: bears.yes, blazon: mon ? 'A kamon' : blazonOf(shield) };
+  return { ...shield, female, coronet, continental, helm, hat, baronet, chapeau, circlet, badges, supporters, behind, mantling, crest, legend, mon, imperial: mon && Boolean(royal), armigerous: bears.yes, blazon: mon ? 'A kamon' : blazonOf(shield) };
+}
+
+/** The rule of tincture: no colour on colour, no metal on metal (a divided field is counterchanged, which keeps it). */
+export function tinctureOk(s) {
+  const metal = (t) => Boolean(TINCTURES[t]?.metal);
+  if (metal(s.field) === metal(s.second)) return false;
+  if (s.division !== 'plain' && s.ordinary === 'chief') return false; // a chief on a divided field would hide its own charges
+  return true;
 }
 
 /** The shield in words: "Azure, a fess Or between three mullets Or"; "Per pale Or and Gules, a bend counterchanged". */
 export function blazonOf(s) {
   const T = (t) => TINCTURES[t].name;
-  const [, one, many] = CHARGES[s.charge];
+  const [one, many] = CHARGES[s.charge];
   const charges = s.count === 1 ? `${/^[aeiou]/.test(one) ? 'an' : 'a'} ${one}` : `${['', '', 'two', 'three'][s.count]} ${many}`;
   if (s.division !== 'plain') {
     const field = `${DIVISIONS[s.division][0].toUpperCase()}${DIVISIONS[s.division].slice(1)} ${T(s.field)} and ${T(s.second)}`;

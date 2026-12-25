@@ -438,7 +438,7 @@ function armsCard(state) {
       <p>You don't bear arms. ${esc(app.bar)}</p>${status}
       <p class="fine">Once you bear arms, your life adds to them: titles, orders, decorations, flag rank, vice-regal office.</p></div></div>`, { icon: '🛡️' });
   }
-  return card('Coat of Arms', `<div class="arms-wrap">${armsSvg(a, { size: 190, title: `The arms of ${name}` })}<div class="arms-notes">
+  return card('Coat of Arms', `<div class="arms-wrap">${armsSvg(a, { size: 280, title: `The arms of ${name}` })}<div class="arms-notes">
     <p class="blazon"><i>${esc(a.blazon)}.</i></p>${a.mon ? '' : `<p class="fine">Motto: <i>${esc(a.motto)}</i></p>`}
     <ul class="history">${a.legend.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div></div>`, { icon: a.mon ? '⭕' : '🛡️', accent: 'yellow' });
 }
