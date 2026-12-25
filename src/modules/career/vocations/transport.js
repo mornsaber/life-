@@ -38,7 +38,7 @@ export const TRANSPORT = {
     { id: 'radar', name: 'a radar observer\'s course', icon: '📡', from: 1950, professions: SEA, minGrade: 3, cost: 500, perf: 3 },
     { id: 'defensiveDriving', name: (s) => (y(s) < 1970 ? 'an advanced driving test' : 'defensive driving'), icon: '🚛', from: 1930, professions: ROAD, minGrade: 1, cost: 200, perf: 3 },
     { id: 'route', name: 'route knowledge for a new line', icon: '🛤️', professions: RAIL, minGrade: 2, cost: 0, perf: 3 },
-    { id: 'astronaut', name: 'astronaut candidate training', icon: '🚀', from: 1959, professions: ['spaceIndustry', 'aviation'], minGrade: 6, cost: 0, years: 2, perf: 4 },
+    { id: 'astronaut', name: 'astronaut candidate training', icon: '🚀', from: 1959, professions: ['spaceIndustry'], minGrade: 6, cost: 0, years: 2, perf: 4 },
   ],
   postingOdds: 0.08,
   postings: [
@@ -52,7 +52,7 @@ export const TRANSPORT = {
     { id: 'seaGallantry', name: (s) => (COMMONWEALTH.includes(cc(s)) ? 'the Sea Gallantry Medal' : 'a medal for gallantry at sea'), icon: '🏅', from: 1855, professions: SEA, minPerformance: 85, chance: 0.02, prestige: 3, text: 'You were decorated for a rescue at sea.' },
     { id: 'airmanship', name: (s) => (y(s) < 1960 ? 'an airmanship award' : 'a flight safety award'), icon: '🛩️', from: 1930, professions: ['aviation', 'charterAviation'], minPerformance: 88, chance: 0.02, prestige: 2, text: 'You were honoured for getting a crippled aircraft down safely.' },
     { id: 'millionMiles', name: (s) => (prof(s) === 'aviation' ? 'twenty thousand flying hours' : 'a million accident-free miles'), icon: '🎖️', from: 1940, professions: ['aviation', 'trucking', 'schoolBus'], minYears: 20, chance: 0.4, prestige: 1 },
-    { id: 'spaceflight', name: 'a spaceflight', icon: '🚀', from: 1961, professions: ['spaceIndustry', 'aviation'], course: 'astronaut', minPerformance: 85, chance: 0.15, prestige: 6, text: 'You flew in space.' },
+    { id: 'spaceflight', name: 'a spaceflight', icon: '🚀', from: 1961, professions: ['spaceIndustry'], course: 'astronaut', minPerformance: 85, chance: 0.15, prestige: 6, text: 'You flew in space.' },
   ],
   licence: (s) => ({ aviation: 'atp', charterAviation: 'commercialPilot', flightAttendant: 'faCertificate', airTrafficControl: 'atcCert', merchantMarine: 'mmc', railroad: 'locomotiveEngineer', trucking: 'cdlA', schoolBus: 'schoolBusEndorsement', transit: 'cdlB' })[prof(s)] ?? null,
   regulator: (s) => {

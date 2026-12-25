@@ -15,6 +15,13 @@ const SCIENTISTS = ['research', 'nationalLab', 'environmental', 'meteorology'];
 /** The engineering institution for each branch. */
 /** The architects' own institute where a country has one (Britain and the rest keep RIBA). */
 const ARCH_INSTITUTE = { IE: 'the Royal Institute of the Architects of Ireland', CA: 'the Royal Architectural Institute of Canada', AU: 'the Australian Institute of Architects', NZ: 'the New Zealand Institute of Architects', IN: 'the Indian Institute of Architects', ZA: 'the South African Institute of Architects' };
+/**
+ * When each academy first elected a woman: the National Academy of Sciences 1925, the Royal Society
+ * 1945, the Soviet Academy 1939, the Académie des sciences 1979 (a corresponding member in 1962).
+ * Approximation: elsewhere, 1950.
+ */
+const ACADEMY_WOMEN = { US: 1925, GB: 1945, CA: 1945, AU: 1945, NZ: 1945, IE: 1945, IN: 1945, ZA: 1945, RU: 1939, FR: 1979, DE: 1964, SE: 1951, IT: 1951 };
+const academyOpen = (s) => s.character?.gender !== 'female' || y(s) >= (ACADEMY_WOMEN[cc(s)] ?? 1950);
 const INSTITUTION = { engineering: 'the Institution of Civil Engineers', structuralEng: 'the Institution of Structural Engineers', mechanicalEng: 'the Institution of Mechanical Engineers', electricalEng: 'the Institution of Electrical Engineers', chemicalEng: 'the Institution of Chemical Engineers', aerospaceEng: 'the Royal Aeronautical Society', petroleumEng: 'the Energy Institute', nuclearEng: 'the Nuclear Institute', surveying: 'the Royal Institution of Chartered Surveyors', architecture: 'the Royal Institute of British Architects' };
 
 export const SCIENCE = {
@@ -49,7 +56,7 @@ export const SCIENCE = {
     { id: 'warWork', name: 'War Work', icon: '⚙️', from: 1914, until: 1946, professions: [...ENGINEERS, ...SCIENTISTS], minGrade: 3, years: 2, happiness: 2, stress: 6, when: (s) => (y(s) >= 1914 && y(s) < 1919) || (y(s) >= 1939 && y(s) < 1946), text: 'The ministry has requisitioned you for war research. You can\'t tell anyone what it is.' },
   ],
   awards: [
-    { id: 'royalSociety', name: (s) => (COMMONWEALTH.includes(cc(s)) ? 'Fellowship of the Royal Society (FRS)' : cc(s) === 'US' ? 'election to the National Academy of Sciences' : 'election to the national academy of sciences'), icon: '🏛️', professions: [...SCIENTISTS, ...ENGINEERS], minGrade: 8, minYears: 18, minPerformance: 85, chance: 0.03, prestige: 4, post: null },
+    { id: 'royalSociety', name: (s) => (COMMONWEALTH.includes(cc(s)) ? 'Fellowship of the Royal Society (FRS)' : cc(s) === 'US' ? 'election to the National Academy of Sciences' : 'election to the national academy of sciences'), icon: '🏛️', professions: [...SCIENTISTS, ...ENGINEERS], minGrade: 8, minYears: 18, minPerformance: 85, chance: 0.03, prestige: 4, post: null, when: academyOpen },
     { id: 'fellowEng', name: (s) => (COMMONWEALTH.includes(cc(s)) ? 'Fellowship of the Royal Academy of Engineering' : 'election to the National Academy of Engineering'), icon: '⚙️', from: 1964, professions: ENGINEERS, minGrade: 8, minYears: 18, minPerformance: 85, chance: 0.04, prestige: 3 },
     { id: 'nobel', name: (s) => (prof(s) === 'research' && s.vocation?.science?.specialty === 'theory' ? 'the Nobel Prize in Physics' : 'the Nobel Prize in Chemistry'), icon: '🏅', from: 1901, professions: ['research', 'nationalLab'], minGrade: 9, minYears: 20, minPerformance: 92, chance: 0.002, prestige: 12, precedence: 10, awards: ['royalSociety'], text: 'Stockholm called: the Nobel Prize.' },
     { id: 'pritzker', name: (s) => (y(s) >= 1979 ? 'the Pritzker Prize' : 'the Royal Gold Medal for architecture'), icon: '🏆', from: 1848, professions: ['architecture'], minGrade: 8, minYears: 20, minPerformance: 90, chance: 0.008, prestige: 6 },
