@@ -90,7 +90,7 @@ const fandomCard = (state) => {
 const epilogueCard = (state) => {
   const e = epilogueOf(state);
   if (!e?.lines?.length) return '';
-  return card('After You', `<p class="muted">The ${e.to - e.from} years after ${e.from}.</p><ul class="history">${e.lines.map((l) => `<li><b>${l.year}</b> ${l.icon} ${esc(l.text)}</li>`).join('')}</ul>`, { icon: '🕰️' });
+  return card('After You', `${e.obituary ? `<blockquote class="fine">${esc(e.obituary)}</blockquote>` : ''}<p class="muted">The ${e.to - e.from} years after ${e.from}.</p><ul class="history">${e.lines.map((l) => `<li><b>${l.year}</b> ${l.icon} ${esc(l.text)}</li>`).join('')}</ul>`, { icon: '🕰️' });
 };
 /** The Activities page's sections (also the dock menu's rows). */
 export const ACT_VIEWS = {

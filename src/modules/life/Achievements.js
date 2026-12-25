@@ -18,6 +18,7 @@ import { COUNTRIES } from '../world/Countries.js';
 import { scoreMultiplier, difficultyId, easeDifficulty, DIFFICULTIES } from '../../core/Difficulty.js';
 import { aspirationPoints } from './Aspirations.js';
 import { priceLevel } from '../world/Countries.js';
+import { ERA_ACHIEVEMENTS } from './EraAchievements.js';
 
 const GOV = ['municipal', 'state', 'federal', 'public'];
 const POINTS = { bronze: 10, silver: 25, gold: 50 };
@@ -105,6 +106,8 @@ export const ACHIEVEMENTS = {
   // The other side of the law
   rapSheet: { name: 'Rap Sheet', icon: '🚔', tier: 'bronze', desc: 'Get convicted of a crime.', test: (s) => (s.legal?.record ?? []).some((r) => ['misdemeanor', 'felony'].includes(r.severity)) },
   pardoned: { name: 'Clean Slate', icon: '🕊️', tier: 'silver', desc: 'Have a conviction sealed or pardoned.', test: (s) => (s.legal?.record ?? []).some((r) => (r.sealed && !r.spent) || r.pardoned) },
+  // Living through history: era firsts and milestones (EraAchievements.js).
+  ...ERA_ACHIEVEMENTS,
 };
 
 /* ------------------------------------------------------------------ */
