@@ -44,9 +44,9 @@ const tests = {
       r.ui.sub = null;
       const html = r.html(state);
       const rows = rowArgs(html);
-      assert.ok(rows.includes('career:ladder') && rows.includes('career:pay') && rows.includes('career:board'), rows.join(' '));
+      assert.ok(rows.includes('career:job') && rows.includes('career:board'), rows.join(' '));
+      assert.ok(rows.length <= 7, `a handful of rows, not ${rows.length}`);
       assert.match(html, /class="menu-list section-list"/);
-      assert.match(html, /menu-head">Your job</);
       assert.doesNotMatch(html, /data-key="job.ladder"/, 'the ladder is behind its row');
       assert.doesNotMatch(html, /class="menu-all"/, 'a live page builds only the list');
       assert.match(html, /data-action="career.workHarder"|class="action-grid"/, 'the main actions stay on top');
@@ -56,7 +56,7 @@ const tests = {
   'a row opens its section on its own screen, and back returns to the list'() {
     setFolds({});
     try {
-      r.ui.sub = 'career:ladder';
+      r.ui.sub = 'career:job';
       const sub = r.html(state);
       assert.match(sub, /class="sub-head"/);
       assert.match(sub, /data-action="ui.sub" data-arg=""[^>]*>‹ Job/, 'back to the list');
@@ -73,7 +73,7 @@ const tests = {
       assert.equal(r.ui.sub, null);
       assert.match(r.html(state), /section-list/);
       // Changing tab closes it.
-      r.ui.sub = 'career:pay';
+      r.ui.sub = 'career:job';
       r.setTab('career');
       assert.equal(r.ui.sub, null);
       // An unknown row falls back to the list.

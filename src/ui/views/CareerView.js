@@ -631,10 +631,20 @@ export function careerView(state, ui = {}) {
     r(() => fieldBusinessesCard(state), { id: 'fieldBiz' }),
   ];
   const record = [r(() => (stints.length ? card('Career History', history, { icon: '🗂️' }) : ''), { id: 'history', sub: () => `${stints.length} past position${stints.length === 1 ? '' : 's'}` })];
-  const groups = job
-    ? [{ head: 'Your job', rows: [...yourJob, ...gettingOn] }, { head: 'Your line of work', rows: field }, { head: 'Finding work', rows: finding }, { head: 'Your record', rows: record }]
-    : [{ head: 'Finding work', rows: [...finding, ...gettingOn] }, { head: 'Your line of work', rows: field }, { head: 'Your record', rows: record }];
-  return menuScreen(state, ui, { tab: 'career', top, groups, label: 'Job' });
+  // A handful of rows, not one per section: each opens a screen holding its related sections.
+  const names = (h) => {
+    const seen = [...h.matchAll(/<summary[^>]*>([\s\S]*?)<\/summary>/g)].map((m) => m[1].replace(/<span class="count">[\s\S]*?<\/span>/g, '').replace(/<[^>]+>/g, '').replace(/^[^\p{L}\p{N}]+/u, '').trim()).filter(Boolean);
+    const uniq = [...new Set(seen)];
+    return uniq.length ? `${uniq.slice(0, 3).join(' · ')}${uniq.length > 3 ? ` +${uniq.length - 3}` : ''}` : '';
+  };
+  const bundle = (id, title, icon, rows, sub) => r(() => rows.map((x) => x.html() ?? '').join(''), { id, title, icon, sub: sub ?? names });
+  const jobRow = job ? bundle('job', 'This Job', '💼', yourJob, () => `${money(job.salary)}/yr · ${status.eligible ? '🌟 up for promotion' : status.reason ?? 'ladder, pay, union, your boss'}`) : null;
+  const workRow = bundle('work', job ? 'Working Life' : 'Getting Started', '🧭', gettingOn);
+  const fieldRow = bundle('field', 'Your Line of Work', '🛠️', field);
+  const boardRow = finding[0];
+  const waysRow = bundle('ways', 'More Ways In', '🚪', finding.slice(1));
+  const rows = job ? [jobRow, workRow, fieldRow, boardRow, waysRow, ...record] : [boardRow, waysRow, workRow, fieldRow, ...record];
+  return menuScreen(state, ui, { tab: 'career', top, groups: [{ head: '', rows }], label: 'Job' });
 }
 
 /** No civilian job, but in work all the same: the services, the bench, office, the royal round. */
@@ -843,14 +853,16 @@ function promotionChecklist(state, job, status, profession, size) {
     tick(perfOk, `A strong review: 70%+ performance, or 55%+ after 4 years in the rank (you: ${job.performance}%, ${job.yearsInLevel} yr)`),
     tick(status.eligible || !/yr|year/.test(status.reason ?? ''), status.eligible ? 'Time in the rank served' : esc(status.reason ?? '')),
   ];
+  // The rungs as the ladder of the day names them (period renames: a 1958 British "Training Captain").
+  const ladder = ladderFor(profession, size);
+  const named = (l) => periodTitle(rungName(job, ladder.find((x) => x.id === l.id) ?? l), undefined, job.professionId);
   for (const l of next) {
     const c = levelCheck(state, l);
-    for (const m of c.missing ?? []) items.push(tick(false, `For ${esc(rungName(job, l))}: ${esc(typeof m === 'string' ? m : m.label ?? m.reason ?? String(m))}`));
-    if (c.clearanceNeeded) items.push(tick(false, `For ${esc(rungName(job, l))}: a ${esc(c.clearanceNeeded)} clearance (investigated on promotion)`));
+    for (const m of c.missing ?? []) items.push(tick(false, `For ${esc(named(l))}: ${esc(typeof m === 'string' ? m : m.label ?? m.reason ?? String(m))}`));
+    if (c.clearanceNeeded) items.push(tick(false, `For ${esc(named(l))}: a ${esc(c.clearanceNeeded)} clearance (investigated on promotion)`));
   }
   if (status.noOpening) items.push(tick(false, esc(status.reason)));
   // The road after: the next few rungs on your track.
-  const ladder = ladderFor(profession, size);
   const idx = ladder.findIndex((l) => l.id === job.levelId);
   const road = ladder.slice(idx + 1).filter((l) => l.track === 'shared' || l.track === job.track || job.track === 'shared').slice(0, 4);
   return `<div class="promo-check"><ul class="plain">${items.join('')}</ul>${road.length ? `<p class="fine">🪜 After that: ${road.map((l) => `${esc(rungName(job, l))}${gradeNote(job, l.grade, { levelId: l.id, title: l.title, track: l.track })}`).join(' → ')}</p>` : ''}</div>`;
