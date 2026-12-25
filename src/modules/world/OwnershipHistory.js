@@ -16,7 +16,7 @@
 /** The sectors that can be nationalised: professions working in them, and the statute's words. */
 export const SECTORS = {
   coal: { label: 'the coal mines', icon: '⛏️', professions: ['coalMining'], from: 1900 },
-  rail: { label: 'the railways', icon: '🚂', professions: ['railroad', 'steamRailway'], from: 1840 },
+  rail: { label: 'the railways', icon: '🚂', professions: ['railroad', 'steamRailway', 'railwayStations'], from: 1840 },
   power: { label: 'electricity supply', icon: '⚡', professions: ['lineworker'], from: 1900 },
   telecom: { label: 'the telephone service', icon: '☎️', professions: ['switchboard'], from: 1880 },
   airline: { label: 'the national airline', icon: '✈️', professions: ['aviation', 'flightAttendant'], from: 1925 },
