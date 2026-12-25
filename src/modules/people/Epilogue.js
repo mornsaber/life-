@@ -18,6 +18,7 @@ import { EVENTS } from '../world/History.js';
 import { MILESTONES, dueYear } from '../life/TownStory.js';
 import { REGIONS } from '../life/Regions.js';
 import { CAUSES, victoryYear } from '../civic/Activism.js';
+import { obituaryText, afterLines } from './Obituary.js';
 
 const SPAN = 30;
 const LABEL = {
@@ -79,6 +80,8 @@ export function writeEpilogue(state) {
   if (!kids.length) lines.push({ year: from + 1, icon: '🕯️', text: 'There were no children. A nephew cleared the house, and kept one photograph.' });
   // What the family carried: the history that happened to you, told by the next generations.
   for (const line of familyHistory(state, from, rng, kids)) lines.push(line);
+  // The life lived: the widow, the house, the town's memory, how it ended (Obituary.js).
+  for (const line of afterLines(state, from, to, kids[0]?.firstName)) lines.push(line);
   // The business.
   const biz = state.business?.current;
   if (biz) {
@@ -111,7 +114,7 @@ export function writeEpilogue(state) {
     if (at && at > from && at <= to && LABEL[id]) lines.push({ year: at, icon: '🌍', text: `${LABEL[id]}.` });
   }
   lines.sort((a, b) => a.year - b.year);
-  state.epilogue = { from, to, lines: lines.slice(0, 16) };
+  state.epilogue = { from, to, lines: lines.slice(0, 20), obituary: obituaryText(state) };
   return state.epilogue;
 }
 
