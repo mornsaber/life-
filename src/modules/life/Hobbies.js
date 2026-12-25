@@ -27,6 +27,7 @@ import { yearNow, eraWorkBlock } from '../world/Eras.js';
 import { getProfession } from '../career/JobTrees.js';
 import { createEmployer } from '../career/Employers.js';
 import { hire } from '../career/CareerEngine.js';
+import { sportBarred } from '../sport/SportGates.js';
 import { PURSUITS, tierIndex, tierName, pursuitBlock, womenCap, eventsFor, bodyFor, olympicYear, needsClub, amateurDays } from './pursuits/registry.js';
 
 export const HOBBIES = PURSUITS;
@@ -87,6 +88,8 @@ function honoursYear(ctx, id, h) {
     if (state.character.gender === 'female' && (hon.women && y < hon.women || womenCap(state, def) < 4)) continue;
     if (hon.olympic && !(hon.winter ? (y <= 1992 ? olympicYear(y) && y >= 1924 : y % 4 === 2) : olympicYear(y))) continue;
     if (!amateurDays(state, def) && hon.olympic && state.career.job?.professionId === 'athletics') continue; // pros go with the national team (career/Sport.js)
+    const bar = sportBarred(state, id, hon, h); // boycotts, bans, apartheid (sport/SportGates.js)
+    if (bar) { if (!yearlyCount(state, 'sport.barred') && rng.chance(hon.odds)) { bumpYearly(state, 'sport.barred'); ctx.log(`${def.label}: ${bar}`, '🚫', 'bad'); } continue; }
     if (!rng.chance(hon.odds)) continue;
     h.honours.push({ key, label: hon.label, age: state.character.age, year: y });
     ctx.emit('fame:buzz', { amount: hon.olympic ? 4 : 1 });
