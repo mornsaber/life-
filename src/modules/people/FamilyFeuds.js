@@ -16,6 +16,7 @@ import { eraSum, wageScale } from '../economy/EraEconomy.js';
 import { Random } from '../../core/Random.js';
 import { living, ageOf, byId, clampRel } from './People.js';
 import { rep } from '../life/Reputation.js';
+import { gatheringScene } from './Gatherings.js';
 
 const CAUSES = {
   money: 'a loan that was never paid back',
@@ -41,7 +42,7 @@ export function dynastyScore(state) {
 }
 export const dynastyLabel = (score) => (score >= 80 ? 'A great dynasty' : score >= 60 ? 'A prominent family' : score >= 40 ? 'A known name locally' : score >= 20 ? 'A respectable family' : 'Ordinary folk');
 
-function startFeud(ctx, person, cause) {
+export function startFeud(ctx, person, cause) {
   const { state } = ctx;
   const f = (state.family ??= { feuds: [], lastReunion: null });
   if (inFeud(state, person.id)) return;
@@ -133,6 +134,7 @@ export const FamilyFeudsModule = {
       if (optionId === 'host') { ctx.spend(Math.round(3000 * wageScale(ctx.state)), 'Hosting the family reunion', { credit: true }); rep(ctx, 'family', 8); }
       for (const p of family) p.relationship = clampRel(p.relationship + (optionId === 'host' ? 6 : 3));
       ctx.stat('happiness', 5);
+      ctx.log(gatheringScene(state), '👪', 'info');
       // A reunion can mend a feud — or reopen one.
       const f = feudsOf(state)[0];
       if (f && rng.chance(0.35)) {

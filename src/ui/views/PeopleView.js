@@ -63,6 +63,7 @@ function planSection(state) {
 }
 import { careCases, careBill, arrangementOptions, hasAuthority, ARRANGEMENTS, POA_COST, guardianshipCost } from '../../modules/people/ElderCare.js';
 import { petsOf, SPECIES } from '../../modules/people/Pets.js';
+import { familyDepthCards } from './FamilyDepthView.js';
 import { carrierOf, ivfCost, surrogacyLaw, surrogacyCost, ADOPTION } from '../../modules/people/Fertility.js';
 import { toned, personTone } from '../../modules/people/SkinTone.js';
 import { familyPrestige, prestigeTier } from '../../modules/people/FamilyLegacy.js';
@@ -556,6 +557,7 @@ export function peopleView(state, ui = {}) {
     ${elderCareCard(state)}
     ${laterLifeCard(state)}
     ${petsCard(state)}
+    ${familyDepthCards(state)}
     ${lettersCard(state)}
     ${group('Exes', '💔', by('ex'), state)}
     ${familyHistoryCard(state)}

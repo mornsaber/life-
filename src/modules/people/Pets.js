@@ -10,6 +10,7 @@
 import { wageScale } from '../economy/EraEconomy.js';
 import { clamp } from '../../core/Random.js';
 import { yearlyCount, bumpYearly } from '../../core/State.js';
+import { breedsFor, petCostFactor, vetOfDay, insuredShare, sheltersExist, speciesOpen } from './PetsByEra.js';
 
 export const SPECIES = {
   dog: { label: 'Dog', icon: '🐕', life: [10, 15], cost: 1800, adopt: 300, buy: 2500, happiness: 4, stress: -4, fitness: 2, breeds: ['Labrador', 'mixed-breed rescue', 'German Shepherd', 'Beagle', 'Border Collie', 'Dachshund', 'Golden Retriever', 'Staffy'] },
@@ -32,7 +33,7 @@ function yearTick(ctx) {
     const s = SPECIES[p.species];
     p.age += 1;
     // Upkeep: food, vet, insurance (or livery for a horse).
-    ctx.spend(s.cost, `${p.name} the ${s.label.toLowerCase()}: food and vet bills`, { allowDebt: true });
+    ctx.spend(ctx.today(s.cost * petCostFactor(state, p.species)), `${p.name} the ${s.label.toLowerCase()}: food and vet bills`, { allowDebt: true });
     ctx.stat('happiness', Math.round(s.happiness * (0.5 + p.bond / 200)));
     ctx.stat('stress', s.stress);
     if (s.fitness && p.species === 'dog' && p.age < s.life[0]) ctx.stat('fitness', 1);
@@ -40,8 +41,8 @@ function yearTick(ctx) {
     // Illness: older animals more often.
     const old = p.age >= s.life[0];
     if (rng.chance(old ? 0.25 : 0.06) && !state.prompts.some((x) => x.type === 'pets.vet')) {
-      const bill = Math.round(s.cost * rng.float(1, 3) / 10) * 10;
-      ctx.prompt({ type: 'pets.vet', icon: s.icon, title: `${p.name} Is Ill`, text: `${p.name} ${rng.pick(['stopped eating', 'is limping badly', 'collapsed in the garden', 'has a lump the vet doesn\'t like'])}. Treatment will cost about $${bill.toLocaleString()}.`, options: [
+      const bill = Math.round(ctx.today(s.cost * petCostFactor(state, p.species)) * rng.float(1, 3) * insuredShare(state) / 10) * 10;
+      ctx.prompt({ type: 'pets.vet', icon: s.icon, title: `${p.name} Is Ill`, text: `${p.name} ${rng.pick(['stopped eating', 'is limping badly', 'collapsed in the garden', 'has a lump the vet doesn\'t like'])}. Treatment from ${vetOfDay(state, p.species)} will cost about $${bill.toLocaleString()}.`, options: [
         { id: 'treat', label: `💉 Treat ($${bill.toLocaleString()})` },
         { id: 'palliate', label: '🛏️ Keep them comfortable' },
         ...(old ? [{ id: 'goodbye', label: '🕊️ Say goodbye' }] : []),
@@ -80,7 +81,7 @@ export const PetsModule = {
       const { state, rng } = ctx;
       const [species, how] = String(arg).split(':');
       const s = SPECIES[species];
-      if (!s) return undefined;
+      if (!s || !speciesOpen(state, species)) return undefined;
       if (state.character.age < 18 && !state.yearly['pets.ask']) {
         bumpYearly(state, 'pets.ask');
         if (!rng.chance(0.4)) return ctx.log(`You begged for a ${s.label.toLowerCase()}. Your parents said "maybe next year".`, s.icon, 'info');
@@ -90,13 +91,13 @@ export const PetsModule = {
         if (!ctx.spend(Math.round(4000 * wageScale(ctx.state)), 'Livery yard deposit', { allowDebt: false })) return ctx.toast(`A horse needs land, or a livery yard (~$${Math.round(4000 * wageScale(ctx.state)).toLocaleString()} to start)`, 'warn');
       }
       if (yearlyCount(state, 'pets.get') >= 2) return ctx.toast('Two new animals a year', 'warn');
-      const price = how === 'buy' ? s.buy : s.adopt;
-      if (!ctx.spend(price, how === 'buy' ? `A ${s.label.toLowerCase()} from a breeder` : `Shelter adoption fee`, { allowDebt: false })) return ctx.toast(`About $${price.toLocaleString()}`, 'warn');
+      const price = ctx.today((how === 'buy' ? s.buy : s.adopt) * (how === 'buy' ? 1 : petCostFactor(state, species)));
+      if (!ctx.spend(price, how === 'buy' ? `A ${s.label.toLowerCase()} from a breeder` : sheltersExist(state) ? 'Shelter adoption fee' : `Taking in a ${s.label.toLowerCase()}`, { allowDebt: false })) return ctx.toast(`About $${price.toLocaleString()}`, 'warn');
       bumpYearly(state, 'pets.get');
-      const p = { id: rng.id('pet_'), species, breed: rng.pick(s.breeds), name: rng.pick(NAMES), age: how === 'buy' ? 0 : rng.int(1, Math.max(2, Math.floor(s.life[0] / 2))), health: 80, bond: 40, adopted: how !== 'buy', since: state.character.age };
+      const p = { id: rng.id('pet_'), species, breed: rng.pick(breedsFor(state, species, s.breeds)), name: rng.pick(NAMES), age: how === 'buy' ? 0 : rng.int(1, Math.max(2, Math.floor(s.life[0] / 2))), health: 80, bond: 40, adopted: how !== 'buy', since: state.character.age };
       pets(state).push(p);
       ctx.stat('happiness', 6);
-      return ctx.log(how === 'buy' ? `You brought home ${p.name}, a ${p.breed}${species === 'dog' ? ' puppy' : ''}, from a breeder.` : `You adopted ${p.name}, a ${p.breed}, from the shelter. ${species === 'dog' || species === 'cat' ? 'They chose you as much as you chose them.' : ''}`.trim(), s.icon, 'milestone');
+      return ctx.log(how === 'buy' ? `You brought home ${p.name}, a ${p.breed}${species === 'dog' ? ' puppy' : ''}, from a breeder.` : `You ${sheltersExist(state) ? 'adopted' : 'took in'} ${p.name}, a ${p.breed}, ${sheltersExist(state) ? 'from the shelter' : 'from a neighbour\'s litter'}. ${species === 'dog' || species === 'cat' ? 'They chose you as much as you chose them.' : ''}`.trim(), s.icon, 'milestone');
     },
     /** Rename a pet. arg: 'id|name'. */
     rename(ctx, arg) {
