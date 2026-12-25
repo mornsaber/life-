@@ -460,9 +460,12 @@ export const WarModule = {
         return ctx.log('Your student deferment was granted for this school year.', '🎓', 'good');
       }
       if (optionId === 'objector') {
+        // What came of it, for world/HomeFront.js to tell the way this country and war did.
+        const objected = (state.world.objected = { year: yearNow(state), cc, war: war?.id ?? null, outcome: 'rejected' });
         // No right of conscientious objection here yet (politics/StatuteBook.js).
-        if (!statuteIn(state, 'conscientiousObjection', cc)) ctx.log('There is no right of conscientious objection here: the tribunal had no power to excuse you.', '📭', 'warn');
+        if (!statuteIn(state, 'conscientiousObjection', cc)) { objected.outcome = 'noRight'; ctx.log('There is no right of conscientious objection here: the tribunal had no power to excuse you.', '📭', 'warn'); }
         else if (rng.chance(war?.mobilized ? 0.25 : 0.55)) {
+          objected.outcome = 'granted';
           ctx.stat('stress', 6);
           return ctx.log(us ? 'The draft board classified you 1-O: two years of alternative civilian service at a VA hospital instead of military service.' : 'Your objection was accepted: two years of alternative civilian service in hospitals and civil defence.', '🕊️', 'good');
         }
