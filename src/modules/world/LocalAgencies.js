@@ -405,7 +405,8 @@ Object.assign(LOCAL_AGENCIES.AU, {
   crimeScene: { name: 'Forensic Services', employer: (c, s, sn) => `${sn} Police — forensic services`, titles: { evidence: 'Exhibit Officer', tech: 'Forensic Technician', csi: 'Crime Scene Examiner', latent: 'Fingerprint Expert', senior: 'Senior Crime Scene Examiner', supervisor: 'Team Leader, Crime Scene', manager: 'Director, Forensic Services' } },
 });
 /** airportFire rung -> the fire service's rung of the same rank. */
-const AIRPORT_FIRE_AS = { recruit: 'recruit', firefighter: 'firefighter', driver: 'engineer', lieutenant: 'lieutenant', captain: 'captain', battalion: 'battalion', chief_cmd1: 'chief_cmd1', chief_cmd2: 'chief_cmd2', chief_cmd3: 'chief_cmd3', chief: 'chief' };
+// Not the brigade's command ranks: an airport's fire chief answers to the airport, not to a city or provincial fire commander.
+const AIRPORT_FIRE_AS = { recruit: 'recruit', firefighter: 'firefighter', driver: 'engineer', lieutenant: 'lieutenant', captain: 'captain', battalion: 'battalion', chief: 'chief' };
 /** The head of an airport's fire service (not the city's chief fire officer or a state commissioner). */
 const AIRPORT_FIRE_HEAD = { DE: 'Leiter der Flughafenfeuerwehr', AT: 'Leiter der Flughafenfeuerwehr', FR: 'Chef du SSLIA', IT: 'Capo distaccamento aeroportuale', ES: 'Jefe del Servicio de Extinción de Incendios del aeropuerto', JP: 'Kūkō Shōbō Taichō (Airport Fire Chief)' };
 for (const [cc, table] of Object.entries(LOCAL_AGENCIES)) {

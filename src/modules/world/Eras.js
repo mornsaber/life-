@@ -1950,8 +1950,41 @@ const RENAMES = [
   [/\bKomendant Główny Policji\b/g, 1990, (y) => (y < 1939 ? 'Komendant Główny Policji Państwowej' : y < 1945 ? 'commander of the Blue Police' : 'Komendant Główny Milicji Obywatelskiej')],
   [/\bPolicja\b(?! Państwowa)/g, 1990, (y) => (y < 1919 ? 'the Russian imperial police' : y < 1939 ? 'Policja Państwowa' : y < 1945 ? 'the Blue Police' : 'Milicja Obywatelska (MO)')],
   // The militia's ranks were the army's (porucznik MO, kapitan MO…), 1945–90.
-  [/\b(Podkomisarz|Nadkomisarz|Komisarz|Podinspektor|Młodszy inspektor|Nadinspektor|Generalny inspektor|Inspektor)\b/g, 1990, (y, r) => ((getEraState()?.character?.countryId ?? 'US') !== 'PL' || y < 1945 ? r : { Podkomisarz: 'Podporucznik MO', Komisarz: 'Porucznik MO', Nadkomisarz: 'Kapitan MO', Podinspektor: 'Major MO', 'Młodszy inspektor': 'Podpułkownik MO', Inspektor: 'Pułkownik MO', Nadinspektor: 'Generał brygady MO', 'Generalny inspektor': 'Generał dywizji MO' }[r])],
+  // The State Police (1919–39) had no młodszy inspektor: a podinspektor commanded the city.
+  [/\b(Podkomisarz|Nadkomisarz|Komisarz|Podinspektor|Młodszy inspektor|Nadinspektor|Generalny inspektor|Inspektor)\b/g, 1990, (y, r) => ((getEraState()?.character?.countryId ?? 'US') !== 'PL' ? r : y < 1945 ? (y >= 1919 && r === 'Młodszy inspektor' ? 'Podinspektor' : r) : { Podkomisarz: 'Podporucznik MO', Komisarz: 'Porucznik MO', Nadkomisarz: 'Kapitan MO', Podinspektor: 'Major MO', 'Młodszy inspektor': 'Podpułkownik MO', Inspektor: 'Pułkownik MO', Nadinspektor: 'Generał brygady MO', 'Generalny inspektor': 'Generał dywizji MO' }[r])],
   [/\bPaństwowa Straż Pożarna \(PSP\)|\bKomenda Miejska PSP\b/g, 1992, (y) => (y < 1918 ? 'the town fire brigade (straż ogniowa)' : y < 1950 ? 'the municipal fire brigade (zawodowa straż pożarna)' : 'Zawodowa Straż Pożarna (ZSP)')],
+  // The constables, NCOs and aspirants: the State Police's posterunkowi and przodownicy (1919–44, kept by the
+  // Blue Police), then the militia's army ranks (szeregowy MO, kapral MO…, 1945–90); the Policja's from 1990.
+  [/(\bStarszy posterunkowy\b|\bPosterunkowy\b|\bSierżant \(służba patrolowa\)|\bStarszy sierżant \(kierownik zmiany\)|\bAspirant \(dochodzeniowiec\)|\bStarszy aspirant \(wydział kryminalny\)|\bAspirant sztabowy \(wydział kryminalny\))/g, 1990, (y, r) => ((getEraState()?.character?.countryId ?? 'US') !== 'PL' || y < 1919 ? r : (y < 1945 ? {
+    'Sierżant (służba patrolowa)': 'Przodownik (służba patrolowa)', 'Starszy sierżant (kierownik zmiany)': 'Starszy przodownik (kierownik posterunku)',
+    'Aspirant (dochodzeniowiec)': 'Przodownik (Policja Śledcza)', 'Starszy aspirant (wydział kryminalny)': 'Starszy przodownik (Policja Śledcza)', 'Aspirant sztabowy (wydział kryminalny)': 'Aspirant (Policja Śledcza)',
+  } : {
+    Posterunkowy: 'Szeregowy MO', 'Starszy posterunkowy': 'Kapral MO', 'Sierżant (służba patrolowa)': 'Sierżant MO (służba patrolowa)', 'Starszy sierżant (kierownik zmiany)': 'Starszy sierżant MO (kierownik zmiany)',
+    'Aspirant (dochodzeniowiec)': 'Sierżant MO (dochodzeniowiec)', 'Starszy aspirant (wydział kryminalny)': 'Starszy sierżant MO (wydział kryminalny)', 'Aspirant sztabowy (wydział kryminalny)': 'Chorąży MO (wydział kryminalny)',
+  })[r] ?? r)],
+  // The fire service's aspirant and brygadier ranks date from the PSP (1992). Approximation: the ZSP of 1950–91
+  // ranked its officers on the army's pattern "pożarnictwa"; the municipal brigades before by their posts.
+  [/(\b(?:Młodszy aspirant|Aspirant|Młodszy brygadier|Starszy brygadier|Nadbrygadier|Brygadier|Generał brygadier) \((?:dowódca zastępu|dowódca zmiany JRG|dowódca JRG|zastępca komendanta|komendant miejski|komendant wojewódzki|Komendant Główny PSP)\))/g, 1992, (y, r) => ((getEraState()?.character?.countryId ?? 'US') !== 'PL' ? r : (y >= 1950 ? {
+    'Młodszy aspirant (dowódca zastępu)': 'Chorąży pożarnictwa (dowódca zastępu)', 'Aspirant (dowódca zmiany JRG)': 'Podporucznik pożarnictwa (dowódca zmiany)', 'Młodszy brygadier (dowódca JRG)': 'Kapitan pożarnictwa (dowódca jednostki)',
+    'Brygadier (zastępca komendanta)': 'Major pożarnictwa (zastępca komendanta)', 'Starszy brygadier (komendant miejski)': 'Podpułkownik pożarnictwa (komendant rejonowy)', 'Nadbrygadier (komendant wojewódzki)': 'Pułkownik pożarnictwa (komendant wojewódzki)',
+    'Generał brygadier (Komendant Główny PSP)': 'Komendant Główny Straży Pożarnych (pułkownik pożarnictwa)',
+  } : {
+    'Młodszy aspirant (dowódca zastępu)': 'Dowódca zastępu', 'Aspirant (dowódca zmiany JRG)': 'Dowódca zmiany', 'Młodszy brygadier (dowódca JRG)': 'Oficer pożarnictwa (dowódca oddziału)',
+    'Brygadier (zastępca komendanta)': 'Zastępca komendanta straży', 'Starszy brygadier (komendant miejski)': 'Komendant straży pożarnej', 'Nadbrygadier (komendant wojewódzki)': 'Wojewódzki inspektor pożarnictwa',
+    'Generał brygadier (Komendant Główny PSP)': 'Główny inspektor pożarnictwa (Ministerstwo Spraw Wewnętrznych)',
+  })[r] ?? r)],
+  [/(\bJednostka Ratowniczo-Gaśnicza\b)/g, 1992, (y, r) => ((getEraState()?.character?.countryId ?? 'US') !== 'PL' ? r : 'strażnica')],
+  // The ambulance service before the 2006 act: sanitariusze, felczers and nurses beside the doctor; the air ambulance
+  // was Lotnictwo Sanitarne until LPR (2000). Approximation: the ratownik medyczny is dated from the first courses (1999).
+  [/(\bRatownik medyczny \(początkujący\)|\bRatownik medyczny\b|\bKierownik zespołu ratownictwa medycznego\b)/g, 1999, (y, r) => ((getEraState()?.character?.countryId ?? 'US') !== 'PL' ? r : ({
+    'Ratownik medyczny (początkujący)': 'Sanitariusz (pogotowie ratunkowe)', 'Ratownik medyczny': y < 1975 ? 'Felczer (pogotowie ratunkowe)' : 'Pielęgniarz pogotowia ratunkowego', 'Kierownik zespołu ratownictwa medycznego': 'Lekarz pogotowia ratunkowego (karetka reanimacyjna)',
+  })[r] ?? r)],
+  [/(\bRatownik Lotniczego Pogotowia Ratunkowego \(LPR\))/g, 2000, (y) => (y >= 1955 ? 'Lekarz Lotnictwa Sanitarnego' : 'Lekarz pogotowia ratunkowego (wyjazdy dalekie)')],
+  [/(\bPaństwowe Ratownictwo Medyczne\b)/g, 2006, () => 'Pogotowie Ratunkowe'],
+  [/(\bWojewódzki koordynator ratownictwa medycznego\b)/g, 2006, () => 'Dyrektor wydziału zdrowia (urząd wojewódzki)'],
+  // The Border Guard (Straż Graniczna) of 1928–39 and from 1991; the Customs Guard before it; the WOP (army border troops) between.
+  [/(\bStraż Graniczna\b)/g, 1991, (y, r) => ((getEraState()?.character?.countryId ?? 'US') !== 'PL' ? r : y >= 1945 ? 'Wojska Ochrony Pogranicza (WOP)' : y >= 1939 ? 'the occupiers\' border guard (Grenzschutz)' : y >= 1928 ? r : y >= 1920 ? 'Straż Celna' : 'the Russian border guard')],
+  [/(\bLotnisko Chopina\b)/g, 2001, (y) => (y >= 1934 ? 'Lotnisko Okęcie' : 'Lotnisko Mokotów')],
   [/\bthe National Health Fund \(NFZ\)/g, 2003, (y) => (y >= 1999 ? 'the regional sickness fund (Kasa Chorych)' : y >= 1945 ? 'the state health service (ZOZ)' : y >= 1920 ? 'the sickness fund (kasa chorych)' : 'the parish doctor')],
   [/\bthe NFZ\b/g, 2003, (y) => (y >= 1999 ? 'the Kasa Chorych' : y >= 1945 ? 'the state health service' : 'the sickness fund')],
   [/\bRodzina 800\+/g, 2024, (y) => (y >= 2016 ? 'Rodzina 500+' : y >= 1947 ? 'zasiłek rodzinny (family allowance)' : 'no child benefit')],
@@ -1965,6 +1998,22 @@ const RENAMES = [
   [/\b(Ryadovyi|Serzhant|Starshyi serzhant|Leitenant|Starshyi leitenant|Kapitan|Maior|Pidpolkovnyk|Polkovnyk) politsii\b/g, 2015, (y, r) => `${r} militsii`],
   [/\bGeneral of Police\b/g, 2015, () => 'General of the Militsiya'], [/\bHead of the National Police\b/g, 2015, () => 'Head of the Militsiya'],
   [/\bState Emergency Service of Ukraine \(DSNS\)/g, 2012, (y) => (y < 1918 ? 'the town fire brigade' : y < 1992 ? 'the Fire Protection Service (MVD of the Ukrainian SSR)' : y < 1996 ? 'the State Fire Guard' : 'the Ministry of Emergencies (MNS)')],
+  [/(\bHead of the State Emergency Service of Ukraine\b)/g, 2012, (y) => (y < 1918 ? 'Chief of the town fire brigade' : y < 1992 ? 'Head of the Fire Protection Directorate (MVD of the Ukrainian SSR)' : y < 1996 ? 'Head of the State Fire Guard' : 'Head of the State Fire Safety Department (MNS)')],
+  [/(\bDSNS state fire and rescue unit\b)/g, 2012, (y) => (y < 1918 ? 'town fire brigade' : y < 1992 ? 'militarised fire brigade (MVD)' : y < 1996 ? 'State Fire Guard unit' : 'MNS fire and rescue unit')],
+  [/(\bDSNS\b)/g, 2012, (y, r) => ((getEraState()?.character?.countryId ?? 'US') !== 'UA' ? r : y < 1918 ? 'fire brigade' : y < 1992 ? 'fire protection' : y < 1996 ? 'State Fire Guard' : 'MNS')],
+  // Iran: the Nazmiyeh, then the Shahrbani (national police, 1935–91; the Gendarmerie in the countryside and on
+  // the borders); merged with the Gendarmerie and the revolutionary komitehs into NAJA in 1991; FARAJA from 2021.
+  [/(\bLaw Enforcement Command \(FARAJA\))/g, 2021, (y) => (y >= 1991 ? 'Law Enforcement Force (NAJA)' : y >= 1935 ? 'National Police (Shahrbani)' : 'the Nazmiyeh (police)')],
+  [/(\bSardar \(Deputy Commander of FARAJA\))/g, 2021, (y) => (y >= 1991 ? 'Sardar (Deputy Commander of NAJA)' : y >= 1979 ? 'Sartip (Deputy Chief of the Shahrbani)' : 'Sarlashkar (Deputy Chief of the Shahrbani)')],
+  [/(\bCommander of FARAJA\b)/g, 2021, (y) => (y >= 1991 ? 'Commander of NAJA' : y >= 1935 ? 'Chief of the Shahrbani' : 'Chief of the Nazmiyeh')],
+  [/(\bFARAJA\b)/g, 2021, (y) => (y >= 1991 ? 'NAJA' : y >= 1935 ? 'Shahrbani' : 'Nazmiyeh')],
+  [/(\bBorder Guard Command \(Marzbani\)|\bBorder Guard(?= — (?:Imam Khomeini|Mirjaveh)))/g, 2000, (y) => (y >= 1991 ? 'NAJA border guard' : y >= 1979 ? 'Gendarmerie of the Islamic Republic (border regiments)' : 'Imperial Iranian Gendarmerie (border regiments)')],
+  [/(\bImam Khomeini International Airport\b)/g, 2004, (y) => (y >= 1938 ? 'Mehrabad Airport' : 'Qal\'eh Morghi airfield')],
+  [/(\bMoral Security Police \(gasht-e ershad\))/g, 2006, (y) => (y >= 1979 ? 'morality patrols (the komitehs, then NAJA)' : 'Shahrbani beat police')],
+  // Egypt: Cairo's airport was Almaza (Heliopolis) until the wartime Payne Field became King Farouk Airport, Cairo International in 1963.
+  // Nuweiba's ferry port opened in the 1980s, after the Sinai's return; before it, Port Said.
+  [/(\bNuweiba port\b)/g, 1985, (y, r) => ((getEraState()?.character?.countryId ?? 'US') !== 'EG' ? r : 'Port Said')],
+  [/(\bCairo International Airport\b)/g, 1963, (y, r) => ((getEraState()?.character?.countryId ?? 'US') !== 'EG' ? r : y >= 1946 ? 'Farouk Airport (Cairo)' : y >= 1932 ? 'Almaza Airport (Heliopolis)' : 'the Port of Alexandria')],
   [/\bthe Programme of Medical Guarantees \(NSZU\)/g, 2018, (y) => (y < 1918 ? 'the zemstvo doctor' : y < 1992 ? 'the Soviet polyclinic (Semashko system)' : 'the state polyclinic and hospital system')],
   [/\bthe NSZU\b/g, 2018, (y) => (y < 1992 ? 'the polyclinic' : 'the state polyclinic')],
   [/\bNational Multi-Subject Test \(NMT\)/g, 2022, (y) => (y >= 2008 ? 'External Independent Testing (ZNO)' : 'the university entrance examinations')],
