@@ -1243,3 +1243,60 @@ main.phone .subtab { border-radius: 999px; }
 .appbar-who { cursor: default; }
 .appbar-face { flex: none; }
 .appbar-text .linklike { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Event pop-ups (ui/PromptCards.js): a coloured strip naming what it's about, then title, text, choices. */
+.event-modal { padding-top: 0; overflow-x: hidden; }
+.modal-cat {
+  margin: 0 -22px 14px; padding: 7px 14px;
+  background: var(--cat, #6b7280); color: #fff;
+  font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; text-align: center;
+}
+.event-modal .modal-icon { font-size: 38px; }
+.event-modal h2 { margin: 8px 0 6px; line-height: 1.25; }
+.event-modal .modal-text { text-align: left; font-size: 15px; line-height: 1.45; }
+.cat-career { --cat: #2f5fd6; }
+.cat-education { --cat: #6d3fd1; }
+.cat-people { --cat: #c81f70; }
+.cat-health { --cat: #0b7a3e; }
+.cat-crime { --cat: #3f4756; }
+.cat-war { --cat: #5a6b2a; }
+.cat-money { --cat: #a15c00; }
+.cat-world { --cat: #00718f; }
+.cat-life { --cat: #6b6f80; }
+.event-modal .modal-cat { border-bottom: 1px solid rgba(0, 0, 0, .15); }
+.modal-more { color: var(--blue); font-weight: 700; white-space: nowrap; }
+.modal-options .option { width: 100%; box-sizing: border-box; }
+.modal-surprise { display: inline-block; margin-top: 12px; font-size: 13px; color: var(--muted); }
+.modal-surprise:hover, .modal-surprise:focus-visible { color: var(--ink); }
+
+/* The app bar: the name in full (wrapping onto a second line if it must), the status under it. */
+.appbar-text .linklike.appbar-name { white-space: normal; overflow: visible; }
+.appbar-name b { white-space: normal; line-height: 1.15; overflow-wrap: anywhere; text-overflow: clip;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.appbar-name b.long { font-size: 14.5px; }
+
+/* Home: the story first, the year's cards folded above it. */
+.home-folds { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.home-folds > .disclosure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.home-folds > .disclosure > summary { font-weight: 700; font-size: 14px; padding: 9px 14px; }
+.home-folds > .disclosure .card { margin: 10px 0 0; border: 0; box-shadow: none; }
+.home-folds > .disclosure .card-head { display: none; }
+.home-folds > .disclosure .card { margin: 0; background: none; }
+.home-folds > .disclosure .card-body { padding: 0 2px 4px; }
+.home-folds > .card { margin-bottom: 0; }
+.feed.story > .disclosure { margin: 0 0 10px; background: none; border: 0; }
+.feed.story > .disclosure > summary { padding: 2px 0; }
+.feed.story > .disclosure > summary { font-size: 13px; color: var(--muted); cursor: pointer; }
+.feed.story .log-year header { margin-bottom: 6px; }
+.feed.story .log-age { font-family: var(--sans); font-size: 15px; font-weight: 800; color: var(--ink); }
+.feed.story .log-year li { font-size: 15px; line-height: 1.4; padding: 3px 0; }
+
+/* A very low stat: its name becomes a link to the activity that raises it. */
+.stat-boost { all: unset; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-soft); }
+.stat-boost small { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 800; font-size: 11px; line-height: 1; vertical-align: 1px; }
+.stat-boost:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
+/* Toasts stay small on a phone, so an outcome never hides the next choice. */
+@media (max-width: 640px) {
+  .toast { padding: 6px 10px; font-size: 13px; border-width: 1px; box-shadow: 0 2px 8px rgba(0, 0, 0, .18); }
+  .toasts { gap: 4px; }
+}

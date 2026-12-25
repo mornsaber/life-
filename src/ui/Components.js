@@ -23,6 +23,7 @@ import { startCountries, sortName } from '../modules/world/StartCountries.js';
 import { bornIn, settleIn } from '../modules/world/Habitation.js';
 import { flagImg } from './Flags.js';
 import { flagSpec } from './Flags.js';
+import { promptCategory, shortText, surpriseOptions } from './PromptCards.js';
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ESCAPES[c]);
@@ -371,7 +372,7 @@ function resultBadge(r) {
     return sb ? `<div class="result-badge" style="transform:scale(1.6);margin:.6rem auto">${sb.svg}</div><div class="fine muted">${esc(sb.label)} · no rank insignia</div>` : '';
   } catch { return ''; }
 }
-export function promptModal(prompt, queued) {
+export function promptModal(prompt, queued, { expanded = false } = {}) {
   // A result card (life/ResultCards.js): the headline big, then one button.
   if (prompt.type === 'results.card' && prompt.data?.card) {
     const r = prompt.data.card;
@@ -387,11 +388,19 @@ export function promptModal(prompt, queued) {
   </div>`;
   }
   const [lead, ...rest] = String(prompt.text ?? '').split('\n');
+  // Long texts: two sentences first, the rest behind "More" (a ui flag, flipped by index.js).
+  const body = rest.length ? rest.join('\n') : lead;
+  const { short, cut } = shortText(body);
+  const shown = cut && !expanded ? short : body;
+  const more = cut ? ` <button class="linklike modal-more" data-action="ui.promptMore" data-arg="${esc(prompt.id)}" aria-expanded="${expanded}">${expanded ? 'Less' : 'More…'}</button>` : '';
+  const cat = promptCategory(prompt);
+  const surprise = surpriseOptions(prompt).length ? `<button class="linklike modal-surprise" data-action="ui.surprise" data-prompt="${esc(prompt.id)}">🎲 Surprise me</button>` : '';
   return `<div class="overlay" role="dialog" aria-modal="true" aria-labelledby="prompt-title" aria-describedby="prompt-text">
-    <div class="modal">
+    <div class="modal event-modal cat-${cat.id}">
+      <div class="modal-cat"><span aria-hidden="true">${cat.icon}</span> ${esc(cat.label)}</div>
       <div class="modal-icon" aria-hidden="true">${prompt.icon}</div>
       <h2 id="prompt-title">${flagEmojiToImg(esc(prompt.title))}</h2>
-      <div id="prompt-text">${rest.length ? `<p class="modal-lead">${flagEmojiToImg(esc(lead))}</p><p class="modal-text">${flagEmojiToImg(esc(rest.join('\n')))}</p>` : `<p class="modal-text">${flagEmojiToImg(esc(lead))}</p>`}</div>
+      <div id="prompt-text">${rest.length ? `<p class="modal-lead">${flagEmojiToImg(esc(lead))}</p>` : ''}<p class="modal-text">${flagEmojiToImg(esc(shown))}${more}</p></div>
       <div class="modal-options">${prompt.options
         .map(
           (o, i) => `<button class="option ${o.tone ?? ''}${o.illegal ? ' illegal' : ''}" data-action="engine.resolve" data-prompt="${esc(prompt.id)}" data-option="${esc(o.id)}"${o.illegal ? ' data-illegal="1"' : ''}${o.disabled ? ' disabled' : ''}>
@@ -399,6 +408,7 @@ export function promptModal(prompt, queued) {
           </button>`,
         )
         .join('')}</div>
+      ${surprise}
       ${queued > 1 ? `<p class="modal-queue">${queued - 1} more decision${queued > 2 ? 's' : ''} waiting this year</p>` : ''}
     </div>
   </div>`;

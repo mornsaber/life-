@@ -467,6 +467,17 @@ function hobbiesCard(state) {
   return card('Hobbies & Sport', `<p class="muted">Up to ${MAX_HOBBIES}. Practise every year; join a club to climb past the friendly level; enter the biggest event your level allows. Sport peaks young; the rest keeps improving.</p>${rows}${take}`, { icon: '🎯' }) + sportHistoryCard(state);
 }
 
+/** A very low stat (on the good side of the bar) offers the year's activity that raises it, if it's still to do. */
+const BOOST_BELOW = 25;
+const BOOST = { health: 'doctor', fitness: 'gym', smarts: 'library', stress: 'meditate', happiness: 'meditate', looks: 'salon' };
+export function boostFor(state, stat) {
+  const a = ACTIVITIES.find((x) => x.id === BOOST[stat]);
+  if (!a || state.character.age < a.minAge || state.yearly?.[`activity.${a.id}`] || state.legal?.incarceration) return null;
+  const cost = activityCost(state, a);
+  if (cost && (state.finances?.cash ?? 0) < cost) return null;
+  return { id: a.id, label: activityLabel(state, a) };
+}
+
 export class Renderer {
   constructor({ root, toastRoot, engine }) {
     this.root = root;
@@ -517,7 +528,7 @@ export class Renderer {
     const country = this.engine?.state ? countryOf(this.engine.state) : null;
     el.textContent = periodIcons(country ? localizeTerms(localizeMoney(tidyText(text), country), country) : tidyText(text));
     this.toastRoot.prepend(el);
-    while (this.toastRoot.children.length > 5) this.toastRoot.lastChild.remove();
+    while (this.toastRoot.children.length > 3) this.toastRoot.lastChild.remove();
     setTimeout(() => el.remove(), 3200);
   }
 
@@ -584,7 +595,7 @@ export class Renderer {
       ${this.appBar(state)}
       <main class="phone" id="main">${body}</main>
       <div class="bottom-chrome">${this.statBars(state)}${this.dock(state, prompt)}</div>
-      ${prompt ? periodText(promptModal(prompt, state.prompts.length)) : panel}`;
+      ${prompt ? periodText(promptModal(prompt, state.prompts.length, { expanded: this.ui.promptMore === prompt.id })) : panel}`;
   }
 
   /** The bar at the top: who you are, how old, what you do, and your cash. */
@@ -593,7 +604,7 @@ export class Renderer {
     const year = c.birthYear != null && c.birthYear < PRESENT_YEAR ? ` · ${c.birthYear + c.age}` : '';
     const role = periodText(periodTitle(this.statusLine(state).replace(/<\/li><li>/g, ' · ').replace(/<\/?li>/g, '').split(' · ')[0]));
     return `<header class="appbar">
-      <span class="appbar-who"><button class="linklike appbar-face" data-action="ui.home" aria-label="Back to your story">${avatarHtml(state)}</button><span class="appbar-text"><button class="linklike" data-action="ui.tab" data-arg="honors" title="Your titles and honours"><b>${esc(styledName(state))}</b></button><small>Age ${c.age}${year} · ${role}</small></span></span>
+      <span class="appbar-who"><button class="linklike appbar-face" data-action="ui.home" aria-label="Back to your story">${avatarHtml(state)}</button><span class="appbar-text"><button class="linklike appbar-name" data-action="ui.tab" data-arg="honors" title="Your titles and honours"><b class="${styledName(state).length > 20 ? 'long' : ''}">${esc(styledName(state))}</b></button><small>Age ${c.age}${year} · ${role}</small></span></span>
       <span class="appbar-cash ${state.finances.cash < 0 ? 'neg' : 'pos'}">${this.hereFlag(state)}${compactMoney(state.finances.cash)}</span>
       <button class="btn ghost small appbar-menu" data-action="ui.panel" data-arg="menu" aria-haspopup="dialog" aria-label="Menu">☰</button>
     </header>`;
@@ -605,7 +616,16 @@ export class Renderer {
     const limit = ui.logLimit ?? 30;
     const more = state.log.length > limit ? `<div class="row-end">${button(`Show ${Math.min(40, state.log.length - limit)} older years`, 'ui.logMore', { variant: 'small ghost' })}</div>` : '';
     const yours = `<nav class="your-life" aria-label="Your life">${YOUR_LIFE.map((i) => { const war = i.tab === 'world' && warHere(state); return `<button class="chip-link" data-action="ui.tab" data-arg="${i.tab}"><span aria-hidden="true">${war ? '⚔️' : i.icon}</span> ${esc(tr(war ? 'War' : i.label))}</button>`; }).join('')}</nav>`;
-    return `<div class="tab-panel home" id="tabpanel" tabindex="-1">${yours}${periodText(bondageCard(state) + yourTimesCard(state) + (firstLifeDone(this.settings ?? {}) ? tipsCard(state, ui.tips !== false) : firstLifeCard(state, this.settings ?? {})) + yearReviewCard(state) + whatNowCard(state) + thisYearCard(state) + `<section class="feed">${logControls(ui.logFilter)}<div id="life-log">${logView(state.log, { limit })}</div>${more}</section>`)}</div>`;
+    // The story reads first (Age N, then a line per event); the year's cards fold above it, the rest wait below.
+    const firstLife = !firstLifeDone(this.settings ?? {});
+    const review = yearReviewCard(state);
+    const ideas = thisYearCard(state);
+    const filtering = Boolean(ui.logFilter.query) || ui.logFilter.kind !== 'all';
+    const search = disclosure('home.search', '🔎 Search the story', logControls(ui.logFilter), { open: filtering });
+    const top = bondageCard(state) + (firstLife ? firstLifeCard(state, this.settings ?? {}) : '') + whatNowCard(state);
+    const folds = `<div class="home-folds">${review ? disclosure('home.review', `🗓️ Age ${state.character.age}: the year in review`, review, { open: false }) : ''}${ideas ? disclosure('home.ideas', '🧭 Ideas for this year', ideas, { open: false }) : ''}</div>`;
+    const below = yourTimesCard(state) + (firstLife ? '' : tipsCard(state, ui.tips !== false));
+    return `<div class="tab-panel home" id="tabpanel" tabindex="-1">${yours}${periodText(top + folds + `<section class="feed story">${search}<div id="life-log">${logView(state.log, { limit })}</div>${more}</section>` + below)}</div>`;
   }
 
   /** A dock menu: one row per screen, with a line saying where you stand. */
@@ -650,7 +670,9 @@ export class Renderer {
       const v = Math.round(state.stats[k] ?? 0);
       const good = meta.inverse ? 100 - v : v;
       const tone = good >= 70 ? 'good' : good >= 40 ? 'mid' : 'bad';
-      return `<div class="stat-bar ${tone}" title="${meta.label} ${v}%"><span class="stat-name"><span aria-hidden="true">${meta.icon}</span> ${tr(meta.label)}</span><span class="stat-track"><span style="width:${v}%"></span></span><b>${v}%</b></div>`;
+      const boost = good < BOOST_BELOW ? boostFor(state, k) : null;
+      const name = boost ? `<button class="stat-name stat-boost" data-action="activities.do" data-arg="${boost.id}" title="${esc(boost.label)}" aria-label="Boost ${esc(tr(meta.label))}: ${esc(boost.label)}"><span aria-hidden="true">${meta.icon}</span> ${tr(meta.label)} <small aria-hidden="true">+</small></button>` : `<span class="stat-name"><span aria-hidden="true">${meta.icon}</span> ${tr(meta.label)}</span>`;
+      return `<div class="stat-bar ${tone}" title="${meta.label} ${v}%">${name}<span class="stat-track"><span style="width:${v}%"></span></span><b>${v}%</b></div>`;
     }).join('')}</div>`;
   }
 
@@ -692,7 +714,7 @@ export class Renderer {
     // An open dialog takes focus.
     const dialog = this.root.querySelector('.overlay[role="dialog"]');
     if (dialog && !dialog.contains(doc.activeElement)) {
-      const target = (key && dialog.querySelector(key)) || dialog.querySelector('button:not([disabled]), input, select');
+      const target = (key && dialog.querySelector(key)) || dialog.querySelector('.option:not([disabled])') || dialog.querySelector('button:not([disabled]), input, select');
       target?.focus();
       return;
     }

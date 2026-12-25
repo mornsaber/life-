@@ -90,7 +90,11 @@ export function credentials(state) {
  */
 function militaryRank(state) {
   const svc = state.military?.service;
-  if (svc) {
+  // A part-timer with a civilian career (a reservist who flies for an airline, a Territorial who
+  // teaches) goes by the civilian title at home: the reserve rank is for drill nights and call-ups.
+  // Only full-time service, or a call-up, puts the rank before the name.
+  const partTime = svc && svc.component === 'reserve' && state.career?.job && !svc.deployedThisYear;
+  if (svc && !partTime) {
     const r = rankOf(svc).title.replace(/^Acting /, '');
     return { rank: r, retired: false, nation: svc.nation ?? 'US' };
   }

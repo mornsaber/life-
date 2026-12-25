@@ -22,6 +22,7 @@ import { birthOptions, eraYearOptions, eraSub, crownPicker, startYearPicked, sta
 import { enhanceFlagSelects, syncFlagSelects } from './ui/FlagPicker.js';
 import { scenarioOptions } from './modules/life/Scenarios.js';
 import { warmWorld, variantOf } from './modules/industry/IndustryEngine.js';
+import { surpriseOptions, storyMark, outcomeLine } from './ui/PromptCards.js';
 
 const store = new Store();
 const engine = new Engine({ store, rng: new Random(), modules: MODULES });
@@ -48,7 +49,27 @@ applySettings();
 globalThis.matchMedia?.('(prefers-color-scheme: light)').addEventListener?.('change', () => applyTheme(settings.theme));
 
 engine.bus.on('change', (state) => renderer.render(state));
-engine.bus.on('toast', ({ text, kind }) => renderer.toast(text, kind));
+let toasts = 0;
+engine.bus.on('toast', ({ text, kind }) => { toasts += 1; renderer.toast(text, kind); });
+
+/**
+ * Answer a decision. When it said nothing of its own (no toast, no result card), the line it added
+ * to the story shows as a small toast that fades: the outcome at a glance, never in the way. The
+ * Light decisions setting (fewest pop-ups) keeps the screen quiet.
+ */
+function decide(promptId, optionId) {
+  const state = engine.state;
+  const prompt = state?.prompts.find((p) => p.id === promptId);
+  const mark = storyMark(state);
+  const said = toasts;
+  renderer.ui.promptMore = null;
+  const ok = engine.resolvePrompt(promptId, optionId);
+  if (!ok || !prompt || prompt.type === 'results.card' || toasts !== said || settings.decisions === 'light') return ok;
+  if (engine.state?.prompts[0]?.type === 'results.card') return ok;
+  const line = outcomeLine(engine.state, mark);
+  if (line) renderer.toast(line.text, line.kind);
+  return ok;
+}
 engine.bus.on('ageUp', () => window.scrollTo({ top: 0 }));
 
 function startNewLife(form) {
@@ -207,7 +228,16 @@ function handleAction(el) {
       return undefined;
     case 'engine.resolve':
       if (el.dataset.illegal && !window.confirm('This choice breaks the law. You could be charged, convicted and lose your job or licenses. Go ahead?')) return undefined;
-      return engine.resolvePrompt(el.dataset.prompt, el.dataset.option);
+      return decide(el.dataset.prompt, el.dataset.option);
+    case 'ui.promptMore':
+      renderer.ui.promptMore = renderer.ui.promptMore === arg ? null : arg;
+      return renderer.render(engine.state);
+    case 'ui.surprise': {
+      // A random safe choice: never a disabled, dangerous or unlawful one.
+      const p = engine.state?.prompts.find((x) => x.id === el.dataset.prompt);
+      const pool = p ? surpriseOptions(p) : [];
+      return pool.length ? decide(p.id, pool[Math.floor(Math.random() * pool.length)].id) : undefined;
+    }
     case 'engine.newLife':
       return startNewLife(el.closest('form'));
     case 'engine.abandon':
@@ -373,7 +403,7 @@ document.addEventListener('keydown', (event) => {
   const prompt = state.prompts[0];
   if (prompt && /^[1-9]$/.test(event.key)) {
     const option = prompt.options[Number(event.key) - 1];
-    if (option && !option.disabled && (!option.illegal || window.confirm('This choice breaks the law. You could be charged, convicted and lose your job or licenses. Go ahead?'))) engine.resolvePrompt(prompt.id, option.id);
+    if (option && !option.disabled && (!option.illegal || window.confirm('This choice breaks the law. You could be charged, convicted and lose your job or licenses. Go ahead?'))) decide(prompt.id, option.id);
     event.preventDefault();
     return undefined;
   }
