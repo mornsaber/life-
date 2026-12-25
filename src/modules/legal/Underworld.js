@@ -32,7 +32,7 @@ import { wageScale } from '../economy/EraEconomy.js';
 import { clamp, Random } from '../../core/Random.js';
 import { yearlyCount, bumpYearly, randomName, setNameCountry, currentYear } from '../../core/State.js';
 import { commitOffense } from './JusticeSystem.js';
-import { prohibitionHere } from './LawOfTheDay.js';
+import { dryHere } from '../crime/DryYears.js';
 import { crimeOf } from './StreetCrime.js';
 import { REGIONS, regionsHere, changeRegion } from '../life/Regions.js';
 import { leaveJob } from '../career/CareerEngine.js';
@@ -67,13 +67,15 @@ export const RACKETS = {
   counterfeit: { label: 'Counterfeit goods', icon: '👜', income: [20000, 80000], heat: 4, violence: 0.01, rank: 1, offense: 'counterfeitGoods' },
   protection: { label: 'Protection', icon: '🛡️', income: [30000, 90000], heat: 7, violence: 0.06, rank: 1, offense: 'extortion' },
   cyber: { label: 'Online fraud', icon: '💻', income: [40000, 150000], heat: 5, violence: 0, rank: 1, offense: 'wireFraud', from: 1995 },
-  bootlegging: { label: 'Bootlegging', icon: '🥃', income: [60000, 250000], heat: 9, violence: 0.08, rank: 1, offense: 'bootlegging', from: 1920, until: 1934, prohibition: true },
+  bootlegging: { label: 'Bootlegging', icon: '🥃', income: [60000, 250000], heat: 9, violence: 0.08, rank: 1, offense: 'bootlegging', from: 1851, prohibition: true },
   cargo: { label: 'Cargo theft at the docks', icon: '🚢', income: [50000, 160000], heat: 8, violence: 0.03, rank: 2, offense: 'grandTheft' },
   drugs: { label: 'Drug distribution', icon: '💊', income: [60000, 220000], heat: 12, violence: 0.1, rank: 2, offense: 'drugDistribution', from: 1920 },
   construction: { label: 'Construction rackets', icon: '🏗️', income: [100000, 300000], heat: 8, violence: 0.03, rank: 3, offense: 'racketeering' },
 };
-/** A racket in its day: online fraud from 1995, the drug trade once there were drug laws, bootlegging under Prohibition. */
-export const racketOpen = (state, id) => { const r = RACKETS[id]; const y = currentYear(state); return Boolean(r) && !(r.from > y) && !(r.until <= y) && (!r.prohibition || prohibitionHere(state)); };
+/** A racket in its day: online fraud from 1995, the drug trade once there were drug laws, bootlegging under Prohibition (national, state or provincial: crime/DryYears.js). */
+export const racketOpen = (state, id) => { const r = RACKETS[id]; const y = currentYear(state); return Boolean(r) && !(r.from > y) && !(r.until <= y) && (!r.prohibition || dryHere(state)); };
+/** History's underworld (crime/Syndicates.js) fills these in: kinds of outfit by era, who can be made, the law of the day. */
+export const UNDERWORLD_HOOKS = { types: null, promoteBar: null, exposure: null, witsec: null };
 
 export const SKIM = { 0: 'Kick up every cent', 10: 'Skim a little', 25: 'Skim a lot' };
 export const POLICIES = {
@@ -101,7 +103,7 @@ export function outfitsHere(state, rng) {
   let list = Object.values(u.outfits).filter((o) => o.regionId === regionId && !o.dissolved);
   if (list.length || !rng) return list;
   const cc = state.character.countryId ?? 'US';
-  const types = COUNTRY_OUTFITS[cc] ?? ['gang', 'family'];
+  const types = UNDERWORLD_HOOKS.types?.(state, cc) ?? COUNTRY_OUTFITS[cc] ?? ['gang', 'family'];
   const n = Math.min(3, Math.max(2, types.length));
   setNameCountry(cc);
   let left = 100;
@@ -274,6 +276,8 @@ function violence(ctx, me, o, r) {
 }
 
 function promote(ctx, me, o) {
+  const bar = UNDERWORLD_HOOKS.promoteBar?.(ctx.state, me, o);
+  if (bar) { if (!me.barred) ctx.log(bar, '🚫', 'info'); me.barred = true; return; }
   me.rank += 1;
   me.respect = Math.max(0, me.respect - 15);
   const t = OUTFIT_TYPES[o.type];
@@ -333,7 +337,7 @@ function taskForce(ctx, me, o) {
   }
   if (stage >= 3) {
     // Indictments: the case sweeps up members; leaders are its target.
-    const exposure = clamp(0.25 + me.rank * 0.12 - me.crew.length * 0.02 - (me.informant ? 1 : 0), 0, 0.85);
+    const exposure = clamp((0.25 + me.rank * 0.12 - me.crew.length * 0.02 - (me.informant ? 1 : 0)) * (UNDERWORLD_HOOKS.exposure?.(state, me) ?? 1), 0, 0.85);
     o.task = null;
     o.heat = Math.round(o.heat * 0.4);
     o.strength = Math.max(5, o.strength - rng.int(10, 25));
@@ -350,6 +354,7 @@ function taskForce(ctx, me, o) {
 /** Testify: witness protection, a new name in a new city; the outfit marks you. */
 function witsec(ctx) {
   const { state, rng } = ctx;
+  if (UNDERWORLD_HOOKS.witsec?.(ctx)) return;
   const me = meOf(state);
   const o = outfitOf(state);
   me.witsec = true;

@@ -409,6 +409,8 @@ import { SmallStatesModule } from './world/SmallStates.js';
 import { ScreensModule } from './life/hometech/Screens.js';
 import { AviationErasModule } from './career/eras/Aviation.js';
 import { TechErasModule } from './career/eras/TechEras.js';
+import { SyndicatesModule } from './crime/Syndicates.js';
+import { DryYearsModule } from './crime/DryYears.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -458,4 +460,6 @@ export const MODULES = [
   ScreensModule,
   AviationErasModule,
   TechErasModule,
+  SyndicatesModule,
+  DryYearsModule,
 ];
