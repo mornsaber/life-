@@ -19,7 +19,7 @@ import { hire } from './CareerEngine.js';
 import { priceLevel } from '../world/Countries.js';
 
 const PLACES = ['Northbridge', 'Ashford', 'Kingsport', 'Riverside', 'Westvale', 'Portmore', 'Eastham', 'Highcliffe', 'Millbrook', 'Stonebridge'];
-const SUFFIX = { football: ['City', 'United', 'Athletic', 'Rovers'], basketball: ['Hawks', 'Kings', 'Storm'], rugby: ['Warriors', 'Saints', 'RFC'], cricket: ['County CC', 'Strikers'], default: ['Athletic Club', 'Track Club', 'Racing'] };
+const SUFFIX = { football: ['City', 'United', 'Athletic', 'Rovers'], basketball: ['Hawks', 'Kings', 'Storm'], rugby: ['Warriors', 'Saints', 'RFC'], cricket: ['County CC', 'Strikers'], baseball: ['Base Ball Club', 'Pilots', 'Senators', 'Grays'], boxing: ['Boxing Club', 'Gymnasium'], default: ['Athletic Club', 'Track Club', 'Racing'] };
 const TIERS = ['a lower-league club', 'a mid-table club', 'a top-flight club', 'one of the biggest clubs in the world'];
 const sideRng = (state) => new Random(((state.world?.seed ?? 1) * 77417 + state.character.age * 353 + 0x5c1) >>> 0);
 const clubName = (rng, discipline, state = null) => (state && colourLine(state) ? `the ${rng.pick(PLACES)} ${rng.pick(['Monarchs', 'Black Barons', 'Grays', 'Eagles', 'Crawfords'])} of the Negro leagues` : `${rng.pick(PLACES)} ${rng.pick(SUFFIX[discipline] ?? SUFFIX.default)}`);

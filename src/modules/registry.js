@@ -402,6 +402,7 @@ import { SiblinghoodModule } from './people/Siblinghood.js';
 import { PetsByEraModule } from './people/PetsByEra.js';
 import { GatheringsModule } from './people/Gatherings.js';
 import { FamilyFirmModule } from './business/FamilyFirm.js';
+import { ProSportModule } from './career/sport/ProCareers.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -444,4 +445,5 @@ export const MODULES = [
   PetsByEraModule,
   GatheringsModule,
   FamilyFirmModule,
+  ProSportModule,
 ];
