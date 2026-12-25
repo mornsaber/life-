@@ -28,6 +28,13 @@ import { hasCredential, grantCredential } from '../credentials/LicensingEngine.j
 import { isRecession } from '../economy/EconomyEngine.js';
 import { isDeployed } from '../../core/State.js';
 import { signOn, shipLine, routeOf, SHIP_TYPES } from './Seafaring.js';
+import { aviationRegulator } from '../world/AviationAuthorities.js';
+import { yearNow } from '../world/Eras.js';
+
+/** The pilots' licensing authority here and now, as text ("the FAA", "CASA", "the Air Ministry"). */
+const regulatorOf = (state) => aviationRegulator(state.character?.countryId ?? 'US', yearNow(state));
+/** A text that may depend on the life (country and year). */
+const txt = (v, state) => (typeof v === 'function' ? v(state) : v);
 
 export const AGE_LIMIT_121 = 65;
 const RECALL_YEARS = 5;
@@ -112,12 +119,12 @@ function medicalTick(ctx, job, level) {
   if (state.credentials.held.firstClassMedical) state.credentials.held.firstClassMedical.status = 'suspended';
   if (!job.grounded) {
     job.grounded = true;
-    ctx.log(`The FAA aviation medical examiner deferred your first-class medical over ${problem}. You're grounded until it's resolved — another year without it ends your flying career.`, '🩺', 'bad');
+    ctx.log(`The aviation medical examiner for ${regulatorOf(state)?.name ?? 'the licensing authority'} deferred your medical over ${problem}. You're grounded until it's resolved — another year without it ends your flying career.`, '🩺', 'bad');
     ctx.stat('stress', 10);
     return false;
   }
   const insured = job.unionMember;
-  leaveJob(ctx, `Lost your FAA medical certificate (${problem}); you can no longer fly as ${level.title}`);
+  leaveJob(ctx, `Lost your ${(state.character?.countryId ?? 'US') === 'US' && yearNow(state) >= 1958 ? 'FAA ' : ''}medical certificate (${problem}); you can no longer fly as ${level.title}`);
   if (insured) {
     ctx.earn(LOSS_OF_LICENSE, 'Loss-of-license insurance payout');
     ctx.log(`Your union's loss-of-license insurance paid $${LOSS_OF_LICENSE.toLocaleString()}.`, '🛡️', 'good');
@@ -131,7 +138,7 @@ function age65Prompt(ctx, job, profession) {
   const sim = profession.id === 'aviation' ? 'checkAirman' : 'leadPilot';
   ctx.prompt({
     type: 'transport.age65', icon: '🎂', title: 'The Age-65 Rule',
-    text: `FAA rules bar airline pilots from the flight deck past ${AGE_LIMIT_121}. Your last trip as ${job.title} is coming up.`,
+    text: `The rules of ${regulatorOf(ctx.state)?.name ?? 'the licensing authority'} bar airline pilots from the flight deck past ${AGE_LIMIT_121}. Your last trip as ${job.title} is coming up.`,
     options: [
       { id: 'sim', label: `🎓 Stay on as ${levelById(profession, sim).title}`, hint: 'Train the next generation in the simulator' },
       { id: 'corporate', label: '🛩️ Fly corporate or charter', hint: 'No age limit outside the airlines' },
@@ -215,8 +222,8 @@ const SEA_EVENTS = {
   ],
   flightAttendant: [
     { id: 'unruly', title: '😡 Unruly Passenger', text: 'A drunk passenger shoves a colleague in the aisle at 35,000 feet.', options: [
-      { id: 'restrain', label: '🪢 Restrain him with flex cuffs', risk: 0.25, success: 0.75, good: 'Restrained, met by police at the gate. The FAA proposed a $37,000 fine for him.', bad: 'You took an elbow to the face.' },
-      { id: 'deescalate', label: '🗣️ Talk him down', risk: 0.05, success: 0.6, good: 'He sat down and slept it off.', bad: 'The captain diverted to Denver.' },
+      { id: 'restrain', label: (s) => (yearNow(s) >= 2002 ? '🪢 Restrain him with flex cuffs' : '🪢 Restrain him with the crew\'s help'), risk: 0.25, success: 0.75, good: unrulyEnd, bad: 'You took an elbow to the face.' },
+      { id: 'deescalate', label: '🗣️ Talk him down', risk: 0.05, success: 0.6, good: 'He sat down and slept it off.', bad: (s) => ((s.character?.countryId ?? 'US') === 'US' ? 'The captain diverted to Denver.' : 'The captain diverted to the nearest airport.') },
     ] },
     { id: 'medical', title: '🩺 Medical Emergency in Flight', text: 'A passenger collapses in row 23.', options: [
       { id: 'aed', label: '❤️ Grab the AED and start CPR', risk: 0, success: 0.6, good: 'His heart restarted on the second shock. He walked off the ambulance a week later.', bad: 'You did everything right. He didn\'t make it.', hero: true },
@@ -225,13 +232,25 @@ const SEA_EVENTS = {
   ],
 };
 
+/**
+ * What became of the unruly passenger: the FAA's civil penalties (its $37,000 maximum from 2021),
+ * a federal charge before them; elsewhere the police at the gate and a court's fine.
+ */
+function unrulyEnd(s) {
+  const c = s.character?.countryId ?? 'US';
+  const y = yearNow(s);
+  if (c === 'US' && y >= 2021) return 'Restrained, met by police at the gate. The FAA proposed a $37,000 fine for him.';
+  if (c === 'US' && y >= 1958) return 'Restrained, met by police at the gate. The FAA proposed a civil penalty, and the FBI took a statement.';
+  return 'Restrained, met by police at the gate. He was charged, and later fined in court.';
+}
+
 function seaEvent(ctx, professionId) {
   const pool = SEA_EVENTS[professionId];
   if (!pool || ctx.state.prompts.some((p) => p.type === 'transport.event')) return;
   const ev = ctx.rng.pick(pool);
   ctx.prompt({
     type: 'transport.event', icon: '⚓', title: ev.title, text: ev.text,
-    options: ev.options.map((o) => ({ id: o.id, label: o.label, hint: o.risk >= 0.25 ? 'Risky' : o.risk ? 'Some risk' : 'Safe' })),
+    options: ev.options.map((o) => ({ id: o.id, label: txt(o.label, ctx.state), hint: o.risk >= 0.25 ? 'Risky' : o.risk ? 'Some risk' : 'Safe' })),
     data: { professionId, eventId: ev.id },
   });
 }
@@ -320,11 +339,11 @@ export const TransportModule = {
       const job = ctx.state.career.job;
       const success = rng.chance(o.success);
       if (success) {
-        ctx.log(o.good, '⚓', 'good');
+        ctx.log(txt(o.good, ctx.state), '⚓', 'good');
         if (job) job.performance = Math.min(100, job.performance + (o.hero ? 10 : 4));
         if (o.hero) ctx.stat('happiness', 6);
       } else {
-        ctx.log(o.bad ?? o.good, '🌫️', 'warn');
+        ctx.log(txt(o.bad ?? o.good, ctx.state), '🌫️', 'warn');
         ctx.stat('stress', 5);
       }
       if (o.risk && rng.chance(o.risk * (success ? 0.3 : 0.8))) {

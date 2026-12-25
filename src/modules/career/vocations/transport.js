@@ -6,6 +6,7 @@
  */
 import { yearNow } from '../../world/Eras.js';
 import { MANAGEMENT, UNION, regulatorFrom, COMMONWEALTH, unionised } from './blocks.js';
+import { aviationRegulator } from '../../world/AviationAuthorities.js';
 
 const y = (s) => yearNow(s);
 const cc = (s) => s.character.countryId ?? 'US';
@@ -57,7 +58,8 @@ export const TRANSPORT = {
   licence: (s) => ({ aviation: 'atp', charterAviation: 'commercialPilot', flightAttendant: 'faCertificate', airTrafficControl: 'atcCert', merchantMarine: 'mmc', railroad: 'locomotiveEngineer', trucking: 'cdlA', schoolBus: 'schoolBusEndorsement', transit: 'cdlB' })[prof(s)] ?? null,
   regulator: (s) => {
     const p = prof(s);
-    if (AIR.includes(p)) return regulatorFrom({ US: [y(s) < 1958 ? 'the Civil Aeronautics Board' : 'the FAA', 1938], GB: [y(s) < 1972 ? 'the Air Registration Board' : 'the Civil Aviation Authority', 1937], '*': ['the civil aviation authority', 1945] })(s);
+    // The licensing authority of the country and year (the CAA, the FAA, the DCA, CASA).
+    if (AIR.includes(p)) { const r = aviationRegulator(cc(s), y(s)); return r ? { name: r.name, from: r.from } : regulatorFrom({})(s); }
     if (SEA.includes(p)) return regulatorFrom({ GB: [y(s) < 1980 ? 'the Board of Trade' : 'the Maritime and Coastguard Agency', 1850], US: [y(s) < 1946 ? 'the Steamboat Inspection Service' : 'the Coast Guard', 1871], '*': ['the maritime authority', 1900] })(s);
     if (['railroad', 'steamRailway'].includes(p)) return regulatorFrom({ GB: ['the Railway Inspectorate', 1840], US: [y(s) < 1966 ? 'the Interstate Commerce Commission' : 'the Federal Railroad Administration', 1887], '*': ['the railway inspectorate', 1900] })(s);
     if (ROAD.includes(p)) return regulatorFrom({ GB: ['the Traffic Commissioner', 1930], US: ['the state motor carrier office', 1935] })(s);

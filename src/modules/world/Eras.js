@@ -1192,6 +1192,9 @@ const PROF_RES = Object.fromEntries(Object.entries(PROFESSION_RUNGS).map(([id, l
 // A country's row may also say from when the old name held ([modern, old, until, from]).
 // …and, as a fifth, the states (Länder) it holds in: the Volkspolizei's ranks only in the East.
 const COUNTRY_RES = Object.fromEntries(Object.entries(COUNTRY_RUNGS).map(([cc, list]) => [cc, list.map(([modern, old, until, from = 0, states = null, profs = null]) => [rungRe(modern), old, until, from, states, profs])]));
+/** A country's rows, then those that hold everywhere but in the United States ('*': the airline pilots' ranks). */
+const RES_OF = {};
+const resOf = (cc) => (cc === 'US' ? COUNTRY_RES.US ?? [] : (RES_OF[cc] ??= [...(COUNTRY_RES[cc] ?? []), ...(COUNTRY_RES['*'] ?? [])]));
 /** A country's row scoped to some careers holds only for them. */
 const forProf = (profs, professionId) => !profs || profs.includes(String(professionId ?? '').replace(/^[a-z]{2}_/, ''));
 const inStates = (states) => { if (!states) return true; try { return states.includes(stateIdHook.of(getEraState())); } catch { return false; } };
@@ -1235,12 +1238,12 @@ let PREFILTER = true;
 export const setRenamePrefilter = (on) => { PREFILTER = on; };
 const rep = (t, re, to) => { const need = PREFILTER ? needOf(re) : null; return need && !t.includes(need) ? t : t.replace(re, to); };
 function countryRungs(t, professionId = null) {
-  for (const [re, old, until, , , profs] of COUNTRY_RES[getEraState()?.character?.countryId ?? 'US'] ?? []) if (until >= 9999 && forProf(profs, professionId)) t = rep(t, re, old);
+  for (const [re, old, until, , , profs] of resOf(getEraState()?.character?.countryId ?? 'US')) if (until >= 9999 && forProf(profs, professionId)) t = rep(t, re, old);
   return t;
 }
 function periodRungs(t, professionId = null) {
   for (const [re, old, until] of PROF_RES[professionId] ?? []) if (ERA_YEAR < until) t = rep(t, re, old);
-  for (const [re, old, until, from, states, profs] of COUNTRY_RES[getEraState()?.character?.countryId ?? 'US'] ?? []) if (ERA_YEAR < until && ERA_YEAR >= from && inStates(states) && forProf(profs, professionId)) t = rep(t, re, old);
+  for (const [re, old, until, from, states, profs] of resOf(getEraState()?.character?.countryId ?? 'US')) if (ERA_YEAR < until && ERA_YEAR >= from && inStates(states) && forProf(profs, professionId)) t = rep(t, re, old);
   for (const [re, old, until] of RUNG_RES) if (ERA_YEAR < until) t = rep(t, re, old);
   return t;
 }
@@ -2381,7 +2384,7 @@ let RENAMES_HTML_CACHE = null;
 const renamesHtml = () => (RENAMES_HTML_CACHE ??= RENAMES.map(([re, from, to]) => [re, from, to, re.source.includes('&') ? new RegExp(re.source.replace(/&/g, '(?:&|\u0001)'), re.flags) : null]));
 export function periodText(text) {
   if (typeof text !== 'string') return text;
-  if (ERA_YEAR >= PRESENT) return COUNTRY_RES[getEraState()?.character?.countryId] ? countryRungs(text.replace(/&amp;/g, AMP)).replace(/\u0001/g, '&amp;') : text;
+  if (ERA_YEAR >= PRESENT) return resOf(getEraState()?.character?.countryId ?? 'US').length ? countryRungs(text.replace(/&amp;/g, AMP)).replace(/\u0001/g, '&amp;') : text;
   // Drawing data (an SVG path's d="…", a polygon's points) holds no words: set it aside while the
   // renames run, which makes a page of flags, badges and seating charts much cheaper to word.
   const shapes = [];
