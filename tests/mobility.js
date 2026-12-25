@@ -6,7 +6,7 @@
  */
 import assert from 'node:assert/strict';
 import { Engine } from '../src/core/Engine.js';
-import { Store } from '../src/core/State.js';
+import { Store, setNameCountry } from '../src/core/State.js';
 import { Random } from '../src/core/Random.js';
 import { MODULES } from '../src/modules/registry.js';
 import { getProfession } from '../src/modules/career/JobTrees.js';
@@ -17,10 +17,31 @@ import { openNegotiation, asksFor, MobilityModule } from '../src/modules/career/
 import { reputationOf, reputationYear } from '../src/modules/career/Reputation.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
+/**
+ * A life of thirty years for a seed. Several tests ask for the same seed's life (the levelling test
+ * twice per seed), so each is lived once and handed out as a fresh copy: the saved life and where
+ * its random stream had got to, in a new engine — the same as living it again, at a fraction of the cost.
+ */
+const AGED = new Map();
+function agedLife(seed, cc) {
+  const key = `${seed}|${cc}`;
+  if (!AGED.has(key)) {
+    const engine = new Engine({ store: new Store(memory()), rng: new Random(seed), modules: MODULES });
+    const state = engine.newLife({ countryId: cc });
+    for (let i = 0; i < 30; i++) { state.prompts = []; state.stats.health = 90; engine.ageUp(); }
+    AGED.set(key, { json: JSON.stringify(state), rng: engine.rng.seed });
+  }
+  const { json, rng } = AGED.get(key);
+  const random = new Random(seed);
+  random.seed = rng;
+  const engine = new Engine({ store: new Store(memory()), rng: random, modules: MODULES });
+  const state = JSON.parse(json);
+  engine.store.state = state;
+  setNameCountry(state.character.countryId);
+  return { engine, state };
+}
 function worker(professionId, levelId, { seed = 3, size = 'medium', cc = 'US' } = {}) {
-  const engine = new Engine({ store: new Store(memory()), rng: new Random(seed), modules: MODULES });
-  const state = engine.newLife({ countryId: cc });
-  for (let i = 0; i < 30; i++) { state.prompts = []; state.stats.health = 90; engine.ageUp(); }
+  const { engine, state } = agedLife(seed, cc);
   state.prompts = [];
   Object.assign(state.stats, { smarts: 85, health: 90 });
   state.education.degrees.push({ type: 'bachelor', programId: 'bachelor', major: 'business', year: 22 });

@@ -23,7 +23,7 @@
 import { tickCache } from '../modules/career/JobTrees.js';
 import { snapshot, review } from './YearReview.js';
 import { quietChoice } from './Routine.js';
-import { createInitialState, addLog, adjustStat, currentYear, compactLog, START_YEAR, canAfford, familyCovers, dependant, setNameCountry } from './State.js';
+import { createInitialState, addLog, adjustStat, currentYear, compactLog, START_YEAR, canAfford, familyCovers, dependant, setNameCountry, skipSaves } from './State.js';
 import { Random } from './Random.js';
 import { fitsEra } from '../modules/world/Eras.js';
 import { stampPrompt, isStale, pruneStalePrompts } from './PromptScope.js';
@@ -211,8 +211,11 @@ export class Engine {
   ageUp() {
     if (!this.canAgeUp()) return false;
     const state = this.state;
-    this.undoStack.push(JSON.stringify(state));
-    if (this.undoStack.length > this.undoDepth) this.undoStack.shift();
+    // Test runs that never reload a life (LIFE_SKIP_SAVES) skip the undo snapshot too: it is a whole save.
+    if (!skipSaves()) {
+      this.undoStack.push(JSON.stringify(state));
+      if (this.undoStack.length > this.undoDepth) this.undoStack.shift();
+    }
     const ctx = this.context();
     const before = snapshot(state);
 
