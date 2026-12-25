@@ -20,6 +20,7 @@ import { CARD_TYPES, cardApr, applyCheck, minimumPayoff } from '../../modules/li
 import { standardDeduction, auditOdds, PASSPORT_THRESHOLD } from '../../modules/life/Taxes.js';
 import { regionsHere } from '../../modules/life/Regions.js';
 import { moneyDayCard } from './MoneyDayCard.js';
+import { foodDressCards } from './FoodDressCards.js';
 import { creditBlock } from '../../modules/world/Regimes.js';
 
 /** Your wallet: cards, rewards, payoff strategy and balance transfers. */
@@ -200,5 +201,5 @@ export function moneyView(state) {
     <p class="fine">Moving costs ${money(MOVE_COST)} and ends jobs that can't follow you (remote jobs and big employers can transfer you instead).</p>
     ${disclosure('money.regions', 'All places', `<ul class="history">${rows}</ul>`, { count: regionsHere(state).length })}`, { icon: '🗺️' });
 
-  return `${finances}${householdCard(state)}${debtCard(state)}${investView(state)}${retirement}${taxCard(state)}${empireCard(state)}${moneyDayCard(state)}`;
+  return `${finances}${householdCard(state)}${foodDressCards(state)}${debtCard(state)}${investView(state)}${retirement}${taxCard(state)}${empireCard(state)}${moneyDayCard(state)}`;
 }

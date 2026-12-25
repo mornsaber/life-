@@ -373,6 +373,8 @@ import { JobLicensingModule } from './career/JobLicensing.js';
 import { PenModule } from './media/Pen.js';
 import { AtelierModule } from './media/AvantGarde.js';
 import { BroadcastModule } from './media/Broadcast.js';
+import { FoodOfTheDayModule } from './life/FoodOfTheDay.js';
+import { DressOfTheDayModule } from './life/DressOfTheDay.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -386,4 +388,6 @@ export const MODULES = [
   PenModule,
   AtelierModule,
   BroadcastModule,
+  FoodOfTheDayModule,
+  DressOfTheDayModule,
 ];
