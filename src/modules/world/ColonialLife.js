@@ -82,6 +82,17 @@ const EVENTS = [
       { id: 'no', label: '❌ Vote with the old guard' },
       { id: 'abstain', label: '🤐 Find a reason to be away that night' },
     ] }) },
+  // Labour by order: chiefs told to "encourage" men to the estates (Kenya's Northey circulars, 1919), the
+  // railway quotas of French Equatorial Africa (1921–34), the Portuguese chibalo; ended in French
+  // territory by the 1946 Houphouët-Boigny law. Approximation: one event for every ruler.
+  { id: 'labour', when: (s) => yearNow(s) >= 1890 && yearNow(s) <= 1946, weight: 2, build: (s, w) => ({
+    title: 'Labour for the Estates', icon: '⛏️',
+    text: `A circular from the secretariat: the ${['railway', 'estates', 'mines', 'new road'][yearNow(s) % 4]} need men, and district officers are to see that the chiefs "encourage" them to come forward. The chiefs know what that means.`,
+    options: [
+      { id: 'enforce', label: '📋 Pass the order to the chiefs', hint: 'Your quota met, and the villages emptied' },
+      { id: 'wages', label: '💰 Recruit only volunteers, at a proper wage', hint: 'Fewer men; the planters will complain' },
+      { id: 'refuse', label: '✍️ Write back that it is forced labour', hint: 'True, and not what they want to hear' },
+    ] }) },
   { id: 'fever', when: (s, w) => w.expat, weight: 1, build: null },
   { id: 'ceiling', when: (s, w) => !w.expat && (s.career.job?.grade ?? 0) >= 3, weight: 2, build: (s, w) => ({
     title: 'Passed Over', icon: '🪜',
@@ -162,6 +173,9 @@ export const ColonialLifeModule = {
           return ctx.log('Six months\' home leave: the long voyage, family dinners, rain. You came back browner than anyone at home and paler than anyone out here.', '🚢', 'good');
         }
         case 'leave.stay': { const p = postingOf(state); if (p) ensure(state).leaveTaken[p.since] = true; perf(state, 6); stand(state, 3); ctx.stat('stress', 4); return ctx.log('You stayed and saw the bridge finished. It\'s in the annual report with your name under it.', '🌉', 'good'); }
+        case 'labour.enforce': perf(state, 5); stand(state, -12); loyal(); rec.pressure = (rec.pressure ?? 0) + 2; return ctx.log('The chiefs sent the men, roped together some of them. Your quota was met; the fields at home went unweeded, and the hut tax unpaid.', '⛏️', 'bad');
+        case 'labour.wages': perf(state, -2); stand(state, 6); return ctx.log('You recruited at a fair wage and got a third of the men asked for. The planters\' association wrote to the Governor about you.', '💰', 'info');
+        case 'labour.refuse': perf(state, -6); stand(state, 8); helped(); return ctx.log('You wrote that it was forced labour by another name. The circular was withdrawn after questions in Parliament at home; your next posting was further up-country.', '✍️', 'warn');
         case 'club.yes': stand(state, 6); perf(state, -2); return ctx.log(rng.chance(0.5) ? 'The vote carried by one. The old members resigned in a body and started another club.' : 'The vote failed by four. You were the only officer who voted yes, and everyone knew.', '✅');
         case 'club.no': stand(state, -6); return ctx.log('The vote failed. The barrister went back to his chambers and, a few years later, to the movement.', '❌', 'warn');
         case 'club.abstain': return ctx.log('You found a reason to be up-country that night.', '🤐');
