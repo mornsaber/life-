@@ -427,6 +427,9 @@ import { CrossingsModule } from './world/Crossings.js';
 import { PerformingArtsModule } from './career/performing/PerformingArts.js';
 import { StudioLifeModule } from './career/studio/StudioLife.js';
 import { SportHistoryModule } from './sport/SportHistory.js';
+import { ServiceWorkModule } from './career/ServiceWork.js';
+import { AuPairModule } from './world/AuPair.js';
+import { AcademicLifeModule } from './academia/AcademicLife.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -494,4 +497,7 @@ export const MODULES = [
   PerformingArtsModule,
   StudioLifeModule,
   SportHistoryModule,
+  ServiceWorkModule,
+  AuPairModule,
+  AcademicLifeModule,
 ];
