@@ -6,6 +6,7 @@
  */
 import { yearNow } from '../../world/Eras.js';
 import { MANAGEMENT, UNION, WORKPLACE_COMPLAINTS, regulatorFrom } from './blocks.js';
+import { michelinHere } from '../studio/StudioData.js';
 
 const y = (s) => yearNow(s);
 const cc = (s) => s.character.countryId ?? 'US';
@@ -51,8 +52,9 @@ export const SERVICE = {
       text: 'The government\'s hospitality office wants you for a state banquet season.' },
   ],
   awards: [
-    { id: 'michelin', name: 'a Michelin star', icon: '⭐', from: 1926, professions: ['culinary'], minGrade: 6, minYears: 8, minPerformance: 85, chance: 0.04, prestige: 3, when: (s) => ['FR', 'BE', 'IT', 'ES', 'DE', 'GB', 'NL', 'CH', 'JP', 'US', 'AT', 'PT', 'DK', 'SE', 'IE', 'SG', 'HK', 'KR', 'TW', 'TH', 'CN'].includes(cc(s)), text: 'The Michelin inspectors gave your kitchen a star.' },
-    { id: 'michelin2', name: 'a second Michelin star', icon: '⭐', from: 1931, professions: ['culinary'], minGrade: 7, minYears: 12, minPerformance: 90, chance: 0.03, prestige: 4, awards: ['michelin'], text: 'Two stars: worth a detour.' },
+    { id: 'michelin', name: 'a Michelin star', icon: '⭐', from: 1926, professions: ['culinary'], minGrade: 6, minYears: 8, minPerformance: 85, chance: 0.04, prestige: 3, when: (s) => michelinHere(cc(s), y(s)), text: 'The Michelin inspectors gave your kitchen a star.' },
+    { id: 'michelin2', name: 'a second Michelin star', icon: '⭐', from: 1931, professions: ['culinary'], minGrade: 7, minYears: 12, minPerformance: 90, chance: 0.03, prestige: 4, awards: ['michelin'], when: (s) => michelinHere(cc(s), y(s)), text: 'Two stars: worth a detour.' },
+    { id: 'michelin3', name: 'a third Michelin star', icon: '⭐', from: 1931, professions: ['culinary'], minGrade: 7, minYears: 15, minPerformance: 94, chance: 0.015, prestige: 6, awards: ['michelin2'], when: (s) => michelinHere(cc(s), y(s)), text: 'Three stars: exceptional cuisine, worth a special journey.' },
     { id: 'bestNew', name: (s) => (y(s) < 1980 ? 'the city\'s restaurant of the year' : 'a best new chef award'), icon: '🏆', from: 1950, professions: ['culinary'], minGrade: 5, minPerformance: 82, chance: 0.05, prestige: 2 },
     { id: 'hotelier', name: 'Hotelier of the Year', icon: '🏨', from: 1950, professions: ['hospitality', 'cruise'], minGrade: 7, minPerformance: 82, chance: 0.04, prestige: 2 },
     { id: 'carer', name: 'a care worker of the year award', icon: '🫶', from: 1990, professions: ['caregiving', 'childcare'], minGrade: 2, minPerformance: 82, chance: 0.04, prestige: 1 },

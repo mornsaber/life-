@@ -15,7 +15,7 @@ const is = (...ids) => (s) => ids.includes(prof(s));
 export const ARTS = {
   id: 'arts',
   name: 'Arts, Media & Sport',
-  professions: ['acting', 'music', 'athletics', 'design', 'contentCreator', 'journalism', 'interpreter'],
+  professions: ['acting', 'music', 'athletics', 'design', 'contentCreator', 'journalism', 'interpreter', 'fashionDesign', 'modelling'],
   use: [UNION],
   specialtyAt: 3,
   specialtyTitle: 'Your Line of Work',
@@ -30,6 +30,10 @@ export const ARTS = {
     { id: 'conference', name: 'Conference interpreting', icon: '🎧', from: 1945, professions: ['interpreter'] },
     { id: 'literary', name: 'Literary translation', icon: '📚', professions: ['interpreter'] },
     { id: 'fashion', name: 'Fashion', icon: '👗', professions: ['design'] },
+    { id: 'couture', name: 'Haute couture', icon: '🪡', professions: ['fashionDesign'] },
+    { id: 'readyToWear', name: (s) => (y(s) < 1960 ? 'Mass-market dresses' : 'Ready-to-wear'), icon: '🛍️', professions: ['fashionDesign'] },
+    { id: 'runwayWork', name: 'The runway', icon: '👠', professions: ['modelling'] },
+    { id: 'printWork', name: (s) => (y(s) < 1960 ? 'Catalogues and the fashion plates' : 'Print and campaigns'), icon: '📷', professions: ['modelling'] },
     { id: 'graphic', name: (s) => (y(s) < 1960 ? 'Commercial art' : 'Graphic design'), icon: '🎨', professions: ['design'] },
   ],
   courses: [
@@ -40,6 +44,7 @@ export const ARTS = {
     { id: 'shorthand', name: 'shorthand at 100 words a minute', icon: '✍️', until: 1990, professions: ['journalism', 'interpreter'], minGrade: 1, cost: 300, perf: 3 },
     { id: 'hostile', name: 'a hostile-environment course', icon: '🦺', from: 1993, professions: ['journalism'], minGrade: 3, cost: 3000, perf: 2 },
     { id: 'interpreting', name: (s) => (y(s) < 1960 ? 'the interpreters\' school in Geneva' : 'a postgraduate conference interpreting diploma'), icon: '🎧', from: 1941, professions: ['interpreter'], minGrade: 2, cost: 12000, years: 1, perf: 6 },
+    { id: 'fashionSchool', name: (s) => (cc(s) === 'FR' ? 'the school of the Chambre Syndicale de la Couture Parisienne' : cc(s) === 'US' && y(s) >= 1944 ? 'the Fashion Institute of Technology' : cc(s) === 'GB' ? 'the fashion course at Saint Martin\'s School of Art' : 'a fashion design school'), icon: '🪡', from: 1927, professions: ['fashionDesign'], minGrade: 1, cost: 16000, years: 2, perf: 8 },
   ],
   postingOdds: 0.1,
   postings: [
@@ -61,6 +66,7 @@ export const ARTS = {
     { id: 'stageAward', name: (s) => (cc(s) === 'US' ? 'a Tony Award' : cc(s) === 'GB' ? 'an Olivier Award' : 'a national theatre prize'), icon: '🎭', from: 1947, professions: ['acting'], minGrade: 5, minPerformance: 82, chance: 0.03, prestige: 3, when: (s) => cc(s) !== 'GB' || y(s) >= 1976 },
     { id: 'grammy', name: 'a Grammy Award', icon: '🎵', from: 1959, professions: ['music'], minGrade: 6, minPerformance: 85, chance: 0.015, prestige: 4, text: 'You won a Grammy.' },
     { id: 'olympic', name: 'an Olympic medal', icon: '🥇', from: 1896, professions: ['athletics'], minGrade: 7, minPerformance: 85, chance: 0.03, prestige: 5, text: 'You stood on the Olympic podium with a medal round your neck.' },
+    { id: 'fashionPrize', name: (s) => (cc(s) === 'US' ? (y(s) >= 1981 ? 'a CFDA Fashion Award' : 'the Neiman Marcus Fashion Award') : cc(s) === 'GB' && y(s) >= 1989 ? 'a British Fashion Award' : 'a national fashion prize'), icon: '🏆', from: 1938, professions: ['fashionDesign'], minGrade: 5, minPerformance: 82, chance: 0.04, prestige: 2, when: (s) => cc(s) !== 'GB' || y(s) >= 1989 },
     { id: 'designPrize', name: 'a national design award', icon: '🏆', from: 1950, professions: ['design'], minGrade: 5, minPerformance: 82, chance: 0.04, prestige: 2 },
   ],
   regulator: (s) => {
