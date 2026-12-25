@@ -422,6 +422,8 @@ import { MedicineArrivesModule } from './health/MedicineArrives.js';
 import { PsychiatryModule } from './health/Psychiatry.js';
 import { AddictionErasModule } from './health/AddictionEras.js';
 import { LocalPaperModule } from './life/LocalPaper.js';
+import { LandReformModule } from './farm/LandReform.js';
+import { CrossingsModule } from './world/Crossings.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -484,4 +486,6 @@ export const MODULES = [
   PsychiatryModule,
   AddictionErasModule,
   LocalPaperModule,
+  LandReformModule,
+  CrossingsModule,
 ];
