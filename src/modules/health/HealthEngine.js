@@ -34,7 +34,7 @@ import { discharge } from '../military/MilitaryEngine.js';
 import { lifestyleRisk, lifestyleTick, LifestyleActions, LifestyleResolvers } from './Lifestyle.js';
 import { endOfLifeTick, EndOfLifeActions, EndOfLifeResolvers } from './EndOfLife.js';
 import { fitsEra, yearNow } from '../world/Eras.js';
-import { treatedAcuteDeath, available, treatmentWorks } from './PeriodHealth.js';
+import { treatedAcuteDeath, available, treatmentWorks, hivEra } from './PeriodHealth.js';
 import { priceLevel } from '../world/Countries.js';
 import { serviceOfJob } from '../publicsafety/Uniformed.js';
 import { getProfession } from '../career/JobTrees.js';
@@ -142,7 +142,8 @@ function baseOnset(state, id, h) {
     case 'dementia': return age < 65 ? 0 : 0.002 + (age - 65) * 0.0012 + (has('stroke') ? 0.01 : 0);
     case 'kidneyDisease': return age < 40 ? 0 : 0.0006 + (has('diabetes') ? 0.005 : 0) + (untreated('hypertension') ? 0.003 : 0);
     case 'liverDisease': return age < 25 ? 0 : 0.0002 + (has('alcohol') ? 0.012 : 0) + (has('hepatitisC') ? 0.01 : 0);
-    case 'hiv': return age < 16 || age > 70 ? 0 : 0.0002;
+    // Its year and place: none before the late 1970s, far more in southern Africa (PeriodHealth.hivEra).
+    case 'hiv': return age < 16 || age > 70 ? 0 : 0.0002 * hivEra(state);
     case 'hepatitisC': return age < 16 ? 0 : 0.0002;
     case 'stimulants': return age < 16 ? 0 : 0.0006 + (stress > 75 ? 0.002 : 0);
     default: return 0;

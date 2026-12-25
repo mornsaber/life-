@@ -28,6 +28,7 @@ import { yearlyCount, bumpYearly, hasFelony } from '../../core/State.js';
 import { partnerOf, ageOf } from './People.js';
 import { priceLevel } from '../world/Countries.js';
 import { stateIdOf } from '../life/Regions.js';
+import { ivfOpen } from '../health/MedicineArrives.js';
 
 const cc = (state) => state.character.countryId ?? 'US';
 const fert = (state) => (state.people.fertility ??= { tryingYears: 0, workup: null, frozen: null, cycles: 0, surrogacy: null });
@@ -140,6 +141,7 @@ export const FertilityModule = {
       const f = fert(state);
       if (state.people.expecting) return ctx.toast('A baby is already on the way', 'warn');
       if (carrierOf(state) == null) return ctx.toast('Neither of you can carry a pregnancy: surrogacy or adoption', 'warn');
+      if (!ivfOpen(state)) return ctx.toast('No clinic here offers IVF yet', 'warn');
       if (yearlyCount(state, 'fertility.ivf')) return ctx.toast('One cycle a year', 'warn');
       const age = carrierAge(state);
       if (age < 21 || age > 50) return ctx.toast('Clinics treat carriers 21 to 50', 'warn');
