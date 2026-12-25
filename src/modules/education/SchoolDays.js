@@ -20,6 +20,7 @@ import { yearNow, PRESENT } from '../world/Eras.js';
 import { REGIONS } from '../life/Regions.js';
 import { africanDescent } from '../people/Ancestry.js';
 import { statuteIn, statuteOverride, CANE_UNTIL } from '../politics/StatuteBook.js';
+import { usPaddleBanned } from './SchoolLife.js';
 
 const cc = (state) => state.character.countryId ?? 'US';
 const sideRng = (state) => new Random((((state.world?.seed ?? 1) * 5807) ^ (state.character.age * 389 + 0x5c1)) >>> 0);
@@ -29,7 +30,7 @@ const BLOC = ['RU', 'UA', 'BY', 'PL', 'CZ', 'HU', 'RO', 'BG', 'DD', 'CN', 'VN', 
 
 /** The year corporal punishment ended in schools here (before it, the cane/strap was ordinary). */
 const IMPLEMENT = { GB: 'the cane', IE: 'the leather strap', US: 'the paddle', AU: 'the cane', NZ: 'the strap', CA: 'the strap', ZA: 'the cane', IN: 'the ruler', DE: 'the Rohrstock', AT: 'the Rohrstock', JP: 'the teacher\'s fist' };
-export const caneHere = (state) => statuteIn(state, 'schoolCane');
+export const caneHere = (state) => statuteIn(state, 'schoolCane') && !usPaddleBanned(state);
 
 /** The exams you sat at the end of school, here and now. */
 export function leavingExam(state) {
