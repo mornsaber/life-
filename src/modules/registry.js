@@ -432,6 +432,9 @@ import { BigCasesModule } from './law/BigCases.js';
 import { FarmBusinessModule } from './farm/FarmBusiness.js';
 import { PitAndLineModule } from './industry/PitAndLine.js';
 import { SeaErasModule } from './career/eras/SeaEras.js';
+import { ServiceWorkModule } from './career/ServiceWork.js';
+import { AuPairModule } from './world/AuPair.js';
+import { AcademicLifeModule } from './academia/AcademicLife.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -504,4 +507,7 @@ export const MODULES = [
   FarmBusinessModule,
   PitAndLineModule,
   SeaErasModule,
+  ServiceWorkModule,
+  AuPairModule,
+  AcademicLifeModule,
 ];
