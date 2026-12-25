@@ -622,7 +622,10 @@ export function statusPill(status) {
  * body is a function is built only when open: the Move tab's 195 countries cost nothing until you
  * look inside one. Without it (tests, the server), every body is built.
  */
+/** Folds a view wants open until you choose otherwise (e.g. the first of your work sections). */
+export const DEFAULT_OPEN = new Set();
 export function disclosure(key, summary, body, { open = false, count = null } = {}) {
+  open = open || DEFAULT_OPEN.has(key);
   const shown = !FOLDS || (FOLDS[key] ?? open);
   return `<details class="disclosure" data-key="${esc(key)}"${(FOLDS ? shown : open) ? ' open' : ''}${shown ? '' : ' data-lazy'}><summary>${flagEmojiToImg(summary)}${count != null ? ` <span class="count">${count}</span>` : ''}</summary><div class="disclosure-body">${shown ? (typeof body === 'function' ? body() : body) : ''}</div></details>`;
 }

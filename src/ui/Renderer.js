@@ -562,7 +562,9 @@ export class Renderer {
     }, true);
     // Toggle events don't bubble, so listen in the capture phase: a fold built only when opened gets built now.
     this.root.addEventListener('toggle', (e) => {
-      if (e.target?.open && e.target.hasAttribute?.('data-lazy') && this.lastState) this.render(this.lastState);
+      // Only for a fold you opened (its key now remembered open), so no render can retrigger itself.
+      const d = e.target;
+      if (d?.open && d.hasAttribute?.('data-lazy') && this.disclosures?.[d.dataset.key] === true && this.lastState) this.render(this.lastState);
     }, true);
   }
 

@@ -9,7 +9,7 @@ import { performingSection } from './PerformingView.js';
 import { clubOf } from '../../modules/career/SportClubs.js';
 import { institutionOf, KINDS as INSTITUTION_KINDS } from '../../modules/career/Institutions.js';
 import '../../modules/career/engines/MoreCareers.js';
-import { esc, button, chip, disclosure, meter, kv } from '../Components.js';
+import { esc, button, chip, disclosure, meter, kv, DEFAULT_OPEN } from '../Components.js';
 import { shiftView, postEligibility } from '../../modules/career/engines/ShiftIncident.js';
 import { caseView, FOCUS, scaleOf } from '../../modules/career/engines/Caseload.js';
 import { bookView } from '../../modules/career/engines/ClientBook.js';
@@ -258,6 +258,9 @@ function institutionSection(state) {
 export function engineSections(state) {
   if (!state.career.job) return '';
   const parts = [institutionSection(state), showbizSection(state), performingSection(state), clubSection(state), emSection(state), diplomacySection(state), missionsSection(state), classroomSection(state), officeSection(state), dealsSection(state), shiftSection(state), investigationSection(state), caseSection(state), bookSection(state), projectSection(state), seasonSection(state), audienceSection(state), routeSection(state), tradeSection(state)].filter(Boolean);
-  if (parts.length) parts[0] = parts[0].replace('<details class="disclosure"', '<details class="disclosure" open');
+  // The first open by default, through the fold itself: rewriting its tag left a fold marked open but
+  // not yet built, which re-rendered the page on every frame and swallowed every tap.
+  const first = parts.length ? /data-key="([^"]+)"/.exec(parts[0])?.[1] : null;
+  if (first && !DEFAULT_OPEN.has(first)) { DEFAULT_OPEN.clear(); DEFAULT_OPEN.add(first); return engineSections(state); }
   return parts.join('') + incidentsSection(state);
 }
