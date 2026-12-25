@@ -1,8 +1,8 @@
 /**
  * The Americas and the Pacific in the game: Haiti (the UN and Kenyan-led
- * missions), Argentina and Colombia (exercises and missions), Venezuela, and
+ * missions), Colombia (exercises and missions), Venezuela, and
  * the Solomon Islands and Papua New Guinea (Australian deployments). Built with
- * nation(); PPP factors World Bank 2023 (Argentina's moves fast).
+ * nation(); PPP factors World Bank 2023. (Argentina is a full pack: ../AR.js.)
  */
 import { nation } from '../Nation.js';
 
@@ -26,28 +26,6 @@ export const HT = nation({
   edu: { exam: 'Baccalauréat haïtien', state: 'Université d\'État d\'Haïti', private: 'Université Quisqueya', elite: 'Université d\'État d\'Haïti', tvet: 'centre de formation professionnelle' },
   immig: { work: 'Work permit', pr: 'Residence permit', natYears: 5, dual: true, asylum: false }, unions: 'Confédération des travailleurs haïtiens', stock: 'no stock exchange', lender: 'Unibank', fees: 60 * 500, jury: true,
   religion: { catholic: 55, evangelical: 20, pentecostal: 10, none: 15 },
-});
-
-export const AR = nation({
-  id: 'AR', name: 'Argentina', flag: '🇦🇷', demonym: 'Argentine', capital: 'Buenos Aires', cur: ['ARS', '$'], ppp: 300, languages: ['Spanish'], emergency: '911', retire: 65, informality: 0.4, cityFare: 4,
-  tax: { allowance: 3000000, brackets: [[1700000, 0.05], [1700000, 0.09], [1700000, 0.12], [3400000, 0.15], [5000000, 0.19], [10000000, 0.23], [15000000, 0.27], [Infinity, 0.35]], contributions: [['SIPA pension', 0.11, null], ['PAMI', 0.03, null], ['Obra social', 0.03, null]], label: 'ARCA (formerly AFIP)', vat: 0.21, corporate: 0.35 },
-  pension: { name: 'ANSES retirement pension (SIPA)', short: 'ANSES', rate: 0.27 }, health: { name: 'obra social / public hospitals', short: 'the obra social', coinsurance: 0.2, oopMax: 300 * 1500, wait: 4 },
-  childBenefit: [300 * 600, 'Asignación Universal por Hijo'], unemployment: ['Prestación por desempleo (ANSES)', 0.5, 300 * 6000, 0.5],
-  names: { male: ['Santiago', 'Mateo', 'Juan', 'Lucas', 'Martín', 'Nicolás', 'Facundo', 'Matías', 'Agustín', 'Tomás', 'Gonzalo', 'Diego'], female: ['Sofía', 'Valentina', 'Camila', 'Martina', 'Lucía', 'Florencia', 'Agustina', 'Julieta', 'Micaela', 'Carolina', 'Paula', 'Romina'], last: ['González', 'Rodríguez', 'Gómez', 'Fernández', 'López', 'Díaz', 'Martínez', 'Pérez', 'García', 'Sánchez', 'Romero', 'Sosa'] },
-  provinceWord: 'Province', provinces: [['AR-C', 'Buenos Aires City', 3.1], ['AR-B', 'Buenos Aires Province', 17.6], ['AR-X', 'Córdoba', 3.8], ['AR-M', 'Mendoza', 2.0], ['AR-V', 'Tierra del Fuego', 0.19]],
-  cities: [['buenosaires', 'Buenos Aires', '💃', 'Capital region', 'AR-C', 'mega', 3100000, 0.55, 0.35], ['cordoba', 'Córdoba', '⛪', 'Major metro', 'AR-X', 'large', 1500000, 0.48, 0.3], ['mendoza', 'Mendoza', '🍷', 'Mid-size city', 'AR-M', 'medium', 1000000, 0.47, 0.3], ['ushuaia', 'Ushuaia', '🐧', 'Small town', 'AR-V', 'small', 82000, 0.55, 0.35], ['pergamino', 'Pergamino, Buenos Aires', '🌾', 'Rural', 'AR-B', 'small', 110000, 0.42, 0.26]],
-  gov: { system: 'presidential', head: 'President of Argentina', lower: ['Chamber of Deputies', 257, 'National Deputy'], upper: ['Senate', 72, 'National Senator', true, 6], local: ['Governor', 'Provincial Legislature'], term: 4, parties: ['Unión por la Patria (Peronists)', 'La Libertad Avanza'] },
-  police: { name: 'Federal Police / provincial police', local: (c) => `Policía de ${c.split(',')[0]}`, academy: 'the provincial police academy', head: 'Chief of the Argentine Federal Police', ranks: ['Cadete', 'Agente', 'Cabo', 'Sargento', 'Subinspector', 'Inspector', 'Principal', 'Subcomisario', 'Comisario', 'Comisario General'] },
-  fire: 'Bomberos Voluntarios / Superintendencia Federal de Bomberos', ems: 'SAME (Sistema de Atención Médica de Emergencias)', prosecution: 'Ministerio Público Fiscal', prosecutor: 'Procurador General de la Nación', intel: 'Secretaría de Inteligencia de Estado (SIDE)', foreign: 'Ministry of Foreign Affairs (Cancillería)', prisons: 'Servicio Penitenciario Federal', border: 'Gendarmería Nacional', post: 'Correo Argentino', pensionAgency: 'ANSES', centralBank: 'Central Bank of Argentina (BCRA)', audit: 'Auditoría General de la Nación', cid: 'Federal Investigations Department (DFI)',
-  volunteer: { fire: 'Bomberos Voluntarios' },
-  forces: { army: 'Argentine Army', navy: 'Argentine Navy', air: 'Argentine Air Force', reserve: 'Argentine reserve', academy: 'the Colegio Militar de la Nación', head: 'Chief of the Joint General Staff', ranks: { enlisted: ES_ENLISTED, officer: ES_OFFICERS }, bases: { army: [['buenosaires', 'Campo de Mayo'], ['cordoba', 'Córdoba (airborne brigade)']], navy: [['ushuaia', 'Ushuaia naval base'], ['buenosaires', 'Puerto Belgrano naval base']], airforce: [['mendoza', 'El Plumerillo air base']] }, overseas: [['Cyprus', 'UN mission (UNFICYP)']] },
-  orders: [['', 'Order of May (Knight)'], ['', 'Order of May (Officer)'], ['', 'Order of May (Commander)'], ['', 'Order of the Liberator San Martín (Grand Cross)']],
-  medals: { top: 'Cruz al Heroico Valor en Combate', valour: 'Medalla al Valor en Combate', service: 'Medalla al Mérito Militar', campaign: 'Medalla de Operaciones de Paz' },
-  courts: { top: 'Supreme Court of Justice of the Nation', high: 'Federal court of first instance', appeal: 'Cámara de Apelaciones', magistrate: 'Juez de paz', appointedBy: 'the President, with the Senate\'s consent (Consejo de la Magistratura shortlist)' },
-  edu: { exam: 'título secundario (open university admission)', state: 'University of Buenos Aires (UBA)', private: 'Universidad Torcuato Di Tella', elite: 'Instituto Tecnológico de Buenos Aires (ITBA)', tvet: 'instituto terciario' },
-  immig: { work: 'Temporary residence (work)', pr: 'Permanent residence (Mercosur)', natYears: 2, dual: true, birthright: true }, unions: 'CGT (Confederación General del Trabajo)', stock: 'S&P Merval', lender: 'Banco Nación', fees: 0, jury: false,
-  religion: { catholic: 63, evangelical: 15, none: 19, sunni: 1, conservativeJewish: 1, orthodoxChristian: 1 },
-  farm: { price: 4000, unit: 'ha', plots: [100, 250, 500, 1000, 2500], prod: 0.85, grass: 1.2, drought: 1.2, flood: 0.9, crops: ['soybeans', 'corn', 'wheat', 'barley', 'vineyard', 'orchard', 'hay', 'pasture'] },
 });
 
 export const CO = nation({

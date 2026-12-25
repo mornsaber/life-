@@ -4,13 +4,17 @@
  * emigrate }. Each moment is tied to its years; dates are the well-attested ones (a coup's day, a
  * vote, an earthquake), and the stories are typical of their time rather than any one person's.
  *
- *   Argentina   the 1978 World Cup under the junta, the Malvinas (1982), hyperinflation (1989)
+ *   Argentina   the first secret ballot (1916), the Tragic Week (1919), the bombing of the Plaza (1955),
+ *               the Cordobazo (1969), the 1978 World Cup under the junta, the Malvinas (1982), the Hand
+ *               of God (1986), hyperinflation (1989), the AMIA bombing (1994)
  *   Chile       Allende's shortages (1972–73), the plebiscite (1988), the 27F earthquake (2010),
  *               the estallido (2019)
  *   Colombia    the kidnappings and extortion (1996–2005), the peace plebiscite (2016)
  *   Cuba        the literacy campaign and Playa Girón (1961), Mariel (1980), the rafters (1994)
  *   Venezuela   the oil boom (1974–81), the Caracazo (1989)
- *   Mexico      the Zapatistas (1994), the drug war's extortion (2008–)
+ *   Mexico      the PRI's rallies (1952–87), Corpus Christi (1971), the 1988 election, the Zapatistas
+ *               (1994), the PRI's defeat (2000), the army against the cartels (2006–), extortion (2008–),
+ *               Ayotzinapa (2014)
  *   Brazil      Diretas Já (1984), the Plano Real (1994), the landless movement (1985–)
  *   Central America and the Andes  the Nicaraguan revolution (1979) and the draft (1983–89),
  *               Archbishop Romero (1980), the invasion of Panama (1989), Bolivia's hyperinflation
@@ -46,6 +50,42 @@ export const LATAM_EPISODES = [
     options: [
       { id: 'spend', label: '🛒 Spend your pay the day it arrives', effect: L('You spent every peso the day you were paid: rice, oil, anything that wouldn\'t spoil.', '🛒', { cost: 200 }) },
       { id: 'dollars', label: '💵 Change it into dollars on the street', effect: L('You changed your wages into dollars with the arbolitos on Calle Florida and kept them under the mattress.', '💵', { cost: 50, risk: [0.15, 'One batch of dollars turned out to be forged.', { happiness: -4 }] }) },
+    ] },
+  { id: 'ar.saenzPena', icon: '🗳️', title: 'The Secret Ballot', when: WM(['AR'], 1916, 1916, 18),
+    text: 'Under the Sáenz Peña law, men vote in secret and must vote. In April the country chooses a president, and the Radicals\' Hipólito Yrigoyen is standing.',
+    options: [
+      { id: 'ucr', label: '🔴 Vote for the Radicals', effect: L('You voted for Yrigoyen behind the curtain, where no caudillo could see. He won: the first president of the secret ballot.', '🔴', { stats: { happiness: 4 } }) },
+      { id: 'cons', label: '🎩 Vote for the conservatives, as the estancia always has', effect: L('You voted conservative, as your father had in the open. This time it wasn\'t enough: Yrigoyen won.', '🎩') },
+    ] },
+  { id: 'ar.semanaTragica', icon: '🔥', title: 'The Tragic Week', when: W(['AR'], 1919, 1919, 16),
+    text: 'Police fired on strikers at the Vasena metalworks. Buenos Aires is in a general strike, and armed "patriotic" gangs are hunting anarchists and Jews in Once.',
+    options: [
+      { id: 'strike', label: '✊ Join the strike', effect: L('You walked out with the whole city. The army put the strike down within the week; hundreds died.', '✊', { stats: { stress: 10 }, risk: [0.08, 'You were caught in the shooting on Avenida Corrientes.', { health: -15 }] }) },
+      { id: 'home', label: '🏠 Bar the door and wait', effect: L('You barred the door and waited for the shooting to stop.', '🏠', { stats: { stress: 6 } }) },
+    ] },
+  { id: 'ar.bombardeo', icon: '✈️', title: 'The Bombing of the Plaza', when: W(['AR'], 1955, 1955, 14),
+    text: 'On 16 June navy planes bombed the Plaza de Mayo to kill Perón; more than three hundred people died in the square. In September the military overthrew him: the "Revolución Libertadora".',
+    options: [
+      { id: 'mourn', label: '🕯️ Mourn with the Peronist neighbourhood', effect: L('You lit candles for the dead of the Plaza. Within months even saying Perón\'s name was against the law.', '🕯️', { stats: { happiness: -5 } }) },
+      { id: 'cheer', label: '🎉 Cheer the fall of "the tyrant"', effect: L('You cheered the Libertadora in the streets of the Barrio Norte. The Peronists did not forget who cheered.', '🎉', { stats: { happiness: 2 } }) },
+    ] },
+  { id: 'ar.cordobazo', icon: '🧱', title: 'The Cordobazo', when: W(['AR'], 1969, 1969, 16, 40),
+    text: 'In Córdoba the car workers and the students have risen together against General Onganía\'s government. The police have fallen back; the barricades are burning.',
+    options: [
+      { id: 'barricade', label: '🧱 Go to the barricades', effect: L('You stood on the barricades with the SMATA men and the students. The army retook the city, but Onganía never recovered.', '🧱', { stats: { stress: 10, happiness: 3 }, risk: [0.1, 'You were arrested and tried by a military court.', { happiness: -8 }] }) },
+      { id: 'radio', label: '📻 Follow it on the radio', effect: L('You followed it on the radio and kept off the streets.', '📻') },
+    ] },
+  { id: 'ar.mundial86', icon: '⚽', title: 'The Hand of God', when: W(['AR'], 1986, 1986, 8),
+    text: 'Maradona has scored twice against England in Mexico, once with his hand and once past half the team. Four years after the Malvinas, nobody here calls it just football.',
+    options: [
+      { id: 'obelisco', label: '🇦🇷 Celebrate at the Obelisco', effect: L('Argentina won the World Cup, and you sang at the Obelisco all night.', '⚽', { stats: { happiness: 8 } }) },
+      { id: 'tv', label: '📺 Watch with the family', effect: L('You watched the final at home with the whole family shouting at the television. Argentina won.', '📺', { stats: { happiness: 5 } }) },
+    ] },
+  { id: 'ar.amia', icon: '🕯️', title: 'AMIA', when: W(['AR'], 1994, 1994, 14),
+    text: 'On 18 July a car bomb destroyed the AMIA Jewish community centre on Calle Pasteur: 85 dead. The investigation will drag on for decades.',
+    options: [
+      { id: 'march', label: '🕯️ Join the march in the rain', effect: L('You stood with a hundred and fifty thousand people in the rain outside Congress.', '🕯️', { stats: { happiness: -3 } }) },
+      { id: 'blood', label: '🩸 Give blood at the Hospital de Clínicas', effect: L('You queued for hours to give blood for the wounded.', '🩸', { stats: { happiness: 2 } }) },
     ] },
   // ---- Chile ----
   { id: 'cl.queues', icon: '🧺', title: 'The Queues', when: W(['CL'], 1972, 1973, 16),
@@ -135,6 +175,42 @@ export const LATAM_EPISODES = [
     options: [
       { id: 'pay', label: '💵 Pay', effect: L('You paid the cuota every week and said nothing.', '💵', { cost: 1000, stats: { stress: 8 } }) },
       { id: 'move', label: '🚚 Close up and move to another city', effect: L('You closed up and moved the family to another city.', '🚚', { cost: 1500, stats: { happiness: -4 } }) },
+    ] },
+  { id: 'mx.acarreo', icon: '🚌', title: 'The Bus to the Rally', when: W(['MX'], 1952, 1987, 18, 65),
+    text: 'Your union delegate is filling buses for the PRI candidate\'s rally: a torta, a cap, a day\'s pay. Everyone knows who will win; the party chose him before anyone voted.',
+    options: [
+      { id: 'go', label: '🚌 Get on the bus', effect: L('You stood in the sun waving a paper flag for the tapado, and ate your torta on the bus home. The delegate wrote your name down.', '🚌', { earn: 30 }) },
+      { id: 'skip', label: '🙅 Find an excuse', effect: L('You found an excuse. The delegate wrote your name down too.', '🙅', { risk: [0.2, 'Your overtime dried up that year.', { happiness: -4 }] }) },
+    ] },
+  { id: 'mx.halconazo', icon: '🩸', title: 'Corpus Christi', when: W(['MX'], 1971, 1971, 16, 30),
+    text: 'On 10 June students marching in Mexico City were attacked by the Halcones, young men with bamboo poles and rifles trained by the government. Dozens are dead.',
+    options: [
+      { id: 'march', label: '✊ March anyway', effect: L('You marched. When the Halcones came out of the trucks you ran through the side streets of San Cosme.', '✊', { stats: { stress: 12 }, risk: [0.1, 'A pole caught you across the head.', { health: -15 }] }) },
+      { id: 'home', label: '🏠 Stay home', effect: L('You stayed home and heard about it from a friend who didn\'t.', '🏠', { stats: { stress: 4 } }) },
+    ] },
+  { id: 'mx.caida88', icon: '🗳️', title: 'The System Crashed', when: W(['MX'], 1988, 1988, 18),
+    text: 'On election night the count stopped: "se cayó el sistema". When it came back, the PRI\'s Salinas had won and Cuauhtémoc Cárdenas had lost.',
+    options: [
+      { id: 'protest', label: '✊ Fill the Zócalo for Cárdenas', effect: L('You stood in the Zócalo shouting "fraude". Salinas took office anyway.', '✊', { stats: { stress: 5 } }) },
+      { id: 'shrug', label: '🤷 Shrug: the PRI always wins', effect: L('You shrugged. The PRI always won.', '🤷') },
+    ] },
+  { id: 'mx.alternancia', icon: '🗳️', title: 'Seventy-One Years', when: W(['MX'], 2000, 2000, 18),
+    text: 'On 2 July Vicente Fox of the PAN won the presidency. For the first time since 1929 the PRI has lost, and it has conceded.',
+    options: [
+      { id: 'angel', label: '🎉 Celebrate at the Ángel', effect: L('You celebrated at the Ángel de la Independencia with strangers who couldn\'t believe it either.', '🎉', { stats: { happiness: 6 } }) },
+      { id: 'doubt', label: '🤨 Wait and see', effect: L('You waited to see if anything would really change.', '🤨') },
+    ] },
+  { id: 'mx.guerra', icon: '🪖', title: 'The Army in the Streets', when: W(['MX'], 2006, 2008, 16),
+    text: 'The new president has sent the army against the cartels, starting in Michoacán. There are checkpoints on the highways, and the killings are rising instead of falling.',
+    options: [
+      { id: 'early', label: '🌙 Stay home after dark', effect: L('You stopped going out after dark. Most people did.', '🌙', { stats: { stress: 6 } }) },
+      { id: 'north', label: '🚚 Move the family somewhere quieter', effect: L('You moved the family to a quieter city, for now.', '🚚', { cost: 1200, stats: { happiness: -3 } }) },
+    ] },
+  { id: 'mx.ayotzinapa', icon: '✊', title: 'Forty-Three', when: W(['MX'], 2014, 2014, 15),
+    text: 'Forty-three students from the Ayotzinapa teachers\' college were taken by police in Iguala and handed over. They have not been seen since. "Fue el Estado," say the banners.',
+    options: [
+      { id: 'march', label: '✊ March in the count to 43', effect: L('You marched counting aloud from one to forty-three.', '✊', { stats: { stress: 4 } }) },
+      { id: 'home', label: '📺 Follow it from home', effect: L('You followed it from home, and stopped believing the official story.', '📺') },
     ] },
   // ---- Brazil ----
   { id: 'br.diretas', icon: '🟡', title: 'Diretas Já', when: W(['BR'], 1984, 1984, 16),

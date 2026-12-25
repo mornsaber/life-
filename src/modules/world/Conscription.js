@@ -64,6 +64,13 @@ export const ERA_CONSCRIPTION = {
     { from: 1949, until: 1959, scheme: male('Compulsory Military Training', 4, { text: 'Compulsory military training: fourteen weeks, then part-time service.' }) },
     { from: 1962, until: 1973, scheme: ballot('National Service ballot', 3, 0.2, { text: 'Your birthday was drawn in the National Service ballot.' }) },
   ],
+  // Argentina's draft (Ley Riccheri, 1901) by lottery on the last digits of your document number: the
+  // class of 20-year-olds until 1976, then of 18-year-olds, until the Carrasco case ended it (1994–95).
+  // Approximation: share and term (a year in the army; the navy took two in some decades) are averaged.
+  AR: [
+    { from: 1902, until: 1976, scheme: ballot('Servicio militar obligatorio (la colimba)', 12, 0.6, { age: 20, text: 'The sorteo has drawn a high number for your document: you are a colimba. Report to your district for a year under arms.' }) },
+    { from: 1976, until: 1995, scheme: ballot('Servicio militar obligatorio (la colimba)', 12, 0.6, { text: 'The sorteo has drawn a high number for your document: you are a colimba. Report to your district for a year under arms.' }) },
+  ],
 };
 /** When women were first called up (outside wartime volunteering): Israel from its founding, Norway 2015, Sweden 2017… */
 const WOMEN_CALLED_UP_FROM = { IL: 1949, NG: 1973, ER: 1995, NO: 2015, SE: 2017, DK: 2026, MA: 2019, MM: 2024, KP: 2003, CV: 1990, BO: 2000, TN: 2000, MY: 2004 };

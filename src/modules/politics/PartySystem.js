@@ -227,6 +227,17 @@ export const PARTIES = {
     P('psdb', 'Brazilian Social Democracy Party (PSDB)', 'PSDB', '#0080ff', 15, B, 1988, NOW, 0.1),
     P('pl', 'Liberal Party (PL)', 'PL', '#003399', 65, B, 2006, NOW, 0.18),
   ],
+  // Argentina: the PAN's oligarchy until the Sáenz Peña law's secret ballot (1912) brought the Radicals
+  // in (1916); Perón's party from 1946, proscribed 1955–72; the parties dissolved under the juntas.
+  AR: [
+    P('pan-ar', 'Partido Autonomista Nacional (PAN)', 'PAN', '#1f3a68', 40, B, 1874, 1916, 0.6),
+    P('ucr', 'Unión Cívica Radical (UCR)', 'UCR', '#d10a11', 5, B, 1891, NOW, 0.3, { banned: [[1966, 1972], [1976, 1983]] }),
+    P('ps-ar', 'Partido Socialista', 'PS', '#ff6a00', -50, L, 1896, NOW, 0.05, { banned: [[1966, 1972], [1976, 1983]] }),
+    P('pdn', 'Partido Demócrata Nacional (the Concordancia)', 'PDN', '#25467a', 45, B, 1931, 1955, 0.35),
+    P('pj', 'Partido Justicialista (Peronismo)', 'PJ', '#0f5ea8', -20, L, 1946, NOW, 0.4, { banned: [[1955, 1972], [1976, 1983]] }),
+    P('pro', 'Propuesta Republicana (PRO)', 'PRO', '#fdd500', 40, B, 2005, NOW, 0.2),
+    P('lla', 'La Libertad Avanza', 'LLA', '#753bbd', 70, B, 2021, NOW, 0.3),
+  ],
   // Colonies and their successors: the parties that fought the councils, then the elections.
   HK: [
     P('reform', 'Reform Club of Hong Kong', 'RC', '#7a5c2e', 15, B, 1949, 1995, 0.3),
