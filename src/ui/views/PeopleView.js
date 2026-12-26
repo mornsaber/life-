@@ -3,6 +3,7 @@
  * Legacy card (will, life insurance, 529 plans, estate estimate, lineage).
  */
 import { birthControlRow } from './BirthControlRow.js';
+import { birthPlanRow } from './BirthPlanRow.js';
 import { menuScreen } from './MenuList.js';
 import { adoptionOpen } from '../../modules/people/Fertility.js';
 import { ivfOpen } from '../../modules/health/MedicineArrives.js';
@@ -377,7 +378,7 @@ function romance(state) {
   }
   const family = partner && ['spouse', 'fiance', 'partner'].includes(partner.relation)
     ? `<div class="toggle-row">${button(p.expecting ? '🤰 Baby on the way' : '👶 Try for a baby', 'people.tryForBaby', { variant: 'small', disabled: Boolean(p.expecting) || Boolean(state.yearly['people.baby']) })}${birthControlRow(state)}</div>` : '';
-  return card('Love Life', `${body}${family}
+  return card('Love Life', `${body}${family}${birthPlanRow(state)}
     ${familyPlanning(state)}
     ${age >= 18 ? `<div class="toggle-row">${button('🌃 Go out on the town', 'bonds.goOut', { variant: 'small', disabled: Boolean(state.yearly['bonds.goOut']), hint: partner ? 'Careful…' : 'Meet someone new' })}</div>` : ''}
     <h4 class="sub">Interested in</h4><div class="toggle-row chips-row">${prefs}${genderChip(state)}</div>`, { icon: '💘', accent: 'pink' });
