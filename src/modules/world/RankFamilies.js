@@ -179,6 +179,8 @@ NATIONS.AF = { army: { enlisted: ['Sarbaz', 'Sarbaz-e Awal', 'Drayam Bridmal', '
   officer: ['Dowyam Bridman', 'Lomri Bridman', 'Turan', 'Jagran', 'Dagarwal', 'Dagarman', 'Brid Jenral', 'Turan Jenral', 'Dagar Jenral', 'Sturjenral'] } };
 NATIONS.CY = NATIONS.GR;
 NATIONS.XK = NATIONS.AL;
+// The Somali National Army's officer ranks (in Somali since the 1972 script); enlisted ranks stay generic.
+NATIONS.SO = { army: { officer: ['Xiddigle (Second Lieutenant)', 'Laba Xiddigle (Lieutenant)', 'Dhamme (Captain)', 'Gaashaanle (Major)', 'Gaashaanle Dhexe (Lieutenant Colonel)', 'Gaashaanle Sare (Colonel)', 'Sareeye Guuto (Brigadier General)', 'Sareeye Gaas (Major General)', 'Sareeye Guud (Lieutenant General)', 'Jeneraal (General)'] } };
 
 /* ---------------- Who wears which ---------------- */
 const FAMILY_OF = {

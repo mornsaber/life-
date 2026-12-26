@@ -66,6 +66,8 @@ const VISA_FROM = { workingHoliday: 1975, nomad: 2015, investor: 1990, retiree: 
 /** Your routes into a country: as a citizen, a returning resident, or by visa. */
 /** Routes of an earlier year (world/TravelOfTheDay.js): a steerage passage where the door was open. */
 export const ERA_ROUTES = { fn: null };
+/** Residence that comes with an official post (military/ForeignCommission.js: a contract officer's permit). */
+export const OFFICIAL_ROUTES = { fn: null };
 export function routesTo(state, to) {
   const here = countryIdOf(state);
   if (to === here) return [];
@@ -85,6 +87,8 @@ export function routesTo(state, to) {
   const free = freeMovementTo(citizenshipsOf(state), to) ?? (bar?.voucher ? null : subjectRight(state, to));
   if (free && !bannedFrom(state, to)) return [{ kind: 'freeMovement', ok: true, odds: 1, fee: 0, label: `🤝 Move freely (${free})`, scheme: free }];
   const banned = bannedFrom(state, to);
+  const official = !banned && OFFICIAL_ROUTES.fn?.(state, to);
+  if (official) return [official];
   const era = !banned && ERA_ROUTES.fn?.(state, to);
   if (era) return [era];
   const visas = Object.keys(IMMIGRATION[to].visas).filter((kind) => IMMIGRATION[to].visas[kind] && !(VISA_FROM[kind] > yearNow(state))).map((kind) => (banned

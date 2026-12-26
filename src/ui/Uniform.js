@@ -14,6 +14,7 @@ import { patternOf, liveryFor } from './UniformPatterns.js';
 import { esc, card } from './Components.js';
 import { militaryInsignia, jobInsignia, serviceBadge, volunteerInsignia, setBadgeYear } from './Insignia.js';
 import { rankOf, branchOf } from '../modules/military/MilitaryEngine.js';
+import { commissionRecord } from '../modules/military/ForeignCommissionRank.js';
 import { QUALS } from '../modules/military/Schools.js';
 import { yearNow, setEraYear, periodTitle } from '../modules/world/Eras.js';
 import { getProfession } from '../modules/career/JobTrees.js';
@@ -696,7 +697,7 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   const fullTime = svc?.component === 'active';
   const job0 = vol || mode === 'military' ? null : dutyJob(state);
   const jobDressed = Boolean(job0 && (mode === 'job' || !fullTime) && jobHasUniform(state));
-  const last = vol || mode === 'job' || (jobDressed && mode !== 'military') ? null : svc ?? (state.military?.history ?? []).at(-1) ?? null;
+  const last = vol || mode === 'job' || (jobDressed && mode !== 'military') ? null : svc ?? commissionRecord(state) ?? (state.military?.history ?? []).at(-1) ?? null;
   const job = last && !jobDressed ? null : job0;
   const pid = job ? getProfession(job.professionId)?.template ?? job.professionId : null;
   const civil = !last && pid ? civilOf(pid) : null;
@@ -887,7 +888,7 @@ export function uniformCard(state) {
   const postingC = civilC && job0?.assignment?.id ? assignmentOutfit(job0.assignment.id, { y: yearNow(state), cc: state.character.countryId ?? 'US', female: state.character.gender === 'female', service: civilC }) : null;
   const work = jobDressed ? postingC ?? (civilC ? null : workOutfit(state, job0)) : null;
   const parade = svg && (!work || work.gala) ? uniformSvg(state, { dress: true }) : '';
-  const svc = jobDressed ? null : svcNow ?? (state.military?.history ?? []).at(-1) ?? null;
+  const svc = jobDressed ? null : svcNow ?? commissionRecord(state) ?? (state.military?.history ?? []).at(-1) ?? null;
   let caption = '';
   try { caption = svc ? `${svcNow ? rankOf(svc).title : svc.rankTitle}, ${branchOf(svc).name}` : job0?.title ?? ''; } catch { caption = ''; }
   const corps = svc?.female ? womensService(svc.nation ?? 'US', svc.branch, yearNow(state)) : null;

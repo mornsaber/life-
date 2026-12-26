@@ -19,6 +19,7 @@
  * Every lever moves the front a little, or public support; none decides a war alone.
  *
  * state.military.contract = { kind, country, until, pay, title } (a foreign contract)
+ * A commission is a real rank in that country's army, with its benefits: ForeignCommission.js.
  */
 import { clamp } from '../../core/Random.js';
 import { yearlyCount, bumpYearly } from '../../core/State.js';
@@ -27,6 +28,9 @@ import { leads } from '../world/Houses.js';
 import { COUNTRIES } from '../world/Countries.js';
 import { enlist, rankOf, retiredFrom, recallMaxAge } from './MilitaryEngine.js';
 import { battlefieldPromotion } from './Wartime.js';
+import { grantCommission, endCommission, homeRule, seekApproval, withholdRetiredPay } from './ForeignCommission.js';
+import { sovereignIn } from '../world/HistoricalData.js';
+import { yearNow } from '../world/Eras.js';
 
 const home = (state) => state.character.countryId ?? 'US';
 const liveWar = (state, cc) => { const w = warIn(state, cc); return w && w.phase !== 'ceasefire' ? w : null; };
@@ -113,7 +117,7 @@ function retireeYear(ctx) {
 
 const CONTRACTS = [
   { id: 'gulf', icon: '🏜️', kind: 'training', countries: ['AE', 'SA', 'QA'], legal: true, pay: [180000, 320000], risk: 0.02, text: (c) => `${c}'s armed forces want a retired American officer to stand up a new training command: a villa, a driver and a tax-free salary.`, title: 'Senior Adviser' },
-  { id: 'africa', icon: '🌍', kind: 'commission', countries: ['SO', 'NG', 'ML', 'CF', 'MZ'], legal: true, pay: [120000, 220000], risk: 0.06, text: (c) => `The government of ${c} offers you a colonel's commission in its army to command its special-forces school.`, title: 'Colonel (contract)' },
+  { id: 'africa', icon: '🌍', kind: 'commission', countries: ['SO', 'NG', 'ML', 'CF', 'MZ'], legal: true, pay: [120000, 220000], risk: 0.06, text: (c) => `The government of ${c} offers you a colonel's commission in its army to command its special-forces school: the rank in its own army, a residence permit, a house and a driver.`, title: 'Colonel (contract)' },
   { id: 'pmc', icon: '💰', kind: 'mercenary', countries: ['LY', 'SD', 'CF', 'ML', 'YE'], legal: false, pay: [250000, 500000], risk: 0.15, text: (c) => `A private military company wants you to lead a unit fighting for one side of the civil war in ${c}. No questions asked; cash in a Dubai account.`, title: 'Team Leader (private army)' },
   { id: 'legion', icon: '🇺🇦', kind: 'volunteer', countries: ['UA'], legal: true, pay: [20000, 40000], risk: 0.12, text: () => 'Ukraine\'s International Legion is recruiting experienced foreign volunteers.', title: 'Legion volunteer' },
 ];
@@ -125,10 +129,11 @@ function contractYear(ctx) {
   if (c) {
     if (age >= c.until) {
       state.military.contract = null;
-      if (c.kind === 'commission') for (const p of state.retirement?.pensions ?? []) if (p.id === 'military') p.suspended = false;
+      if (c.kind === 'commission') endCommission(ctx, { success: true });
+      else if (c.withheld) withholdRetiredPay(state, false);
       return ctx.log(`Your contract in ${COUNTRIES[c.country]?.name ?? c.country} ended. You came home with money and stories you mostly don't tell.`, c.icon ?? '✈️', 'info');
     }
-    ctx.earn(c.pay, `Contract abroad — ${c.title}`, { wage: true });
+    ctx.earn(c.pay, c.paySource ?? `Contract abroad — ${c.title}`, { wage: true });
     ctx.stat('stress', c.kind === 'mercenary' ? 10 : 4);
     if (rng.chance(c.risk)) {
       if (rng.chance(0.25)) return ctx.die(`killed in ${COUNTRIES[c.country]?.name ?? c.country} while on contract`);
@@ -141,15 +146,24 @@ function contractYear(ctx) {
   if (!h || state.military.service || state.career?.job || age < 28 || age > 62 || state.legal?.incarceration) return undefined;
   const senior = (h.track === 'officer' && (h.grade ?? 0) >= 3) || (h.track === 'enlisted' && (h.grade ?? 0) >= 5);
   if (!senior || state.prompts.some((p) => p.type === 'warRoles.contract') || !rng.chance((h.combatTours ?? 0) > 0 ? 0.12 : 0.05)) return undefined;
-  const pool = CONTRACTS.filter((x) => x.id !== 'gulf' || (h.track === 'officer' && (h.grade ?? 0) >= 4));
+  // Commissions go to former officers (a colonel's from major up), and only from independent states.
+  const pool = CONTRACTS.filter((x) => (x.id !== 'gulf' || (h.track === 'officer' && (h.grade ?? 0) >= 4)) && (x.kind !== 'commission' || (h.track === 'officer' && (h.grade ?? 0) >= 3)));
   const offer = rng.pick(pool);
-  const country = rng.pick(offer.countries);
+  const y = yearNow(state);
+  // Somalia had no government to hire anyone between the fall of Siad Barre (1991) and the transitional government (2004).
+  const open = offer.countries.filter((cc) => sovereignIn(cc, y) && !(cc === 'SO' && y >= 1991 && y < 2004));
+  if (!open.length) return undefined;
+  const country = rng.pick(open);
+  // An American retiree working for a foreign government needs approval first (37 U.S.C. 908).
+  const consent = offer.legal && ['commission', 'training'].includes(offer.kind) && homeRule(state) === 'us908';
   const pay = Math.round(rng.int(...offer.pay) / 1000) * 1000;
   return ctx.prompt({
     type: 'warRoles.contract', icon: offer.icon, title: 'An Offer from Abroad',
     text: `${offer.text(COUNTRIES[country]?.name ?? country)} $${pay.toLocaleString()} a year for two years.${!offer.legal ? ' Fighting for pay in another country\'s war is mercenarism — a crime in many countries.' : retiredFrom(state) && !h.nation ? ' Retired officers need the service\'s and the State Department\'s approval to work for a foreign government, or the retired pay stops.' : ''}`,
-    options: [{ id: 'accept', label: '✍️ Sign the contract', tone: offer.legal ? undefined : 'danger' }, { id: 'decline', label: '🙅 Decline' }],
-    data: { id: offer.id, country, pay },
+    options: consent
+      ? [{ id: 'accept', label: '📜 Ask for approval, then sign', hint: 'The service secretary and the State Department' }, { id: 'unapproved', label: '✍️ Sign without approval', hint: 'Retired pay withheld for the term' }, { id: 'decline', label: '🙅 Decline' }]
+      : [{ id: 'accept', label: '✍️ Sign the contract', tone: offer.legal ? undefined : 'danger' }, { id: 'decline', label: '🙅 Decline' }],
+    data: { id: offer.id, country, pay, consent },
   });
 }
 
@@ -269,13 +283,21 @@ export const WarRolesModule = {
     },
     contract(ctx, data, optionId) {
       const { state } = ctx;
-      if (optionId !== 'accept') return ctx.log('You turned the offer down.', '🙅', 'info');
+      if (!['accept', 'unapproved'].includes(optionId)) return ctx.log('You turned the offer down.', '🙅', 'info');
       const offer = CONTRACTS.find((x) => x.id === data.id);
+      // Approval sought (an American retiree): given or refused; signing without it withholds the retired pay.
+      const approved = data.consent ? optionId === 'accept' && seekApproval(ctx, data.country) : undefined;
+      if (data.consent && optionId === 'accept' && !approved) return ctx.log('Without approval you turned the contract down.', '🙅', 'info');
+      const paySource = `Contract abroad — ${offer.title}`;
       state.military.contract = { kind: offer.kind, country: data.country, until: state.character.age + 2, pay: data.pay, title: offer.title, risk: offer.risk, icon: offer.icon };
-      ctx.log(`You signed on: ${offer.title} in ${COUNTRIES[data.country]?.name ?? data.country}.`, offer.icon, 'milestone');
+      if (offer.kind === 'commission') {
+        const fc = grantCommission(ctx, { cc: data.country, grade: 5, years: 2, source: 'warRoles', approved, pay: data.pay, paySource });
+        Object.assign(state.military.contract, { title: `${fc.title} (contract), ${fc.service}`, paySource });
+      } else {
+        if (approved === false) { withholdRetiredPay(state, true); state.military.contract.withheld = true; }
+        ctx.log(`You signed on: ${offer.title} in ${COUNTRIES[data.country]?.name ?? data.country}.${approved === false ? ' Without approval from home, your retired pay is withheld while you work there.' : ''}`, offer.icon, 'milestone');
+      }
       if (!offer.legal) ctx.emit('legal:offense', { offenseId: 'mercenarism', context: `fighting for pay in ${COUNTRIES[data.country]?.name ?? data.country}`, discovery: 0.25, evidence: 0.6 });
-      // A US retiree working for a foreign government without approval loses the retired pay.
-      if (offer.kind === 'commission' && retiredFrom(state) && !retiredFrom(state).nation) for (const p of state.retirement?.pensions ?? []) if (p.id === 'military') p.suspended = true;
       return undefined;
     },
   },

@@ -21,6 +21,7 @@ import { clippingsOf } from '../life/LocalPaper.js';
 import { paperOf } from '../life/News.js';
 import { standing, rememberedOf } from './Remembered.js';
 import { PURSUITS } from '../life/pursuits/registry.js';
+import { commissionLines } from '../military/ForeignCommissionRank.js';
 
 const yr = (s) => (s.character.birthYear ?? 0) + s.character.age;
 const era = (y) => (y < 1900 ? 'victorian' : y < 1950 ? 'early' : y < 1995 ? 'postwar' : 'modern');
@@ -100,6 +101,7 @@ export function obituaryText(state) {
         : `${cap(he(state))} worked as ${an(t)} ${t}${where ? ` at ${where}` : ''}${state.retirement?.retired ? ', and enjoyed a long retirement' : ''}.`);
   } else if (female && e !== 'modern' && spouse) parts.push(`${cap(he(state))} kept a home for ${his(state)} family all ${his(state)} married life.`);
   if (served) parts.push(e === 'victorian' ? `${cap(he(state))} had served with the colours.` : `${cap(he(state))} served in the armed forces.`);
+  if (commissionLines(state).length) parts.push(`${cap(he(state))} later held a foreign commission: ${commissionLines(state).join('; ')}.`);
   // What people knew them for.
   const hobby = Object.entries(state.hobbies ?? {}).sort((a, b) => b[1].skill - a[1].skill)[0];
   const long = c.age >= 90 ? marvels(state) : null;
