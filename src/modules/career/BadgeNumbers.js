@@ -89,7 +89,13 @@ export function addressOf(state, job = state.career?.job) {
   const own = String(job.title ?? '').replace(/^(Police|Acting|Temporary|Qualified|Probationary|Trainee|Recruit|Student) /g, '').split(/[ (,]/)[0];
   // At home the rank word (rendered text puts "Firefighter" back to "Fireman" before 1975); abroad the
   // force's own word, unless an acting rank sits above the title.
-  const spoken = word ? SPOKEN[word] ?? null : null;
+  // The title wins where the rung is only a place on the ladder: the elected Sheriff sits on the top
+  // (undersheriff) rung, and the command rungs above captain carry their own titles ("Chief of Patrol").
+  const title = String(job.title ?? '');
+  const byTitle = /^(County |High )?Sheriff$/i.test(title) ? 'Sheriff'
+    : /_cmd\d+$/.test(String(id)) ? (/Chief/i.test(title) ? 'Chief' : /Commander/i.test(title) ? 'Commander' : /Commissioner/i.test(title) ? 'Commissioner' : /Colonel/i.test(title) ? 'Colonel' : /Major/i.test(title) ? 'Major' : /Inspector/i.test(title) ? 'Inspector' : null)
+    : null;
+  const spoken = byTitle ?? (word ? SPOKEN[word] ?? null : null);
   let rank = us ? spoken ?? period ?? said ?? LINE_WORD[key] ?? 'Officer' : (job.acting?.levelId && spoken) || period || said || own || spoken;
   if (job.acting?.levelId) rank = `Acting ${rank}`;
   const tier = badgeTier(id);

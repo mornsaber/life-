@@ -57,6 +57,13 @@ const tests = {
     assert.equal(addressOf(st('IE', 'Garda', 'trooper', 'statePolice')), 'Garda Kato');
     assert.equal(addressOf(st('AU', 'Qualified Fireman', 'firefighter', 'fire')), 'Fireman Kato');
   },
+  'roll call for the Sheriff and the command ranks goes by the title, not the rung'() {
+    const st = (title, levelId, professionId = 'sheriff') => ({ character: { countryId: 'US', lastName: 'Chea' }, career: { job: { title, levelId, professionId, startAge: 25 } } });
+    assert.equal(addressOf(st('Sheriff', 'undersheriff')), 'Sheriff Chea', 'the elected Sheriff sits on the top rung');
+    assert.equal(addressOf(st('Undersheriff', 'undersheriff')), 'Undersheriff Chea');
+    assert.equal(addressOf(st('Chief of Patrol', 'undersheriff_cmd3')), 'Chief Chea');
+    assert.equal(addressOf(st('Deputy Commissioner', 'chief_cmd2', 'police')), 'Commissioner Chea');
+  },
   'the uniform pattern is the one in force, not this year'() {
     assert.equal(patternOf('GB', 'army', 1944), 'battledress (1937 pattern)');
     assert.equal(patternOf('GB', 'army', 1944), patternOf('GB', 'army', 1945));
