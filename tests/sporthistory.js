@@ -95,13 +95,15 @@ const tests = {
     assert.match(sportHistoryCard(state), /Sport in Your Day/);
   },
   'a polio survivor takes up wheelchair sport and goes to the Paralympics'() {
-    const { engine, state, ctx } = life({ countryId: 'GB', year: 1958, age: 20 });
+    const { engine, state } = life({ countryId: 'GB', year: 1958, age: 20 });
     state.health.conditions.push({ id: 'polioParalysis', severity: 60 });
-    mod.onAgeUp(ctx);
+    // An old save's prompt: wheelchair sport is sport/ParaSport.js now.
+    state.disability = { kind: 'mobility', cause: 'polio', since: 1950, seen: {} };
+    state.prompts.push({ id: 'old', type: 'sportHistory.para', title: 'Wheelchair Sport', text: '', options: [{ id: 'yes', label: 'Yes' }, { id: 'no', label: 'No' }] });
     resolve(engine, state, 'sportHistory.para', 'yes');
-    state.sportHistory.para.skill = 95;
-    for (let i = 0; i < 12 && !state.log.some((g) => (g.entries ?? []).some((l) => /Paralympic Games/.test(l.text))); i++) { state.prompts = []; engine.ageUp(); }
-    assert.ok(state.log.some((g) => (g.entries ?? []).some((l) => /Paralympic Games in (Rome|Tokyo|Tel Aviv)/.test(l.text))), 'went to the Paralympics');
+    assert.ok(state.paraSport, 'a para-sport career began');
+    for (let i = 0; i < 12 && !state.log.some((g) => (g.entries ?? []).some((l) => /Paralympics|Rome Games of 1960/.test(l.text))); i++) { state.prompts = []; state.paraSport.skill = 95; engine.ageUp(); }
+    assert.ok(state.log.some((g) => (g.entries ?? []).some((l) => /(Rome Games of 1960|Tokyo Games of 1964|Tel Aviv 1968)/.test(l.text))), 'went to the Paralympics');
     setCurrentCountry('US');
   },
 };

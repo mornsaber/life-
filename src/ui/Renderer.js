@@ -38,6 +38,7 @@ import { SERVICE_LIST, rankOfMember } from '../modules/emergency/EmergencyEngine
 import { PROGRAMS } from '../modules/education/Catalog.js';
 import { ACTIVITIES, activityCost } from '../modules/life/Activities.js';
 import { sportHistoryCard } from './views/SportHistoryCard.js';
+import { paraSportCard } from './views/ParaSportCard.js';
 import { HOBBIES, MAX_HOBBIES, hobbiesOf, tierOf, pursuitsOpen, governingBody, competeTier } from '../modules/life/Hobbies.js';
 import { priceLevel } from '../modules/world/Countries.js';
 import { regionOf } from '../modules/life/Regions.js';
@@ -467,7 +468,7 @@ function hobbiesCard(state) {
   const kinds = [...new Set(open.map((id) => HOBBIES[id].kind))];
   const take = open.length ? `<div class="enroll-form" data-collect-root><label class="sel"><span>Take up</span><select data-part="hobby" aria-label="A hobby or sport to take up">${kinds.map((k) => `<optgroup label="${esc(HOBBY_KIND[k] ?? k)}">${open.filter((id) => HOBBIES[id].kind === k).map((id) => `<option value="${id}">${HOBBIES[id].icon} ${esc(HOBBIES[id].label)}</option>`).join('')}</optgroup>`).join('')}</select></label>${button('🎯 Take it up', 'hobbies.take', { collect: true, variant: 'small' })}</div>` : '';
   if (!rows && !take) return '';
-  return card('Hobbies & Sport', `<p class="muted">Up to ${MAX_HOBBIES}. Practise every year; join a club to climb past the friendly level; enter the biggest event your level allows. Sport peaks young; the rest keeps improving.</p>${rows}${take}`, { icon: '🎯' }) + sportHistoryCard(state);
+  return card('Hobbies & Sport', `<p class="muted">Up to ${MAX_HOBBIES}. Practise every year; join a club to climb past the friendly level; enter the biggest event your level allows. Sport peaks young; the rest keeps improving.</p>${rows}${take}`, { icon: '🎯' }) + sportHistoryCard(state) + paraSportCard(state);
 }
 
 /** A very low stat (on the good side of the bar) offers the year's activity that raises it, if it's still to do. */

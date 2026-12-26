@@ -26,7 +26,7 @@ export function sportHistoryCard(state) {
   };
   const bans = sports.filter(([, h]) => h.banUntil > state.character.age).map(([x, h]) => `${PURSUITS[x].label} until age ${h.banUntil}`);
   const ap = id ? apartheidBar(state, id, 'cap') : null;
-  const py = sh?.para ? next(PARALYMPICS, y) : null;
+  const py = sh?.para && !state.paraSport ? next(PARALYMPICS, y) : null;
   const rows = [
     rowFor(false),
     winter ? rowFor(true) : null,

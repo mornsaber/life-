@@ -15,8 +15,7 @@
  *              school once the law gave a right to it.
  *   Adulthood  the employers who did not write back, the sheltered workshop, the quota register;
  *              the Section 504 sit-in (1977), the Capitol Crawl and the ADA (1990), Britain's
- *              DDA (1995), the UN Convention (2006); the Paralympics (Stoke Mandeville 1948,
- *              Rome 1960); for the war-disabled, St Dunstan's, the limb-fitting centres and the
+ *              DDA (1995), the UN Convention (2006); for the war-disabled, St Dunstan's, the limb-fitting centres and the
  *              King's Roll; for polio survivors, post-polio syndrome thirty years on.
  *
  * state.disability = { kind, since, cause, institution, seen: { id: year } }
@@ -216,20 +215,6 @@ function adulthood(ctx, rng) {
   return false;
 }
 
-/** The Paralympics: Stoke Mandeville (1948) for the paralysed war veterans, Rome 1960, and after. */
-function sport(ctx, rng) {
-  const { state } = ctx;
-  const d = state.disability;
-  const y = yearNow(state);
-  if (!['mobility', 'blind'].includes(d.kind) || age(state) < 16 || age(state) > 35 || y < 1948 || (y < 1960 && !(cc(state) === 'GB' && d.cause === 'war')) || !rng.chance(0.08) || !once(state, 'sport')) return false;
-  ctx.prompt({ type: 'disabilityLives.sport', icon: '🏅', title: y < 1960 ? 'The Stoke Mandeville Games' : 'Wheelchair Sport', text: y < 1960 ? 'The spinal unit at Stoke Mandeville holds its games on the lawn every July: archery, netball and table tennis from wheelchairs, teams from the other hospitals and, now, from abroad.' : `${d.kind === 'blind' ? 'Goalball and athletics with a guide runner' : 'Wheelchair basketball, racing, swimming'}: a club near you trains on Tuesday nights. The best go to the Paralympics, held after the Olympics ${y >= 1988 ? 'in the same city and the same venues' : 'when a host can be found'}.`, options: [
-    { id: 'train', label: '🏋️ Train seriously', hint: 'The national squad, if you\'re good' },
-    { id: 'fun', label: '🙂 Go along for fun' },
-    { id: 'no', label: '🙅 Not for you' },
-  ] });
-  return true;
-}
-
 export const DisabilityLivesModule = {
   id: 'disabilityLives',
   order: 30.7,
@@ -241,7 +226,7 @@ export const DisabilityLivesModule = {
     if (!state.disability) return;
     if (childhood(ctx, rng) || sterilisation(ctx, rng)) return;
     if (state.legal?.incarceration) return;
-    adulthood(ctx, rng) || sport(ctx, rng);
+    adulthood(ctx, rng); // (sport: sport/ParaSport.js)
   },
   resolvers: {
     rights(ctx, data, optionId) {
@@ -257,17 +242,10 @@ export const DisabilityLivesModule = {
         dda: 'You chained your chair to a bus on Oxford Street and were carried off by police who didn\'t know how to lift you. The Disability Discrimination Act passed that year.',
       }[data.id], '✊', 'milestone');
     },
+    /** A prompt from older saves: the career itself is sport/ParaSport.js now. */
     sport(ctx, data, optionId) {
-      const { state } = ctx;
       if (optionId === 'no') return ctx.log('You passed.', '🙂', 'muted');
-      ctx.stat('fitness', optionId === 'train' ? 8 : 4);
-      ctx.stat('happiness', 4);
-      if (optionId === 'train' && rngOf(state, 4).chance(0.25)) {
-        state.disability.paralympian = yearNow(state);
-        ctx.emit('fame:buzz', { amount: 8 });
-        return ctx.log(yearNow(state) < 1960 ? 'You won your event at Stoke Mandeville in front of the whole hospital.' : 'You made the national team and went to the Paralympics. A medal, a homecoming at the club, your photograph in the local paper.', '🏅', 'milestone');
-      }
-      return ctx.log('Tuesday nights at the sports hall: the fastest, loudest, most competitive people you know.', '🏀', 'good');
+      ctx.emit('paraSport:start', {});
     },
   },
 };

@@ -17,19 +17,16 @@
  *                  (SACOS, 1973); rebel tours to South Africa (1982–90) and their bans; the
  *                  Aboriginal athlete who needed the Protector's leave to travel.
  *   Women          the marathon that wouldn't let women run (until Boston admitted them in 1972).
- *   Paralympics    for a polio survivor: the Stoke Mandeville Games (1948, international 1952),
- *                  the Paralympics from Rome 1960.
+ *   (Disability sport and the Paralympics are sport/ParaSport.js.)
  *
  * state.sportHistory = { programme, gdrDosed, dropped, para: { skill, medals }, seen: {} }
  */
 import { Random } from '../../core/Random.js';
-import { addHonor } from '../../core/State.js';
 import { yearNow } from '../world/Eras.js';
 import { africanDescent, groupHere } from '../people/Ancestry.js';
-import { hasCondition } from '../health/Conditions.js';
 import { PURSUITS, amateurDays } from '../life/pursuits/registry.js';
 import { activeAthlete, rating } from '../career/Sport.js';
-import { gamesFor, paraGamesFor, dopingEra, catchChance, banYears, inGDR, jimCrowSport } from './SportGates.js';
+import { gamesFor, dopingEra, catchChance, banYears, inGDR, jimCrowSport } from './SportGates.js';
 
 const rngOf = (state) => new Random((((state.world?.seed ?? 1) * 48271) ^ (state.character.age * 911 + 0x5b7)) >>> 0);
 const cc = (state) => state.character.countryId ?? 'US';
@@ -102,7 +99,6 @@ export const SportHistoryModule = {
     dopedYear(ctx, rng, y);
     retests(ctx, rng, y);
     gdrAfter(ctx, y);
-    paraYear(ctx, rng, y);
     if (pending(state) || state.character.age < 12) return;
     const e = elite(state);
     if (e && !programmes(ctx, rng, y, e)) offers(ctx, rng, y, e);
@@ -207,12 +203,10 @@ export const SportHistoryModule = {
       ctx.stat('happiness', 8);
       return ctx.log(optionId === 'entry' ? 'You entered with your initials. At the fourth mile an official tried to tear the number off your shirt; your friends shoved him away and you finished. The photographs were everywhere.' : 'You hid in the bushes by the start and slipped in behind the men. Spectators cheered you all the way. The race said you were never there.', '🏃‍♀️', 'milestone');
     },
+    /** A prompt from older saves: wheelchair sport is sport/ParaSport.js now. */
     para(ctx, data, optionId) {
-      const { state } = ctx;
       if (optionId !== 'yes') return ctx.log('Not for you.', '🦽', 'muted');
-      sh(state).para = { since: state.character.age, skill: 25 + Math.round((state.stats.fitness ?? 50) / 5), medals: [] };
-      ctx.stat('happiness', 6);
-      return ctx.log(yearNow(state) < 1960 ? 'You took up wheelchair archery and basketball, in the spirit of the Stoke Mandeville Games.' : 'You took up wheelchair sport: the club meets at the rehabilitation centre on Tuesdays.', '🦽', 'good');
+      ctx.emit('paraSport:start', {});
     },
   },
 };
@@ -412,33 +406,3 @@ function colourLine(ctx, rng, y, sports) {
   if (run && female(state) && y === 1972 && once(state, 'marathon72')) ctx.log('The Boston Marathon admitted women officially for the first time.', '🏃‍♀️', 'info');
 }
 
-/** Wheelchair sport for a polio survivor: Stoke Mandeville (1948), then the Paralympics (1960). */
-function paraYear(ctx, rng, y) {
-  const { state } = ctx;
-  const age = state.character.age;
-  const s = sh(state);
-  if (!s.para) {
-    const open = y >= (cc(state) === 'GB' ? 1948 : 1952);
-    if (open && age >= 12 && age <= 45 && hasCondition(state, 'polioParalysis') && !pending(state) && once(state, 'para')) {
-      ctx.prompt({ type: 'sportHistory.para', icon: '🦽', title: 'Wheelchair Sport', text: y < 1960 ? 'At the spinal unit they talk about the Stoke Mandeville Games: archery, netball and table tennis in wheelchairs, with teams from abroad now.' : 'There\'s a wheelchair sports club at the rehabilitation centre, and the best of them go to the Paralympic Games.', data: {}, options: [
-        { id: 'yes', label: '🦽 Give it a go' }, { id: 'no', label: '🚪 Not for you' },
-      ] });
-    }
-    return;
-  }
-  s.para.skill = Math.max(0, Math.min(98, s.para.skill + (age <= 35 ? rng.int(2, 7) : -rng.int(1, 3))));
-  if (y < 1960) { if (y >= 1952 && s.para.skill >= 50 && rng.chance(0.3)) ctx.log('You competed at the International Stoke Mandeville Games.', '🦽', 'good'); return; }
-  const g = paraGamesFor(state, y);
-  if (!g || s.para.skill < 60 || age > 55) return;
-  if (g.bar) return void ctx.log(g.bar, '🚫', 'bad');
-  if (!rng.chance(0.6)) return;
-  const roll = rng.next() * (s.para.skill / 100);
-  const place = roll > 0.75 ? 1 : roll > 0.65 ? 2 : roll > 0.55 ? 3 : 0;
-  ctx.stat('happiness', 10);
-  ctx.emit('fame:buzz', { amount: place ? 6 : 2 });
-  if (place) {
-    s.para.medals.push({ year: y, place });
-    addHonor(state, { id: `sportHistory.para.${y}`, source: 'sport', name: `Paralympic ${['', 'gold', 'silver', 'bronze'][place]} medal`, icon: ['', '🥇', '🥈', '🥉'][place], prestige: [0, 24, 16, 11][place], precedence: 12, citation: `The Paralympic Games, ${g.city}.`, sport: true, year: y });
-  }
-  ctx.log(`You competed at the Paralympic Games in ${g.city}${place ? ` and won ${['', 'gold', 'silver', 'bronze'][place]}` : ''}.`, place ? ['', '🥇', '🥈', '🥉'][place] : '🦽', 'milestone');
-}
