@@ -247,6 +247,7 @@ function bury(ctx, who, o) {
     burial: `You buried your ${who.rel} ${who.name}.`,
     cremation: `${who.name} was cremated; the ashes are ${yearNow(ctx.state) >= 1990 ? 'on the mantelpiece, for now' : 'in the garden of remembrance'}.`,
     simple: `A plain, quiet goodbye to ${who.name}.`,
+    green: `You buried ${who.name} in a wicker coffin in the woodland, no stone; a young oak marks the place.`,
   }[o.id] ?? `${o.label.replace(/^\S+\s/, '')}: your ${who.rel} ${who.name}'s funeral.`;
   if (o.id === 'pauper') ctx.stat('happiness', -6);
   ctx.log(say, '⚱️', o.id === 'pauper' ? 'bad' : 'info');

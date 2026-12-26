@@ -259,6 +259,8 @@ export function funeralOptions(state) {
   const crem = cremationAllowed(state);
   const opts = [{ id: 'burial', label: y >= 1990 && WESTERN.includes(c) ? '🪦 A funeral and a burial' : '⛪ A church funeral and a burial', cost: 8000 }];
   if (crem.ok) opts.push({ id: 'cremation', label: y >= 1990 ? '🕊️ Cremation and a celebration of life' : '🕊️ A service at the crematorium', cost: 5500 });
+  // Woodland burial: Carlisle's cemetery opened the first in 1993; Ramsey Creek, South Carolina, America's first in 1998.
+  if ((c === 'GB' && y >= 1994) || (c === 'US' && y >= 1998)) opts.push({ id: 'green', label: '🌳 A woodland burial: a wicker coffin, a tree for a headstone', cost: 4000 });
   opts.push({ id: 'simple', label: y >= 2000 && crem.ok ? '📦 A direct cremation, no service' : '🪦 A plain coffin, a short service', cost: y >= 2000 && crem.ok ? 2000 : 3500 });
   return opts;
 }
