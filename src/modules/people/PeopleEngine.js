@@ -31,6 +31,7 @@ import { backgroundMortality } from '../life/Lifecycle.js';
 import { regionOf, stateIdOf, countryIdOf } from '../life/Regions.js';
 import { nationalityCode, nationalityName } from '../world/Immigration.js';
 import { settleNewborn } from '../world/Nationality.js';
+import { leaveOffer } from './Childbirth.js';
 import { priceLevel, localWage, citizenshipsOf, COUNTRIES } from '../world/Countries.js';
 import { profileReturn, realReturn } from '../investing/Assets.js';
 import {
@@ -385,19 +386,20 @@ function births(ctx) {
   ctx.log(adopted ? `You adopted ${child.firstName}, age ${age}. 🍼` : twins ? `Twins! ${born[0].firstName} and ${born[1].firstName} were born. 🍼🍼` : `${child.firstName} was born! 🍼`, '👶', 'milestone');
   ctx.stat('happiness', 15);
   ctx.stat('stress', 8);
-  if (state.career.job && !state.prompts.some((x) => x.type === 'people.parentalLeave')) {
-    const job = state.career.job;
-    const paidWeeks = job.sector === 'federal' ? 12 : job.sector !== 'private' ? 6 : ['large', 'enterprise'].includes(job.employer.size) ? 8 : 0;
+  // Leave of the day and country (people/Childbirth.js): none at all for most fathers before the 1970s–2000s.
+  const leave = state.career.job ? leaveOffer(state, state.career.job, state.character.gender === 'female') : null;
+  if (leave?.weeks && !state.prompts.some((x) => x.type === 'people.parentalLeave')) {
+    const paidWeeks = leave.paid;
     ctx.prompt({
       type: 'people.parentalLeave',
       icon: '🍼',
-      title: 'Parental Leave',
-      text: `${job.employer.name} offers ${paidWeeks ? `${paidWeeks} weeks of paid leave` : 'unpaid FMLA leave only'}.`,
+      title: state.character.gender === 'female' && !adopted ? 'Maternity Leave' : 'Parental Leave',
+      text: leave.text || `${state.career.job.employer.name} offers unpaid leave.`,
       options: [
-        { id: 'take', label: '🍼 Take 12 weeks', hint: paidWeeks ? `${paidWeeks} weeks paid` : 'Unpaid' },
-        { id: 'short', label: '⏱️ Take two weeks and get back to work' },
+        { id: 'take', label: `🍼 Take ${leave.weeks} weeks`, hint: [paidWeeks ? `${paidWeeks} weeks' pay` : 'Unpaid', leave.protectedJob ? null : 'The job may not wait'].filter(Boolean).join(' · ') },
+        { id: 'short', label: `⏱️ ${leave.weeks > 2 ? 'Take two weeks and get' : 'Get'} back to work` },
       ],
-      data: { childId: child.id, paidWeeks },
+      data: { childId: child.id, paidWeeks, weeks: leave.weeks, protectedJob: leave.protectedJob },
     });
   }
 }
@@ -906,12 +908,14 @@ export const PeopleEngine = {
       const job = state.career.job;
       if (!job) return;
       if (optionId === 'take') {
-        const unpaidWeeks = 12 - data.paidWeeks;
+        const weeks = data.weeks ?? 12;
+        const unpaidWeeks = weeks - data.paidWeeks;
         if (unpaidWeeks > 0) ctx.spend(Math.round((job.salary / 52) * unpaidWeeks), 'Unpaid parental leave', { allowDebt: true });
         ctx.emit('career:adjust', { performance: -4 });
         if (child) child.relationship = clampRel(child.relationship + 8);
         ctx.stat('happiness', 6);
-        ctx.log(`You took 12 weeks of parental leave${data.paidWeeks ? ` (${data.paidWeeks} paid)` : ' (unpaid)'}.`, '🍼');
+        ctx.log(`You took ${weeks} weeks of leave${data.paidWeeks ? ` (worth ${data.paidWeeks} weeks' pay)` : ' (unpaid)'}.`, '🍼');
+        if (data.protectedJob === false && ctx.rng.chance(0.4)) ctx.emit('career:resign', { reason: 'Let go while away with the baby', fired: true });
       } else {
         ctx.emit('career:adjust', { performance: 2 });
         ctx.stat('stress', 6);

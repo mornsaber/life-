@@ -21,10 +21,13 @@
  */
 import { clamp, Random } from '../../core/Random.js';
 import { yearNow, PRESENT } from '../world/Eras.js';
+import { maternalMortality } from './ChildbirthEras.js';
 
 const RICH = new Set(['US', 'CA', 'GB', 'IE', 'AU', 'NZ', 'DE', 'FR', 'NL', 'BE', 'LU', 'CH', 'AT', 'DK', 'SE', 'NO', 'FI', 'IS', 'IT', 'ES', 'JP', 'SG', 'IL']);
 const MIDDLE = new Set(['PT', 'GR', 'CZ', 'PL', 'HU', 'RU', 'UA', 'AR', 'UY', 'CL', 'KR', 'TW', 'MX', 'BR', 'ZA', 'TR', 'CN', 'CR', 'PA', 'CU', 'MY', 'TH', 'LB', 'IR', 'MT', 'CY', 'EE', 'LV', 'LT', 'RO', 'BG', 'HR', 'RS', 'SI', 'SK', 'AE', 'KW', 'QA', 'BH', 'SA', 'OM', 'BN']);
 const cc = (state) => state.character?.countryId ?? 'US';
+/** 'rich' | 'middle' | 'poor': how soon medicine arrives here. */
+export const healthTier = (c) => (RICH.has(c) ? 'rich' : MIDDLE.has(c) ? 'middle' : 'poor');
 
 /** How many years behind the rich world medicine arrives here (shrinking as the century goes on). */
 export function medicineLag(state, country = cc(state)) {
@@ -223,10 +226,11 @@ export function childMortality(state, age) {
   if (age < 5) return infant * 0.22;
   return y < 1900 ? 0.006 : y < 1940 ? 0.003 : y < 1970 ? 0.0008 : 0.0003;
 }
-/** A mother's risk of dying in childbirth, by year (then the lag for here). */
+/** A mother's risk of dying in childbirth, by year and country (health/ChildbirthEras.js), and how this birth went (people/Childbirth.js sets state.childbirth.risk). */
 export function maternalRisk(state) {
-  const y = yearNow(state) - medicineLag(state);
-  return y < 1880 ? 0.009 : y < 1937 ? 0.006 : y < 1950 ? 0.003 : y < 1970 ? 0.0006 : y < 1990 ? 0.0002 : 0.00015;
+  const base = maternalMortality(yearNow(state), cc(state), healthTier(cc(state)));
+  const r = state.childbirth?.risk;
+  return clamp(Math.max(base * (r?.mult ?? 1), r?.floor ?? 0), 0, 0.9);
 }
 /** What a child who died young most likely died of, in their day. */
 export function childCause(state, age, rng) {
