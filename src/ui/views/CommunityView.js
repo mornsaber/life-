@@ -155,9 +155,31 @@ const mentorName = (state) => {
   if (['US', 'CA'].includes(cc)) return y >= 1904 ? 'Become a Big Brother / Big Sister' : null;
   return y >= 1990 ? 'Become a volunteer mentor' : null;
 };
+/**
+ * The things people do here most, one tap each on top of this long tab: back to the faith you
+ * were raised in, a place to volunteer, a visit next door. The cards below keep the rest.
+ */
+function communityQuick(state) {
+  const c = state.community;
+  const age = state.character.age;
+  const cc = state.character.countryId ?? 'US';
+  const moves = [];
+  if (!c.faith && age >= 16 && !state.yearly['community.join'] && c.upbringing && TRADITIONS[c.upbringing] && faithExists(state, c.upbringing)) {
+    moves.push(button(`${TRADITIONS[c.upbringing].icon} Join a congregation`, 'community.join', { arg: c.upbringing, variant: 'small', title: traditionName(c.upbringing, cc) }));
+  }
+  if (c.volunteering.length < 2) {
+    for (const [id, o] of Object.entries(VOLUNTEER_ORGS).filter(([id, o]) => volunteerInEra(state, id) && !c.volunteering.includes(id) && age >= o.minAge).slice(0, 2)) {
+      moves.push(button(`${o.icon} Volunteer: ${o.name}`, 'community.volunteer', { arg: id, variant: 'small', title: o.desc }));
+    }
+  }
+  const n = (state.civic?.neighbors ?? []).find((x) => !state.yearly[`civic.visit.${x.id}`]);
+  if (n) moves.push(button(`☕ Visit ${n.name}`, 'civic.visitNeighbor', { arg: n.id, variant: 'small' }));
+  return moves.length ? `<div class="toggle-row people-quick">${moves.join('')}</div>` : '';
+}
+
 export function communityView(state) {
   if (!state.community) return '';
-  return `${faithCard(state)}${civicView(state)}${serviceCard(state)}${institutionsCard(state)}${religiousCard(state)}${joinCard(state)}${secretSocietiesCard(state)}${faithDayCard(state)}${everydayCards(state)}`;
+  return `${communityQuick(state)}${faithCard(state)}${civicView(state)}${serviceCard(state)}${institutionsCard(state)}${religiousCard(state)}${joinCard(state)}${secretSocietiesCard(state)}${faithDayCard(state)}${everydayCards(state)}`;
 }
 
 /** Party membership and how you've voted. */

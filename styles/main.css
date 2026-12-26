@@ -1370,5 +1370,9 @@ main.phone .page-head.with-tabs .subtabs { margin: 0; flex: 1; min-width: 0; }
 }
 .card { scroll-margin-top: 72px; }
 .money-jumps { margin: 0 0 8px; }
+.money-desk { margin: 0 0 8px; display: grid; gap: 4px; }
+.toggle-row.desk-row { margin: 0; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.desk-row .care-label { min-width: 3.6em; }
+.habit-quick, .act-desk { display: grid; gap: 4px; margin: 6px 0; }
 /* The one header of a section screen stays in reach under the app bar as you scroll. */
 main.phone .sub-head { top: calc(57px + env(safe-area-inset-top)); z-index: 15; }

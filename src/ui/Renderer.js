@@ -368,7 +368,8 @@ export const VIEWS = {
       const tooYoung = state.character.age < a.minAge;
       const cost = activityCost(state, a);
       return button(`${a.icon} ${activityLabel(state, a)}`, 'activities.do', { arg: a.id, disabled: done || tooYoung, hint: done ? 'Done this year' : tooYoung ? `Age ${a.minAge}+` : `${cost ? a.desc.replace(/\s*\(\$[\d,]+\)/g, '') : a.desc}${cost ? ` ($${cost.toLocaleString()})` : ''}` });
-    }).join('');
+    }).join('') + Object.keys(hobbiesOf(state)).map((id) => button(`🔁 Practise ${HOBBIES[id].label.toLowerCase()}`, 'hobbies.practise', { arg: id, disabled: Boolean(state.yearly[`hobby.practise.${id}`]), hint: state.yearly[`hobby.practise.${id}`] ? 'Done this year' : `${HOBBIES[id].icon} skill fades without it` })).join('');
+    // Your hobbies' practice sits with the activities (the Hobbies screen keeps events, clubs and taking one up).
     // One page, in sections you can jump between (the dock's Activities menu links straight to each).
     const parts = {
       // The nights out sit with the everyday activities too: the common things to do, one tap each.
