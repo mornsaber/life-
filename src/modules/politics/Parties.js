@@ -17,6 +17,8 @@ import { fromPacks } from '../world/packs/index.js';
 import { eraYear, PRESENT } from '../world/Eras.js';
 import { mainPartyOf, joinableParties, partySystem } from './PartySystem.js';
 import { partyHere } from './CommunistParty.js';
+import { realElectionsHere } from './VoterLife.js';
+import { compulsoryVoting } from './RealElections.js';
 
 /** The chamber's name of the day: under one-party rule, the Party's own (the Supreme Soviet, not the State Duma). */
 const chamberName = (state, body) => { const c = electionsHere(state) === 'sham' ? partyHere(state)?.congress : null; return c ? c.replace(/^the /, '') : body.name; };
@@ -48,7 +50,6 @@ export const PARTY_ROLES = {
 };
 export const PARTY_DUES = 60;
 /** Australia's fine for not voting (A$20), PPP. */
-const AU_NOT_VOTING_FINE = 14;
 
 const here = (state) => state.character.countryId ?? 'US';
 /** The main party of a bloc where you live, in the year you're living. */
@@ -116,6 +117,8 @@ export function ballotPrompt(ctx, body) {
     return;
   }
   const p = partyOf(state);
+  // History's own elections ask the ordinary voter (VoterLife.js); this ballot stays for party members.
+  if (!p && realElectionsHere(state)) return;
   // Two-year houses (the US House) would ask every other year for life: unless you're in a party,
   // you're asked at most every four years; the elections in between come and go in the log.
   const last = ((state.civic ??= {}).ballotAt ??= {})[body.id];
@@ -129,7 +132,7 @@ export function ballotPrompt(ctx, body) {
       { id: 'labor', label: `${PARTY_ICON.labor} Vote ${partyName(state, 'labor')}` },
       { id: 'business', label: `${PARTY_ICON.business} Vote ${partyName(state, 'business')}` },
       ...(p ? [{ id: 'canvass', label: `🚪 Knock doors for the ${partyName(state, p.bloc)}`, hint: 'Weekends all autumn' }] : []),
-      { id: 'skip', label: '🛋️ Stay home', hint: here(state) === 'AU' ? 'Voting is compulsory: a fine' : undefined },
+      { id: 'skip', label: '🛋️ Stay home', hint: compulsoryVoting(here(state), eraYear()) ? 'Voting is compulsory' : undefined },
     ],
     data: { bodyId: body.id },
   });
@@ -231,9 +234,10 @@ export const PartyModule = {
         return ctx.log(`You spent the campaign knocking on doors for the ${myPartyName(state)}.`, '🚪', 'good');
       }
       state.civic.ballots[data.bodyId] = { choice: optionId, ...(data.sham ? { sham: true } : {}) };
-      if (optionId === 'skip' && here(state) === 'AU') {
-        ctx.spend(AU_NOT_VOTING_FINE, 'Fine for not voting', { allowDebt: true });
-        ctx.log('You didn\'t vote. The Australian Electoral Commission sent a fine.', '📮', 'warn');
+      const must = optionId === 'skip' ? compulsoryVoting(here(state), eraYear()) : null;
+      if (must) {
+        if (must.fine) ctx.spend(ctx.today(must.fine), 'Fine for not voting', { allowDebt: true });
+        ctx.log(`You didn't vote. ${must.text}`, '📮', 'warn');
       }
     },
   },

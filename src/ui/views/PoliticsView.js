@@ -31,6 +31,7 @@ import { hemicycle, seatBar, partyLegend } from './PartyVisuals.js';
 import { partySystem, partyInfo } from '../../modules/politics/PartySystem.js';
 import { bodiesHere } from '../../modules/politics/Legislature.js';
 import { partyCard as memberPartyCard } from './CommunityView.js';
+import { voterCard } from './VoterCard.js';
 import { officeOrderFor } from '../../modules/politics/NationalOffices.js';
 import { stateIdOf } from '../../modules/life/Regions.js';
 import { ISSUES, ISSUE_IDS, platformView, ideology, ideologyLabel, credibility, recordOn } from '../../modules/politics/Platform.js';
@@ -294,7 +295,7 @@ export function chamberView(state) {
 export function partyTabView(state) {
   // Under a governor there are no voters to court on taxes and guns: the question is the colony's future.
   const colony = regimeHere(state)?.kind === 'colony';
-  return `${memberPartyCard(state)}${partyCard(state)}${oneParty(state) ? partyPostsCard(state) : colony ? colonialStanceCard(state) : platformCard(state)}`;
+  return `${memberPartyCard(state)}${voterCard(state)}${partyCard(state)}${oneParty(state) ? partyPostsCard(state) : colony ? colonialStanceCard(state) : platformCard(state)}`;
 }
 
 /** 📣 Campaign: the race you're in, and the offices you could run for. */
