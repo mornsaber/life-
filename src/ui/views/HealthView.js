@@ -9,6 +9,7 @@ import { genesOf, GENE_LABEL } from '../../modules/health/Genetics.js';
 import { medicineCard } from './MedicineCard.js';
 import { teethCard } from './TeethCard.js';
 import { outbreakCard } from './OutbreakCard.js';
+import { cosmeticCard } from './CosmeticCard.js';
 
 /** Family history, the genetic test, and prevention once you know. */
 function geneticsBlock(state) {
@@ -215,7 +216,7 @@ export function coverTab(state) {
 /** 🏃 Lifestyle: habits, screenings, vaccines, planning. */
 export function lifestyleTab(state) {
   const x = healthParts(state);
-  return x ? `${x.lifestyle}${x.prevention}${teethCard(state)}` : '';
+  return x ? `${x.lifestyle}${x.prevention}${teethCard(state)}${cosmeticCard(state)}` : '';
 }
 /** Every health card (for tests and the printout). */
 export function healthAll(state) {
