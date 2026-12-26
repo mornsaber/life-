@@ -448,6 +448,7 @@ import { GenderLivesModule } from './people/GenderLives.js';
 import { RaceRelationsModule } from './world/RaceRelations.js';
 import { ChildhoodByEraModule } from './people/ChildhoodByEra.js';
 import { HousingHistoryModule } from './realestate/HousingHistory.js';
+import { ReproductiveLawModule } from './people/ReproductiveLaw.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -536,4 +537,5 @@ export const MODULES = [
   RaceRelationsModule,
   ChildhoodByEraModule,
   HousingHistoryModule,
+  ReproductiveLawModule,
 ];

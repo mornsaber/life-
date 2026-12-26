@@ -2,6 +2,7 @@
  * People tab: family, partner, children, friends and exes, dating, and the
  * Legacy card (will, life insurance, 529 plans, estate estimate, lineage).
  */
+import { birthControlRow } from './BirthControlRow.js';
 import { menuScreen } from './MenuList.js';
 import { adoptionOpen } from '../../modules/people/Fertility.js';
 import { ivfOpen } from '../../modules/health/MedicineArrives.js';
@@ -375,7 +376,7 @@ function romance(state) {
       ${openWith(state, partner) ? `<p class="fine">🔓 Open since you were ${state.people.open.since}${state.people.open.theirs ? ` · ${esc(partner.firstName)} is seeing ${esc(state.people.open.theirs)}` : ''}. Seeing other people isn't cheating — but jealousy happens.</p>` : ''}`;
   }
   const family = partner && ['spouse', 'fiance', 'partner'].includes(partner.relation)
-    ? `<div class="toggle-row">${button(p.expecting ? '🤰 Baby on the way' : '👶 Try for a baby', 'people.tryForBaby', { variant: 'small', disabled: Boolean(p.expecting) || Boolean(state.yearly['people.baby']) })}</div>` : '';
+    ? `<div class="toggle-row">${button(p.expecting ? '🤰 Baby on the way' : '👶 Try for a baby', 'people.tryForBaby', { variant: 'small', disabled: Boolean(p.expecting) || Boolean(state.yearly['people.baby']) })}${birthControlRow(state)}</div>` : '';
   return card('Love Life', `${body}${family}
     ${familyPlanning(state)}
     ${age >= 18 ? `<div class="toggle-row">${button('🌃 Go out on the town', 'bonds.goOut', { variant: 'small', disabled: Boolean(state.yearly['bonds.goOut']), hint: partner ? 'Careful…' : 'Meet someone new' })}</div>` : ''}

@@ -24,6 +24,7 @@ import { skinToneOf, personTone } from '../people/SkinTone.js';
 import { africanDescent } from '../people/Ancestry.js';
 import { stateIdOf } from '../life/Regions.js';
 import { spouseOf } from '../people/People.js';
+import { reproductionRows } from '../people/ReproductiveLaw.js';
 import { standingVote, mixedByLaw } from '../world/Standing.js';
 import { statuteOverride, CIVIL_UNION_FROM, WOMEN_CREDIT_FROM } from '../politics/StatuteBook.js';
 export { CIVIL_UNION_FROM, WOMEN_CREDIT_FROM };
@@ -152,8 +153,7 @@ export function rightsSummary(state) {
   const rule = custodyRule(state);
   rows.push({ icon: '🧸', label: 'Custody', text: rule === 'father' ? 'Children belong to their father: a divorced mother may lose them.' : rule === 'tender' ? 'Young children usually go to their mother; fathers get visits.' : 'The court decides by the child\'s best interests; joint custody is common.', bad: (rule === 'father' && her) || (rule === 'tender' && !her) });
   if (statuteIn(state, 'sodomyLaw') && historic(state)) rows.push({ icon: '🚫', label: 'Private life', text: `Sex between men is a crime${DECRIMINALIZED[c] ? ` (until ${DECRIMINALIZED[c]})` : ''}.`, bad: !her });
-  if (her || state.people?.list?.some((p) => p.relation === 'spouse' && p.gender === 'female')) {
-    rows.push({ icon: '🏥', label: 'Abortion', text: statuteIn(state, 'abortion') ? 'Lawful, by a doctor.' : 'A crime.', bad: !statuteIn(state, 'abortion') });
-  }
+  // Abortion, contraception and the age of consent, in the detail of the day (people/ReproductiveLaw.js).
+  rows.push(...reproductionRows(state, { her: her || state.people?.list?.some((p) => p.relation === 'spouse' && p.gender === 'female') }));
   return rows;
 }
