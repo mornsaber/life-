@@ -460,6 +460,7 @@ import { ForeignCommissionModule } from './military/ForeignCommission.js';
 import { USVolunteerLifeModule } from './emergency/USVolunteerLife.js';
 import { VolunteersAbroadModule } from './emergency/AbroadYears.js';
 import { TeethModule } from './health/Teeth.js';
+import { WarMindsModule } from './military/WarMinds.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -560,4 +561,5 @@ export const MODULES = [
   USVolunteerLifeModule,
   VolunteersAbroadModule,
   TeethModule,
+  WarMindsModule,
 ];
