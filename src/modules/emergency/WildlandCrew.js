@@ -48,7 +48,7 @@ export const WildlandCrew = {
       text: 'The wind shifted and the fire is running toward your crew. Your escape route is filling with smoke.',
       options: [
         { id: 'escape', label: 'Lead the crew to the safety zone now', cert: 'wildlandFF1', success: 0.85, risk: 0.3, xp: 30, stat: 'smarts', heroic: true, save: true, successText: 'Everyone made the black with minutes to spare.', failText: 'You made it, but two crew members were burned.' },
-        { id: 'shelter', label: 'Deploy fire shelters', success: 0.6, risk: 0.65, xp: 26, save: true, successText: 'The front passed over. Everyone climbed out alive.', failText: 'The heat was brutal. Hospital for everyone.' },
+        { id: 'shelter', from: 1960, label: 'Deploy fire shelters', success: 0.6, risk: 0.65, xp: 26, save: true, successText: 'The front passed over. Everyone climbed out alive.', failText: 'The heat was brutal. Hospital for everyone.' },
       ],
     },
     {

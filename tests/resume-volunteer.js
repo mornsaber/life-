@@ -20,6 +20,7 @@ const clean = (html) => { const i = html.search(/NaN|undefined|\[object/); asser
 function volunteer(cc, year) {
   const e = new Engine({ store: new Store(mem()), rng: new Random(3), modules: MODULES });
   const st = e.newLife({ countryId: cc, startYear: year });
+  st.character.gender = 'male'; // (an American fire company of 1912 took only men: USVolunteerLife.js)
   while (st.character.age < 22) { st.prompts = []; st.stats.health = 90; e.ageUp(); }
   st.prompts = [];
   e.dispatch('emergency.join', 'fire');

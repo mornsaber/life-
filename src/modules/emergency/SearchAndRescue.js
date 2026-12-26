@@ -73,7 +73,7 @@ export const SearchAndRescue = {
       id: 'avalanche', title: '🏔️ Avalanche Burial',
       text: 'An avalanche buried two backcountry skiers. The clock is running — survival odds drop fast after 15 minutes.',
       options: [
-        { id: 'beacon', label: 'Beacon search and probe line', cert: 'avalanche', success: 0.8, risk: 0.35, xp: 35, heroic: true, save: true, successText: 'You located and dug out both skiers alive.', failText: 'You got one out alive. The other was too deep.' },
+        { id: 'beacon', from: 1970, label: 'Beacon search and probe line', cert: 'avalanche', success: 0.8, risk: 0.35, xp: 35, heroic: true, save: true, successText: 'You located and dug out both skiers alive.', failText: 'You got one out alive. The other was too deep.' },
         { id: 'k9', label: 'Run your K9 across the debris', cert: 'k9Handler', success: 0.75, risk: 0.3, xp: 30, save: true, successText: 'Your dog pinpointed the first victim in four minutes.', failText: 'Wind-loaded snow masked the scent.' },
         { id: 'dig', label: 'Dig where the debris looks deepest', success: 0.3, risk: 0.3, xp: 15, save: true, successText: 'A lucky guess — you hit a ski pole and dug down to them.', failText: 'Wrong spot. A second slide forced everyone off the slope.' },
       ],

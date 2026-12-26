@@ -41,11 +41,11 @@ export const CivilAirPatrol = {
       options: [
         { id: 'fly', label: 'Fly an expanding-square search at first light', cert: 'privatePilot', success: 0.7, risk: 0.2, xp: 32, stat: 'smarts', heroic: true, save: true, successText: 'You spotted the wreck on a ridge. Both survivors were airlifted out.', failText: 'Clouds socked in the ridgeline; another crew found it two days later.' },
         { id: 'scan', label: 'Fly as scanner and watch the terrain', cert: 'landNav', success: 0.6, risk: 0.15, xp: 24, save: true, successText: 'You caught a glint of aluminum below the tree line.', failText: 'Hours of trees and nothing else.' },
-        { id: 'ground', label: 'Work the ground team at the base', success: 0.75, risk: 0.05, xp: 12, successText: 'Your phone-records analysis narrowed the search box.', failText: 'Long hours on the radio; no break in the case.' },
+        { id: 'ground', from: 2000, label: 'Work the ground team at the base', success: 0.75, risk: 0.05, xp: 12, successText: 'Your phone-records analysis narrowed the search box.', failText: 'Long hours on the radio; no break in the case.' },
       ],
     },
     {
-      id: 'elt', title: '📡 Emergency Beacon Going Off',
+      id: 'elt', from: 1982, title: '📡 Emergency Beacon Going Off',
       text: 'Satellites picked up an emergency locator transmitter near the regional airport at 2 a.m.',
       options: [
         { id: 'df', label: 'Track it with a direction finder', cert: 'landNav', success: 0.85, risk: 0.05, xp: 18, stat: 'smarts', successText: 'An ELT in a hangar was set off by a hard landing. You silenced it.', failText: 'The signal bounced off hangars all night.' },
@@ -53,10 +53,10 @@ export const CivilAirPatrol = {
       ],
     },
     {
-      id: 'floodPhotos', title: '📸 Flood Damage Assessment',
+      id: 'floodPhotos', from: 1993, title: '📸 Flood Damage Assessment',
       text: 'After a major flood, the state needs aerial photos of damaged levees and roads.',
       options: [
-        { id: 'drone', label: 'Fly drone survey grids', cert: 'drone', success: 0.85, risk: 0.05, xp: 20, successText: 'Your imagery showed a levee about to fail. Crews evacuated a town in time.', failText: 'Wind grounded the drones for the day.' },
+        { id: 'drone', from: 2015, label: 'Fly drone survey grids', cert: 'drone', success: 0.85, risk: 0.05, xp: 20, successText: 'Your imagery showed a levee about to fail. Crews evacuated a town in time.', failText: 'Wind grounded the drones for the day.' },
         { id: 'sortie', label: 'Fly photo sorties in the aircraft', cert: 'privatePilot', success: 0.8, risk: 0.15, xp: 24, successText: 'Hundreds of geotagged photos reached the emergency managers by nightfall.', failText: 'Turbulence ruined half the photos.' },
         { id: 'sort', label: 'Sort and tag photos at the incident base', success: 0.9, risk: 0, xp: 10, successText: 'Your tagging sped up the damage reports.', failText: 'The servers crashed; the work was lost.' },
       ],
@@ -67,6 +67,15 @@ export const CivilAirPatrol = {
       options: [
         { id: 'track', label: 'Backtrack along the last waypoints', cert: 'landNav', success: 0.85, risk: 0.05, xp: 16, save: true, successText: 'You found her sitting by a creek, exactly where she was taught to stop.', failText: 'Night fell; the county SAR team found her.' },
         { id: 'call', label: 'Call it in to the sheriff right away', success: 0.9, risk: 0, xp: 8, successText: 'Deputies found her on a logging road within an hour.', failText: 'It took until morning.' },
+      ],
+    },
+    // The Coastal Patrol, March 1942 – August 1943: civilian pilots hunting U-boats off the Atlantic and Gulf coasts.
+    {
+      id: 'uboat', from: 1942, until: 1944, title: '🌊 Coastal Patrol — Oil Slick off the Coast',
+      text: 'On patrol from the coastal base you spot an oil slick and a dark shape under the water, five miles off the beach.',
+      options: [
+        { id: 'radio', label: 'Circle, mark it with smoke and radio the Navy', success: 0.8, risk: 0.15, xp: 30, stat: 'smarts', successText: 'A Navy bomber came out on your position. The U-boat dived and the convoy passed.', failText: 'The shape was gone before help came.' },
+        { id: 'low', label: 'Go down low over it for a closer look', success: 0.55, risk: 0.5, xp: 34, heroic: true, successText: 'It was a U-boat; it crash-dived under you. Your report put the convoy on a new course.', failText: 'Your engine coughed low over the cold sea and you limped back to the field.' },
       ],
     },
   ],
