@@ -23,6 +23,7 @@ import { startCountries, sortName } from '../modules/world/StartCountries.js';
 import { bornIn, settleIn } from '../modules/world/Habitation.js';
 import { flagImg } from './Flags.js';
 import { flagSpec } from './Flags.js';
+import { ribbonFor } from './DressRules.js';
 import { promptCategory, shortText, surpriseOptions } from './PromptCards.js';
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -235,26 +236,8 @@ export function ribbon(raw, { device = null, count = 1, title = '' } = {}) {
   return `<span class="ribbon" style="background:linear-gradient(90deg, ${stops})" title="${esc(title)}">${marks}</span>`;
 }
 
-/* Honours that don't define a ribbon get one of their own, worked out from the name so the same
-   award always looks the same and different awards never share the default. */
-const RIBBON_PALETTE = ['#1f3f8f', '#c8102e', '#f2c400', '#0a7d3b', '#6b2c91', '#e8742a', '#00a3c4', '#7a1f1f', '#2e2e2e', '#ffffff', '#4a8c2a', '#d64f9b', '#8a6d3b', '#14335c'];
-const hashOf = (str) => { let h = 2166136261; for (const ch of String(str)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
-export function ribbonFor(h) {
-  if (Array.isArray(h.ribbon) && h.ribbon.length) return h.ribbon;
-  const key = h.order ?? h.baseName ?? h.name ?? h.id ?? '';
-  const n = hashOf(key);
-  const pick = (i) => RIBBON_PALETTE[(n >>> (i * 4)) % RIBBON_PALETTE.length];
-  const a = pick(0); let b = pick(1); let c = pick(2);
-  if (b === a) b = RIBBON_PALETTE[(RIBBON_PALETTE.indexOf(a) + 5) % RIBBON_PALETTE.length];
-  if (c === a || c === b) c = RIBBON_PALETTE[(RIBBON_PALETTE.indexOf(b) + 3) % RIBBON_PALETTE.length];
-  switch (n % 5) {
-    case 0: return [[a, 3], [b, 1], [a, 3]]; // a centre stripe
-    case 1: return [[b, 1], [a, 4], [b, 1]]; // edge stripes
-    case 2: return [[a, 1], [b, 1], [c, 1]]; // three bands
-    case 3: return [[a, 2], [b, 1], [c, 1], [b, 1], [a, 2]]; // stripes within stripes
-    default: return [[a, 1], [c, 1], [a, 1], [c, 1], [a, 1]]; // pinstripes
-  }
-}
+/* Honours that don't define a ribbon get one of their own (ui/DressRules.js), the same in the medal case and on the uniform. */
+export { ribbonFor };
 /** What kind of insignia an honour is, for its shape in the medal case. */
 export function insigniaKind(h) {
   if (h.sport && /gold/i.test(h.name)) return 'gold';
