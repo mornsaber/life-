@@ -9,7 +9,8 @@
  *   Foreign advisor   a retired officer (major and up) can be hired by a developing country to
  *                     build its army: a contract general's rank, a large tax-free salary, and
  *                     a force to raise — training, a staff college, an anti-corruption purge.
- *                     The army you build may one day turn on its own government
+ *                     The army you build may one day turn on its own government. The rank is real
+ *                     (that army's own general's rank, insignia and benefits: ForeignCommission.js)
  *
  * state.regime.plot = { cc, support, years }
  * state.foreignAdvisor = { cc, title, years, term, readiness, college, salary }
@@ -21,6 +22,9 @@ import { coupProne } from '../world/Regimes.js';
 import { coup, militaryRule } from '../world/Coups.js';
 import { rankTitles } from './MilitaryEngine.js';
 import { OFFICES } from '../politics/Offices.js';
+import { grantCommission, endCommission, commissionRank, homeRule, seekApproval } from './ForeignCommission.js';
+import { sovereignIn } from '../world/HistoricalData.js';
+import { yearNow } from '../world/Eras.js';
 
 const here = (state) => state.character.countryId ?? 'US';
 const svcOf = (state) => state.military?.service ?? null;
@@ -48,7 +52,9 @@ export function canAdvise(state) {
 }
 /** Three armies asking this year. */
 export function clientOffers(state) {
-  const pool = CLIENT_ARMIES.filter((c) => COUNTRIES[c] && c !== here(state));
+  // Only states that exist that year (no UAE before 1971, no South Sudan before 2011).
+  const pool = CLIENT_ARMIES.filter((c) => COUNTRIES[c] && c !== here(state) && sovereignIn(c, yearNow(state)));
+  if (!pool.length) return [];
   const seed = state.character.age * 13 + (state.world?.seed ?? 3);
   return [0, 1, 2].map((i) => pool[(seed + i * 11) % pool.length]).filter((c, i, a) => a.indexOf(c) === i);
 }
@@ -58,9 +64,15 @@ function startAdvising(ctx, cc) {
   const h = retiredOfficer(state);
   const gulf = ['AE', 'QA', 'OM', 'BH', 'KW'].includes(cc);
   const star = Math.min(3, Math.max(1, (h.grade ?? 4) - 4));
-  const title = `${['Brigadier General', 'Major General', 'Lieutenant General'][star - 1]} (contract), Adviser to the Chief of Defence Staff`;
-  state.foreignAdvisor = { cc, title, years: 0, term: 3, readiness: ctx.rng.int(15, 35), college: false, salary: gulf ? 320000 : 180000 };
-  ctx.log(`${COUNTRIES[cc].flag} ${COUNTRIES[cc].name} hired you to rebuild its armed forces: ${title}. A villa, a driver, a tax-free salary and an army that barely exists on paper.`, '🎖️', 'milestone');
+  // The general's rank in that army's own words (Amid, Général de brigade, Sareeye Guuto).
+  const rank = commissionRank(cc, 5 + star);
+  const title = `${rank.title} (contract), Adviser to the Chief of Defence Staff`;
+  const salary = gulf ? 320000 : 180000;
+  // An American retiree asks the service secretary and the State Department first (37 U.S.C. 908).
+  const approved = homeRule(state) === 'us908' ? seekApproval(ctx, cc) : undefined;
+  state.foreignAdvisor = { cc, title, years: 0, term: 3, readiness: ctx.rng.int(15, 35), college: false, salary };
+  ctx.log(`${COUNTRIES[cc].flag} ${COUNTRIES[cc].name} hired you to rebuild its armed forces: ${title}. An army that barely exists on paper.`, '🎖️', 'milestone');
+  grantCommission(ctx, { cc, grade: 5 + star, years: 3, source: 'kingmakers', approved, pay: salary, paySource: `Military adviser — ${COUNTRIES[cc].name}` });
 }
 
 function advisorYear(ctx) {
@@ -80,24 +92,27 @@ function advisorYear(ctx) {
     coup(ctx, a.cc);
     a.readiness = Math.max(0, a.readiness - 20);
     ctx.log(`${COUNTRIES[a.cc].flag} The officers you trained seized power in ${COUNTRIES[a.cc].name}. Your contract is under review by the new junta.`, '🪖', 'bad');
-    if (rng.chance(0.5)) return endAdvising(ctx, 'The junta sent the foreign advisers home.');
+    if (rng.chance(0.5)) return endAdvising(ctx, 'The junta sent the foreign advisers home.', { dismissed: true });
   }
   if (a.years >= a.term) {
     if (a.readiness >= 55 && rng.chance(0.7)) {
       a.term += 3;
+      if (state.foreignCommission) state.foreignCommission.until += 3;
       ctx.log(`${COUNTRIES[a.cc].flag} The ministry renewed your contract for three more years: readiness has gone from paper to ${a.readiness}%.`, '✍️', 'good');
     } else return endAdvising(ctx, 'Your contract ended.');
   }
   return undefined;
 }
 
-function endAdvising(ctx, why) {
+function endAdvising(ctx, why, { dismissed = false } = {}) {
   const { state } = ctx;
   const a = state.foreignAdvisor;
   if (!a) return;
   (state.military.advisorHistory ??= []).push({ cc: a.cc, title: a.title, years: a.years, readiness: a.readiness });
   state.foreignAdvisor = null;
   ctx.log(`${why} You leave ${COUNTRIES[a.cc].name}'s army at ${a.readiness}% readiness after ${a.years} year${a.years === 1 ? '' : 's'}.`, '🎖️', a.readiness >= 60 ? 'good' : 'info');
+  // Decorated after a term that built something; the rank kept as an honorary title unless you were thrown out.
+  endCommission(ctx, { success: !dismissed && a.readiness >= 50, honorary: !dismissed });
 }
 
 export const KingmakersModule = {
@@ -119,11 +134,11 @@ export const KingmakersModule = {
       }
     }
     // Headhunters for retired officers.
-    if (canAdvise(state).ok && rng.chance(0.12) && !state.prompts.some((x) => x.type === 'kingmakers.offer')) {
+    if (canAdvise(state).ok && rng.chance(0.12) && !state.prompts.some((x) => x.type === 'kingmakers.offer') && clientOffers(state).length) {
       const offers = clientOffers(state);
       ctx.prompt({
         type: 'kingmakers.offer', icon: '🎖️', title: 'A Foreign Army Calls',
-        text: 'A defence ministry wants a retired officer to rebuild its forces: a contract general\'s rank and a large tax-free salary.',
+        text: `A defence ministry wants a retired officer to rebuild its forces: a general's rank in its own army, a residence permit, a house and a driver, and a large salary.${homeRule(state) === 'us908' ? ' You\'ll need your service\'s and the State Department\'s approval to work for a foreign government, or your retired pay is withheld.' : ''}`,
         options: [...offers.map((cc) => ({ id: cc, label: `${COUNTRIES[cc].flag} ${COUNTRIES[cc].name}` })), { id: 'no', label: '🏡 Stay retired' }],
       });
     }
@@ -212,7 +227,7 @@ export const KingmakersModule = {
         a.readiness = clamp(a.readiness + 12, 0, 100);
         return ctx.log(`${COUNTRIES[a.cc].flag} You struck 4,000 ghost soldiers off the payroll and jailed a quartermaster general. Readiness ${a.readiness}%.`, '🧹', 'good');
       }
-      return endAdvising(ctx, 'You named the wrong general. The minister — his cousin — terminated your contract.');
+      return endAdvising(ctx, 'You named the wrong general. The minister — his cousin — terminated your contract.', { dismissed: true });
     },
     /** Take one of this year's offers directly. arg: country code. */
     advise(ctx, cc) {

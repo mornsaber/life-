@@ -73,6 +73,8 @@ export function awardForeign(ctx, s) {
   const e = eminence(state) + (state.royal?.reigning ? 300 : state.royal ? 120 : 0);
   let idx = tiers.findLastIndex((t) => e >= t.min * 0.9);
   if (idx < 0) idx = 0;
+  // A grade fixed by the occasion (a contract officer's end-of-term decoration: military/ForeignCommission.js).
+  if (s.tier != null) idx = Math.min(s.tier, tiers.length - 1);
   const prior = state.honors.find((h) => h.source === 'foreign' && h.country === s.cc && h.foreignTier != null);
   if (prior && prior.foreignTier >= idx) return false;
   const t = tiers[idx];

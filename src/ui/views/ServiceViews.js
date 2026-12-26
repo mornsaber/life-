@@ -43,6 +43,7 @@ import { nationalBranchIds, FORCES, armyReserveIsGuard } from '../../modules/wor
 import { isAbroad, COUNTRIES } from '../../modules/world/Countries.js';
 import { serviceCountryOf as countryOf } from '../../modules/military/MilitaryEngine.js';
 import { canPlot, canAdvise, clientOffers } from '../../modules/military/Kingmakers.js';
+import { foreignCommissionCard } from './ForeignCommissionCard.js';
 import { pmcEligibility, pmcOffers, pmcRisk } from '../../modules/career/PmcContracts.js';
 import { reserveStanding, ssoEligibility } from '../../modules/military/MerchantReserve.js';
 import { warIn } from '../../modules/world/War.js';
@@ -308,7 +309,7 @@ export function militaryView(state) {
   const deserter = state.military.deserter
     ? card('Wanted: Desertion', `<p class="neg">You deserted the ${esc(branchOf(state.military.deserter).name)} at age ${state.military.deserter.age}. ${state.military.deserter.nation && state.military.deserter.nation !== 'US' ? 'A warrant' : 'A federal warrant'} stays open — desertion has no statute of limitations. If you're caught: court-martial, prison and a dishonorable discharge.</p>`, { icon: '🏃', accent: 'red' })
     : '';
-  if (!svc) return `${deserter}${selectiveServiceCard(state)}${retiredListCard(state)}${veteranCard(state)}${retiredFrom(state) ? '' : recruitingOffice(state)}${contractMarketCard(state)}${merchantReserveCard(state)}${kingmakerCard(state)}${foreignForcesCard(state)}${history}`;
+  if (!svc) return `${deserter}${selectiveServiceCard(state)}${retiredListCard(state)}${veteranCard(state)}${retiredFrom(state) ? '' : recruitingOffice(state)}${contractMarketCard(state)}${merchantReserveCard(state)}${kingmakerCard(state)}${foreignCommissionCard(state)}${foreignForcesCard(state)}${history}`;
 
   const branch = branchOf(svc);
   const rank = rankOf(svc);
