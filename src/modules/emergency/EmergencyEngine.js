@@ -91,6 +91,17 @@ for (const svc of Object.values(SERVICES)) {
     enumerable: true,
   });
 }
+/**
+ * Who may join, and the unit you join, by country and era (USVolunteerLife.js registers the American
+ * rules: fire companies that took only men, segregated companies under Jim Crow). A rule returns a
+ * reason to refuse (or null); a unit rule returns the unit's name (or null).
+ */
+const JOIN_RULES = [];
+const UNIT_RULES = [];
+export const addJoinRule = (fn) => { JOIN_RULES.push(fn); };
+export const addUnitRule = (fn) => { UNIT_RULES.push(fn); };
+/** In its day: a call or a choice with `from`/`until` happens only in those years (no AED in 1880). */
+const inDay = (x, y) => (x.from ?? -Infinity) <= y && y < (x.until ?? Infinity);
 /** A certification counts toward a rank or a call only once it exists (no Firefighter I before 1975). */
 const certMissing = (state, c) => Boolean(c) && credentialRequired(state, c) && !hasCredential(state, c);
 export const SERVICE_LIST = Object.values(SERVICES);
@@ -115,6 +126,7 @@ export function joinEligibility(state, serviceId) {
   if (!volunteerServiceHere(state.character.countryId, serviceId)) return { ok: false, reason: 'No such service here' };
   if (!orgInEra(state, `svc:${serviceId}`)) return { ok: false, reason: `Not founded yet (from about ${orgFrom(`svc:${serviceId}`)})` };
   if (state.character.age < svc.minAge) return { ok: false, reason: `Must be ${svc.minAge}+` };
+  for (const rule of JOIN_RULES) { const reason = rule(state, serviceId); if (reason) return { ok: false, reason }; }
   if (state.legal.incarceration) return { ok: false, reason: 'Incarcerated' };
   if (isOnActiveDuty(state)) return { ok: false, reason: 'On active duty' };
   if (hasFelony(state)) return { ok: false, reason: 'Fails background check' };
@@ -184,13 +196,16 @@ function dispatchPrompt(ctx, serviceId) {
   const { state } = ctx;
   const svc = SERVICES[serviceId];
   const member = state.emergency[serviceId];
-  const call = pickFresh(ctx.rng, state, `dispatch.${serviceId}`, svc.dispatches);
+  const y = eraYear();
+  const pool = svc.dispatches.filter((c) => inDay(c, y));
+  const call = pickFresh(ctx.rng, state, `dispatch.${serviceId}`, pool.length ? pool : svc.dispatches);
+  const inEra = call.options.filter((o) => inDay(o, y));
   ctx.prompt({
     type: 'emergency.dispatch',
     icon: svc.icon,
     title: `${svc.short} Dispatch — ${call.title}`,
     text: `${member.unit}\n${call.text}`,
-    options: call.options.map((o) => {
+    options: (inEra.length ? inEra : call.options).map((o) => {
       const locked = optionLocked(state, member, o);
       return {
         id: o.id,
@@ -289,6 +304,7 @@ function unitFor(ctx, svc) {
   const localName = cc !== 'US' ? VOLUNTEER_SERVICES[cc]?.[svc.id] : null;
   if (localName) return `${localName} — ${town}`;
   if (cc !== 'US') return `${svc.name} — ${town}`;
+  for (const rule of UNIT_RULES) { const name = rule(ctx.state, svc, town); if (name) return name; }
   return usUnit(ctx.rng, svc, town, REGIONS[ctx.state.character.regionId]) ?? ctx.rng.pick(svc.units);
 }
 /**
@@ -308,8 +324,10 @@ const US_UNITS = {
   sar: [(t) => `${t} Search and Rescue`, (t) => `${t} Mountain Rescue`],
   skiPatrol: [(t) => `${t} Ski Patrol`],
 };
+/** Before about 1900 a town's volunteers were its engine, hose and hook-and-ladder companies, not a "department" with stations. */
+const US_UNITS_EARLY = { fire: [(t, n) => `${t} Engine Company No. ${n}`, (t, n) => `${t} Hose Company No. ${n}`, (t, n) => `${t} Hook and Ladder Company No. ${n}`] };
 function usUnit(rng, svc, town, region) {
-  const forms = US_UNITS[svc.id];
+  const forms = (eraYear() < 1900 && US_UNITS_EARLY[svc.id]) || US_UNITS[svc.id];
   if (!forms || !region || town === 'your town') return null;
   return rng.pick(forms)(town, rng.int(1, 14));
 }

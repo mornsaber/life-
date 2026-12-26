@@ -39,7 +39,7 @@ export const RedCross = {
       id: 'houseFire', title: '🔥 3 A.M. House Fire',
       text: 'A family of five lost everything in a house fire. They\'re standing on the curb in pajamas.',
       options: [
-        { id: 'casework', label: 'Open a case: hotel, debit card, recovery plan', cert: 'ics300', success: 0.9, risk: 0, xp: 18, stat: 'smarts', successText: 'They slept in a hotel that night with money for clothes and a caseworker in the morning.', failText: 'Every hotel was full; they slept at a church.' },
+        { id: 'casework', from: 2000, label: 'Open a case: hotel, debit card, recovery plan', cert: 'ics300', success: 0.9, risk: 0, xp: 18, stat: 'smarts', successText: 'They slept in a hotel that night with money for clothes and a caseworker in the morning.', failText: 'Every hotel was full; they slept at a church.' },
         { id: 'comfort', label: 'Sit with the kids and bring blankets', success: 0.95, risk: 0, xp: 10, successText: 'The youngest fell asleep on your shoulder.', failText: 'The kids were inconsolable.' },
       ],
     },
@@ -61,11 +61,20 @@ export const RedCross = {
       ],
     },
     {
-      id: 'bloodShortage', title: '🩸 Emergency Blood Shortage',
+      id: 'bloodShortage', from: 1948, title: '🩸 Emergency Blood Shortage',
       text: 'After a mass-casualty crash, the regional blood supply is down to a day.',
       options: [
         { id: 'drive', label: 'Organize an emergency blood drive', success: 0.85, risk: 0, xp: 14, successText: '312 donors in one day.', failText: 'Turnout was disappointing.' },
         { id: 'donate', label: 'Donate and drive donors in', success: 0.95, risk: 0, xp: 8, save: true, successText: 'Your O-negative went straight to the trauma center.', failText: 'You were deferred for low iron.' },
+      ],
+    },
+    // The long years before disaster action teams: flood relief, from the chapter's church-hall shelter.
+    {
+      id: 'floodRelief', until: 1975, title: '🌊 Flood Relief',
+      text: 'The river came over its banks overnight. Families wade into the church hall with nothing but what they carry.',
+      options: [
+        { id: 'canteen', label: 'Run the canteen: soup, coffee and bread', success: 0.88, risk: 0.05, xp: 16, successText: 'Hundreds fed in the first day.', failText: 'The stoves gave out and the food ran short.' },
+        { id: 'clothing', label: 'Sort the clothing and blankets and register families', success: 0.85, risk: 0, xp: 14, successText: 'Every family left with a card, dry clothes and a place to sleep.', failText: 'The register was a mess; some families were missed.' },
       ],
     },
   ],

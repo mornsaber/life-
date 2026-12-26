@@ -9,6 +9,8 @@ import { createEmployer, careerServiceHere, nearestCareerRegion, cityName } from
 import { applicationEligibility, bestEntryLevel, hire } from '../career/CareerEngine.js';
 import { getProfession } from '../career/JobTrees.js';
 import { hasCredential } from '../credentials/LicensingEngine.js';
+import { getCredential } from '../credentials/CredentialRegistry.js';
+import { credentialExists } from '../world/Eras.js';
 import { levelById } from '../career/Ladder.js';
 import { MAX_STEP } from '../career/PayGrades.js';
 import { recalcSalary } from '../career/Compensation.js';
@@ -76,6 +78,19 @@ export function offerJob(ctx, serviceId, member, svc, professionId) {
   return true;
 }
 
+/**
+ * What American career departments hire on: from the 1980s most wanted Firefighter I/II and an EMT
+ * card before the academy (approximation: the exact list is each city's), and private and county
+ * EMS services hired paramedics first. Holding them shortens the odds; the failure note says so.
+ */
+export function hiringEdge(state, serviceId) {
+  if ((state.character?.countryId ?? 'US') !== 'US') return { bonus: 0, missing: null };
+  const want = { fire: ['ff2', 'emt'], ambulance: ['paramedic'] }[serviceId]?.filter((id) => credentialExists(state, id)) ?? [];
+  if (!want.length) return { bonus: 0, missing: null };
+  const lack = want.filter((id) => !hasCredential(state, id));
+  return { bonus: lack.length ? 0 : 0.15, missing: lack.length ? `Most hire candidates who already hold ${lack.map((id) => getCredential(id)?.name ?? id).join(' and ')}.` : null };
+}
+
 /** Ask the career service for a post (once a year): units back their own. */
 export function applyForCareer(ctx, serviceId, svc) {
   const { state, rng } = ctx;
@@ -88,8 +103,9 @@ export function applyForCareer(ctx, serviceId, svc) {
   if (state.career.job?.professionId === professionId) return ctx.toast('You already work there.', 'warn');
   bumpYearly(state, `emergency.apply.${serviceId}`);
   const same = sameService(state, serviceId, member, professionId);
-  const odds = 0.3 + member.rankIndex * 0.06 + Math.min(member.years, 8) * 0.03 + (same ? 0.15 : 0);
-  if (!rng.chance(Math.min(0.9, odds))) return ctx.log(`You applied for a career post with the ${getProfession(professionId).name.toLowerCase()} service. Not this round — they took candidates with more experience.`, '📭', 'warn');
+  const edge = hiringEdge(state, serviceId);
+  const odds = 0.3 + member.rankIndex * 0.06 + Math.min(member.years, 8) * 0.03 + (same ? 0.15 : 0) + edge.bonus;
+  if (!rng.chance(Math.min(0.9, odds))) return ctx.log(`You applied for a career post with the ${getProfession(professionId).name.toLowerCase()} service. Not this round — they took candidates with more experience.${edge.missing ? ` ${edge.missing}` : ''}`, '📭', 'warn');
   return offerJob(ctx, serviceId, member, svc, professionId);
 }
 

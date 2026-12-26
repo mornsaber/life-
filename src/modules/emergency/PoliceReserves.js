@@ -42,7 +42,7 @@ export const PoliceReserves = {
       text: 'You stop a car for running a red light. The driver is sweating and keeps reaching under the seat.',
       options: [
         { id: 'cover', label: 'Order hands on the wheel, call for cover', success: 0.86, risk: 0.12, xp: 15, successText: 'Cover arrived; you found an unregistered handgun and made a clean arrest.', failText: 'The driver sped off before cover arrived.' },
-        { id: 'dui', label: 'Run standardized field sobriety tests', cert: 'trafficEnforcement', success: 0.85, risk: 0.1, xp: 22, stat: 'smarts', successText: 'He blew a 0.16. A dangerous driver is off the road.', failText: 'The case got tossed on a procedural error.' },
+        { id: 'dui', from: 1980, label: 'Run standardized field sobriety tests', cert: 'trafficEnforcement', success: 0.85, risk: 0.1, xp: 22, stat: 'smarts', successText: 'He blew a 0.16. A dangerous driver is off the road.', failText: 'The case got tossed on a procedural error.' },
         { id: 'passenger', label: 'Tactical passenger-side approach', success: 0.75, risk: 0.25, xp: 18, successText: 'You caught him stuffing drugs under the seat. Clean arrest.', failText: 'He swung the door into you during the approach.' },
         { id: 'search', label: 'Search the car without probable cause', success: 0.5, risk: 0.08, xp: 5, complaint: true, successText: 'You found contraband — but the DA is uneasy about the search.', failText: 'Nothing found. The driver filed a complaint.' },
       ],
@@ -57,7 +57,7 @@ export const PoliceReserves = {
       ],
     },
     {
-      id: 'crowd', title: '🎡 Fight at the County Fair',
+      id: 'crowd', from: 2008, title: '🎡 Fight at the County Fair',
       text: 'A brawl breaks out near the midway. A crowd is forming and phones are out.',
       options: [
         { id: 'wade', label: 'Wade in and separate the fighters', success: 0.6, risk: 0.35, xp: 18, stat: 'fitness', complaint: true, successText: 'You broke it up without anyone seriously hurt.', failText: 'A viral video shows you shoving a bystander.' },
@@ -100,7 +100,7 @@ export const PoliceReserves = {
       ],
     },
     {
-      id: 'missing', title: '🧒 Missing Child at the Mall',
+      id: 'missing', from: 1985, title: '🧒 Missing Child at the Mall',
       text: 'A four-year-old has been missing for twenty minutes. The parents are frantic.',
       options: [
         { id: 'lockdown', label: 'Lock down the exits and check the cameras', cert: 'fto', success: 0.85, risk: 0.05, xp: 25, stat: 'smarts', save: true, successText: 'Camera 14: he was asleep in a furniture display. Reunited in minutes.', failText: 'It took hours; he was found two stores over, safe.' },
@@ -116,7 +116,7 @@ export const PoliceReserves = {
       ],
     },
     {
-      id: 'overdose', title: '💉 Overdose in a Parked Car',
+      id: 'overdose', from: 2014, title: '💉 Overdose in a Parked Car',
       text: 'A man is slumped over the wheel, lips blue, needle in his lap.',
       options: [
         { id: 'narcan', label: 'Administer naloxone and rescue breaths', success: 0.82, risk: 0.05, xp: 22, save: true, successText: 'He gasped back to life. He was not grateful, but he was alive.', failText: 'Fentanyl; it took three doses and he still went to the ICU.' },
@@ -124,11 +124,20 @@ export const PoliceReserves = {
       ],
     },
     {
-      id: 'scam', title: '📞 Elder Fraud Report',
+      id: 'scam', from: 2012, title: '📞 Elder Fraud Report',
       text: 'An 84-year-old says "the IRS" made her buy $9,000 in gift cards.',
       options: [
         { id: 'trace', label: 'Trace the gift cards before they are drained', cert: 'trafficEnforcement', success: 0.5, risk: 0, xp: 20, stat: 'smarts', successText: 'You froze $6,000 of it. She baked the station a pie.', failText: 'Drained within the hour.' },
         { id: 'report', label: 'Take the report and connect her with Adult Protective Services', success: 0.95, risk: 0, xp: 12, successText: 'APS set up safeguards on her accounts.', failText: 'She was scammed again a month later.' },
+      ],
+    },
+    // The Second World War: auxiliary police enforce the blackout and the air-raid drills.
+    {
+      id: 'blackout', from: 1942, until: 1946, title: '🕯️ Blackout Drill',
+      text: 'The sirens have sounded for a blackout drill. A house on your beat is lit up like a Christmas tree.',
+      options: [
+        { id: 'knock', label: 'Knock and tell them to douse the lights', success: 0.9, risk: 0, xp: 12, successText: 'The lights went out with an apology and the street went dark.', failText: 'Nobody answered. The warden wrote it up.' },
+        { id: 'report', label: 'Report the house to the air-raid warden', success: 0.8, risk: 0, xp: 8, successText: 'The warden handled it.', failText: 'The warden was elsewhere; the house stayed lit all drill.' },
       ],
     },
   ],

@@ -457,6 +457,7 @@ import { AssassinationsModule } from './world/Assassinations.js';
 import { VoterModule } from './politics/VoterLife.js';
 import { ViceRegalDutiesModule } from './politics/viceregal/Duties.js';
 import { ForeignCommissionModule } from './military/ForeignCommission.js';
+import { USVolunteerLifeModule } from './emergency/USVolunteerLife.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -554,4 +555,5 @@ export const MODULES = [
   VoterModule,
   ViceRegalDutiesModule,
   ForeignCommissionModule,
+  USVolunteerLifeModule,
 ];
