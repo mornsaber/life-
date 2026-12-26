@@ -26,7 +26,7 @@ import { womensService } from '../modules/military/WomensServices.js';
 import { emergent, techKnown, namedWars } from '../modules/industry/IndustryEngine.js';
 import { COMMONWEALTH_FORCES } from './Insignia.js';
 import { skinToneOf } from '../modules/people/SkinTone.js';
-import { paradeBelt, paradeSword, ribbonsOnDuty, wearOrder, stripesOf } from './DressRules.js';
+import { paradeBelt, paradeSword, ribbonsOnDuty, wearOrder, stripesOf, ribbonLayout, medalLayout } from './DressRules.js';
 
 /**
  * The job you dress for: your career's, or an elected office that is itself a uniformed post (the
@@ -325,14 +325,15 @@ function dressCloth(cc, branch, y, civil, officer = false) {
 /** What parade dress adds: medals in place of ribbons, white gloves, a sword for officers, the trouser stripe. */
 function dressExtras(state, officer, c, civil, { cc = state.character.countryId ?? 'US', branch = null } = {}) {
   // Full-size medals replace the ribbon bar: four to a row across the left breast (inside x 62–79),
-  // each on its own ribbon with the disc below; a second row hangs below the first. In their order of
-  // wear (ui/DressRules.js), the senior nearest the centre of the chest.
-  const medals = wearOrder(state.honors, cc).slice(0, 8).map((h, i) => {
-    const x = 62.2 + (i % 4) * 4.3;
-    const yy = 53.5 + Math.floor(i / 4) * 8.6;
+  // each on its own ribbon with the disc below; further rows hang below the first (ui/DressRules.js
+  // medalLayout). In their order of wear, the senior nearest the centre of the chest.
+  const order = wearOrder(state.honors, cc);
+  const mounted = medalLayout(order.length);
+  const medals = mounted.at.map(({ x, y: yy }, i) => {
+    const h = order[i];
     const ribbon = stripeRects(stripesOf(h), x, yy, 3.6, 3.4);
-    return `${ribbon}<circle cx="${(x + 1.8).toFixed(2)}" cy="${(yy + 5.2).toFixed(2)}" r="1.65" fill="${/gold|Cross|Star/i.test(h.name ?? '') ? GOLD : SILVER}" stroke="rgba(0,0,0,.35)" stroke-width=".3"/>`;
-  }).join('');
+    return `<g data-medal="${i}"><title>${esc(h.name ?? '')}</title>${ribbon}<circle cx="${(x + 1.8).toFixed(2)}" cy="${(yy + 5.2).toFixed(2)}" r="1.65" fill="${/gold|Cross|Star/i.test(h.name ?? '') ? GOLD : SILVER}" stroke="rgba(0,0,0,.35)" stroke-width=".3"/></g>`;
+  }).join('') + moreMark(mounted);
   const y = yearNow(state);
   const rule = { officer, civil };
   // The sword hangs at the left hip (the viewer's right), its hilt just inside the gloved hand, from
@@ -353,6 +354,12 @@ function dressExtras(state, officer, c, civil, { cc = state.character.countryId 
 }
 /** A white-gloved hand (outlined, so it shows on a white page). */
 const GLOVE = (cx) => `<circle cx="${cx}" cy="96.6" r="4.7" fill="#fafafa" stroke="rgba(0,0,0,.28)" stroke-width=".5"/>`;
+/** The count of the honours a full rack has no room for, under it ("+3"). */
+function moreMark({ at, more }) {
+  if (!more || !at.length) return '';
+  const last = at.at(-1);
+  return `<text data-more="${more}" x="79" y="${(last.y + (last.h ?? 7.6) + 2.6).toFixed(2)}" font-size="2.6" text-anchor="end" fill="#e8e8e8" stroke="rgba(0,0,0,.45)" stroke-width=".15" font-family="sans-serif">+${more}</text>`;
+}
 /** A ribbon's stripes, each as wide as its share, across a box. */
 function stripeRects(stripes, x, y, w, h) {
   const total = stripes.reduce((s, [, n]) => s + n, 0) || 1;
@@ -779,23 +786,15 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   const patchKind = pid === 'sheriff' || pid === 'constable' ? 'sheriff' : jailer ? 'corrections' : pid === 'borderPatrol' ? 'border' : pid === 'parkService' ? 'ranger' : pid === 'gameWarden' ? 'warden' : pid === 'forester' ? 'forester' : civil;
   const patch = patchOn ? departmentPatch(job.employer?.name, patchKind) : '';
   const patches = patch ? `${fitInto(patch, 29, 46.5, 10, 9.5)}${fitInto(patch, 81, 46.5, 10, 9.5)}` : '';
-  // Ribbons on the left breast, three to a row.
+  // Ribbons on the left breast, three to a row (four beyond nine: ui/DressRules.js ribbonLayout).
   // (Not on a stab vest or fire kit: ribbons go on the tunic.)
   // (On parade, full-size medals are worn instead: dressExtras.)
   const worn = wearOrder(state.honors, cc);
-  const ribbons = (work && !work.ribbons) || field || (dress && !work) || (!dress && (c.vest || c.turnout)) || (!dress && !ribbonsOnDuty(civil, cc)) ? '' : worn.slice(0, 9).map((h, i) => {
-    // Three to a row, kept on the chest (inside x 62–79) and below the shoulder strap.
-    // The senior ribbon at the top, nearest the centre of the chest; a part-filled top row sits
-    // centred over the one below, as racks are worn.
-    const total = Math.min(9, worn.length);
-    const rows = Math.ceil(total / 3);
-    const first = total - (rows - 1) * 3;
-    const row = i < first ? 0 : 1 + Math.floor((i - first) / 3);
-    const col = i < first ? i : (i - first) % 3;
-    const inRow = row === 0 ? first : 3;
-    const x = 62 + col * 5.8 + ((3 - inRow) * 5.8) / 2; const yy = 60 - (rows - 1 - row) * 3.4;
-    return stripeRects(stripesOf(h), x, yy, 5.2, 2.8);
-  }).join('');
+  const rack = ribbonLayout(worn.length);
+  // Kept on the chest (inside x 62–79) and below the shoulder strap; the senior ribbon at the top,
+  // nearest the centre of the chest; a part-filled top row centred over the one below, as racks are worn.
+  const ribbons = (work && !work.ribbons) || field || (dress && !work) || (!dress && (c.vest || c.turnout)) || (!dress && !ribbonsOnDuty(civil, cc)) ? ''
+    : rack.at.map(({ x, y: yy, w, h }, i) => `<g data-ribbon="${i}"><title>${esc(worn[i].name ?? '')}</title>${stripeRects(stripesOf(worn[i]), x, yy, w, h)}</g>`).join('') + moreMark(rack);
   const quals = qualBadges(state).length && !field ? `<path d="M62 50 Q70 46 78 50 Q70 49 62 50 Z" fill="${SILVER}"/>` : '';
   const pat = c.camo ? camoPattern(cc, branch, y) : null;
   if (pat) c = { ...c, coat: pat.base, legs: pat.base };
