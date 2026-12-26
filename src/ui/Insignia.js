@@ -1929,6 +1929,15 @@ function breastBadge(job, key, id, country, y, us) {
     return { svg: fireCross({ gold, rank: titled?.word ?? rankWord(id, 'FIREFIGHTER'), number, device }), label: `${gold ? 'Gold' : 'Silver'} Maltese cross${numberNote}`, ...seniority };
   }
   if (y < 1973) return undefined;
+  // Canada's paramedic services wear the service's own badge: the word, no American rank word or
+  // bars and stars on it (rank goes on the navy epaulette slides) and no seniority number.
+  // Gold from the superintendents up, as on the slides. Approximation: services' crests vary; one
+  // generic Star of Life badge stands for them all ("AMBULANCE" before the paramedic services, c. 1990s).
+  if (country === 'CA') {
+    const word = y < 1995 ? 'AMBULANCE' : 'PARAMEDIC';
+    const senior = gold && !['fto'].includes(id);
+    return { svg: emsShield({ gold: senior, rank: word }), label: `${senior ? 'Gold' : 'Silver'} ${word === 'PARAMEDIC' ? 'paramedic service' : 'ambulance service'} badge`, note: 'Rank is worn on the epaulette slides, not the badge.' };
+  }
   return { svg: emsShield({ gold, rank: titled?.word ?? rankWord(id, 'EMT'), number, device }), label: `${gold ? 'Gold' : 'Silver'} Star of Life shield${numberNote}`, ...seniority };
 }
 /**

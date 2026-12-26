@@ -38,6 +38,16 @@ const tests = {
     assert.match(badge('ems', 'paramedic').label, /Star of Life/);
     assert.equal(badge('ems', 'paramedic', 'US', 1965), null, 'no Star of Life before 1973');
   },
+  'Canadian paramedics: the service badge, no American rank word, device or number'() {
+    for (const id of ['emt', 'paramedic', 'supervisor', 'captain', 'deputy', 'chief_cmd2', 'chief']) {
+      const b = badge('ems', id, 'CA', 2010);
+      assert.match(b.label, /paramedic service badge/, id);
+      assert.doesNotMatch(b.label, /No\. \d/, id);
+      assert.doesNotMatch(b.svg, /CAPTAIN|CHIEF|DEPUTY|EMT|SUPERVISOR/, id);
+    }
+    assert.match(badge('ems', 'chief', 'CA', 2010).label, /^Gold/);
+    assert.match(badge('ems', 'paramedic', 'CA', 1985).label, /ambulance service badge/);
+  },
   'abroad and in the past'() {
     assert.match(badge('police', 'officer', 'GB').label, /Brunswick star and crown/);
     assert.match(badge('police', 'officer', 'IE', 1990).label, /Garda/);
