@@ -9,6 +9,7 @@ import { executiveOf } from '../../modules/politics/Legislature.js';
 import { partyName, PARTY_ICON } from '../../modules/politics/Parties.js';
 import { CPC_RANKS, joinBlock, promotionOdds, partyHere, rankTitle, MIL_POSTS } from '../../modules/politics/CommunistParty.js';
 import { OFFICES } from '../../modules/politics/Offices.js';
+import { headOfStateRows } from './ViceRegalCard.js';
 
 const LEVEL_LABEL = { city: '🏙️ City', state: '🗺️ State', national: '🏛️ National' };
 const big = (x) => (x >= 1e12 ? `$${(x / 1e12).toFixed(1)} trillion` : x >= 1e9 ? `$${(x / 1e9).toFixed(1)} billion` : `$${Math.round(x / 1e6)} million`);
@@ -25,6 +26,7 @@ function budgetBlock(state, level, mine) {
   }).join('');
   const head = `${kv([
     exec ? [exec.title, `${esc(exec.name)}${exec.you ? ' (you)' : ''} ${PARTY_ICON[exec.caucus] ?? ''} ${esc(partyName(state, exec.caucus))}`] : null,
+    ...(level === 'national' ? headOfStateRows(state) : []),
     ['Budget', `≈${big(dollars)} a year`],
     ['Last year', `<span class="${b.balance >= 0 ? 'pos' : 'neg'}">${b.balance >= 0 ? 'surplus' : 'deficit'} ${Math.abs(Math.round(b.balance * 1000) / 10)}%</span> of revenue`],
     ['Debt', `${big(b.debt * dollars)} (${b.debt.toFixed(1)} years of revenue)`],
