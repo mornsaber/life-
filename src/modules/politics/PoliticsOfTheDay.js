@@ -356,7 +356,7 @@ export const raceCost = (state, office) => Math.round((office?.cost ?? 0) * race
 /* ------------------------------------------------------------------ */
 /* Who may vote                                                        */
 /* ------------------------------------------------------------------ */
-const VOTING_AGE_18_FROM = { US: 1971, GB: 1970, FR: 1974, DE: 1970, IT: 1975, JP: 2016, CA: 1970, AU: 1973, IN: 1989, '*': 1972 };
+export const VOTING_AGE_18_FROM = { US: 1971, GB: 1970, FR: 1974, DE: 1970, IT: 1975, JP: 2016, CA: 1970, AU: 1973, IN: 1989, '*': 1972 };
 const JIM_CROW_STATES = ['AL', 'AR', 'FL', 'GA', 'LA', 'MS', 'NC', 'SC', 'TN', 'TX', 'VA', 'OK', 'KY'];
 /**
  * Why you can't vote here and now (or null): the voting age (21 until about 1970; 20 in Japan to
