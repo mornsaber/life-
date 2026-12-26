@@ -32,6 +32,7 @@ const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ??
 function chief(countryId = 'US', seed = 3) {
   const engine = new Engine({ store: new Store(memory()), rng: new Random(seed), modules: MODULES });
   const state = engine.newLife({ countryId });
+  if (state.character.regionId === 'london') state.character.regionId = 'manchester'; // London has no retained (on-call) stations
   state.character.age = 35;
   Object.assign(state.stats, { fitness: 80, smarts: 95, health: 90 });
   state.legal.record = [];
