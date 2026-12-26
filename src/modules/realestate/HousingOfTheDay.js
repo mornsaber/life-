@@ -29,8 +29,10 @@ export function rentControlled(state) {
   const c = cc(state);
   if (c === 'GB' || c === 'IE') return (y >= 1915 && y < 1957) || (c === 'GB' && y >= 1965 && y < 1989);
   if (c === 'FR') return y >= 1948 && y < 1986;
-  if (c === 'DE') return y >= 1917 && y < 1960;
-  if (c === 'US') return y >= 1943 && /new york/i.test(REGIONS[state.character.regionId]?.name ?? '');
+  // Berlin's Mietendeckel froze rents from February 2020 until the Constitutional Court struck it down in April 2021.
+  if (c === 'DE') return (y >= 1917 && y < 1960) || (y === 2020 && state.character.regionId === 'berlin');
+  // Wartime federal rent control (Emergency Price Control Act, 1942). Approximation: every city, to 1947.
+  if (c === 'US') return (y >= 1942 && y < 1948) || (y >= 1943 && /new york/i.test(REGIONS[state.character.regionId]?.name ?? ''));
   return false;
 }
 RENT_CONTROL.fn = (state, rental, renewed) => {
@@ -54,7 +56,7 @@ export const HousingOfTheDayModule = {
     // Rent control: said once, when it first protects you.
     if (h.rental && !h.rental.posted && rentControlled(state) && !d.controlNoted) {
       d.controlNoted = y;
-      ctx.log(cc(state) === 'US' ? 'Your apartment is rent-controlled: the landlord can\'t raise the rent beyond the city\'s allowance.' : BRIT.includes(cc(state)) ? 'Your tenancy is protected by the Rent Acts: the landlord can\'t put the rent up, or easily put you out.' : 'Your lease is protected by the rent laws: the rent is fixed, and you can\'t easily be put out.', '📜', 'info');
+      ctx.log(cc(state) === 'US' ? (y < 1948 ? 'Wartime rent control: the Office of Price Administration has frozen your rent, and the landlord can\'t put you out to let it dearer.' : 'Your apartment is rent-controlled: the landlord can\'t raise the rent beyond the city\'s allowance.') : BRIT.includes(cc(state)) ? 'Your tenancy is protected by the Rent Acts: the landlord can\'t put the rent up, or easily put you out.' : 'Your lease is protected by the rent laws: the rent is fixed, and you can\'t easily be put out.', '📜', 'info');
     }
     // A lodger's rent.
     if (d.lodger) {
