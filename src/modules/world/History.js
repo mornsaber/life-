@@ -548,6 +548,12 @@ function colonyYear(ctx, cc) {
     else if (next) ctx.log(`${rulerName(st.ruler)}'s rule is over. ${cname(cc)} is now ${next.name}, ruled from ${rulerCapital(next.ruler, yearNow(state))}.`, '🏳️', 'milestone');
     else if (AUTONOMOUS[cc]) handback(ctx, cc, st, rec, rng);
     else independence(ctx, cc, st, rec, rng);
+  } else if (!next && AUTONOMOUS[cc] && hereOf(state) === cc && PROFESSIONS[state.career?.job?.professionId]?.colonial) {
+    // Posted out to a territory handed back by treaty (Hong Kong 1997, Macau 1999): the force carries on,
+    // and most expatriate officers stayed on in it on local terms rather than going home.
+    news(ctx, AUTONOMOUS[cc].news ?? `${cname(cc)} is handed back to ${cname(AUTONOMOUS[cc].of)}`, '🏳️', 'world', 7);
+    handOver(ctx, cc, st, state.career.job, rec, rng);
+    if (!PROFESSIONS[state.career?.job?.professionId]?.colonial && postingOf(state) && settleAtPosting(ctx)) endPosting(ctx, null);
   } else if (!next && AUTONOMOUS[cc]) news(ctx, AUTONOMOUS[cc].news ?? `${cname(cc)} is handed back to ${cname(AUTONOMOUS[cc].of)}`, '🏳️', 'world', 7);
   else if (!next && !st.noMovement) news(ctx, `${cname(cc)} wins its independence`, '🏳️', 'world', 5);
 }
@@ -909,7 +915,10 @@ const SUCCESSOR_RANKS = {
   },
 };
 /** Where each colonial rank went (Africanisation: clerks and cadets became District Officers). */
-const RANK_FOR = { colonialService: { clerk: 'analyst', seniorClerk: 'analyst', cadet: 'analyst', districtOfficer: 'specialist', seniorDistrictOfficer: 'senior', districtCommissioner: 'senior', resident: 'chief', colonialSecretary: 'director', chiefSecretary: 'permSec' } };
+const RANK_FOR = {
+  // A colonial force's ranks onto the national ones (a head constable is a sergeant, not a constable).
+  colonialPolice: { constable: 'officer', headConstable: 'sergeant', subInspector: 'lieutenant', inspector: 'lieutenant', asp: 'captain', superintendent: 'deputyChief', seniorSuperintendent: 'chief_cmd1', deputyIG: 'chief_cmd4', ig: 'chief' },
+  colonialService: { clerk: 'analyst', seniorClerk: 'analyst', cadet: 'analyst', districtOfficer: 'specialist', seniorDistrictOfficer: 'senior', districtCommissioner: 'senior', resident: 'chief', colonialSecretary: 'director', chiefSecretary: 'permSec' } };
 /** Move a kept-on colonial officer into the new state's own service at the nearest grade. */
 function intoNationalService(ctx, job, cc, name, ruler = 'GB') {
   const { state } = ctx;
@@ -988,7 +997,8 @@ function handOver(ctx, cc, st, job, rec, rng) {
     return ctx.log(`The new government nationalized ${firm}. You were let go with $${comp.toLocaleString()} in severance.`, '🏳️', 'warn');
   }
   // The night the flag comes down: you're on duty at the ceremony.
-  ctx.log(`At midnight you stood in uniform as the ${rulerAdj(st.ruler)} flag came down and ${country}'s went up. ${rec.helped ? 'Someone in the crowd you once helped caught your eye and nodded.' : rec.loyal ? 'You felt the crowd\'s eyes on your old uniform.' : 'The cheering went on until dawn.'}`, '🏳️', 'milestone');
+  const back = AUTONOMOUS[cc];
+  ctx.log(`At midnight you stood in uniform as the ${rulerAdj(st.ruler)} flag came down and ${back ? `the flags of ${cname(back.of)} and ${back.short ?? country}` : `${country}'s`} went up. ${rec.helped ? 'Someone in the crowd you once helped caught your eye and nodded.' : rec.loyal ? 'You felt the crowd\'s eyes on your old uniform.' : 'The cheering went on until dawn.'}`, '🏳️', 'milestone');
   // Officers who helped the movement are kept; loyalists who served the old order are let go first.
   const odds = rec.helped && !rec.loyal ? 0.95 : rec.loyal && !rec.helped ? 0.45 : 0.8;
   const keep = job.levelId !== 'governor' && rng.chance(odds);
@@ -999,7 +1009,7 @@ function handOver(ctx, cc, st, job, rec, rng) {
     const moved = intoNationalService(ctx, job, cc, name, st.ruler);
     if (moved) {
       ctx.stat('happiness', 3);
-      ctx.log(`The ${rulerAdj(st.ruler)} service passed to the new government as ${moved.employer?.name ?? name}. You kept your rank, now ${moved.title}, answering to ${country}'s own ministers.`, '🏛️', 'milestone');
+      ctx.log(`The ${rulerAdj(st.ruler)} service passed to the new government as ${moved.employer?.name ?? name}. You kept your rank, now ${moved.title}, answering to ${back ? `the government of ${back.short ?? country}` : `${country}'s own ministers`}.`, '🏛️', 'milestone');
       localise(ctx, rng);
       return undefined;
     }

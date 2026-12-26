@@ -27,12 +27,14 @@ export function colonialPosting(state) {
 export function colonialEmployerName(professionId, ruler, cc, year) {
   const adj = rulerAdj(ruler);
   // "Kuwait, a British protectorate" → "Kuwait": the force is named for the place, not its status.
-  const place = (COUNTRIES[cc]?.name ?? cc).replace(/^the /, '').replace(/,.*$/, '');
+  const place = (COUNTRIES[cc]?.name ?? cc).replace(/^the /, '').replace(/^(Crown )?Colony of /, '').replace(/,.*$/, '');
   const IN = cc === 'IN' && ruler === 'GB';
   switch (professionId) {
     // The Company's covenanted service until the Crown took India (1858); the Colonial Service became Her Majesty's Overseas Civil Service in 1954.
     case 'colonialService': return IN ? (year < 1858 ? 'the East India Company\'s Covenanted Civil Service' : 'the Indian Civil Service') : ({ GB: year >= 1954 ? 'Her Majesty\'s Overseas Civil Service' : 'the Colonial Administrative Service', FR: 'the Corps of Colonial Administrators', NL: cc === 'ID' ? 'the Netherlands Indies Civil Service' : 'the Dutch Colonial Service', BE: 'the Congo Territorial Service', JP: `the Government-General of ${place}`, US: `the Insular Government of ${place}` })[ruler] ?? `the ${adj} Colonial Administration`;
-    case 'colonialPolice': return IN ? (year < 1905 ? 'the Indian Police' : 'the Indian Imperial Police') : ruler === 'FR' ? 'the Colonial Gendarmerie' : `the ${place} Police`;
+    // Hong Kong's force was never "the Colony's police": the Hong Kong Police Force, Royal from 1969 (the 1967 riots).
+    case 'colonialPolice': if (cc === 'HK' && ruler === 'GB') return year >= 1969 ? 'the Royal Hong Kong Police Force' : 'the Hong Kong Police Force';
+      return IN ? (year < 1905 ? 'the Indian Police' : 'the Indian Imperial Police') : ruler === 'FR' ? 'the Colonial Gendarmerie' : `the ${place} Police`;
     case 'colonialMedical': return IN ? 'the Indian Medical Service' : ruler === 'FR' ? 'the Colonial Health Service' : ruler === 'GB' ? 'the Colonial Medical Service' : `the ${adj} Colonial Medical Service`;
     case 'tradingCompany':
       if (ruler === 'GB') return IN && year < 1858 ? 'the East India Company' : cc === 'NG' && year < 1900 ? 'the Royal Niger Company' : ['ZW', 'ZM'].includes(cc) && year < 1924 ? 'the British South Africa Company' : cc === 'CA' ? 'the Hudson\'s Bay Company' : `a ${place} trading house`;
