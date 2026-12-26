@@ -8,11 +8,11 @@ import { empireCard } from './EmpireView.js';
 import { bankruptcyOptions, routeName, insolvencyHere } from '../../modules/life/Bankruptcy.js';
 import { CREDIT, ACCOUNTS } from '../../modules/world/CountryLaw.js';
 import { countryOf } from '../../modules/world/Countries.js';
-import { periodDollars, yearNow, creditScoresExist, dcExists, statePensionExists, studentLoansExist, hasTech, eraTaxShare } from '../../modules/world/Eras.js';
+import { periodDollars, yearNow, creditScoresExist, dcExists, statePensionExists, studentLoansExist, hasTech, eraTaxShare, assetExists, iraExists, rothExists } from '../../modules/world/Eras.js';
 import { esc, money, button, card, chip, kv, empty, disclosure } from '../Components.js';
 import { netWorth, investmentsValue, creditLimit, availableCredit } from '../../core/State.js';
 import { investView } from './InvestView.js';
-import { planStatus, socialSecurityEstimate, primaryInsuranceAmount, SS_FULL_AGE, earlyRetirementEligible } from '../../modules/retirement/RetirementEngine.js';
+import { planStatus, socialSecurityEstimate, primaryInsuranceAmount, SS_FULL_AGE, earlyRetirementEligible, DC_RATES, DEFAULT_DC_RATE } from '../../modules/retirement/RetirementEngine.js';
 import { PENSION_PLANS } from '../../modules/retirement/PensionPlans.js';
 import { REGIONS, MOVE_COST, regionOf } from '../../modules/life/Regions.js';
 import { hasHousingBenefit, healthPremium, SPENDING, spendingOf } from '../../modules/life/Finances.js';
@@ -21,8 +21,10 @@ import { standardDeduction, auditOdds, PASSPORT_THRESHOLD } from '../../modules/
 import { regionsHere } from '../../modules/life/Regions.js';
 import { moneyDayCard } from './MoneyDayCard.js';
 import { foodDressCards } from './FoodDressCards.js';
-import { creditBlock } from '../../modules/world/Regimes.js';
+import { creditBlock, stockBlock } from '../../modules/world/Regimes.js';
 import { spouseMoneyRow } from './SpouseWork.js';
+import { accountsHere, accountRoom } from '../../modules/investing/Brokerage.js';
+import { ASSETS, PROFILES } from '../../modules/investing/index.js';
 
 /** Your wallet: cards, rewards, payoff strategy and balance transfers. */
 function walletSection(state) {
@@ -146,6 +148,43 @@ const creditTitle = (state) => {
   return name ? name[0].toUpperCase() + name.slice(1) : 'Credit score';
 };
 
+/**
+ * The money moves people make most, one tap each at the top of the tab: how you spend,
+ * a lump into the market, paying a debt, the payroll retirement rate and an IRA top-up.
+ * The cards below keep everything else; the jump chips open them.
+ */
+function moneyDesk(state) {
+  const f = state.finances;
+  const age = state.character.age;
+  const rows = [];
+  if (age >= 16) rows.push(`<div class="toggle-row desk-row"><span class="care-label">Spend</span>${Object.entries(SPENDING).map(([id, sp]) => button(sp.label, 'finances.spending', { arg: id, variant: spendingOf(state) === sp ? 'tiny on' : 'tiny', title: sp.hint })).join('')}</div>`);
+  const moves = [];
+  const inv = state.investing;
+  if (inv && age >= 18 && !stockBlock(state)) {
+    // A lump into the risk profile's main holding: the largest round sum that leaves half the cash in hand.
+    const main = Object.entries(PROFILES[inv.auto.profile]?.mix ?? { index: 1 }).sort((a, b) => b[1] - a[1]).map(([id]) => id).find((id) => assetExists(state, id))
+      ?? Object.keys(ASSETS).find((id) => assetExists(state, id));
+    const amt = [100000, 25000, 10000, 5000, 1000].find((v) => v <= f.cash / 2) ?? 1000;
+    if (main) moves.push(button(`📈 Invest ${money(amt)}`, 'investing.buy', { arg: `${main}:${amt}`, variant: 'tiny', disabled: f.cash < amt, title: `Into ${ASSETS[main].name}` }));
+  }
+  const tax = f.tax?.debt ?? 0;
+  const medical = state.health?.medicalDebt ?? 0;
+  const cardDebt = Math.max(0, -f.cash);
+  if (tax) moves.push(button(`💵 Pay ${(state.character.countryId ?? 'US') === 'US' ? 'the IRS' : 'the tax office'}`, 'taxes.payDebt', { variant: 'tiny', disabled: f.cash <= 0, title: money(tax) }));
+  else if (medical) moves.push(button('💵 Pay medical debt', 'health.payMedicalDebt', { variant: 'tiny', disabled: f.cash <= 0, title: money(medical) }));
+  else if (cardDebt && f.cards) moves.push(button('🔥 Pay debt down hard', 'cards.strategy', { arg: f.cards.strategy === 'minimum' ? 'payoff' : 'minimum', variant: f.cards.strategy !== 'minimum' ? 'tiny on' : 'tiny', title: f.cards.strategy !== 'minimum' ? 'On: tap for minimum payments' : money(cardDebt) }));
+  const acc = accountsHere(state);
+  const iraKind = iraExists(state) && age >= 18 ? (acc.roth && rothExists(state) ? 'roth' : acc.traditional ? 'traditional' : null) : null;
+  if (iraKind && accountRoom(state, iraKind) > 0 && f.cash > 0) moves.push(button(`${iraKind === 'roth' ? '🌱' : '🏦'} Top up ${acc[iraKind].short ?? acc[iraKind].name}`, 'investing.iraContribute', { arg: iraKind, variant: 'tiny', title: `${money(Math.min(accountRoom(state, iraKind), f.cash))}` }));
+  if (moves.length) rows.push(`<div class="toggle-row desk-row">${moves.join('')}</div>`);
+  const b = state.career?.job?.employer?.benefits;
+  if (dcExists(state) && b && (b.match > 0 || b.dcPlan)) {
+    const rate = state.retirement.dcRate ?? DEFAULT_DC_RATE;
+    rows.push(`<div class="toggle-row desk-row"><span class="care-label">${esc(b.dcPlan ?? acc.dc ?? '401(k)')}</span>${DC_RATES.map((r) => button(`${Math.round(r * 100)}%`, 'retirement.setDcRate', { arg: String(r), variant: rate === r ? 'tiny on' : 'tiny' })).join('')}</div>`);
+  }
+  return rows.length ? `<div class="money-desk">${rows.join('')}</div>` : '';
+}
+
 /** Shortcuts down this long tab: each opens its card and scrolls to it (Renderer.jumpTo). */
 function moneyJumps(state) {
   const to = [
@@ -163,7 +202,7 @@ export function moneyView(state) {
   const age = state.character.age;
   const ly = f.lastYear;
 
-  const finances = card('Finances', `${kv([
+  const finances = card('Finances', `${moneyDesk(state)}${kv([
     ['Cash', `<b class="${f.cash < 0 ? 'neg' : 'pos'}">${money(f.cash)}</b>`],
     dcExists(state) || r.dc ? ['Retirement accounts', money(r.dc)] : null,
     state.investing ? ['Investments', money(investmentsValue(state))] : null,
@@ -176,7 +215,6 @@ export function moneyView(state) {
     f.bankruptcies ? ['Bankruptcies', `<span class="neg">${f.bankruptcies}</span>`] : null,
   ])}
   ${moneyJumps(state)}
-  ${age >= 16 ? `<h4 class="sub">How you spend</h4><div class="toggle-row">${Object.entries(SPENDING).map(([id, sp]) => button(sp.label, 'finances.spending', { arg: id, variant: spendingOf(state) === sp ? 'small on' : 'small', hint: sp.hint })).join('')}</div>` : ''}
   ${ly ? disclosure('money.lastYear', `🧾 Last year: ${money(ly.gross)} gross`, kv([['Gross income', money(ly.gross)], spouseMoneyRow(state), ly.ltcg ? ['…of which LTCG/dividends', money(ly.ltcg)] : null, ['Pre-tax retirement', money(ly.deductions ?? 0)], ['Federal income tax', money(ly.federalTax ?? ly.tax)], ly.stateTax || (state.character.countryId ?? 'US') === 'US' || countryOf(state).terms?.['State income tax'] ? ['State income tax', money(ly.stateTax ?? 0)] : null, ly.usAbroadTax ? ['US tax (citizen abroad)', money(ly.usAbroadTax)] : null, ['Living costs', money(ly.living)], ['Health insurance', money(ly.insurance ?? 0)], ['Loan payments', money(ly.loanPayment)]])) : ''}`, { icon: '💰', accent: 'green' });
 
   const plans = Object.keys(r.plans).map((id) => {

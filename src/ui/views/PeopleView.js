@@ -580,9 +580,21 @@ function peopleQuick(state) {
     dating && !partner ? button('💘 Go on some dates', 'people.date', { variant: 'small', disabled: Boolean(state.yearly['people.date']) }) : '',
     partner && isRomantic(partner) ? button('💞 Date night', 'bonds.dateNight', { arg: partner.id, variant: 'small', disabled: (state.yearly[`romance.date.${partner.id}`] ?? 0) >= 2 }) : '',
     partner && ['spouse', 'fiance', 'partner'].includes(partner.relation) ? button(p.expecting ? '🤰 Baby on the way' : '👶 Try for a baby', 'people.tryForBaby', { variant: 'small', disabled: Boolean(p.expecting) || Boolean(state.yearly['people.baby']) }) : '',
+    // Single and old enough: adopting (or fostering to adopt) is the way to a child, one tap here too.
+    ...(!partner || !['spouse', 'fiance', 'partner'].includes(partner.relation) ? soloAdoption(state) : []),
     button('🤝 Make a new friend', 'people.makeFriend', { variant: 'small', disabled: Boolean(state.yearly['people.friend']) }),
   ].filter(Boolean).join('');
   return `<div class="toggle-row people-quick">${moves}</div>`;
+}
+
+/** The adoption routes open to a single adult now (Fertility.adopt checks the rest): an infant at 25+, foster-to-adopt at 21+. */
+function soloAdoption(state) {
+  const age = state.character.age;
+  const p = state.people;
+  if (age < 21 || p.expecting || p.fertility?.surrogacy) return [];
+  const routes = [['infant', '🏠 Adopt a baby', 25], ['foster', '🏠 Foster to adopt', 21]];
+  return routes.filter(([id, , min]) => age >= min && adoptionOpen(state, id))
+    .map(([id, label]) => button(label, 'fertility.adopt', { arg: id, variant: 'small', title: ADOPTION[id].label }));
 }
 
 /** Letters, calls and news from family far away. */

@@ -33,12 +33,18 @@ import { screeningsFor } from '../../modules/health/HealthEngine.js';
 import { careSystemHere, careCost, CARE_LABEL } from '../../modules/health/EndOfLife.js';
 import { yearNow } from '../../modules/world/Eras.js';
 
+/** One habit as a row of choices (the Lifestyle card, and the doctor's card on the overview). */
+function habitRow(state, l, key, cls = 'toggle-row') {
+  const age = state.character.age;
+  return `<div class="${cls}"><span class="care-label">${key[0].toUpperCase()}${key.slice(1)}</span>${Object.entries(LEVELS[key]).map(([lv, label]) => button(label, 'health.habit', { arg: `${key}:${lv}`, variant: l[key] === lv ? 'tiny on' : 'tiny', disabled: key === 'drinking' && lv !== 'none' && age < 16 })).join('')}</div>`;
+}
+
 /** Habits and what they do to your odds. */
 function lifestyleCard(state) {
   const l = peekLifestyle(state);
   if (!l) return '';
   const age = state.character.age;
-  const habit = (key) => `<div class="toggle-row"><span class="care-label">${key[0].toUpperCase()}${key.slice(1)}</span>${Object.entries(LEVELS[key]).map(([lv, label]) => button(label, 'health.habit', { arg: `${key}:${lv}`, variant: l[key] === lv ? 'tiny on' : 'tiny', disabled: key === 'drinking' && lv !== 'none' && age < 16 })).join('')}</div>`;
+  const habit = (key) => habitRow(state, l, key);
   const smoking = l.smoking === 'current'
     ? `<div class="toggle-row"><span class="care-label">🚬 Quit</span>${button('Cold turkey', 'health.quitSmoking', { arg: 'cold', variant: 'tiny', disabled: Boolean(state.yearly['health.quit']) })}${button('Patches & gum', 'health.quitSmoking', { arg: 'nrt', variant: 'tiny', disabled: Boolean(state.yearly['health.quit']) })}${button('Prescription + support', 'health.quitSmoking', { arg: 'rx', variant: 'tiny', disabled: Boolean(state.yearly['health.quit']) })}</div>`
     : age >= 13 ? `<div class="toggle-row">${button(l.smoking === 'former' ? '🚬 Start again' : '🚬 Start smoking', 'health.smoke', { variant: 'tiny danger' })}</div>` : '';
@@ -257,17 +263,19 @@ function doctorCard(state) {
   if (!state.yearly['health.checkup']) steps.push(['🩺', screeningsFor(state).length ? `A checkup: ${screeningsFor(state).map((s) => s.name.replace(/^An? /, '')).slice(0, 2).join(', ')} due` : 'An annual checkup catches silent conditions early', button('Book it', 'health.checkup', { variant: 'tiny' }), 'Cover']);
   if (l?.smoking === 'current') steps.push(['🚬', 'Stop smoking: the single biggest thing you can do', button('Quit with support', 'health.quitSmoking', { arg: 'rx', variant: 'tiny', disabled: Boolean(state.yearly['health.quit']) }), 'Lifestyle']);
   if (plan.id === 'none') steps.push(['🛡️', 'You have no health cover: one bad year could ruin you', button('See cover', 'ui.tab', { arg: 'cover', variant: 'tiny' }), 'Cover']);
-  if (l && l.exercise === 'none' && age >= 12) steps.push(['🏃', 'Get moving: exercise protects the heart, mood and memory', button('Exercise more', 'health.habit', { arg: 'exercise:moderate', variant: 'tiny' }), 'Lifestyle']);
+  if (l && l.exercise === 'none' && age >= 12) steps.push(['🏃', 'Get moving: exercise protects the heart, mood and memory', button('Exercise more', 'health.habit', { arg: 'exercise:some', variant: 'tiny' }), 'Lifestyle']);
   const hab = h.routine?.habits ?? {};
   for (const [k, icon, label] of [['drinking', '🍺', 'drinking'], ['gambling', '🎰', 'gambling']]) {
     if ((hab[k] ?? 0) >= 45) steps.push([icon, `Your ${label} is becoming a habit (${hab[k]}%)${hab[k] >= 70 ? ': you are dependent' : ''}`, k === 'drinking' ? button('Stop drinking', 'health.habit', { arg: 'drinking:none', variant: 'tiny' }) : '', 'Lifestyle']);
   }
+  if ((!state.era || yearNow(state) >= 1945) && !state.yearly['health.fluShot']) steps.push(['💉', 'A flu jab cuts flu and pneumonia this year', button('Get it', 'health.fluShot', { variant: 'tiny' }), 'Lifestyle']);
   if (h.medicalDebt) steps.push(['🧾', `Medical debt of ${money(h.medicalDebt)}`, button('Pay it down', 'health.payMedicalDebt', { variant: 'tiny', disabled: state.finances.cash <= 0 }), 'Cover']);
   const verdict = st >= 85 ? 'You are in excellent shape.' : st >= 65 ? 'You are in good health.' : st >= 45 ? 'Your health needs some attention.' : st >= 25 ? 'You are not well. Treatment matters now.' : 'You are seriously ill.';
   return card('Your Doctor Says', `${meter(st, { label: '❤️ Health', tone: st >= 65 ? 'good' : st >= 40 ? 'mid' : 'bad' })}
     <p><b>${esc(verdict)}</b> ${known.length ? `${known.length} condition${known.length === 1 ? '' : 's'} on file${untreated.length ? `, ${untreated.length} untreated` : ''}.` : 'Nothing on file.'}</p>
+    ${steps.length ? `<h4 class="sub">Next steps</h4><ul class="job-list">${steps.slice(0, 4).map(([icon, text, act, tab]) => optionRow({ icon, title: esc(text), meta: `In ${tab}`, action: act })).join('')}</ul>` : '<p class="muted">Nothing to do but keep it up.</p>'}
+    ${l && age >= 12 ? `<div class="habit-quick">${['exercise', 'diet', ...(age >= 16 ? ['drinking'] : [])].map((k) => habitRow(state, l, k, 'toggle-row desk-row')).join('')}</div>` : ''}
     ${bodyMap(state)}
     ${risks.length ? `<p class="fine">Risks: ${risks.map(([, t]) => esc(t)).join(' · ')}</p>` : ''}
-    ${steps.length ? `<h4 class="sub">Next steps</h4><ul class="job-list">${steps.slice(0, 4).map(([icon, text, act, tab]) => optionRow({ icon, title: esc(text), meta: `In ${tab}`, action: act })).join('')}</ul>` : '<p class="muted">Nothing to do but keep it up.</p>'}
     <p class="fine">${esc(plan.icon)} ${esc(plan.name)}${plan.premium ? ` · ${money(plan.premium)}/yr` : ''}</p>`, { icon: '👩‍⚕️', accent: st >= 65 ? 'green' : st >= 40 ? 'yellow' : 'red' });
 }
