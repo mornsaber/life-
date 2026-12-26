@@ -114,7 +114,9 @@ import { companyCard, advancementCard, ministryCard, boardroomCard, wearCard, co
 /** The employer as people say it: "Secret Intelligence Service (MI6) · Vauxhall Cross" (older saves kept the dash). */
 const employerLabel = (job) => {
   const { name, site } = job.employer.site ? { name: job.employer.name, site: job.employer.site } : splitAgencySite({ id: job.professionId, name: getProfession(job.professionId)?.name }, job.employer.name);
-  return site ? `${name} · ${site}` : name;
+  const base = site ? `${name} · ${site}` : name;
+  // A division sold off: the company it became, and who owns it now ("Belgian Holdings · owned by CVC Capital Partners").
+  return job.employer.owner ? `${base} · owned by ${job.employer.owner}` : base;
 };
 
 /** A grade's real name in brackets ("[GS-7]", "[Band 6]"), or nothing where the game's own G/B code is all there is. */

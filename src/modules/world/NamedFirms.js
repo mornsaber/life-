@@ -479,18 +479,48 @@ const SCANDAL_OPTIONS = [
   { id: 'whistle', label: '📣 Blow the whistle', hint: 'Go to the regulator, or the press, first' },
 ];
 
+/**
+ * Private-equity houses by the year they began buying companies and where they mostly bought.
+ * Approximation: founding years of the buyout funds, not every rename (Schroder Ventures became Permira in 1997).
+ */
+const PE_FIRMS = [
+  ['KKR', 1976, '*'], ['Bain Capital', 1984, '*'], ['Blackstone', 1985, '*'], ['The Carlyle Group', 1987, '*'], ['Apollo', 1990, 'US'],
+  ['TPG', 1992, '*'], ['Hellman & Friedman', 1984, 'US'], ['Warburg Pincus', 1971, '*'], ['Silver Lake', 1999, '*'], ['Advent International', 1984, '*'],
+  ['3i', 1983, 'EU'], ['Cinven', 1977, 'EU'], ['CVC Capital Partners', 1981, 'EU'], ['Apax Partners', 1981, 'EU'], ['BC Partners', 1986, 'EU'],
+  ['Permira', 1997, 'EU'], ['EQT', 1994, 'EU'], ['PAI Partners', 2001, 'EU'], ['Bridgepoint', 2000, 'EU'], ['Ardian', 2013, 'EU'],
+  ['PAG', 2002, 'ASIA'], ['MBK Partners', 2005, 'ASIA'], ['Unison Capital', 1998, 'ASIA'], ['Hillhouse', 2005, 'ASIA'],
+];
+const EUROPE = ['GB', 'IE', 'FR', 'DE', 'NL', 'BE', 'LU', 'ES', 'PT', 'IT', 'SE', 'NO', 'DK', 'FI', 'AT', 'CH', 'PL', 'CZ', 'GR'];
+const ASIA = ['JP', 'KR', 'CN', 'HK', 'SG', 'TW', 'IN', 'ID', 'TH', 'MY', 'PH', 'VN'];
+function privateEquityOf(state, rng) {
+  const y = yearNow(state);
+  const cc = state.character.countryId ?? 'US';
+  const zone = EUROPE.includes(cc) ? 'EU' : ASIA.includes(cc) ? 'ASIA' : 'US';
+  const open = PE_FIRMS.filter(([, from, where]) => y >= from && (where === '*' || where === zone));
+  return open.length ? rng.pick(open)[0] : 'a private-equity firm';
+}
+/** The company a sold division becomes: the old name's first word and a carve-out's suffix. */
+function carveOutName(parent, rng) {
+  const stem = String(parent ?? '').replace(/^The /, '').replace(/\s*\(.*\)$/, '').split(/[\s,&]+/).filter((w) => /^[A-Z]/.test(w) && !/^(Inc|Ltd|Co|Corp|Company|Group|PLC|AG|SA|NV|GmbH|plc)\.?$/i.test(w))[0] ?? 'Newco';
+  return `${stem} ${rng.pick(['Holdings', 'Solutions', 'Services', 'Group', 'Industries', 'Technologies'])}`;
+}
+
 /** Divisions bought, sold and shut: a large company reorganizes around you now and then. */
 function divisions(ctx) {
   const { state } = ctx;
   const job = state.career?.job;
   if (!job || job.sector !== 'private' || !['large', 'enterprise', 'mega'].includes(job.employer?.size) || state.prompts.some((p) => p.type?.startsWith('firms.'))) return;
+  // A state railway or post office isn't carved up for sale: privatisation has its own story (world/Ownership.js).
+  if (job.employer?.ownership === 'state' || job.employer?.stateOwned || /\b(State|National|Government|Federal|Royal Mail|Post Office)\b/.test(job.employer?.name ?? '')) return;
   const y = yearNow(state);
   if (y < 1900 || regimeHere(state).business === 'state') return;
   const rng = sideRng(state, 51);
   const r = rng.float(0, 1);
   if (r < 0.01) {
-    const buyer = y >= 1980 && rng.chance(0.5) ? 'a private-equity firm' : 'a rival';
-    ctx.prompt({ type: 'firms.divisionSold', icon: '🏷️', title: 'Your Division Is Being Sold', text: `${job.employer.name} is selling your division to ${buyer}. Everyone transfers on the same terms, at least for a year; after that, nobody is promising anything.`, options: [{ id: 'go', label: '🚚 Go with the division', hint: 'The same job under a new owner; cuts likely later' }, { id: 'stay', label: '🔁 Ask for a transfer inside the company', hint: 'A job elsewhere in the firm, if there is one' }], data: { buyer } });
+    const pe = y >= 1980 && rng.chance(0.5) ? privateEquityOf(state, rng) : null;
+    const buyer = pe ?? 'a rival';
+    const newco = pe ? carveOutName(job.employer.name, rng) : null;
+    ctx.prompt({ type: 'firms.divisionSold', icon: '🏷️', title: 'Your Division Is Being Sold', text: `${job.employer.name} is selling your division to ${buyer}${newco ? `; it will trade as ${newco}` : ''}. Everyone transfers on the same terms, at least for a year; after that, nobody is promising anything.`, options: [{ id: 'go', label: '🚚 Go with the division', hint: 'The same job under a new owner; cuts likely later' }, { id: 'stay', label: '🔁 Ask for a transfer inside the company', hint: 'A job elsewhere in the firm, if there is one' }], data: { buyer, newco } });
   } else if (r < 0.017) {
     ctx.prompt({ type: 'firms.divisionClosed', icon: '🚪', title: 'Your Division Is Closing', text: `${job.employer.name} is closing your division: the market moved, the numbers didn't. There is a redeployment pool and there is a redundancy package.`, options: [{ id: 'redeploy', label: '🔁 Try the redeployment pool', hint: 'Maybe a job elsewhere in the company' }, { id: 'package', label: '📦 Take the package', hint: 'Severance and the door' }], data: {} });
   } else if (r < 0.027 && (job.performance ?? 55) >= 60) {
@@ -565,8 +595,8 @@ export const FirmsModule = {
       if (!job) return undefined;
       if (optionId === 'stay' && ctx.rng.chance(0.5)) return ctx.log(`You found a place elsewhere in ${job.employer.name}. Your old team went with the sale.`, '🔁', 'good');
       const was = job.employer.name;
-      job.employer = { ...job.employer, name: `${was.replace(/^The /, '')} (division sold to ${data.buyer})`, firmId: null };
-      return ctx.log(`Your division went to ${data.buyer}${optionId === 'stay' ? ' — there was no place for you inside the old company' : ''}. The same work, a new owner, and a new set of numbers to hit.`, '🏷️', 'info');
+      job.employer = { ...job.employer, name: data.newco ?? `${was.replace(/^The /, '')} (division sold to ${data.buyer})`, owner: data.newco ? data.buyer : job.employer.owner, firmId: null };
+      return ctx.log(`Your division went to ${data.buyer}${data.newco ? ` and became ${data.newco}` : ''}${optionId === 'stay' ? ' — there was no place for you inside the old company' : ''}. The same work, a new owner, and a new set of numbers to hit.`, '🏷️', 'info');
     },
     divisionClosed(ctx, data, optionId) {
       const job = ctx.state.career?.job;
