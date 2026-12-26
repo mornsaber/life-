@@ -25,6 +25,7 @@ import {
 
 import { THERAPIES, MEDS, therapyCost, isMental, ofDay } from '../../modules/health/MentalHealth.js';
 import { eraMindCard } from './EraMindCard.js';
+import { warMindCard } from './WarMindCard.js';
 import { ssdiEligibility, ssdiAmount, approvalOdds, ATTORNEY_CAP, disabilityHere, disabilityName, stageLabel } from '../../modules/health/SSDI.js';
 import { countryOf } from '../../modules/world/Countries.js';
 import { VETERANS } from '../../modules/world/CountryLaw.js';
@@ -203,7 +204,7 @@ export function healthOverview(state) {
 /** 🫀 Conditions: what you have, the care for each, the mind, the record. */
 export function conditionsTab(state) {
   const x = healthParts(state);
-  return x ? `${x.conditions}${x.mind}${eraMindCard(state)}${x.history}` : '';
+  return x ? `${x.conditions}${x.mind}${eraMindCard(state)}${warMindCard(state)}${x.history}` : '';
 }
 /** 🏥 Cover: insurance or the national system, medicines, medical debt, disability. */
 export function coverTab(state) {
