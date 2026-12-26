@@ -452,6 +452,7 @@ import { ReproductiveLawModule } from './people/ReproductiveLaw.js';
 import { ColdWarFearsModule } from './world/ColdWarFears.js';
 import { LocalisationModule } from './world/Localisation.js';
 import { TerrorYearsModule } from './world/TerrorYears.js';
+import { CoupDaysModule } from './world/CoupDays.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -544,4 +545,5 @@ export const MODULES = [
   ColdWarFearsModule,
   LocalisationModule,
   TerrorYearsModule,
+  CoupDaysModule,
 ];
