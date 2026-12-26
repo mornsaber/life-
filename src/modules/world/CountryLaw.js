@@ -425,9 +425,18 @@ export const VOLUNTEER_SERVICES = {
   IT: { fire: 'Vigili del Fuoco Volontari', police: null, sar: 'Soccorso Alpino (CNSAS)', ambulance: 'Misericordia Volunteer Ambulance', wildland: 'Antincendio Boschivo Volunteers', auxiliary: null, cap: null, cert: 'Protezione Civile Volunteers', redcross: 'Croce Rossa Italiana', skiPatrol: 'Soccorso Piste', mrc: null },
   MX: { fire: 'Bomberos Voluntarios', police: null, sar: 'Brigada de Rescate Topos', ambulance: 'Cruz Roja Volunteer Paramedics', wildland: 'CONAFOR Volunteer Brigade', auxiliary: null, cap: null, cert: 'Brigada de Protección Civil', redcross: 'Cruz Roja Mexicana', skiPatrol: null, mrc: null },
   PH: { fire: 'Fire Volunteer Brigade', police: 'Barangay Tanod', sar: 'Rescue Volunteers', ambulance: null, wildland: null, auxiliary: 'Philippine Coast Guard Auxiliary', cap: null, cert: 'Barangay Disaster Response Team', redcross: 'Philippine Red Cross', skiPatrol: null, mrc: null },
-  IN: { fire: null, police: 'Home Guards', sar: 'NDRF Volunteer Rescuers', ambulance: 'St John Ambulance India', wildland: null, auxiliary: null, cap: null, cert: 'Civil Defence Volunteers', redcross: 'Indian Red Cross Society', skiPatrol: null, mrc: null },
+  IN: { fire: null, police: 'Home Guards', sar: 'Aapda Mitra (community disaster volunteers)', ambulance: 'St John Ambulance India', wildland: null, auxiliary: null, cap: null, cert: 'Civil Defence Volunteers', redcross: 'Indian Red Cross Society', skiPatrol: null, mrc: null },
   AU: { fire: 'Rural Fire Service', police: null, sar: 'SES Search and Rescue', ambulance: 'St John Ambulance Australia', wildland: 'RFS Bushfire Crew', auxiliary: 'Marine Rescue', cap: null, cert: 'State Emergency Service (SES)', redcross: 'Australian Red Cross', skiPatrol: 'Ski Patrol', mrc: null },
   FR: { fire: 'Sapeurs-Pompiers Volontaires', police: 'Réserve opérationnelle de la Gendarmerie', sar: 'Secours en Montagne', ambulance: 'Protection Civile', wildland: 'Comités Communaux Feux de Forêts', auxiliary: 'SNSM Sea Rescue', cap: null, cert: 'Réserve Communale de Sécurité Civile', redcross: 'Croix-Rouge française', skiPatrol: 'Pisteurs-Secouristes', mrc: null },
+  // Their era-by-era names and units are in emergency/abroad/.
+  AT: { fire: 'Freiwillige Feuerwehr', police: null, sar: 'Bergrettung', ambulance: 'Rotes Kreuz Rettungsdienst', wildland: null, auxiliary: 'Österreichische Wasserrettung', cap: null, cert: null, redcross: 'Österreichisches Rotes Kreuz', skiPatrol: null, mrc: null },
+  CH: { fire: 'Milizfeuerwehr', police: null, sar: 'Alpine Rettung Schweiz', ambulance: 'Samariterverein', wildland: null, auxiliary: 'SLRG (Lebensrettungs-Gesellschaft)', cap: null, cert: null, redcross: 'Schweizerisches Rotes Kreuz', skiPatrol: null, mrc: null },
+  BE: { fire: 'Volunteer fire service (pompiers volontaires / vrijwillige brandweer)', police: null, sar: null, ambulance: null, wildland: null, auxiliary: null, cap: null, cert: null, redcross: 'Croix-Rouge de Belgique / Rode Kruis', skiPatrol: null, mrc: null },
+  NO: { fire: 'Deltidsbrannvesen (part-time fire service)', police: null, sar: 'Røde Kors Hjelpekorps', ambulance: null, wildland: null, auxiliary: 'Redningsselskapet', cap: null, cert: null, redcross: 'Norges Røde Kors', skiPatrol: null, mrc: null },
+  FI: { fire: 'Vapaapalokunta (VPK)', police: null, sar: 'Vapepa (Voluntary Rescue Service)', ambulance: null, wildland: null, auxiliary: 'Suomen Meripelastusseura', cap: null, cert: null, redcross: 'Suomen Punainen Risti', skiPatrol: null, mrc: null },
+  DK: { fire: 'Frivilligt brandværn', police: null, sar: null, ambulance: null, wildland: null, auxiliary: null, cap: null, cert: null, redcross: 'Dansk Røde Kors', skiPatrol: null, mrc: null },
+  PT: { fire: 'Bombeiros Voluntários', police: null, sar: null, ambulance: null, wildland: null, auxiliary: null, cap: null, cert: null, redcross: 'Cruz Vermelha Portuguesa', skiPatrol: null, mrc: null },
+  CL: { fire: 'Bomberos de Chile', police: null, sar: 'Cuerpo de Socorro Andino', ambulance: null, wildland: null, auxiliary: null, cap: null, cert: null, redcross: 'Cruz Roja Chilena', skiPatrol: null, mrc: null },
 };
 fromPacks(VOLUNTEER_SERVICES, 'VOLUNTEER_SERVICES');
 /**
@@ -604,7 +613,8 @@ export const VOLUNTEER_RANKS = {
     auxiliary: ['Trainee Crew', 'Crew Member', 'Skipper', 'Unit Commander', 'Regional Controller'],
   },
   DE: {
-    fire: ['Feuerwehrmann-Anwärter', 'Feuerwehrmann', 'Oberfeuerwehrmann', 'Maschinist', 'Löschmeister', 'Brandmeister', 'Wehrführer'],
+    // Wehrführer in most Länder; Kommandant in Bavaria and Baden-Württemberg.
+    fire: ['Feuerwehrmann-Anwärter', 'Feuerwehrmann', 'Oberfeuerwehrmann', 'Hauptfeuerwehrmann', 'Löschmeister', 'Brandmeister', 'Wehrführer'],
     // The Bergwacht (mountain rescue); the THW (the federal disaster-relief agency) is the 'cert' service.
     sar: ['Anwärter', 'Einsatzkraft', 'Bergretter', 'Einsatzleiter', 'Stellvertretender Bereitschaftsleiter', 'Bereitschaftsleiter', 'Landesleiter'],
     cert: ['Helfer', 'Truppführer', 'Zugführer', 'Ortsbeauftragter'],
@@ -618,7 +628,7 @@ export const VOLUNTEER_RANKS = {
     sar: ['Allievo', 'Tecnico di soccorso', 'Tecnico esperto', 'Capo squadra', 'Vice capo stazione', 'Capo stazione', 'Delegato di zona'],
   },
   JP: {
-    fire: ['Probationary Member (Danin)', 'Member (Danin)', 'Senior Member (Hanchō)', 'Squad Leader (Buchō)', 'Deputy Division Chief', 'Division Chief (Bundanchō)', 'Corps Chief (Danchō)'],
+    fire: ['Dan-in (団員)', 'Hanchō (班長)', 'Buchō (部長)', 'Fuku-bundanchō (副分団長)', 'Bundanchō (分団長)', 'Fuku-danchō (副団長)', 'Danchō (団長)'],
   },
   KR: {
     fire: ['Probationary Volunteer', 'Volunteer Firefighter', 'Senior Volunteer', 'Team Leader', 'Deputy Captain', 'Captain (Daejang)', 'Volunteer Corps Chief'],

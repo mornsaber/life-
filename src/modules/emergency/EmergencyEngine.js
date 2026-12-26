@@ -20,7 +20,8 @@
  * }
  */
 import { pickFresh } from '../../core/Pools.js';
-import { volunteerServiceHere, volunteerRanks, VOLUNTEER_SERVICES } from '../world/CountryLaw.js';
+import { volunteerRanks } from '../world/CountryLaw.js';
+import { serviceOpen, localUnit, abroadRanks } from './abroad/index.js';
 import { REGIONS } from '../life/Regions.js';
 import { currentCountry } from '../../core/Locale.js';
 import { yearlyCount, bumpYearly, addHonor, isOnActiveDuty, isDeployed, hasFelony, visibleRecord } from '../../core/State.js';
@@ -40,7 +41,7 @@ import { RedCross } from './RedCross.js';
 import { SkiPatrol } from './SkiPatrol.js';
 import { MedicalReserveCorps } from './MedicalReserveCorps.js';
 import { ensureVolunteerOrg, volunteerOrgTick, releaseVolunteerOrg, seatOpen, takeSeat, isSeatRank, isElectedRank, resolveElection, leaderAction, LEADERSHIP } from '../org/VolunteerOrgs.js';
-import { orgInEra, orgFrom, eraYear, credentialRequired } from '../world/Eras.js';
+import { eraYear, credentialRequired } from '../world/Eras.js';
 
 export const SERVICES = {
   fire: FireVolunteer,
@@ -80,12 +81,12 @@ for (const svc of Object.values(SERVICES)) {
     get() {
       const cc = currentCountry();
       const y = eraYear();
-      const own = volunteerRanks(cc, svc.id);
-      // The country's own titles where it has them; before the modern ladders, the titles of the day.
-      const period = (!own || (svc.id === 'fire' && y < 1938)) ? periodTitles(svc.id, y) : null;
+      // The country's own titles of the day where it has them (abroad/); else the US titles of the day.
+      const own = abroadRanks(cc, svc.id, y) ?? volunteerRanks(cc, svc.id);
+      const period = !own ? periodTitles(svc.id, y) : null;
       const titles = period ?? own;
       if (!titles) return base;
-      const key = `${cc}:${period ? (PERIOD_RANKS[svc.id].find(([until]) => y < until)[0]) : 'now'}`;
+      const key = `${cc}:${titles[0]}:${titles.at(-1)}`;
       return (local[key] ??= base.map((r, i) => (titles[i] ? { ...r, title: titles[i] } : r)));
     },
     enumerable: true,
@@ -123,8 +124,8 @@ export function joinEligibility(state, serviceId) {
   const svc = SERVICES[serviceId];
   if (!svc) return { ok: false, reason: 'Unknown service' };
   if (state.emergency[serviceId]) return { ok: false, reason: 'Already a member' };
-  if (!volunteerServiceHere(state.character.countryId, serviceId)) return { ok: false, reason: 'No such service here' };
-  if (!orgInEra(state, `svc:${serviceId}`)) return { ok: false, reason: `Not founded yet (from about ${orgFrom(`svc:${serviceId}`)})` };
+  const open = serviceOpen(state, serviceId);
+  if (!open.ok) return { ok: false, reason: open.reason };
   if (state.character.age < svc.minAge) return { ok: false, reason: `Must be ${svc.minAge}+` };
   for (const rule of JOIN_RULES) { const reason = rule(state, serviceId); if (reason) return { ok: false, reason }; }
   if (state.legal.incarceration) return { ok: false, reason: 'Incarcerated' };
@@ -274,7 +275,7 @@ function resolveDispatch(ctx, data, optionId) {
 /* Membership                                                          */
 /* ------------------------------------------------------------------ */
 
-function leaveService(ctx, serviceId, reason) {
+export function leaveService(ctx, serviceId, reason) {
   const { state } = ctx;
   const member = state.emergency[serviceId];
   if (!member) return;
@@ -301,9 +302,7 @@ function leaveService(ctx, serviceId, reason) {
 function unitFor(ctx, svc) {
   const cc = ctx.state.character.countryId ?? 'US';
   const town = (REGIONS[ctx.state.character.regionId]?.name ?? 'your town').split(',')[0];
-  const localName = cc !== 'US' ? VOLUNTEER_SERVICES[cc]?.[svc.id] : null;
-  if (localName) return `${localName} — ${town}`;
-  if (cc !== 'US') return `${svc.name} — ${town}`;
+  if (cc !== 'US') return localUnit(ctx.rng, ctx.state, svc, REGIONS[ctx.state.character.regionId]);
   for (const rule of UNIT_RULES) { const name = rule(ctx.state, svc, town); if (name) return name; }
   return usUnit(ctx.rng, svc, town, REGIONS[ctx.state.character.regionId]) ?? ctx.rng.pick(svc.units);
 }
@@ -339,11 +338,10 @@ function usUnit(rng, svc, town, region) {
  */
 export function relocateVolunteers(ctx) {
   const { state } = ctx;
-  const cc = state.character.countryId ?? 'US';
   for (const [serviceId, member] of Object.entries(state.emergency)) {
     if (serviceId === 'history' || !member || !SERVICES[serviceId]) continue;
     const svc = SERVICES[serviceId];
-    if (!volunteerServiceHere(cc, serviceId)) {
+    if (!serviceOpen(state, serviceId).ok) {
       leaveService(ctx, serviceId, 'You moved somewhere without one');
       continue;
     }

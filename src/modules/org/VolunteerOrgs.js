@@ -29,6 +29,7 @@ import { sideRng, initOrgs, findOrCreateOrg, seatHolders, personOf } from './Org
 import { getProfession } from '../career/JobTrees.js';
 import { districtOf, growthTick, growthAction, districtScale, mergedKey } from './VolunteerGrowth.js';
 import { volunteerParent, volunteerGrant } from '../world/CountryLaw.js';
+import { abroadParent } from '../emergency/abroad/index.js';
 import { REGIONS, stateIdOf } from '../life/Regions.js';
 
 export const PLAYER = 'PLAYER';
@@ -52,10 +53,12 @@ export const LEADERSHIP = {
 const leadershipOf = (serviceId) => LEADERSHIP[serviceId] ?? { seats: {}, elected: [] };
 export const isSeatRank = (serviceId, idx) => Boolean(leadershipOf(serviceId).seats[idx]);
 /** Elected by the membership — unless a parent service appoints its unit officers. */
-export const isElectedRank = (serviceId, idx, org) => !org?.parent && leadershipOf(serviceId).elected.includes(idx);
+export const isElectedRank = (serviceId, idx, org) => (!org?.parent || org.parent.elected) && leadershipOf(serviceId).elected.includes(idx);
 
 /** The service a unit belongs to where you live (null: an independent agency). */
 export function parentFor(state, serviceId) {
+  const era = abroadParent(state, serviceId);
+  if (era !== undefined) return era;
   const region = REGIONS[state.character.regionId];
   return volunteerParent(state.character.countryId ?? 'US', serviceId, { stateId: region ? stateIdOf(state) : null, area: (region?.name ?? '').split(',')[0] || null });
 }
@@ -288,7 +291,7 @@ export function volunteerOrgTick(ctx, service, member) {
   // On-call (retained) firefighters are paid a retainer and for every call and drill.
   if (org.parent?.paid === 'oncall') ctx.earn(Math.round((1500 + member.rankIndex * 400) * wageScale(ctx.state)), `On-call retainer — ${org.name}`, { wage: true });
   // Elections (a parent service appoints instead).
-  const elected = org.parent ? [] : leadershipOf(service.id).elected;
+  const elected = org.parent && !org.parent.elected ? [] : leadershipOf(service.id).elected;
   if (elected.length && state.character.age >= org.nextElection) {
     org.nextElection = state.character.age + 2;
     // You can run from the rank below — or two below, where the unit is too small to have that rank's seat.

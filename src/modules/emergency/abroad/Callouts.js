@@ -1,0 +1,118 @@
+/**
+ * Real disasters that volunteer services outside the US were called to. A member of one of
+ * the listed services, living in one of the cities (or states, or anywhere in the country when
+ * neither is given), is called out in that year (AbroadYears.js). kind 'log': a moment to
+ * remember, not a callout (a lifeboat lost with her crew).
+ *   [country, year, services, { cities, states }, name, text, severity, kind]
+ * Approximation: a town near the disaster stands for the place it struck.
+ */
+const C = (cc, year, svcs, where, name, text, severity = 2, kind = 'prompt') => ({ cc, year, svcs, ...where, name, text, severity, kind });
+const ANY = {};
+
+export const CALLOUTS = [
+  // ---- Britain and Ireland ----
+  C('GB', 1940, ['fire', 'cert', 'ambulance'], { cities: ['london'] }, 'the Blitz', 'September: the Luftwaffe is over London night after night. Your crew is out until dawn in the East End, among the fires of the docks.', 3),
+  C('GB', 1940, ['fire', 'cert', 'ambulance'], { cities: ['birmingham'] }, 'the Coventry and Birmingham raids', 'November: Coventry burned in one night, and Birmingham is hit again and again. Your crew is sent through the rubble.', 3),
+  C('GB', 1941, ['fire', 'cert', 'ambulance'], { cities: ['glasgow'] }, 'the Clydebank Blitz', 'March: two nights of bombing have flattened Clydebank. Barely seven houses in the burgh are undamaged.', 3),
+  C('GB', 1941, ['fire', 'cert', 'ambulance'], { cities: ['belfast'] }, 'the Belfast Blitz', 'April: Belfast is burning, with almost no shelters. Fire crews have come across the border from Dublin to help.', 3),
+  C('GB', 1952, ['fire', 'sar', 'auxiliary', 'redcross'], { cities: ['barnstaple'] }, 'the Lynmouth flood', 'August: nine inches of rain on Exmoor sent the Lyn down through Lynmouth in the night. Houses and bridges are gone.', 3),
+  C('GB', 1953, ['fire', 'cert', 'redcross', 'auxiliary'], { cities: ['lincoln', 'thetford', 'cambridge'] }, 'the North Sea flood', 'January 31: a storm surge has broken the sea walls from Lincolnshire to Kent. Over three hundred are dead on the English coast.', 3),
+  C('GB', 1966, ['fire', 'sar', 'ambulance', 'cert', 'redcross'], { cities: ['cardiff', 'brecon'] }, 'Aberfan', 'October 21: a colliery spoil tip slid onto Pantglas Junior School in Aberfan. Miners and volunteers are digging with their hands.', 3),
+  C('GB', 1979, ['auxiliary'], { cities: ['cornwall', 'barnstaple'] }, 'the Fastnet Race storm', 'August: a storm has caught the Fastnet yacht race in the Western Approaches. Lifeboats are out for days among the rolled and dismasted yachts.', 3),
+  C('GB', 1981, ['auxiliary'], { cities: ['cornwall'] }, 'the Penlee lifeboat disaster', 'December 19: the Penlee lifeboat Solomon Browne went out to the coaster Union Star in a hurricane and was lost with all eight of her crew. Mousehole had a new crew volunteer within days.', 3, 'log'),
+  C('GB', 1988, ['fire', 'sar', 'ambulance', 'police', 'redcross'], { cities: ['dumfries'] }, 'Lockerbie', 'December 21: Pan Am Flight 103 has come down on Lockerbie. The mountain rescue teams are searching the hills for wreckage in the dark.', 3),
+  C('GB', 2004, ['fire', 'auxiliary', 'sar'], { cities: ['cornwall'] }, 'the Boscastle flood', 'August 16: a flash flood has torn through Boscastle, sweeping cars into the harbour. Helicopters and crews are lifting people from roofs.', 2),
+  C('GB', 2005, ['ambulance', 'redcross', 'police'], { cities: ['london'] }, 'the 7 July bombings', 'July 7: bombs on three Tube trains and a bus. You are sent to treat the walking wounded at a casualty clearing point.', 3),
+  C('GB', 2009, ['fire', 'sar', 'redcross', 'cert'], { cities: ['kendal', 'skipton'] }, 'the Cumbria floods', 'November: record rain has flooded Cockermouth and brought down the bridges of Workington. The mountain rescue teams are wading through the town.', 2),
+  C('GB', 2015, ['fire', 'sar', 'redcross', 'cert'], { cities: ['kendal', 'skipton'] }, 'Storm Desmond', 'December: Storm Desmond has put Kendal and Carlisle under water.', 2),
+  C('IE', 1979, ['auxiliary'], { cities: ['cork', 'skibbereen'] }, 'the Fastnet Race storm', 'August: the storm has caught the Fastnet yachts off Cork. Baltimore\'s lifeboat is out all night.', 3),
+  C('IE', 1981, ['ambulance', 'cert', 'redcross'], { cities: ['dublin'] }, 'the Stardust fire', 'February 14: fire in the Stardust nightclub in Artane. Forty-eight young people are dead.', 3),
+  C('IE', 1985, ['auxiliary', 'cert', 'ambulance'], { cities: ['cork', 'skibbereen'] }, 'Air India Flight 182', 'June 23: a bomb has brought down an Air India jumbo off the Cork coast. The boats are recovering bodies from the sea.', 3),
+  // ---- Germany, Austria, Switzerland ----
+  C('DE', 1943, ['fire', 'cert', 'redcross'], { cities: ['hamburg'] }, 'the Hamburg firestorm', 'July: Operation Gomorrah. The firestorm has killed tens of thousands; the brigades cannot reach the centre.', 3),
+  C('DE', 1962, ['fire', 'cert', 'redcross', 'auxiliary'], { cities: ['hamburg', 'kiel'] }, 'the Hamburg storm flood', 'February 16–17: the dykes broke in the night. Wilhelmsburg is under water and the THW and the Bundeswehr are in the streets in boats.', 3),
+  C('DE', 1988, ['ambulance', 'redcross', 'fire'], { cities: ['kaiserslautern'] }, 'the Ramstein air show disaster', 'August 28: three Italian jets collided over Ramstein and a fireball went into the crowd. You are triaging the burned on the grass.', 3),
+  C('DE', 1998, ['fire', 'cert', 'ambulance', 'redcross'], { cities: ['hanover'] }, 'the Eschede rail disaster', 'June 3: an ICE has derailed at Eschede into a road bridge. A hundred and one dead. The THW is cutting into the wreck.', 3),
+  C('DE', 2002, ['fire', 'cert', 'auxiliary', 'redcross'], { cities: ['leipzig', 'goerlitz'] }, 'the Elbe flood', 'August: the Elbe and the Mulde have burst their banks. Dresden\'s old town is flooded and the sandbag lines run for miles.', 3),
+  C('DE', 2021, ['fire', 'cert', 'auxiliary', 'redcross', 'ambulance'], { cities: ['cochem', 'cologne', 'kaiserslautern'] }, 'the Ahr valley flood', 'July 14–15: the Ahr rose seven metres in a night. Whole villages are gone; 135 are dead in the valley.', 3),
+  C('AT', 1999, ['sar', 'fire', 'ambulance'], { cities: ['innsbruck'] }, 'the Galtür avalanche', 'February 23: an avalanche has buried Galtür. The Bergrettung are probing the snow by hand until the helicopters can get in.', 3),
+  C('AT', 2000, ['fire', 'ambulance', 'sar'], { cities: ['zell', 'salzburg'] }, 'the Kaprun funicular fire', 'November 11: fire in the tunnel of the Kitzsteinhorn funicular above Kaprun. 155 skiers are dead.', 3),
+  C('CH', 2005, ['fire', 'ambulance', 'auxiliary'], { cities: ['bern'] }, 'the August 2005 floods', 'August: the Aare has flooded the Matte in Bern, and the Bernese Oberland is cut off.', 2),
+  // ---- France, Low Countries, Nordics ----
+  C('FR', 1959, ['fire', 'redcross'], { cities: ['toulon'] }, 'the Malpasset dam failure', 'December 2: the Malpasset dam above Fréjus burst in the night. 423 dead.', 3),
+  C('FR', 1978, ['fire', 'auxiliary', 'redcross'], { cities: ['brest', 'morlaix'] }, 'the Amoco Cadiz oil spill', 'March: the tanker Amoco Cadiz has broken up off Portsall. Volunteers are scraping oil off the Breton rocks with shovels.', 2),
+  C('FR', 2001, ['fire', 'ambulance', 'redcross'], { cities: ['toulouse'] }, 'the AZF explosion', 'September 21: the AZF fertiliser plant exploded, shattering windows across Toulouse. Thirty-one dead, thousands hurt.', 3),
+  C('FR', 2003, ['fire', 'wildland'], { cities: ['toulon', 'digne', 'marseille'] }, 'the 2003 Var fires', 'July: fires in the Maures massif, in the heatwave. Columns of volunteers from all over France are in the Var.', 2),
+  C('NL', 1953, ['fire', 'auxiliary', 'redcross', 'police'], { cities: ['middelharnis', 'rotterdam', 'thehague'] }, 'the Watersnoodramp', 'February 1: the sea broke the dykes in the night. Goeree-Overflakkee and Zeeland are under water; 1,836 are dead.', 3),
+  C('NL', 1992, ['fire', 'redcross', 'ambulance'], { cities: ['amsterdam'] }, 'the Bijlmer disaster', 'October 4: an El Al cargo jet has crashed into two flats in the Bijlmermeer.', 3),
+  C('NL', 2000, ['fire', 'redcross', 'ambulance'], { cities: ['winterswijk'] }, 'the Enschede fireworks disaster', 'May 13: a fireworks depot exploded in the Roombeek district of Enschede. The brigades of the whole region are called in.', 3),
+  C('BE', 2004, ['fire', 'ambulance', 'redcross'], { cities: ['mons'] }, 'the Ghislenghien gas explosion', 'July 30: a gas pipeline exploded at Ghislenghien. Five firefighters are among the 24 dead.', 3),
+  C('SE', 1998, ['fire', 'redcross'], { cities: ['gothenburg'] }, 'the Gothenburg disco fire', 'October 29: fire at a Halloween dance in Hisingen. Sixty-three teenagers are dead.', 3),
+  C('SE', 1994, ['auxiliary'], { cities: ['stockholm', 'osthammar'] }, 'the Estonia', 'September 28: the ferry Estonia has sunk in a storm on the way to Stockholm. 852 dead. The rescue boats search the Baltic for survivors.', 3),
+  C('FI', 1994, ['auxiliary'], { cities: ['helsinki'] }, 'the Estonia', 'September 28: the ferry Estonia went down south of Utö. The sea rescue boats are out in the storm.', 3),
+  C('NO', 1980, ['auxiliary', 'sar', 'redcross'], { cities: ['stavanger'] }, 'the Alexander L. Kielland', 'March 27: the accommodation rig Alexander L. Kielland has capsized in the Ekofisk field. 123 dead.', 3),
+  C('NO', 2011, ['sar', 'redcross', 'auxiliary'], { cities: ['oslo'] }, '22 July', 'July 22: a bomb in the government quarter, then shooting on Utøya. Boaters from the campsites are pulling young people from the water.', 3),
+  // ---- Italy, Spain, Portugal ----
+  C('IT', 1963, ['fire', 'sar', 'redcross'], { cities: ['belluno', 'cortina'] }, 'the Vajont dam disaster', 'October 9: a landslide fell into the Vajont reservoir and a wave went over the dam onto Longarone. Nearly two thousand are dead.', 3),
+  C('IT', 1966, ['ambulance', 'redcross', 'fire'], { cities: ['florence'] }, 'the Florence flood', 'November 4: the Arno is in the Duomo square. Students from everywhere — the "angeli del fango" — are hauling books out of the mud.', 3),
+  C('IT', 1976, ['fire', 'sar', 'redcross'], { cities: ['tolmezzo', 'aviano', 'trieste'] }, 'the Friuli earthquake', 'May 6: an earthquake has levelled Gemona and the Friuli towns. Nearly a thousand dead.', 3),
+  C('IT', 1980, ['fire', 'ambulance', 'redcross', 'cert'], { cities: ['naples', 'benevento'] }, 'the Irpinia earthquake', 'November 23: an earthquake in Irpinia. Relief takes days to arrive; volunteers go on their own.', 3),
+  C('IT', 2009, ['fire', 'cert', 'sar', 'redcross'], { cities: ['rieti', 'rome'] }, "the L'Aquila earthquake", "April 6: L'Aquila is in ruins. Civil protection volunteers set up the tent camps.", 3),
+  C('IT', 2012, ['fire', 'cert', 'redcross'], { cities: ['modena', 'parma'] }, 'the Emilia earthquakes', 'May: two earthquakes have brought down factories and churches around Mirandola and Finale Emilia.', 2),
+  C('IT', 2016, ['fire', 'cert', 'sar', 'redcross'], { cities: ['rieti'] }, 'the Amatrice earthquake', 'August 24: Amatrice has collapsed in the night. You dig in the rubble of the old town.', 3),
+  C('ES', 1996, ['ambulance', 'cert', 'redcross'], { cities: ['jaca'] }, 'the Biescas campsite flood', 'August 7: a flash flood swept through the Las Nieves campsite near Biescas. Eighty-seven dead.', 3),
+  C('ES', 2004, ['ambulance', 'redcross', 'cert'], { cities: ['madrid'] }, '11-M', 'March 11: bombs on four commuter trains in Madrid. Volunteers run to Atocha and El Pozo.', 3),
+  C('ES', 2024, ['ambulance', 'cert', 'redcross', 'auxiliary'], { cities: ['valenciaES'] }, 'the Valencia DANA', 'October 29: a flash flood has swept through the towns south of Valencia. Thousands of volunteers walk out with brooms.', 3),
+  C('PT', 1988, ['fire'], { cities: ['lisbon'] }, 'the Chiado fire', 'August 25: the Chiado is burning — the Grandella and Armazéns do Chiado. Every corps around Lisbon has sent its engines.', 3),
+  C('PT', 2001, ['fire'], { cities: ['porto'] }, 'the Entre-os-Rios bridge collapse', 'March 4: the Hintze Ribeiro bridge collapsed into the Douro with a bus and three cars. The divers search the river for weeks.', 2),
+  C('PT', 2017, ['fire'], ANY, 'Pedrógão Grande', 'June 17: a fire at Pedrógão Grande has trapped cars on the N-236. Sixty-six dead. Your corporation sends a crew to the centre of the country.', 3),
+  // ---- Australia, New Zealand ----
+  C('AU', 1939, ['fire'], { states: ['AU-VIC'] }, 'Black Friday', 'January 13: two million hectares of Victoria are burning. Whole towns are gone.', 3),
+  C('AU', 1955, ['cert', 'fire'], { states: ['AU-NSW'] }, 'the Maitland flood', 'February: the Hunter has flooded Maitland. The civil defence volunteers are out in boats.', 3),
+  C('AU', 1967, ['fire'], { states: ['AU-TAS'] }, 'Black Tuesday', 'February 7: bushfires have reached the suburbs of Hobart. Sixty-two dead.', 3),
+  C('AU', 1974, ['cert', 'fire', 'redcross'], { cities: ['darwin', 'katherine'] }, 'Cyclone Tracy', 'Christmas Day: Cyclone Tracy has flattened Darwin. Most of the city is to be evacuated.', 3),
+  C('AU', 1974, ['cert', 'auxiliary'], { cities: ['brisbane', 'toowoomba'] }, 'the Brisbane flood', 'January: the Brisbane River has flooded the city. SES crews are out in dinghies.', 2),
+  C('AU', 1983, ['fire'], { states: ['AU-VIC', 'AU-SA'] }, 'Ash Wednesday', 'February 16: fires in the Adelaide Hills and Victoria\'s Macedon Ranges and Otways in a howling northerly. Seventy-five dead, seventeen of them firefighters.', 3),
+  C('AU', 2003, ['fire'], { cities: ['canberra'] }, 'the Canberra bushfires', 'January 18: the fires have come out of the Brindabellas into Duffy. Four hundred and seventy houses are lost.', 3),
+  C('AU', 2009, ['fire', 'cert', 'redcross'], { states: ['AU-VIC'] }, 'Black Saturday', 'February 7: 46 degrees and a gale. Kinglake and Marysville are burning. 173 people die.', 3),
+  C('AU', 2011, ['cert', 'auxiliary'], { states: ['AU-QLD'] }, 'the Queensland floods', 'January: an inland tsunami has gone through Toowoomba and the Lockyer Valley, and Brisbane is flooding again.', 3),
+  C('AU', 2019, ['fire'], { states: ['AU-NSW', 'AU-VIC', 'AU-ACT'] }, 'the Black Summer', 'The 2019–20 fire season: months of fire from Queensland to Kangaroo Island. Your brigade is deployed again and again.', 3),
+  C('NZ', 1968, ['auxiliary', 'redcross'], { cities: ['wellington'] }, 'the Wahine', 'April 10: the inter-island ferry Wahine has foundered in Wellington Harbour in Cyclone Giselle.', 3),
+  C('NZ', 2010, ['sar', 'redcross'], { cities: ['westport'] }, 'Pike River', 'November 19: an explosion in the Pike River mine. Twenty-nine men are underground.', 3, 'log'),
+  C('NZ', 2011, ['fire', 'sar', 'cert', 'ambulance', 'redcross'], { cities: ['christchurch', 'ashburton', 'kaikoura'] }, 'the Christchurch earthquake', 'February 22: the CTV and Pyne Gould buildings have collapsed. 185 are dead.', 3),
+  C('NZ', 2016, ['fire', 'cert', 'auxiliary'], { cities: ['kaikoura'] }, 'the Kaikōura earthquake', 'November 14: a magnitude 7.8 earthquake has cut Kaikōura off by road and lifted the seabed.', 2),
+  C('NZ', 2023, ['fire', 'cert', 'auxiliary', 'redcross'], { cities: ['gisborne'] }, 'Cyclone Gabrielle', 'February: Cyclone Gabrielle has cut off Tairāwhiti. Bridges are gone and the water is out.', 3),
+  // ---- Canada ----
+  C('CA', 1917, ['fire', 'ambulance', 'redcross'], { cities: ['halifax'] }, 'the Halifax Explosion', 'December 6: the munitions ship Mont-Blanc has exploded in the harbour. The North End is flattened.', 3),
+  C('CA', 1998, ['auxiliary'], { cities: ['halifax', 'yarmouth', 'antigonish'] }, 'Swissair Flight 111', 'September 2: Swissair 111 has gone into the sea off Peggy\'s Cove. Fishermen and the auxiliary search through the night.', 3),
+  C('CA', 1998, ['fire', 'redcross', 'police'], { states: ['CA-QC', 'CA-ON'] }, 'the ice storm', 'January: freezing rain has brought down the pylons. Millions are without power in the cold.', 2),
+  C('CA', 2016, ['fire', 'redcross'], { states: ['CA-AB'] }, 'the Fort McMurray fire', 'May: the Horse River fire has driven 88,000 people out of Fort McMurray. Alberta\'s volunteer departments send crews north.', 3),
+  // ---- Japan, Korea ----
+  C('JP', 1923, ['fire', 'redcross'], { cities: ['tokyo', 'yokosuka', 'hakone'] }, 'the Great Kantō earthquake', 'September 1, noon: the earthquake struck as cooking fires were lit. Tokyo and Yokohama are burning.', 3),
+  C('JP', 1945, ['fire'], { cities: ['tokyo'] }, 'the Tokyo air raid', 'The night of March 9–10: incendiaries over Shitamachi. The keibōdan cannot hold the fire.', 3),
+  C('JP', 1995, ['fire', 'redcross', 'cert'], { cities: ['osaka'] }, 'the Great Hanshin earthquake', 'January 17: Kobe has collapsed in the dawn. The shōbōdan of Awaji are pulling neighbours from the houses they know by heart.', 3),
+  C('JP', 2011, ['fire', 'redcross', 'cert'], ANY, 'the Great East Japan earthquake', 'March 11: the tsunami. 254 shōbōdan members die along the Tōhoku coast closing the floodgates. Your corps sends volunteers north.', 3),
+  C('JP', 2018, ['fire', 'cert', 'redcross'], { cities: ['sapporo', 'furano', 'obihiro'] }, 'the Hokkaidō Iburi earthquake', 'September 6: the hills above Atsuma have slid away, and all Hokkaidō is blacked out.', 2),
+  C('KR', 1995, ['fire', 'redcross', 'cert'], { cities: ['seoul'] }, 'the Sampoong collapse', 'June 29: the Sampoong Department Store has collapsed in Seocho. 502 dead.', 3),
+  C('KR', 2017, ['fire', 'cert', 'redcross'], { cities: ['pohang'] }, 'the Pohang earthquake', 'November 15: a magnitude 5.4 earthquake has cracked Pohang.', 2),
+  C('KR', 2022, ['fire'], { cities: ['uljin'] }, 'the Uljin wildfire', 'March: the largest wildfire in Korea\'s history is burning towards the Hanul nuclear plant.', 3),
+  C('KR', 2025, ['fire'], { cities: ['andong'] }, 'the Gyeongbuk wildfires', 'March: fire from Uiseong has run through Andong in a gale, reaching the edge of Hahoe village.', 3),
+  // ---- Israel, India ----
+  C('IL', 2010, ['fire', 'police', 'ambulance'], { cities: ['haifa', 'zikhron'] }, 'the Carmel fire', 'December 2: fire on Mount Carmel has caught a bus of prison-service cadets. Forty-four dead.', 3),
+  C('IL', 2021, ['ambulance', 'police'], { cities: ['safed'] }, 'the Meron crush', 'April 30: a crush at the Lag BaOmer pilgrimage on Mount Meron. Forty-five dead.', 3),
+  C('IN', 2004, ['cert', 'police', 'redcross'], { cities: ['chennai', 'kumbakonam'] }, 'the Indian Ocean tsunami', 'December 26: the tsunami has hit the Coromandel coast. Nagapattinam and the Marina are wrecked.', 3),
+  C('IN', 2005, ['police', 'cert', 'redcross'], { cities: ['mumbai'] }, 'the Mumbai floods', 'July 26: a metre of rain in a day. The city is under water.', 3),
+  C('IN', 2008, ['police', 'cert', 'ambulance'], { cities: ['mumbai'] }, '26/11', 'November 26: gunmen at CST station, the Taj and the Oberoi. The Home Guards help hold cordons for three days.', 3),
+  C('IN', 2014, ['cert', 'police', 'redcross'], { cities: ['srinagar'] }, 'the Kashmir floods', 'September: the Jhelum has drowned Srinagar.', 3),
+  C('IN', 2015, ['cert', 'police', 'redcross'], { cities: ['chennai'] }, 'the Chennai floods', 'December: the Adyar has flooded Chennai.', 3),
+  // ---- South America ----
+  C('CL', 1906, ['fire'], { cities: ['valparaiso', 'santiagocl'] }, 'the Valparaíso earthquake', 'August 16: the earthquake and the fires after it have destroyed much of Valparaíso.', 3),
+  C('CL', 2010, ['fire'], { cities: ['valparaiso', 'santiagocl'] }, 'the Maule earthquake', 'February 27: a magnitude 8.8 earthquake, and a tsunami on the coast. Your company works the collapsed buildings.', 3),
+  C('CL', 2014, ['fire'], { cities: ['valparaiso'] }, 'the Great Fire of Valparaíso', 'April 12: fire is running down the hills into Valparaíso. Every company is on the line.', 3),
+  C('CL', 2024, ['fire'], { cities: ['valparaiso'] }, 'the Viña del Mar fires', 'February 2: fire has swept through the hills above Viña del Mar. More than a hundred and thirty dead.', 3),
+  C('AR', 2004, ['fire'], { cities: ['buenosaires'] }, 'República Cromañón', 'December 30: a flare set fire to a nightclub in Once. 194 dead.', 3),
+  C('AR', 2013, ['fire'], { cities: ['laplata'] }, 'the La Plata flood', 'April 2: forty centimetres of rain in a few hours. La Plata is under water.', 3),
+  C('AR', 2013, ['fire'], { cities: ['rosario'] }, 'the Rosario gas explosion', 'August 6: a gas explosion has brought down a block of flats on calle Salta.', 2),
+  C('BR', 2013, ['fire'], { states: ['BR-RS'] }, 'the Kiss nightclub fire', 'January 27: fire in the Kiss nightclub in Santa Maria. 242 dead.', 3),
+  C('BR', 2024, ['fire'], { states: ['BR-RS'] }, 'the Rio Grande do Sul floods', 'May: the worst floods in the state\'s history. Porto Alegre is under water.', 3),
+];
