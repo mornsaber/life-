@@ -223,8 +223,11 @@ function outfitFor(state, job) {
       }
       // The conductor's cap plate stays on the cap; on the coat, gold braid round each cuff (one band for a
       // conductor, none for a trainee). Approximation: roads differed (some wore silver, some service stars).
-      const braid = is(job, 'conductor') ? [0].map((i) => `<rect x="28.4" y="${86 - i * 3}" width="11.2" height="1.6" fill="${GOLD}"/><rect x="80.4" y="${86 - i * 3}" width="11.2" height="1.6" fill="${GOLD}"/>`).join('') : '';
-      return { kind: 'uniform', coat: NAVY, legs: NAVY, hat: peaked(NAVY, NAVY, GOLD), over: shirtTie() + doubleBreast(GOLD) + braid, buttons: null, rank: 'cap', note: is(job, 'conductor') ? 'The conductor\'s blue suit: the cap plate, and gold braid on the cuffs.' : 'The conductor\'s blue suit and cap.' };
+      // Railway officers wear as many cuff bands as their cap has (Insignia RAILWAY: trainmaster and road
+      // foreman one, superintendent two, general manager three).
+      const bands = { conductor: 1, trainmaster: 1, roadForeman: 1, superintendent: 2, gm: 3 }[lvl(job)] ?? 0;
+      const braid = Array.from({ length: bands }, (_, i) => `<rect x="28.4" y="${86 - i * 3}" width="11.2" height="1.6" fill="${GOLD}"/><rect x="80.4" y="${86 - i * 3}" width="11.2" height="1.6" fill="${GOLD}"/>`).join('');
+      return { kind: 'uniform', coat: NAVY, legs: NAVY, hat: peaked(NAVY, NAVY, GOLD), over: shirtTie() + doubleBreast(GOLD) + braid, buttons: null, rank: 'cap', note: is(job, 'conductor') ? 'The conductor\'s blue suit: the cap plate, and gold braid on the cuffs.' : bands ? 'A railway officer\'s blue suit: gold bands on the cap and on each cuff.' : 'The conductor\'s blue suit and cap.' };
     }
     case 'steamRailway': {
       if (is(job, 'inspector', 'shedMaster', 'superintendent')) return { kind: 'work', coat: '#1d1d1d', legs: '#2a2a2a', hat: y < 1960 ? bowler() : '', over: shirtTie('#1d1d1d'), buttons: null, rank: null, note: 'A locomotive man promoted to the bowler hat.' };
