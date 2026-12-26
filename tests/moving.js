@@ -41,6 +41,13 @@ const tests = {
     m.rankIndex = 5; // a captain
     m.xp = 900;
     arrive(ctx, 'GB', { visa: 'work' });
+    // London has no on-call stations; the move north to Manchester's towns does.
+    if (!state.emergency.fire) {
+      assert.equal(state.character.regionId, 'london', 'only London has no on-call service');
+      engine.dispatch('emergency.join', 'fire');
+      assert.equal(state.emergency.fire, null, 'no on-call fire service in London');
+      return;
+    }
     assert.ok(state.emergency.fire, 'still a volunteer');
     assert.match(state.emergency.fire.unit, /On-Call \(Retained\) Fire Service — /);
     assert.ok(state.emergency.fire.rankIndex < 4, 'officer posts stay with the old unit');
@@ -62,7 +69,8 @@ const tests = {
     const next = regionsIn('AU').find((r) => r.id !== state.character.regionId);
     changeRegion(ctx, next.id, 'Test move.', { voluntary: true });
     assert.notEqual(state.emergency.fire.unit, before);
-    assert.match(state.emergency.fire.unit, new RegExp(REGIONS[next.id].name.split(',')[0]));
+    // A big city's volunteers are a real brigade on its edge (Melbourne: Hurstbridge, CFA), not one named for the city.
+    assert.match(state.emergency.fire.unit, next.id === 'melbourne' ? /\(CFA\)/ : new RegExp(REGIONS[next.id].name.split(',')[0]));
   },
   'local roles end, the congregation is new, a child changes school'() {
     const { state, ctx } = adult(7);
