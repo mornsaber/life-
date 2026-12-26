@@ -24,12 +24,23 @@
  * assumed where no authority exists. Japan has no shields: every family has its kamon.
  * Arms once granted pass to your heirs; bishops, cardinals and popes bear arms by their office.
  *
- * state.arms = { granted: { age, authority, how }, pending: { age, authority } } (only for those who applied)
+ * New grants are designed from the life (world/HeraldicDesign.js): a pun on the name, the work,
+ * home and faith, and a motto. Old family arms keep the family's shield, with a mark of cadency
+ * for a younger son; a married woman's arms are impaled with her husband's, and a woman unmarried
+ * or widowed bears hers on a lozenge (until the heralds allowed women shields); an heiress's
+ * children quarter her arms; a rare augmentation of honour adds a canton.
+ *
+ * state.arms = { granted: { age, authority, how, design?, lastName?, inherited?, adopted? },
+ *                pending: { age, authority }, maternal?: { lastName, design? } }
  */
 import { RANKS } from './Peerage.js';
 import { repIn } from '../life/Reputation.js';
 import { priceLevel } from './Countries.js';
 import { titlesOf, TITLE_MARKET } from './BoughtTitles.js';
+import { FOREIGN_CITIES } from './Countries.js';
+import { yearNow } from './Eras.js';
+import { TRADITIONS } from '../community/Religions.js';
+import { designFrom, careerOf, homeOf, faithOf, cadencyMark, CADENCY_NAME, ordinal, contrastTo } from './HeraldicDesign.js';
 
 export const TINCTURES = {
   or: { name: 'Or', hex: '#e2b52f', metal: true }, argent: { name: 'Argent', hex: '#f1f1ee', metal: true },
@@ -47,13 +58,26 @@ export const CHARGES = {
   mullet: ['mullet', 'mullets'], estoile: ['estoile', 'estoiles'], crescent: ['crescent', 'crescents'], fleur: ['fleur-de-lis', 'fleurs-de-lis'],
   rose: ['rose', 'roses'], tower: ['tower', 'towers'], horse: ['horse rampant', 'horses rampant'], cross: ['cross formée', 'crosses formée'],
   anchor: ['anchor', 'anchors'], sun: ['sun in splendour', 'suns in splendour'], heart: ['heart', 'hearts'], lion: ['lion rampant', 'lions rampant'], key: ['key', 'keys'],
+  // For arms designed from a life (world/HeraldicDesign.js), and the marks of cadency.
+  arrow: ['arrow', 'arrows'], hammer: ['hammer', 'hammers'], millrind: ['millrind', 'millrinds'], bell: ['bell', 'bells'],
+  fox: ['fox passant', 'foxes passant'], wolf: ['wolf passant', 'wolves passant'], stag: ['stag salient', 'stags salient'], eagle: ['eagle displayed', 'eagles displayed'],
+  swan: ['swan', 'swans'], crane: ['crane', 'cranes'], martlet: ['martlet', 'martlets'], cock: ['cock', 'cocks'], tree: ['oak tree eradicated', 'oak trees eradicated'],
+  ship: ['lymphad', 'lymphads'], garb: ['garb', 'garbs'], shears: ['pair of shears', 'pairs of shears'], fish: ['fish naiant', 'fishes naiant'], wheel: ['cartwheel', 'cartwheels'],
+  crown: ['crown', 'crowns'], sword: ['sword erect', 'swords erect'], thistle: ['thistle slipped', 'thistles slipped'],
+  rod: ['rod of Aesculapius', 'rods of Aesculapius'], lamp: ['lamp inflamed', 'lamps inflamed'], scales: ['pair of scales', 'pairs of scales'], book: ['book open', 'books open'],
+  quill: ['quill pen', 'quill pens'], ladder: ['scaling ladder', 'scaling ladders'], cog: ['cogwheel', 'cogwheels'],
+  shamrock: ['shamrock', 'shamrocks'], maple: ['maple leaf', 'maple leaves'], wattle: ['sprig of wattle', 'sprigs of wattle'], fern: ['fern frond', 'fern fronds'], magen: ['Magen David', 'Magen Davids'],
+  label: ['label of three points', 'labels of three points'], annulet: ['annulet', 'annulets'], crossMoline: ['cross moline', 'crosses moline'], octofoil: ['octofoil', 'octofoils'], links: ['pair of chain links interlaced', 'pairs of chain links interlaced'],
 };
+/** The charges a family's surname can fall on (fixed, so a family's shield never changes as charges are added). */
+const FAMILY_CHARGES = ['mullet', 'estoile', 'crescent', 'fleur', 'rose', 'tower', 'horse', 'cross', 'anchor', 'sun', 'heart', 'lion', 'key'];
 const MOTTOES = ['Fortis et fidelis', 'Semper paratus', 'Virtute et labore', 'Per ardua', 'Fide et fortitudine', 'Nil desperandum', 'Spero meliora', 'Labor omnia vincit', 'Veritas vincit',
   'Audaces fortuna juvat', 'Lux in tenebris', 'Constantia et fide', 'Dum spiro spero', 'Honor et virtus', 'Ad astra', 'Pro patria', 'Ex unitate vires', 'Festina lente'];
 /** Supporters, chosen from the charge (a tower's griffins, a key's stags, an anchor's sea-horses); otherwise the country's usual beasts. */
-const SUPPORTERS = { lion: 'lions', horse: 'horses', tower: 'griffins', key: 'stags', anchor: 'sea-horses' };
+const SUPPORTERS = { lion: 'lions', horse: 'horses', tower: 'griffins', key: 'stags', anchor: 'sea-horses', stag: 'stags', eagle: 'eagles', ship: 'sea-horses' };
 const EAGLE_LANDS = new Set(['DE', 'AT', 'PL', 'RU', 'CZ', 'SK', 'RS', 'AL', 'ME', 'LI']);
-export const supporterKind = (charge, cc) => SUPPORTERS[charge] ?? (EAGLE_LANDS.has(cc) ? 'eagles' : 'lions');
+// Australians' arms commonly take the kangaroo as a supporter (it never goes on the shield itself).
+export const supporterKind = (charge, cc) => SUPPORTERS[charge] ?? (EAGLE_LANDS.has(cc) ? 'eagles' : cc === 'AU' ? 'kangaroos' : 'lions');
 
 const hash = (s) => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; };
 const pick = (h, list, salt) => list[(h >>> salt) % list.length];
@@ -126,7 +150,7 @@ export function familyShield(lastName = 'Smith') {
   // No chief on a divided field (its charges would be counterchanged into the chief itself).
   let ordinary = division === 'quarterly' ? 'none' : pick(h, Object.keys(ORDINARIES), 14);
   if (division !== 'plain' && ordinary === 'chief') ordinary = 'none';
-  const charge = pick(h, Object.keys(CHARGES), 18);
+  const charge = pick(h, FAMILY_CHARGES, 18);
   let count = [1, 1, 2, 3, 3][(h >>> 22) % 5];
   // Charges set around an ordinary come in twos or threes (three around a chevron).
   if (!['none', 'chief'].includes(ordinary)) count = ordinary === 'chevron' ? 3 : Math.max(2, count);
@@ -241,13 +265,106 @@ const BRITISH_STYLE = new Set(['GB', 'IE', 'AU', 'NZ', 'CA']);
 const T_ = (t) => TINCTURES[t]?.name ?? t;
 const article = (w) => (/^[aeiou]/i.test(w) ? 'an' : 'a');
 
+/* ------------------------------------------------------------------ */
+/* Personal arms: a new design, cadency, marriage, augmentation        */
+/* ------------------------------------------------------------------ */
+
+const cityState = (s) => FOREIGN_CITIES[s.character.regionId]?.state ?? null;
+const birthCc = (s) => s.migration?.birthCountry ?? s.character.countryId ?? 'US';
+/** The name a family's arms go with. Arms descend by blood, not by name: a deed poll or a married name doesn't change them. */
+export const bloodName = (s) => s.arms?.granted?.lastName ?? s.character.birthName?.lastName ?? s.character.lastName;
+/** New arms designed from this life, as the heralds would now (world/HeraldicDesign.js). */
+export function designArms(state) {
+  const c = state.character;
+  const cc = c.countryId ?? 'US';
+  const born = birthCc(state);
+  const faith = state.community?.faith;
+  return designFrom({
+    lastName: bloodName(state), seed: `${c.birthYear ?? 0}|${c.firstName}`, career: careerOf(state),
+    home: homeOf(born, born === cc ? cityState(state) : null), faith: faithOf(TRADITIONS[faith?.traditionId]?.group, faith?.attendance),
+    cc, stateId: cityState(state), regionId: c.regionId ?? '',
+  });
+}
+/** Your own shield: the grant's design, or the family's (from the surname, for old families and old grants). */
+function ownShield(state, bears) {
+  const g = state.arms?.granted;
+  if (g?.design && bears.yes && !state.royal) return g.design;
+  if (!bears.yes && authorityFor(state.character.countryId ?? 'US').how !== 'mon') return designArms(state);
+  return familyShield(bloodName(state));
+}
+
+/** Where the English marks of cadency are used: the College of Arms' realms, Ireland and Canada. Scotland differences cadets with a bordure. */
+const ENGLISH_CADENCY = new Set(['GB', 'IE', 'AU', 'NZ', 'CA', 'JM', 'BS', 'PG', 'SB', 'TO', 'BZ']);
+/**
+ * The mark of cadency a son bears on his family's arms: the label for the heir while his father
+ * lives, then the crescent, mullet, martlet… for younger sons. The head of the family bears none.
+ * Daughters bear none (in the English system). Approximation: a son becomes head once no elder
+ * brother is living (an elder brother's own sons are not counted); royal cadency (labels by
+ * warrant) is not modelled; continental heraldry, with no fixed system, adds nothing.
+ */
+export function cadencyOf(state) {
+  const c = state.character;
+  const cc = c.countryId ?? 'US';
+  if (c.gender === 'female' || state.royal || c.peerage || c.baronetcy || !ENGLISH_CADENCY.has(cc)) return null;
+  const people = state.people?.list ?? [];
+  const elder = people.filter((p) => p.relation === 'sibling' && p.gender === 'male' && (p.ageOffset ?? 0) > 0);
+  const fatherAlive = people.some((p) => p.relation === 'father' && p.alive);
+  const g = state.arms?.granted;
+  let n = null;
+  if (g?.adopted) n = 'links';
+  else if (state.noble) n = state.noble.heir ? (fatherAlive ? 1 : null) : elder.some((p) => p.alive) ? elder.length + 1 : null;
+  else if (g?.inherited) n = elder.some((p) => p.alive) ? elder.length + 1 : null;
+  if (!n) return null;
+  // Approximation: the College of Arms' mark for an adopted child, borne by Royal Licence.
+  if (n === 'links') return { mark: 'links', why: 'Two chain links interlaced: the mark for an adopted child, borne by Royal Licence.' };
+  const scot = cc === 'GB' && cityState(state) === 'GB-SCT';
+  // Approximation: the Lord Lyon matriculates a cadet's arms with a bordure chosen for each line; one plain bordure here.
+  if (scot && n > 1) return { bordure: true, n, why: `A bordure: the Lord Lyon's difference for a cadet, the ${ordinal(n)} son.` };
+  const mark = cadencyMark(n);
+  return { mark, n, why: n === 1 ? 'A label of three points: the heir, while his father lives. It goes when he succeeds.' : `${CADENCY_NAME[mark].replace(/^./, (x) => x.toUpperCase())} for difference: the ${ordinal(n)} son. Only the head of the family bears the arms plain.` };
+}
+
+const COLLEGE_LANDS = ['GB', 'AU', 'NZ', 'JM', 'BS', 'PG', 'SB', 'TO', 'BZ'];
+/**
+ * When women could bear arms on a shield rather than a lozenge: from 1995 under the College of
+ * Arms; Canada's Heraldic Authority from its founding in 1988. Approximation: Ireland follows the
+ * College's date; elsewhere the lozenge (or oval) stays.
+ */
+export const womenShieldFrom = (cc) => (COLLEGE_LANDS.includes(cc) || cc === 'IE' ? 1995 : cc === 'CA' ? 1988 : null);
+const spouseOf = (s) => (s.people?.list ?? []).find((p) => p.relation === 'spouse' && p.alive);
+const lateSpouse = (s) => (s.people?.list ?? []).find((p) => p.relation === 'spouse' && !p.alive);
+
+/** Augmentations of honour by realm: a canton with the national charge. */
+const AUGMENT = {
+  GB: { tincture: 'gules', charge: 'lion', of: 'or', name: 'the lion of England' }, CA: { tincture: 'argent', charge: 'maple', of: 'gules', name: 'a maple leaf' },
+  AU: { tincture: 'azure', charge: 'mullet', of: 'argent', name: 'the Commonwealth Star' }, NZ: { tincture: 'azure', charge: 'fern', of: 'argent', name: 'a silver fern' },
+};
+/**
+ * An augmentation of honour: the sovereign's own addition to the arms, given very rarely (Nelson,
+ * Wellington). Approximation: earned by a life with two of: the highest gallantry award; the
+ * Garter, Thistle or Order of Merit; a peerage; five-star rank; leading the government.
+ */
+function augmentationOf(state, cc, honors, mil, offices) {
+  const aug = AUGMENT[cc] ?? (COLLEGE_LANDS.includes(cc) ? AUGMENT.GB : null);
+  if (!aug) return null;
+  const merits = [
+    honors.some((h) => VALOUR.test(h.name ?? '') && h.source !== 'foreign'), honors.some((h) => /Garter|Thistle|Order of Merit \(OM\)/.test(h.name ?? '') && h.source !== 'foreign'),
+    Boolean(state.character.peerage && state.character.peerage.kind !== 'royal'), (mil?.grade ?? 0) >= 9, offices.some((id) => /_pm$/.test(id)),
+  ].filter(Boolean).length;
+  return merits >= 2 ? aug : null;
+}
+
 /** Everything on your achievement of arms, and why. */
 export function armsOf(state) {
   const c = state.character;
   const cc = c.countryId ?? 'US';
-  const shield = familyShield(c.lastName);
+  const bears = bearsArms(state);
+  const shield = ownShield(state, bears);
   const legend = [];
   const female = c.gender === 'female';
+  const g = state.arms?.granted;
+  if (bears.yes && shield.why) legend.push(`✒️ ${g?.inherited ? `From the grant to your forebear: ${shield.why.replace(/\byour\b/g, 'their')}` : shield.why}`);
+  if (bears.yes && g?.lastName && c.lastName !== g.lastName && !female) legend.push(`🩸 Arms go by blood, not by name: as ${c.lastName} you still bear the arms of ${g.lastName}.`);
   const royal = state.royal;
   const peer = c.peerage;
   const noble = state.noble && !state.noble.heir ? state.noble : null;
@@ -276,6 +393,10 @@ export function armsOf(state) {
   if (owned.some((t) => t.kind === 'manor')) legend.push('📜 A lordship of the manor is property, not a dignity: it adds nothing to the arms.');
   if (owned.some((t) => TITLE_MARKET[t.kind]?.fake)) legend.push('🎭 Novelty titles carry no arms: no herald recognises them.');
 
+  // Women bore no helm or crest until the heralds allowed them shields (the sovereign excepted).
+  const year = yearNow(state);
+  const shieldYear = womenShieldFrom(cc);
+  const womanNoCrest = female && !royal?.reigning && (shieldYear == null || year < shieldYear);
   // The helm, or the hat for clergy: a gentleman's steel helm in profile, visor closed; a knight's or
   // baronet's affronty with the visor open; a peer's silver helm with gold bars; the sovereign's of gold.
   let helm = 'esquire';
@@ -286,7 +407,7 @@ export function armsOf(state) {
   else if (clergy === 'priest' || clergy === 'deacon' || clergy === 'minister') { hat = 'priest'; helm = null; legend.push('🎓 A priest\'s black hat in place of a helm.'); }
   else if (royal) helm = 'royal';
   else if (peer || noble) helm = 'peer';
-  else if (knighted || baronet) { helm = 'knight'; legend.push(`⚔️ A knight's helm, visor open: ${female ? 'Dame' : 'Sir'} ${c.firstName}${baronet && !knighted ? ', a baronet' : ''}.`); }
+  else if ((knighted || baronet) && !womanNoCrest) { helm = 'knight'; legend.push(`⚔️ A knight's helm, visor open: ${female ? 'Dame' : 'Sir'} ${c.firstName}${baronet && !knighted ? ', a baronet' : ''}.`); }
 
   // Mantling and crest: the livery colours (the shield's colour, lined with its metal); a peer's
   // mantling is gules doubled ermine, the royal mantling Or doubled ermine.
@@ -294,8 +415,31 @@ export function armsOf(state) {
   const colour = METALS.includes(shield.field) ? shield.second : shield.field;
   const britishPeer = Boolean(peer) || (noble && BRITISH_STYLE.has(cc));
   const mantling = helm ? (royal ? { outside: 'or', lining: 'ermine' } : britishPeer ? { outside: 'gules', lining: 'ermine' } : { outside: colour, lining: metal }) : null;
-  const crest = helm ? { charge: shield.charge, tincture: metal, wreath: [metal, colour] } : null;
-  if (crest) legend.push(`🪖 On the helm, ${royal ? 'the crown' : `a wreath ${T_(metal)} and ${T_(colour)}`} and the crest, ${article(CHARGES[shield.charge][0])} ${CHARGES[shield.charge][0]} ${T_(metal)}; the mantling ${T_(mantling.outside)} doubled ${T_(mantling.lining)}.`);
+  // Women: married, the arms impaled with the husband's (his on the dexter side); unmarried or
+  // widowed, on a lozenge, without helm or crest, until the heralds allowed women shields.
+  const husband = female ? spouseOf(state) : null;
+  const late = female && !husband ? lateSpouse(state) : null;
+  const partner = [husband, late].find((p) => p && p.gender === 'male' && p.lastName);
+  const lozenge = female && !royal?.reigning && !husband && (shieldYear == null || year < shieldYear);
+  let marshal = null;
+  if (partner && bears.yes && !royal) {
+    // Approximation: the husband's family arms are taken from his surname.
+    marshal = { kind: 'impaled', dexter: familyShield(partner.lastName), sinister: shield };
+    legend.push(`💍 ${husband ? 'Married' : 'Widowed'}: your arms impaled with those of ${partner.lastName}, his on the dexter side.`);
+  } else if (state.arms?.maternal && bears.yes) {
+    const m = state.arms.maternal;
+    marshal = { kind: 'quarterly', one: shield, two: m.design ?? familyShield(m.lastName) };
+    legend.push(`🧬 Quarterly with the arms of ${m.lastName}: your mother was a heraldic heiress, with no brothers to carry them on.`);
+  }
+  if (lozenge && bears.yes) { helm = null; legend.push(`🔶 On a lozenge, with no helm or crest: a ${late ? 'widow\'s' : 'single woman\'s'} arms${shieldYear ? ` (women may bear a shield from ${shieldYear})` : ''}.`); }
+  else if (womanNoCrest && helm && bears.yes) helm = null;
+  const cadency = bears.yes && !female ? cadencyOf(state) : null;
+  if (cadency) legend.push(`${cadency.bordure ? '🔲' : '🔱'} ${cadency.why}`);
+  if (bears.yes && !female && g?.inherited && !cadency && ENGLISH_CADENCY.has(cc)) legend.push('👑 Head of the family: you bear the arms plain, without a mark of cadency.');
+
+  const crestCharge = shield.crestCharge ?? shield.charge;
+  const crest = helm ? { charge: crestCharge, tincture: metal, wreath: [metal, colour] } : null;
+  if (crest) legend.push(`🪖 On the helm, ${royal ? 'the crown' : `a wreath ${T_(metal)} and ${T_(colour)}`} and the crest, ${article(CHARGES[crestCharge][0])} ${CHARGES[crestCharge][0]} ${T_(metal)}; the mantling ${T_(mantling.outside)} doubled ${T_(mantling.lining)}.`);
 
   // Orders: the senior one with a circlet surrounds the shield (its badge hangs from it); every
   // other order and each gallantry decoration hangs its badge below. Campaign medals don't appear.
@@ -334,29 +478,51 @@ export function armsOf(state) {
     legend.push(`${{ batons: '🎖️ Crossed batons', anchors: '⚓ Crossed anchors', wings: '🪽 Wings', swords: '⚔️ Crossed swords' }[behind]} behind the shield: ${fieldMarshal ? 'a five-star rank' : 'flag rank'}.`);
   }
 
+  const augmentation = bears.yes && !royal ? augmentationOf(state, cc, honors, mil, offices) : null;
+  if (augmentation) legend.push(`🎖️ An augmentation of honour: a canton ${T_(augmentation.tincture)} with ${augmentation.name}, the sovereign's own addition for an exceptional life.`);
   const mon = authorityFor(cc).how === 'mon' && !hat;
-  const bears = bearsArms(state);
   if (bears.yes) legend.unshift(`🛡️ You bear arms by ${bears.why}.`);
   if (mon) legend.unshift(royal ? '🌼 The chrysanthemum: the imperial crest.' : '⭕ The family kamon, in place of a shield.');
   if (legend.length <= 2) legend.push('What you do with your life — titles, orders, decorations, high command, vice-regal office, the Church — will add to them.');
   // Continental nobles wear their own coronets of rank (a count's nine pearls, not an earl's leaves).
   const continental = Boolean(coronet && !royal && ((cc !== 'GB' && !['IE', 'AU', 'NZ', 'CA'].includes(cc)) || (!peer && !noble && owned.some((t) => t.kind === 'papal'))));
-  return { ...shield, female, coronet, continental, helm, hat, baronet, chapeau, circlet, badges, supporters, behind, mantling, crest, legend, mon, imperial: mon && Boolean(royal), armigerous: bears.yes, blazon: mon ? 'A kamon' : blazonOf(shield) };
+  const marks = { cadency: cadency?.mark ?? null, bordure: cadency?.bordure ? contrastTo(shield.field, [shield.second]) : null, cadencyTincture: cadency?.mark ? contrastTo(shield.field) : null, augmentation };
+  const full = { ...shield, ...marks, marshal };
+  return { ...full, female, lozenge: Boolean(lozenge), coronet, continental, helm, hat, baronet, chapeau, circlet, badges, supporters, behind, mantling: helm ? mantling : null, crest, legend, mon, imperial: mon && Boolean(royal), armigerous: bears.yes, blazon: mon ? 'A kamon' : blazonOf(full) };
 }
 
 /** The rule of tincture: no colour on colour, no metal on metal (a divided field is counterchanged, which keeps it). */
 export function tinctureOk(s) {
   const metal = (t) => Boolean(TINCTURES[t]?.metal);
+  if (s.marshal) return [s.marshal.dexter, s.marshal.sinister, s.marshal.one, s.marshal.two].filter(Boolean).every(tinctureOk);
   if (metal(s.field) === metal(s.second)) return false;
   if (s.division !== 'plain' && s.ordinary === 'chief') return false; // a chief on a divided field would hide its own charges
+  if (s.chief) {
+    // A chief bearing its own charges: of the other kind to the field, its charges of the other kind to it.
+    if (s.division !== 'plain' || s.ordinary === 'chief' || metal(s.chief.tincture) === metal(s.field) || metal(s.chief.of) === metal(s.chief.tincture)) return false;
+  }
   return true;
 }
 
-/** The shield in words: "Azure, a fess Or between three mullets Or"; "Per pale Or and Gules, a bend counterchanged". */
+const chargesSaid = (charge, n) => { const [one, many] = CHARGES[charge]; return n === 1 ? `${/^[aeiou]/i.test(one) ? 'an' : 'a'} ${one}` : `${['', '', 'two', 'three'][n]} ${many}`; };
+/**
+ * The whole shield in words, with its marshalling and marks: "Azure, three arrows Argent, on a
+ * chief Argent a rod of Aesculapius Azure; a crescent Argent for difference"; "…; impaling …".
+ */
 export function blazonOf(s) {
+  const T = (t) => TINCTURES[t]?.name ?? t;
+  let b = s.marshal?.kind === 'impaled' ? `${coatBlazon(s.marshal.dexter)}; impaling ${coatBlazon(s.marshal.sinister)}`
+    : s.marshal?.kind === 'quarterly' ? `Quarterly, 1 and 4: ${coatBlazon(s.marshal.one)}; 2 and 3: ${coatBlazon(s.marshal.two)}` : coatBlazon(s);
+  if (s.bordure) b += `, all within a bordure ${T(s.bordure)}`;
+  if (s.augmentation) b += `; a canton of augmentation ${T(s.augmentation.tincture)} charged with ${chargesSaid(s.augmentation.charge, 1)} ${T(s.augmentation.of)}`;
+  if (s.cadency) b += `; ${chargesSaid(s.cadency, 1)} ${T(s.cadencyTincture ?? 'argent')} for difference`;
+  return b;
+}
+/** One coat in words: "Azure, a fess Or between three mullets Or"; "Per pale Or and Gules, a bend counterchanged". */
+export function coatBlazon(s) {
   const T = (t) => TINCTURES[t].name;
-  const [one, many] = CHARGES[s.charge];
-  const charges = s.count === 1 ? `${/^[aeiou]/.test(one) ? 'an' : 'a'} ${one}` : `${['', '', 'two', 'three'][s.count]} ${many}`;
+  const charges = chargesSaid(s.charge, s.count);
+  if (s.chief && s.division === 'plain') return `${T(s.field)}, ${s.ordinary === 'none' ? charges : `${ORDINARIES[s.ordinary]} between ${charges}`} ${T(s.second)}, on a chief ${T(s.chief.tincture)} ${chargesSaid(s.chief.charge, s.chief.count)} ${T(s.chief.of)}`;
   if (s.division !== 'plain') {
     const field = `${DIVISIONS[s.division][0].toUpperCase()}${DIVISIONS[s.division].slice(1)} ${T(s.field)} and ${T(s.second)}`;
     return `${field}, ${s.ordinary === 'none' ? charges : `${ORDINARIES[s.ordinary]} between ${charges}`}, all counterchanged`;
@@ -370,6 +536,38 @@ export function blazonOf(s) {
 /* Applying for arms                                                   */
 /* ------------------------------------------------------------------ */
 
+/** A grant: the arms designed from the life as it stands, fixed from now on and passed to heirs. */
+export function grantArms(state, { authority, how }) {
+  const design = designArms(state);
+  state.arms ??= {};
+  state.arms.granted = { age: state.character.age, authority, how, design, lastName: bloodName(state) };
+  state.arms.pending = null;
+  return design;
+}
+
+/**
+ * Arms passing to the next life (people/PeopleEngine.js, continuing as a child). A father's arms
+ * pass to all his children by blood; a mother's to children who carry her name. When they don't,
+ * and she had no brothers, she was a heraldic heiress: her children quarter her arms with any they
+ * bear. Approximation: an heiress's quartering is kept for when the child comes to bear arms.
+ */
+export function inheritArms(old, heir, kid = null) {
+  const g = old.arms?.granted;
+  if (!g) return;
+  const name = g.lastName ?? old.character.birthName?.lastName ?? old.character.lastName;
+  const male = old.character.gender !== 'female';
+  // A grandchild (no kid given) takes them only through the name, i.e. the male line.
+  if ((male && kid) || heir.character.lastName === old.character.lastName || heir.character.lastName === name) {
+    const next = { ...g, lastName: name, inherited: true };
+    delete next.adopted;
+    if (kid?.adopted) next.adopted = true;
+    heir.arms = { ...(heir.arms ?? {}), granted: next };
+    return;
+  }
+  const brothers = (old.people?.list ?? []).some((p) => p.relation === 'sibling' && p.gender === 'male');
+  if (!brothers) heir.arms = { ...(heir.arms ?? {}), maternal: { lastName: name, design: g.design ?? null } };
+}
+
 export const HeraldryModule = {
   id: 'heraldry',
   order: 97,
@@ -378,9 +576,8 @@ export const HeraldryModule = {
     const { state } = ctx;
     const p = state.arms?.pending;
     if (!p || state.character.age - p.age < 1) return;
-    state.arms.granted = { age: state.character.age, authority: p.authority, how: 'grant' };
-    state.arms.pending = null;
-    ctx.log(`Letters patent from ${p.authority}: arms are granted to you and your descendants. ${familyShield(state.character.lastName).motto}.`, '🛡️', 'milestone');
+    const d = grantArms(state, { authority: p.authority, how: 'grant' });
+    ctx.log(`Letters patent from ${p.authority}: arms are granted to you and your descendants. ${d.why ? `${d.why} ` : ''}The motto: ${d.motto}.`, '🛡️', 'milestone');
   },
 
   actions: {
@@ -397,8 +594,8 @@ export const HeraldryModule = {
         state.arms.pending = { age: state.character.age, authority: app.authority };
         return ctx.log(`You petitioned ${app.authority} for a grant of arms, on the strength of ${app.reason}. The heralds will design them with you; letters patent take about a year.`, '📜', 'info');
       }
-      state.arms.granted = { age: state.character.age, authority: app.authority, how: app.how };
-      return ctx.log(app.how === 'assume' ? 'With no heraldic authority to ask, you adopted arms of your own and had them painted.' : `Your arms were recorded with ${app.authority}.`, '🛡️', 'good');
+      const d = grantArms(state, { authority: app.authority, how: app.how });
+      return ctx.log(`${app.how === 'assume' ? 'With no heraldic authority to ask, you adopted arms of your own and had them painted.' : `Your arms were recorded with ${app.authority}.`}${d.why ? ` ${d.why}` : ''}`, '🛡️', 'good');
     },
   },
 };

@@ -49,6 +49,7 @@ import { longevityFactor } from '../world/Eras.js';
 import { parentsEstate, spouseDied } from './Succession.js';
 import { statuteIn } from '../politics/StatuteBook.js';
 import { spouseEarnings, spouseKept } from './SpouseWork.js';
+import { inheritArms } from '../world/Heraldry.js';
 
 /** Where a partner from abroad comes from: playable countries (with their own names) and a few others. */
 const NATIONALITIES = ['CA', 'MX', 'DE', 'IN', 'PH', 'BR', 'KR', 'NG', 'FR', 'CN', 'GB', 'Ukraine'];
@@ -561,7 +562,7 @@ export const PeopleEngine = {
       if (parentOf) heir.character.skinTone = personTone(old, parentOf);
       if (parentOf) heir.character.ancestry = personAncestry(old, parentOf);
       // Arms granted to a parent pass to their children (who carry the name).
-      if (old.arms?.granted && heir.character.lastName === old.character.lastName) heir.arms = { granted: { ...old.arms.granted, inherited: true } };
+      inheritArms(old, heir, kid);
       engine.store.state = heir;
       engine.hydrate(heir);
       // The job they already had carries on (an inherited business can take its place).

@@ -18,6 +18,7 @@
  */
 import { TINCTURES, CHARGES } from '../modules/world/Heraldry.js';
 import { swordAlong, batonAlong, drawGlyphs } from './InsigniaShapes.js';
+import { MORE_CHARGES, labelSvg } from './ArmsCharges.js';
 
 const GOLD = '#d4a017';
 const GOLD_D = '#7a5a10';
@@ -156,6 +157,11 @@ const BEASTS = {
     details: (o) => `${HORSE_EYES(o)}<path d="M40 6 L46 10 L44 15 L50 19 L48 25 L54 29" stroke="${o}" stroke-width="1.4" fill="none" opacity=".55"/><path d="M60 70 q4 2 6 0 M64 80 q4 2 6 0 M70 90 q4 2 6 0" stroke="${o}" stroke-width=".8" fill="none" opacity=".55"/>`,
     fins: [[16, 34], [22, 52]],
   },
+  kangaroo: {
+    parts: [['s', 'M60 80 C74 88 86 94 98 98', 8], ['e', 52, 58, 14, 25, -10], ['s', 'M46 36 Q44 28 41 23', 9], ['e', 39, 19, 8, 7, 0], ['e', 30, 22, 6, 4, -10],
+      ['p', 'M40 14 L37 0 L45 12 Z'], ['p', 'M44 14 L47 1 L49 15 Z'], ['s', 'M44 46 Q34 48 28 44', 4], ['s', 'M46 54 Q36 58 30 56', 4], ['e', 58, 76, 11, 14, -20], ['s', 'M56 88 L36 98', 5], ['s', 'M64 88 L46 99', 5]],
+    details: (o) => `<circle cx="37" cy="17" r="1.3" fill="${o}"/><circle cx="25" cy="21" r="1" fill="${o}"/>`,
+  },
   eagle: {
     parts: [['p', 'M56 42 L66 28 L80 12 L96 -4 L92 8 L100 8 L90 18 L98 22 L86 28 L92 34 L78 36 L82 42 L68 44 L70 50 L58 50 Z'], ['p', 'M44 42 L34 28 L20 12 L4 -4 L8 8 L0 8 L10 18 L2 22 L14 28 L8 34 L22 36 L18 42 L32 44 L30 50 L42 50 Z'],
       ['p', 'M44 72 L38 96 L50 90 L62 96 L56 72 Z'], ['s', 'M46 74 L44 94', 4, GOLD], ['s', 'M54 74 L56 94', 4, GOLD], ['e', 50, 56, 13, 22, 0], ['e', 47, 36, 9, 8, 0], ['e', 44, 26, 8, 7.5, 0], ['p', 'M38 23 L28 27 L31 32 L38 30 Z', GOLD]],
@@ -211,7 +217,9 @@ export function chargeSvg(kind, cx, cy, size, fill) {
     case 'sun': return sun(cx, cy, r, fill);
     case 'heart': return `<path d="${unitPath(HEART, cx, cy, r * 0.92)}" fill="${fill}"${edge(0.4)}/>`;
     case 'key': return key(cx, cy, r, fill);
-    default: return poly(starPts(5, 0.4), cx, cy, r, fill);
+    case 'stag': return beastCharge('stag', cx, cy + r * 0.1, r * 1.25, fill);
+    case 'eagle': return beastCharge('eagle', cx, cy + r * 0.05, r * 1.2, fill);
+    default: return (MORE_CHARGES[kind] ?? ((x, y, rr, c) => poly(starPts(5, 0.4), x, y, rr, c)))(cx, cy, r, fill);
   }
 }
 
@@ -242,14 +250,20 @@ const SPOTS = {
   chief: { 1: [[100, 83, 18]], 2: [[86, 83, 15], [114, 83, 15]], 3: [[79, 83, 14], [100, 83, 14], [121, 83, 14]] },
 };
 
+/** Below a chief that bears its own charges. */
+const UNDER_CHIEF = { 1: [[100, 124, 30]], 2: [[83, 122, 20], [117, 122, 20]], 3: [[81, 112, 17], [119, 112, 17], [100, 137, 15]] };
+/** The masks a divided coat needs, under its key. */
+const coatDefs = (a, id) => (a.division !== 'plain' ? `<clipPath id="second${id}"><path d="${SECOND[a.division]}"/></clipPath><mask id="first${id}"><rect x="0" y="0" width="200" height="220" fill="#fff"/><path d="${SECOND[a.division]}" fill="#000"/></mask>` : '');
 function shieldBody(a, id) {
-  const spots = SPOTS[a.ordinary]?.[a.count] ?? SPOTS[a.ordinary]?.[3] ?? SPOTS.none[a.count] ?? SPOTS.none[1];
+  const chief = a.chief && a.division === 'plain' ? a.chief : null;
+  const spots = chief ? UNDER_CHIEF[a.count] ?? UNDER_CHIEF[1] : SPOTS[a.ordinary]?.[a.count] ?? SPOTS[a.ordinary]?.[3] ?? SPOTS.none[a.count] ?? SPOTS.none[1];
   const charges = (fill) => spots.map(([x, y, s]) => `<g data-charge="${a.charge}">${chargeSvg(a.charge, x, y, s, fill)}</g>`).join('');
   const marks = (fill) => `<g fill="${fill}">${ORDINARY[a.ordinary] ?? ''}</g>${charges(fill)}`;
   let b = `<rect x="60" y="60" width="80" height="100" fill="${T(a.field)}"/>`;
   if (a.division === 'plain') {
     if (a.ordinary === 'chief') b += `<g fill="${T(a.second)}">${ORDINARY.chief}</g>${charges(T(a.field))}`;
     else b += marks(T(a.second));
+    if (chief) b += `<g fill="${T(chief.tincture)}" data-part="chief">${ORDINARY.chief}</g>${(SPOTS.chief[chief.count] ?? SPOTS.chief[1]).map(([x, y, sz]) => `<g data-charge="${chief.charge}">${chargeSvg(chief.charge, x, y, sz, T(chief.of))}</g>`).join('')}`;
   } else {
     // Counterchanged: each half shows the marks in the other half's tincture.
     b += `<path d="${SECOND[a.division]}" fill="${T(a.second)}"/>`;
@@ -257,6 +271,38 @@ function shieldBody(a, id) {
   }
   return b;
 }
+/**
+ * The shield's whole field: one coat, or two marshalled — impaled (the husband's on the dexter
+ * half, the wife's on the sinister) or quartered (1 and 4 your own, 2 and 3 an heiress mother's).
+ * Approximation: an impaled coat is narrowed to its half (its charges a little narrower too).
+ * Returns { defs, body } in the shield's coordinates (60–140 by 60–160).
+ */
+function fieldSvg(a, id) {
+  const m = a.marshal;
+  if (!m) return { defs: coatDefs(a, id), body: shieldBody(a, id) };
+  const parts = m.kind === 'impaled'
+    ? [[m.dexter, 60, 60, 40, 100, 80, 110, 0.56, 0.8], [m.sinister, 100, 60, 40, 100, 120, 110, 0.56, 0.8]]
+    : [[m.one, 60, 60, 40, 50, 80, 90, 0.5, 0.5], [m.two, 100, 60, 40, 50, 120, 90, 0.5, 0.5], [m.two, 60, 110, 40, 50, 80, 131, 0.5, 0.5], [m.one, 100, 110, 40, 50, 120, 131, 0.5, 0.5]];
+  let defs = ''; let body = '';
+  parts.forEach(([coat, x, y, w, h, qx, qy, sx, sy], i) => {
+    const k = `${id}m${i}`;
+    defs += `<clipPath id="part${k}"><rect x="${x}" y="${y}" width="${w}" height="${h}"/></clipPath>${coatDefs(coat, k)}`;
+    body += `<g clip-path="url(#part${k})" data-coat="${i}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${T(coat.field)}"/><g transform="translate(${qx} ${qy}) scale(${sx} ${sy}) translate(-100 -110)">${shieldBody(coat, k)}</g></g>`;
+  });
+  body += m.kind === 'impaled' ? '<path d="M100 60 V160" stroke="rgba(0,0,0,.4)" stroke-width=".8"/>' : '<path d="M100 60 V160 M60 110 H140" stroke="rgba(0,0,0,.4)" stroke-width=".8"/>';
+  return { defs, body };
+}
+/** A cadency mark at the honour point, a Scottish cadet's bordure, an augmentation's canton. */
+function marksSvg(a, outline) {
+  let b = '';
+  if (a.bordure) b += `<path d="${outline}" fill="none" stroke="${T(a.bordure)}" stroke-width="14" data-part="bordure"/>`;
+  if (a.augmentation) b += `<g data-part="canton"><rect x="60" y="60" width="30" height="34" fill="${T(a.augmentation.tincture)}" stroke="rgba(0,0,0,.35)" stroke-width=".6"/>${chargeSvg(a.augmentation.charge, 76, 80, 20, T(a.augmentation.of))}</g>`;
+  if (a.cadency) b += a.cadency === 'label' ? labelSvg(T(a.cadencyTincture ?? 'argent')) : `<g data-mark="${a.cadency}">${chargeSvg(a.cadency, 100, 80, 13, T(a.cadencyTincture ?? 'argent'))}</g>`;
+  return b;
+}
+/** A woman's lozenge, with the coat set within it. */
+const LOZENGE = 'M100 62 L138 111 L100 160 L62 111 Z';
+
 /** A baronet's badge: argent, a sinister hand couped at the wrist and appaumy gules, on an escutcheon in the centre chief. */
 function ulster() {
   const fingers = [[-3.3, -9.5], [-1.1, -10.5], [1.1, -10], [3.3, -8.5]].map(([x, top]) => `<rect x="${f(x - 1)}" y="${top}" width="2" height="${f(-3 - top)}" rx="1"/>`).join('');
@@ -557,8 +603,8 @@ export function armsSvg(a, { size = 180, title = 'Coat of arms' } = {}) {
   let supporters = '';
   let compartment = '';
   if (sup) {
-    const kind = { lions: 'lion', horses: 'horse', griffins: 'griffin', stags: 'stag', 'sea-horses': 'sea-horse', eagles: 'eagle' }[a.supporters] ?? 'lion';
-    const fill = { lion: T('or'), griffin: T('or'), stag: '#8b5a2b', horse: T('argent'), 'sea-horse': T('argent'), eagle: T('sable') }[kind];
+    const kind = { lions: 'lion', horses: 'horse', griffins: 'griffin', stags: 'stag', 'sea-horses': 'sea-horse', eagles: 'eagle', kangaroos: 'kangaroo' }[a.supporters] ?? 'lion';
+    const fill = { lion: T('or'), griffin: T('or'), stag: '#8b5a2b', horse: T('argent'), 'sea-horse': T('argent'), eagle: T('sable'), kangaroo: '#a8683a' }[kind];
     const oy = compY - 100 * k;
     // The dexter supporter faces the shield (turned to sinister); the sinister one is its mirror image.
     const left = `<g transform="translate(${f(oxL + 100 * k)} ${f(oy)}) scale(${-k} ${k})">${beastBody(kind, fill)}</g>`;
@@ -569,11 +615,17 @@ export function armsSvg(a, { size = 180, title = 'Coat of arms' } = {}) {
     compartment = `<path d="M${f(L - 6)} ${f(compY + 9)} C${f(L - 2)} ${f(compY - 3)} ${f(L + 30)} ${f(compY - 2)} 100 ${f(compY - 1)} C${f(R - 30)} ${f(compY - 2)} ${f(R + 2)} ${f(compY - 3)} ${f(R + 6)} ${f(compY + 9)} Z" fill="#3f7d3a" stroke="#24502a" stroke-width=".8"/>${[0.12, 0.3, 0.7, 0.88].map((t) => { const x = L + (R - L) * t; return `<path d="M${f(x - 3)} ${f(compY + 1)} l1.5 -4 l1.5 4 l1.5 -3.5 l1.5 3.5" stroke="#5fa35a" stroke-width=".8" fill="none"/>`; }).join('')}`;
   }
 
-  const defs = `<defs><clipPath id="shield${id}"><path d="${SHIELD}"/></clipPath>${a.division !== 'plain' ? `<clipPath id="second${id}"><path d="${SECOND[a.division]}"/></clipPath><mask id="first${id}"><rect x="0" y="0" width="200" height="220" fill="#fff"/><path d="${SECOND[a.division]}" fill="#000"/></mask>` : ''}</defs>`;
+  const outline = a.lozenge ? LOZENGE : SHIELD;
+  const field = fieldSvg(a, id);
+  const defs = `<defs><clipPath id="shield${id}"><path d="${outline}"/></clipPath>${field.defs}</defs>`;
+  // On a lozenge the coat is set a little smaller, over its field (and division) drawn full size.
+  const underlay = a.lozenge ? (a.marshal ? `<rect x="60" y="60" width="80" height="100" fill="${T((a.marshal.sinister ?? a.marshal.one).field)}"/>` : `<rect x="60" y="60" width="80" height="100" fill="${T(a.field)}"/>${a.division !== 'plain' ? `<path d="${SECOND[a.division]}" fill="${T(a.second)}"/>` : ''}`) : '';
+  const inner = `${field.body}${marksSvg(a, SHIELD)}${a.baronet ? ulster() : ''}`;
+  const fieldG = a.lozenge ? `${underlay}<g transform="translate(100 111) scale(.74) translate(-100 -111)">${inner}</g>` : inner;
   // The keys of Peter, gold and silver, crossed behind the shield.
   const keyLine = (colour, flip) => `<g transform="${flip ? 'translate(200 0) scale(-1 1)' : ''}" stroke="${colour}" fill="none" stroke-width="4" stroke-linecap="round"><path d="M56 168 L146 60"/><circle cx="50" cy="175" r="8"/><path d="M140 67 L148 74 M133 75 L141 82"/></g>`;
   const keys = a.hat === 'tiara' ? keyLine(GOLD, false) + keyLine('#c9ced6', true) : '';
-  const shieldG = `<g transform="translate(100 ${cy}) scale(${s}) translate(-100 -${cy})" data-part="shield"><g clip-path="url(#shield${id})">${shieldBody(a, id)}${a.baronet ? ulster() : ''}</g><path d="${SHIELD}" fill="none" stroke="#3a3a3a" stroke-width="${f(1.4 / s)}"/></g>`;
+  const shieldG = `<g transform="translate(100 ${cy}) scale(${s}) translate(-100 -${cy})" data-part="shield" data-shape="${a.lozenge ? 'lozenge' : 'shield'}"><g clip-path="url(#shield${id})">${fieldG}</g><path d="${outline}" fill="none" stroke="#3a3a3a" stroke-width="${f(1.4 / s)}"/></g>`;
   const badges = layout.items.map(({ b, x, top: t, big }) => badgeSvg(b, x, t, big)).join('');
 
   const X0 = f(minX); const W = f(200 - 2 * minX); const Y0 = f(minY - 2); const H = f(maxY - minY + 4);
