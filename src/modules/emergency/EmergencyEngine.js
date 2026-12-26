@@ -287,7 +287,31 @@ function unitFor(ctx, svc) {
   const cc = ctx.state.character.countryId ?? 'US';
   const town = (REGIONS[ctx.state.character.regionId]?.name ?? 'your town').split(',')[0];
   const localName = cc !== 'US' ? VOLUNTEER_SERVICES[cc]?.[svc.id] : null;
-  return localName ? `${localName} — ${town}` : cc !== 'US' ? `${svc.name} — ${town}` : ctx.rng.pick(svc.units);
+  if (localName) return `${localName} — ${town}`;
+  if (cc !== 'US') return `${svc.name} — ${town}`;
+  return usUnit(ctx.rng, svc, town, REGIONS[ctx.state.character.regionId]) ?? ctx.rng.pick(svc.units);
+}
+/**
+ * An American volunteer unit named for the town you live in, the way they are (the Cedar Falls
+ * Volunteer Fire Department, the Columbus Composite Squadron). Approximation: in the big cities,
+ * where volunteer fire companies are rare, the unit stands for one in the suburbs.
+ */
+const US_UNITS = {
+  fire: [(t, n) => `${t} Volunteer Fire Department`, (t, n) => `Station ${n} — ${t} Volunteer Fire Company`, (t, n) => `${t} Hose Company No. ${n}`],
+  ambulance: [(t) => `${t} Volunteer Ambulance Corps`, (t, n) => `${t} Rescue Squad ${n}`, (t) => `${t} First Aid Squad`],
+  cap: [(t) => `${t} Composite Squadron`, (t) => `${t} Senior Squadron`, (t) => `${t} Cadet Squadron`],
+  auxiliary: [(t, n) => `Flotilla ${n} — ${t}`],
+  cert: [(t) => `${t} CERT`, (t) => `${t} Neighborhood CERT`],
+  mrc: [(t) => `${t} Medical Reserve Corps`],
+  police: [(t) => `${t} Police Reserve Corps`, (t) => `${t} Police Auxiliary`],
+  redcross: [(t) => `American Red Cross — ${t} Chapter`],
+  sar: [(t) => `${t} Search and Rescue`, (t) => `${t} Mountain Rescue`],
+  skiPatrol: [(t) => `${t} Ski Patrol`],
+};
+function usUnit(rng, svc, town, region) {
+  const forms = US_UNITS[svc.id];
+  if (!forms || !region || town === 'your town') return null;
+  return rng.pick(forms)(town, rng.int(1, 14));
 }
 
 /**
@@ -326,6 +350,8 @@ function newK9(rng) {
 function serviceTick(ctx, serviceId, member) {
   const { state, rng } = ctx;
   const svc = SERVICES[serviceId];
+  // Lives saved before units took the town's name: the made-up placeholder becomes the local unit.
+  if ((state.character.countryId ?? 'US') === 'US' && svc.units?.includes(member.unit)) member.unit = unitFor(ctx, svc);
   member.budget.annual = svc.trainingBudget;
   member.budget.left = member.budget.annual;
 

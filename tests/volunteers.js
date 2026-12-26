@@ -26,7 +26,7 @@ import { equipmentCard } from '../src/ui/views/EquipmentView.js';
 import { createEmployer } from '../src/modules/career/Employers.js';
 import { orgOf } from '../src/modules/org/Organizations.js';
 import { getProfession, professionsFor } from '../src/modules/career/JobTrees.js';
-import { regionsIn } from '../src/modules/life/Regions.js';
+import { regionsIn, REGIONS } from '../src/modules/life/Regions.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 function chief(countryId = 'US', seed = 3) {
@@ -208,6 +208,16 @@ const tests = {
     assert.equal(countOf(vans, [{ model: 'bus' }]), 4, 'a prison bus does the work of four vans');
     assert.ok(GROUPS.fire.categories.engine.models.quint.why && cat.models.electric.why, 'each premium says why');
     void readiness;
+  },
+  'an American unit is named for your town, and changes when you move'() {
+    const { engine, state, m } = chief();
+    const town = (r) => REGIONS[r].name.split(',')[0];
+    assert.ok(m.unit.includes(town(state.character.regionId)), m.unit);
+    const to = Object.keys(REGIONS).find((r) => REGIONS[r].state && r !== state.character.regionId && !m.unit.includes(town(r)));
+    const from = state.character.regionId;
+    state.character.regionId = to;
+    engine.bus.emit('region:changed', { ctx: engine.context(), from, to });
+    assert.ok(state.emergency.fire.unit.includes(town(to)), state.emergency.fire.unit);
   },
 };
 
