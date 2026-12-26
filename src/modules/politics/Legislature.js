@@ -37,6 +37,7 @@ import { regimeOf } from '../world/Regimes.js';
 import { lawExistsHere } from './LawsByCountry.js';
 import { allocateSeats, assignMemberParties, electionMood, partySystem, bodyCountry, partyInfo } from './PartySystem.js';
 import { eraYear, PRESENT } from '../world/Eras.js';
+import { assentIsYours, awaitAssent } from './viceregal/Desk.js';
 
 /** What a new law is called where you live: an ordinance and a federal law in America, a by-law and an Act of Parliament in Britain. */
 function lawKind(state, level) {
@@ -590,7 +591,7 @@ function runBill(ctx, bill, rng, { from = 0, myVote = null } = {}) {
     myVote = null;
   }
   // Parliamentary governments come from the majority: what passes is law.
-  if (BODY_DEFS[kinds[0]].veto === false) return finish(ctx, bill, 'law', 'passed into law');
+  if (BODY_DEFS[kinds[0]].veto === false) return assentIsYours(state, bill.level, BODY_DEFS[kinds[0]].country) ? awaitAssent(state, bill) : finish(ctx, bill, 'law', 'passed into law');
   // The executive signs or vetoes.
   if (executiveIsYou(state, bill.level, bill.where)) {
     bill.stage = 'desk';
@@ -653,6 +654,7 @@ export const billTitle = (bill) => {
   return `${law.name}: ${describeValue(bill.lawId, bill.value)}`;
 };
 
+export { finish as finishBill };
 function finish(ctx, bill, stage, outcome) {
   const { state } = ctx;
   bill.stage = stage;

@@ -242,6 +242,7 @@ export function headYear(ctx) {
   const { state, rng } = ctx;
   const o = state.politics.office;
   o.approval = Math.round(clamp(o.approval + (62 - o.approval) * 0.15 + rng.int(-3, 3), 0, 100));
+  if (/_gg$|_lg$|au_governor/.test(o.id)) return; // The Crown's representatives' Westminster duties: politics/viceregal/Duties.js.
   const duty = rng.pick(HEAD_DUTIES);
   ctx.prompt({
     type: 'executive.headDuty', icon: OFFICES[o.id].icon, title: duty.title,

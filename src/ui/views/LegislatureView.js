@@ -16,7 +16,7 @@ import { REGIONS } from '../../modules/life/Regions.js';
 const US_LEVELS = { city: 'City', state: 'State', federal: 'Federal' };
 const ABROAD_LEVELS = { city: 'City', state: 'Regional', federal: 'National' };
 let LEVEL_LABEL = US_LEVELS;
-const STAGE = { law: ['✅ Law', 'green'], dead: ['✖ Dead', 'bad'], introduced: ['📥 In the hopper', ''], floor: ['🗳️ On the floor', 'warn'], desk: ['✍️ On the desk', 'warn'], delayed: ['⏳ Held up a year', 'warn'] };
+const STAGE = { law: ['✅ Law', 'green'], dead: ['✖ Dead', 'bad'], introduced: ['📥 In the hopper', ''], floor: ['🗳️ On the floor', 'warn'], desk: ['✍️ On the desk', 'warn'], delayed: ['⏳ Held up a year', 'warn'], assent: ['🖋️ Awaiting Royal Assent', 'warn'], reserved: ['📮 Reserved', 'warn'] };
 
 function makeup(state, body) {
   const parties = body.parties ?? [];

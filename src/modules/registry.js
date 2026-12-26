@@ -455,6 +455,7 @@ import { TerrorYearsModule } from './world/TerrorYears.js';
 import { CoupDaysModule } from './world/CoupDays.js';
 import { AssassinationsModule } from './world/Assassinations.js';
 import { VoterModule } from './politics/VoterLife.js';
+import { ViceRegalDutiesModule } from './politics/viceregal/Duties.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -550,4 +551,5 @@ export const MODULES = [
   CoupDaysModule,
   AssassinationsModule,
   VoterModule,
+  ViceRegalDutiesModule,
 ];

@@ -48,6 +48,7 @@ import { POSTS as OVERSEAS } from '../../modules/world/OverseasPosts.js';
 import { reformsOpen, governsHere } from '../../modules/world/Reforms.js';
 import { questionsHere } from '../../modules/politics/Referendums.js';
 import { flagImg } from '../Flags.js';
+import { viceRegalCard } from './ViceRegalCard.js';
 
 /** As an executive: how each service at your level is delivered, and what you can change. */
 function cityServicesCard(state) {
@@ -274,7 +275,7 @@ function politicsOfDayCard(state) {
 
 export function politicsView(state) {
   const x = politicsParts(state);
-  const work = `${worldStageCard(state)}${overseasCard(state)}${coalitionCard(state)}${europarlCard(state)}${governingCard(state)}${cityServicesCard(state)}${officeCard(state)}${appointmentsCard(state)}${patronageCard(state)}${crownCards(state)}`;
+  const work = `${worldStageCard(state)}${overseasCard(state)}${coalitionCard(state)}${europarlCard(state)}${governingCard(state)}${cityServicesCard(state)}${officeCard(state)}${appointmentsCard(state)}${viceRegalCard(state)}${patronageCard(state)}${crownCards(state)}`;
   const none = x.current || work.trim() || colonyPoliticsInfo(state) ? '' : card('No Office', `<p class="muted">You don't hold public office. ${oneParty(state) ? 'Posts are given by the Party: see 🎗️ Party.' : 'Stand for election from 📣 Campaign, and follow the chambers in 🏛️ Chamber.'}</p>`, { icon: '🗳️' });
   return `${colonialSeatsCard(state)}${x.current}${politicsOfDayCard(state)}${presidencyCard(state)}${officeLifeCard(state)}${state.politics?.office ? protectionCard(state) : ''}${none}${work}${x.history}`;
 }
