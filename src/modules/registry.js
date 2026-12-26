@@ -450,6 +450,7 @@ import { ChildhoodByEraModule } from './people/ChildhoodByEra.js';
 import { HousingHistoryModule } from './realestate/HousingHistory.js';
 import { ReproductiveLawModule } from './people/ReproductiveLaw.js';
 import { ColdWarFearsModule } from './world/ColdWarFears.js';
+import { LocalisationModule } from './world/Localisation.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -540,4 +541,5 @@ export const MODULES = [
   HousingHistoryModule,
   ReproductiveLawModule,
   ColdWarFearsModule,
+  LocalisationModule,
 ];
