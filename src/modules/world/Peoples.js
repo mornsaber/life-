@@ -88,6 +88,13 @@ export function peopleStanding(state) {
       pay: y < 1990 ? 0.8 : 0.9, ceiling: y < 1990 ? [6, 0.6] : [7, 0.8],
     };
   }
+  // The Burakumin: an outcast status (eta, hinin) under the Tokugawa; "new commoners" from 1871, and still in the registers.
+  if (n === 'buraku' && c === 'JP') {
+    if (y < 1871) return { system: 'buraku', label: 'Eta (an outcast status)', text: 'Outside the four classes: tanning, butchery, the execution ground. You may not enter a commoner\'s house, and live in your own hamlet.', rows: [{ icon: '🚫', text: 'Barred from shrines, schools and commoners\' villages.', bad: true }], pay: 0.6, ceiling: [3, 0.3] };
+    return { system: 'buraku', label: y < 1946 ? 'Burakumin (a "new commoner" on the register)' : 'Burakumin', text: 'Equal in law since the Emancipation Edict of 1871; the family register and your address still give you away to employers and in-laws.', rows: [
+      ...(y < 1976 ? [{ icon: '📜', text: 'Anyone can read your family register (koseki), and private detectives do.', bad: true }] : []),
+    ], pay: y < 1970 ? 0.85 : 0.95, ceiling: y < 1970 ? [6, 0.6] : [7, 0.85] };
+  }
   const st = ensure(state).settler;
   if (st && !st.freed) return { system: 'specialSettlement', label: `${PEOPLE_NAMES[n]}, a "special settler"`, text: 'On the special settlement register: report to the commandant every month; leave the district and it\'s twenty years\' hard labour.', rows: [{ icon: '🪪', text: 'No travel, no party card, no return home.', bad: true }], ceiling: [4, 0.4], pay: 0.7 };
   if (SOVIET.includes(c) && y >= 1932 && y < 1991 && ['german', 'chechen', 'crimeanTatar', 'korean', 'kalmyk', 'meskhetian'].includes(n)) {
