@@ -15,6 +15,7 @@ import { serviceLabel, rankCodeOf } from '../../modules/people/RelativeService.j
 import { openWith, openEligibility, acceptOdds } from '../../modules/people/OpenMarriage.js';
 import { heirsForPassOn } from '../../modules/people/PassOn.js';
 import { spouseWorkLine, spouseTaxLabel } from './SpouseWork.js';
+import { genderChip } from './GenderLine.js';
 import { esc, money, button, card, meter, kv, empty, disclosure, select, chip, perYear } from '../Components.js';
 import {
   living, people, ageOf, partnerOf, spouseOf, livingChildren, RELATION_LABEL, fullName, spouseIncome, estateBalance, estateTax, heirShares, WILL_PLANS, WEDDINGS, ARREARS_HOLD,
@@ -378,7 +379,7 @@ function romance(state) {
   return card('Love Life', `${body}${family}
     ${familyPlanning(state)}
     ${age >= 18 ? `<div class="toggle-row">${button('🌃 Go out on the town', 'bonds.goOut', { variant: 'small', disabled: Boolean(state.yearly['bonds.goOut']), hint: partner ? 'Careful…' : 'Meet someone new' })}</div>` : ''}
-    <h4 class="sub">Interested in</h4><div class="toggle-row chips-row">${prefs}</div>`, { icon: '💘', accent: 'pink' });
+    <h4 class="sub">Interested in</h4><div class="toggle-row chips-row">${prefs}${genderChip(state)}</div>`, { icon: '💘', accent: 'pink' });
 }
 
 /** Fertility treatment, surrogacy and adoption (Fertility.js). */
