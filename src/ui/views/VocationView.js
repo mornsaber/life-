@@ -4,6 +4,7 @@
  */
 import { esc, button, card, kv } from '../Components.js';
 import { packFor, vocationOf, peekVocation, courseOptions, courseCurrent, missingCourses, regulatorOf, nameOf, linkedCredential } from '../../modules/career/Vocations.js';
+import { sponsorNote } from '../../modules/education/SponsoredDegrees.js';
 import { getProfession } from '../../modules/career/JobTrees.js';
 import { nextLevels } from '../../modules/career/Ladder.js';
 
@@ -25,7 +26,7 @@ export function vocationCard(state) {
     const current = courseCurrent(state, pack, course);
     const status = current ? `✅ ${course.renew ? `current until age ${v.courses[course.id] + course.renew}` : 'done'}` : '';
     return `<div class="row">${course.icon ?? '📘'} ${esc(heading(nameOf(state, course)))}${course.required?.length || course.gateGrade || course.gateMgmt ? ' <small class="muted">· required for promotion</small>' : ''} ${status}
-      ${!current || (course.renew && age >= v.courses[course.id] + course.renew - 1) ? button(current ? 'Renew' : 'Take it', 'vocation.course', { arg: `${pack.id}:${course.id}`, variant: 'small', disabled: Boolean(reason), hint: reason ?? (cost ? `$${cost.toLocaleString()}` : 'Free') }) : ''}</div>`;
+      ${!current || (course.renew && age >= v.courses[course.id] + course.renew - 1) ? button(current ? 'Renew' : 'Take it', 'vocation.course', { arg: `${pack.id}:${course.id}`, variant: 'small', disabled: Boolean(reason), hint: reason ?? `${cost ? `$${cost.toLocaleString()}` : 'Free'}${sponsorNote(state, course)}` }) : ''}</div>`;
   }).join('');
   const postings = v.postings.map((p) => {
     const def = pack.postings.find((x) => x.id === p.id);

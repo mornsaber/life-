@@ -62,7 +62,7 @@ export const DECK_KINDS = {
   },
   work: {
     event: ['id', 'title', 'text', 'options', 'when', 'signature', 'minGrade', 'remote', 'sector', 'mgmt'],
-    option: ['id', 'label', 'text', 'perf', 'boss', 'coworkers', 'stats', 'money', 'check', 'risky'],
+    option: ['id', 'label', 'text', 'perf', 'boss', 'coworkers', 'stats', 'money', 'check', 'risky', 'emit'],
     risky: ['chance', 'text', 'perf', 'boss', 'money', 'stats', 'injury', 'offense'],
     check(e, o, where, p) {
       statsOk(o.stats, where, p);

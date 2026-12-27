@@ -12,9 +12,11 @@
  *   money                   cash in (+) or out (−); income is taxable
  *   check                   stat that must clear ~55 or perf flips negative
  *   risky                   { chance, text, perf, boss, money, stats, injury, offense }
+ *   emit                    { event, ...data }: a bus event another module answers (a sponsored degree)
  * Event fields: when(state), minGrade, remote, sector, mgmt restrict when an event can appear.
  */
 import { JOB_FIELDS } from '../../career/JobTrees.js';
+import { sponsoredMbaOpen } from '../../education/BusinessSchools.js';
 
 const FIELD_OF = {};
 for (const [field, def] of Object.entries(JOB_FIELDS)) for (const id of def.ids) FIELD_OF[id] = field;
@@ -175,8 +177,8 @@ const field = [
     { id: 'hold', label: '🤝 Hold the line and add value instead', text: 'You bundled in extra service; they renewed at full price.', check: 'smarts', perf: 5 },
     { id: 'give', label: '💸 Give them the discount', text: 'They stayed. The margin didn\'t.', perf: 1, boss: -2 },
   ] },
-  { id: 'bz.mba', title: 'Company-Paid MBA?', text: 'Your company will pay for an evening MBA if you stay three years after.', when: inField('business', 'tech'), options: [
-    { id: 'yes', label: '🎓 Start the program next fall', text: 'Two nights a week for three years. Your manager noticed.', stats: { stress: 6, smarts: 2 }, perf: 2, boss: 3 },
+  { id: 'bz.mba', title: 'Company-Paid MBA?', text: 'Your company will pay for an evening MBA if you stay three years after.', when: (s) => inField('business', 'tech')(s) && sponsoredMbaOpen(s), options: [
+    { id: 'yes', label: '🎓 Enrol in the evening program', text: 'Two evenings a week, paid for by the company. Your manager noticed.', stats: { stress: 6, smarts: 2 }, perf: 2, boss: 3, emit: { event: 'career:sponsoredStudy', programId: 'mba', bondYears: 3 } },
     { id: 'no', label: '🙅 Not now', text: 'You\'ll think about it next year.', perf: 0 },
   ] },
 
