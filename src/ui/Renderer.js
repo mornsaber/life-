@@ -83,6 +83,7 @@ import { animalsCard } from './views/AnimalsCard.js';
 import { subcultureCard } from './views/SubcultureCard.js';
 import { localCard } from './views/LocalCard.js';
 import { readingCard } from './views/ReadingCard.js';
+import { musicCard } from './views/MusicCard.js';
 const fandomCard = (state) => {
   const f = fandomOf(state);
   const s = sportHere(state);
@@ -379,7 +380,7 @@ export const VIEWS = {
     const parts = {
       // The nights out sit with the everyday activities too: the common things to do, one tap each.
       quick: () => `${card('Activities', `<p class="muted">Each activity can be done once per year.</p><div class="action-grid">${items}</div>`, { icon: '🏃' })}${leisureCard(state)}${readingCard(state)}${retirementLifeCard(state)}${fameCard(state)}${fameUseCard(state)}`,
-      out: () => leisureCard(state) + localCard(state) + subcultureCard(state) + fandomCard(state) + gamblingCard(state),
+      out: () => leisureCard(state) + localCard(state) + subcultureCard(state) + musicCard(state) + fandomCard(state) + gamblingCard(state),
       hobbies: () => hobbiesCard(state) + animalsCard(state),
       works: () => worksCard(state),
       trips: () => featsCard(state),

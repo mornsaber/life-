@@ -473,6 +473,7 @@ import { TheLocalModule } from './life/TheLocal.js';
 import { HolidaysOfTheDayModule } from './life/HolidaysOfTheDay.js';
 import { AnimalPursuitsModule } from './life/animals/AnimalPursuits.js';
 import { ReadingModule } from './life/reading/Reading.js';
+import { MusicFandomModule } from './life/music/MusicFandom.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -586,4 +587,5 @@ export const MODULES = [
   HolidaysOfTheDayModule,
   AnimalPursuitsModule,
   ReadingModule,
+  MusicFandomModule,
 ];
