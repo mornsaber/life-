@@ -19,9 +19,14 @@ import { leaveJob } from '../src/modules/career/CareerEngine.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 function chief(professionId = 'police', countryId = 'US', startYear = 1960) {
-  const engine = new Engine({ store: new Store(memory()), rng: new Random(19), modules: MODULES });
-  const state = engine.newLife({ countryId, startYear });
-  for (let i = 0; i < 45; i++) { state.prompts = []; state.stats.health = 90; engine.ageUp(); }
+  // A random life can end early: try seeds until one is alive at 45.
+  let engine; let state;
+  for (let seed = 19; seed < 40; seed += 1) {
+    engine = new Engine({ store: new Store(memory()), rng: new Random(seed), modules: MODULES });
+    state = engine.newLife({ countryId, startYear });
+    for (let i = 0; i < 45 && state.character.alive; i++) { state.prompts = []; state.stats.health = 90; engine.ageUp(); }
+    if (state.character.alive) break;
+  }
   state.prompts = [];
   const ctx = engine.context();
   const profession = getProfession(professionId);
