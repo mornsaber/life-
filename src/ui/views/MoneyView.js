@@ -21,6 +21,7 @@ import { standardDeduction, auditOdds, PASSPORT_THRESHOLD } from '../../modules/
 import { regionsHere } from '../../modules/life/Regions.js';
 import { moneyDayCard } from './MoneyDayCard.js';
 import { borrowingCard } from './BorrowingCard.js';
+import { taxEraCard } from './TaxEraCard.js';
 import { foodDressCards } from './FoodDressCards.js';
 import { creditBlock, stockBlock } from '../../modules/world/Regimes.js';
 import { spouseMoneyRow } from './SpouseWork.js';
@@ -253,5 +254,5 @@ export function moneyView(state) {
     <p class="fine">Moving costs ${money(MOVE_COST)} and ends jobs that can't follow you (remote jobs and big employers can transfer you instead).</p>
     ${disclosure('money.regions', 'All places', `<ul class="history">${rows}</ul>`, { count: regionsHere(state).length })}`, { icon: '🗺️' });
 
-  return `${finances}${householdCard(state)}${foodDressCards(state)}${debtCard(state)}${borrowingCard(state)}${investView(state)}${retirement}${taxCard(state)}${empireCard(state)}${moneyDayCard(state)}`;
+  return `${finances}${householdCard(state)}${foodDressCards(state)}${debtCard(state)}${borrowingCard(state)}${investView(state)}${retirement}${taxCard(state)}${taxEraCard(state)}${empireCard(state)}${moneyDayCard(state)}`;
 }
