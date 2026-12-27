@@ -23,7 +23,8 @@ import { cardObligation, settleCards } from './CreditCards.js';
 import { countryOf, nationalIncomeTax, socialContributions, childBenefit } from '../world/Countries.js';
 import { knob } from '../../core/Difficulty.js';
 import { officialResidence } from '../world/Residences.js';
-import { hasTech, eraTaxShare, statePensionExists } from '../world/Eras.js';
+import { hasTech, statePensionExists } from '../world/Eras.js';
+import { eraIncomeTax, eraSalesTax } from '../economy/TaxHistory.js';
 import { eraScale, countryWageFactor } from '../economy/EraEconomy.js';
 import { priceLevel } from '../world/Countries.js';
 import { collectorsLine } from './DebtOfTheDay.js';
@@ -185,8 +186,9 @@ export const Finances = {
       federalTax = Math.round(federalTax * 0.7);
       stateTax = Math.round(stateTax * 0.7);
     }
-    // Income tax of its time (world/Eras.js): none in the US before 1913, and light until the Second World War.
-    const tax = Math.round((federalTax + stateTax) * eraTaxShare(state));
+    // Income tax of its time (economy/TaxHistory.js): none in the US before 1913 bar the Civil War, a tax on the well-off until the
+    // Second World War, the era's top rate for the very rich, less any offshore arrangement or tax exile.
+    const tax = eraIncomeTax(state, federalTax + stateTax, ordinary, contributions);
 
     // Cost of living: lifestyle scales with income and region; housing benefits
     // (park housing, embassy quarters, base housing) waive the rent share.
@@ -226,7 +228,7 @@ export const Finances = {
         // A second adult adds about half again to household needs (OECD equivalence scale).
         const household = married ? 1.5 : 1;
         const share = spendingOf(state).share * (atHome ? 0.7 : 1);
-        const lifestyle = ((atHome ? 0.5 : 1) * LIVING_FLOOR * eraScale(state, 'living') * countryWageFactor(state) ** 0.7 * household * Math.sqrt(region.col) + Math.max(0, discretionary) * share) * (1 + STATES[region.state].salesTax / 2);
+        const lifestyle = ((atHome ? 0.5 : 1) * LIVING_FLOOR * eraScale(state, 'living') * countryWageFactor(state) ** 0.7 * household * Math.sqrt(region.col) + Math.max(0, discretionary) * share) * (1 + eraSalesTax(state, STATES[region.state].salesTax) / 2);
         // Spending flexes down when money is tight (harder once the cards are carrying a balance),
         // but never below the bare minimum.
         // (A lavish spender doesn't flex down: it all goes, and the cards take the rest.)
