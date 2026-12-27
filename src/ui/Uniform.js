@@ -29,6 +29,7 @@ import { COMMONWEALTH_FORCES } from './Insignia.js';
 import { skinToneOf } from '../modules/people/SkinTone.js';
 import { paradeBelt, paradeSword, ribbonsOnDuty, wearOrder, stripesOf, ribbonLayout, medalLayout } from './DressRules.js';
 import { rankDressOf, rankCloth, rankFinish } from './RankDress.js';
+import { militaryDress } from './MilitaryRankDress.js';
 
 /**
  * The job you dress for: your career's, or an elected office that is itself a uniformed post (the
@@ -724,10 +725,8 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   // admirals and chiefs; red cap band and collar tabs for the British pattern's colonels and generals.
   let senior = 0;
   try {
-    if (svc && svc.track === 'officer') { const r = rankOf(svc); const f = r.max ? r.grade / r.max : 0; senior = f >= 0.65 ? 2 : f >= (branch === 'navy' ? 0.45 : 0.35) ? 1 : 0; }
-    else if (civil && job) { const f = rankShare(job); senior = f >= 0.95 ? 2 : f >= 0.7 ? 1 : 0; }
+    if (civil && job) { const f = rankShare(job); senior = f >= 0.95 ? 2 : f >= 0.7 ? 1 : 0; }
   } catch { senior = 0; }
-  const redTabs = svc && branch === 'army' && ['GB', 'CA', 'AU', 'NZ', 'IN', 'ZA'].includes(cc) && y >= 1902 && (() => { try { const r = rankOf(svc); return svc.track === 'officer' && r.max && r.grade / r.max >= 0.55; } catch { return false; } })();
   // American and Canadian police on duty have gone without the peaked cap since the 1990s, whatever
   // the rank; it comes out for parades, funerals and ceremonies (dress uniform).
   const bareheaded = civil === 'police' && !dress && ['US', 'CA'].includes(cc) && y >= 1995;
@@ -756,6 +755,9 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   // Combat dress: no shoulder straps, piping, gold buttons or cap badge braid; rank subdued where worn so.
   const field = Boolean(c.camo) && !dress && !work && !civil && Boolean(last);
   const fieldAt = field ? fieldRankAt(cc, branch, y) : null;
+  // How the uniform changes with rank, by country, service and era (ui/MilitaryRankDress.js).
+  const md = last && !work ? militaryDress({ rec: last, current: last === svc, cc, y, dress, field, skirt, arm: armHex, coat: c.coat, legs: c.legs }) : null;
+  if (md?.cloth) c = { ...c, ...md.cloth };
   // The badge of rank: on the sleeve for those below officer, on the shoulder for officers.
   let badge = '';
   try {
@@ -768,7 +770,7 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   if (wrns && badge) badge = badge.replace(/#d4a017/gi, '#7fb2e0');
   // Officers wear rank on shoulder straps (drawn on both shoulders); the ranks below on both upper sleeves.
   const straps = officer && !field ? `<path d="M41 47 L53 44 L54 49 L42 52 Z" fill="${c.coat}" stroke="rgba(0,0,0,.35)" stroke-width=".5"/><path d="M79 47 L67 44 L66 49 L78 52 Z" fill="${c.coat}" stroke="rgba(0,0,0,.35)" stroke-width=".5"/>` : '';
-  const rankOn = (b) => (fieldAt === 'chest' ? fitInto(b, 54.5, 52, 11, 11) : fieldAt === 'collar' ? `${fitInto(b, 50, 42, 7, 5)}${fitInto(b, 63, 42, 7, 5)}` : work?.rank === 'cuff' ? `${fitInto(b, 28.4, 82, 11.2, 7)}${fitInto(b, 80.4, 82, 11.2, 7)}` : work?.rank === 'cap' ? fitInto(b, 50, 20, 20, 5) : work && !work.rank ? '' : officer || (!last && !CHEVRON.test(b)) ? `${fitInto(b, 42.5, 43.6, 11, 7.2)}${fitInto(b, 66.5, 43.6, 11, 7.2)}` : `${fitInto(b, 28.6, 56, 10.8, 13)}${fitInto(b, 80.6, 56, 10.8, 13)}`);
+  const rankOn = (b) => (md?.rankAt === 'cuff' ? `${fitInto(b, 28.6, 80, 11, 12)}${fitInto(b, 80.4, 80, 11, 12)}` : fieldAt === 'chest' ? fitInto(b, 54.5, 52, 11, 11) : fieldAt === 'collar' ? `${fitInto(b, 50, 42, 7, 5)}${fitInto(b, 63, 42, 7, 5)}` : work?.rank === 'cuff' ? `${fitInto(b, 28.4, 82, 11.2, 7)}${fitInto(b, 80.4, 82, 11.2, 7)}` : work?.rank === 'cap' ? fitInto(b, 50, 20, 20, 5) : work && !work.rank ? '' : officer || (!last && !CHEVRON.test(b)) ? `${fitInto(b, 42.5, 43.6, 11, 7.2)}${fitInto(b, 66.5, 43.6, 11, 7.2)}` : `${fitInto(b, 28.6, 56, 10.8, 13)}${fitInto(b, 80.6, 56, 10.8, 13)}`);
   // The service badge (not rank) on the breast, or the cap plate on the cap.
   let sb = null;
   try { sb = !last && job ? serviceBadge(job, getProfession(job.professionId), state.character.countryId ?? 'US') : null; } catch { sb = null; }
@@ -811,13 +813,13 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
     <path d="M40 46 Q60 38 80 46 L82 106 L38 106 Z" fill="${c.coat}"/>${work?.long ? `<path d="M38 104 L82 104 L${skirt ? 84 : 86} 140 L${skirt ? 36 : 34} 140 Z" fill="${c.coat}"/>` : ''}${camo}
     ${hand === skin ? `<circle cx="34" cy="96.6" r="4.7" fill="${skin}"/><circle cx="86" cy="96.6" r="4.7" fill="${skin}"/>` : `${GLOVE(34)}${GLOVE(86)}`}
     <path d="M40.6 45.8 Q31.4 46 29 52.6 L28.6 93 L39.6 93 L40.4 52 Z" fill="${c.coat}"/><path d="M79.4 45.8 Q88.6 46 91 52.6 L91.4 93 L80.4 93 L79.6 52 Z" fill="${c.coat}"/><path d="M40.4 52 L39.6 93 M79.6 52 L80.4 93" stroke="rgba(0,0,0,.25)" stroke-width=".6"/>
-    ${(work && !work.buttons) || field ? '' : [60, 70, 80, 90].map((yy) => `<circle cx="60" cy="${yy}" r="1.4" fill="${work?.buttons ?? GOLD}"/>`).join('')}${dress && !work ? dressExtras(state, officer, c, civil, { cc, branch }) : ''}
+    ${(work && !work.buttons) || field || md ? md?.under ?? '' : [60, 70, 80, 90].map((yy) => `<circle cx="60" cy="${yy}" r="1.4" fill="${work?.buttons ?? GOLD}"/>`).join('')}${dress && !work ? dressExtras(state, officer, c, civil, { cc, branch }) : ''}
     <rect x="54" y="36" width="12" height="8" fill="${skin}"/>${work ? (dress && work.gala ? work.gala.over : work.over) : ''}${hairBack(female, y, hc)}<circle cx="60" cy="30" r="11" fill="${skin}"/>${hairFront(female, hc)}<circle cx="56" cy="31" r="1.1" fill="#2a1d14"/><circle cx="64" cy="31" r="1.1" fill="#2a1d14"/><path d="M57 35.5 Q60 37.3 63 35.5" stroke="#7a3f2c" stroke-width=".9" fill="none" stroke-linecap="round"/>
-    <g transform="translate(0 -9)">${work ? (dress && work.gala ? work.gala.hat : work.hat) : (bareheaded ? '' : field ? fieldCap(cc, branch, y) : `${seniorCap(headdress(cc, branch, y, civil === 'fire' && ['GB', 'IE', 'AU', 'NZ'].includes(cc) && /^(lieutenant|captain)$/.test(job?.acting?.levelId ?? job?.levelId ?? '') ? false : officer, whiteShirt ? 'fireDress' : stationChief ? 'fireDressDark' : look, female), senior, redTabs)}${last ? `<g transform="translate(0 9)">${capBadge(cc, branch, y, officer, corps)}</g>` : ''}`)}</g>${redTabs && !field ? '<rect x="52" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/><rect x="63" y="43" width="5" height="3.4" rx=".6" fill="#b3202a"/>' : ''}
+    <g transform="translate(0 -9)">${work ? (dress && work.gala ? work.gala.hat : work.hat) : (bareheaded ? '' : field ? fieldCap(cc, branch, y) : `${(md?.hat ?? String)(seniorCap(headdress(cc, branch, y, civil === 'fire' && ['GB', 'IE', 'AU', 'NZ'].includes(cc) && /^(lieutenant|captain)$/.test(job?.acting?.levelId ?? job?.levelId ?? '') ? false : officer, whiteShirt ? 'fireDress' : stationChief ? 'fireDressDark' : look, female), senior, false))}${last ? `<g transform="translate(0 9)">${capBadge(md?.capCc ?? cc, branch, y, officer, corps)}</g>` : ''}`)}</g>
     ${ribbons}${work ? '' : quals}
     ${armHex && !field && PIPED.includes(cc) && y >= 1902 ? `<path d="M41 47 L53 44" stroke="${armHex}" stroke-width="1.9"/><path d="M79 47 L67 44" stroke="${armHex}" stroke-width="1.9"/>` : ''}
     ${armHex && !field && cc === 'US' && !officer && !work && y >= 1942 && y < 2001 ? `<g transform="translate(0 -9)"><path d="M48.6 22 H71.4" stroke="${armHex}" stroke-width="1.6"/><path d="M48.6 22 L48 35" stroke="${armHex}" stroke-width="1"/></g>` : ''}
-    ${!work && !dress && c.tie ? '<path d="M58.6 45 L61.4 45 L62 62 L60 65 L58 62 Z" fill="#141414"/>' : ''}${!work && !dress && c.vest ? '<path d="M43 50 Q60 45 77 50 L77 90 L43 90 Z" fill="#0c0c0e"/><rect x="46" y="58" width="28" height="5" fill="#2a2a2a"/><text x="60" y="62.2" font-size="4" text-anchor="middle" fill="#d8d8d8" font-family="sans-serif">POLICE</text><rect x="43" y="84" width="34" height="2" fill="#d8e03a" opacity=".85"/>' : ''}${!work && !dress && c.turnout ? `<g fill="${c.coat === '#b59a5a' ? '#d8e03a' : '#e8d21a'}" opacity=".9"><rect x="40" y="92" width="42" height="2.6"/><rect x="40" y="98" width="42" height="1.4" fill="#c9ced6"/><rect x="28" y="82" width="12" height="2.4"/><rect x="80" y="82" width="12" height="2.4"/><rect x="45" y="136" width="13" height="2.4"/><rect x="62" y="136" width="13" height="2.4"/></g>` : ''}${dutyBelt}${stripes}${straps}${badge ? rankOn(badge) : ''}${sbSvg}${patches}${!last && !vol && !patch ? unitFlashes(state).slice(0, 1).map((f) => fitInto(f.svg, 28.8, 48.5, 10.4, 7)).join('') : ''}
+    ${!work && !dress && c.tie ? '<path d="M58.6 45 L61.4 45 L62 62 L60 65 L58 62 Z" fill="#141414"/>' : ''}${!work && !dress && c.vest ? '<path d="M43 50 Q60 45 77 50 L77 90 L43 90 Z" fill="#0c0c0e"/><rect x="46" y="58" width="28" height="5" fill="#2a2a2a"/><text x="60" y="62.2" font-size="4" text-anchor="middle" fill="#d8d8d8" font-family="sans-serif">POLICE</text><rect x="43" y="84" width="34" height="2" fill="#d8e03a" opacity=".85"/>' : ''}${!work && !dress && c.turnout ? `<g fill="${c.coat === '#b59a5a' ? '#d8e03a' : '#e8d21a'}" opacity=".9"><rect x="40" y="92" width="42" height="2.6"/><rect x="40" y="98" width="42" height="1.4" fill="#c9ced6"/><rect x="28" y="82" width="12" height="2.4"/><rect x="80" y="82" width="12" height="2.4"/><rect x="45" y="136" width="13" height="2.4"/><rect x="62" y="136" width="13" height="2.4"/></g>` : ''}${dutyBelt}${stripes}${straps}${badge ? rankOn(badge) : ''}${sbSvg}${patches}${!last && !vol && !patch ? unitFlashes(state).slice(0, 1).map((f) => fitInto(f.svg, 28.8, 48.5, 10.4, 7)).join('') : ''}${md?.over ?? ''}
   </svg>`);
 }
 
