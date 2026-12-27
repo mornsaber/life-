@@ -131,7 +131,7 @@ export function bestEntry(state, dest) {
 
 /** Why you can't go there (null: you can). */
 /** The travel of an earlier year (world/TravelOfTheDay.js): voyages too long to take, and their price. */
-export const TRAVEL_ERA = { block: null, cost: null };
+export const TRAVEL_ERA = { block: null, cost: null, within: null };
 export function travelBlock(state, dest) {
   const here = state.character.countryId ?? 'US';
   if (dest === here) return 'You live here';
@@ -139,7 +139,7 @@ export function travelBlock(state, dest) {
   if (state.character.age < 18) return 'From 18';
   if (state.legal.incarceration) return 'In custody';
   const out = exitBlock(state);
-  if (out) return out;
+  if (out && !TRAVEL_ERA.within?.(state, dest)) return out;
   const then = TRAVEL_ERA.block?.(state, dest);
   if (then) return then;
   const res = residencyOf(state);

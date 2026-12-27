@@ -26,6 +26,7 @@
 import { yearNow } from '../world/Eras.js';
 import { priceLevel } from '../world/Countries.js';
 import { prohibitionHere } from '../legal/LawOfTheDay.js';
+import { HOLIDAY_ERA } from './Activities.js';
 
 const cc = (state) => state.character.countryId ?? 'US';
 const NORTH_EUROPE = ['GB', 'IE', 'DE', 'NL', 'BE', 'DK', 'SE', 'NO', 'FI'];
@@ -90,6 +91,7 @@ export function activityLabel(state, a) {
   if (a.id === 'meditate' && y < 1965) return 'Quiet prayer and reflection';
   if (a.id === 'salon' && y < 1985) return y < 1900 ? 'The barber and the bathhouse' : y < 1960 ? 'The hairdresser' : 'The hair salon';
   if (a.id === 'library' && y < 1850) return 'The circulating library';
+  if (a.id === 'vacation' && HOLIDAY_ERA.plan?.(state)) return HOLIDAY_ERA.plan(state).label;
   return a.label;
 }
 
