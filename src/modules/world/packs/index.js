@@ -29,6 +29,10 @@ import { EG } from './EG.js';
 import { VN } from './VN.js';
 import { PL } from './PL.js';
 import { UA } from './UA.js';
+import { TR } from './TR.js';
+import { TH } from './TH.js';
+import { PK } from './PK.js';
+import { BD } from './BD.js';
 import { NATIONS } from './nations/index.js';
 import { SKETCHES } from './sketches/index.js';
 
@@ -36,6 +40,7 @@ export const PACKS = [NZ, IE, ES, NL, SE, BR, SG, IL, PS, CN, NG, KE, ZA, ID, ..
 PACKS.push(AR);
 PACKS.push(IR, EG, VN);
 PACKS.push(PL, UA);
+PACKS.push(TR, TH, PK, BD);
 
 const entryFor = (p, table, key) => {
   const own = p.tables?.[key];

@@ -5,6 +5,7 @@
  * Amounts are today's dollars, priced for the era and country when spent.
  */
 import { IR_EG_VN_EPISODES } from './IrEgVnEpisodes.js';
+import { TR_TH_PK_BD_PH_EPISODES } from './TrThPkBdPhEpisodes.js';
 const cc = (s) => s.character.countryId ?? 'US';
 const age = (s) => s.character.age;
 const male = (s) => s.character.gender !== 'female';
@@ -353,4 +354,5 @@ export const COUNTRY_EPISODES = [
       { id: 'pizzo', label: '🤐 Keep paying the pizzo', effect: L('You kept paying the protection money. Everyone did.', '🤐', { cost: 300 }) },
     ] },
   ...IR_EG_VN_EPISODES,
+  ...TR_TH_PK_BD_PH_EPISODES,
 ];

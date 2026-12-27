@@ -387,7 +387,10 @@ export const COLONIES = {
   DJ: [S('FR', 'French Somaliland', 1977, { from: 1884 })], VN: [S('FR', 'French Indochina', 1954, { war: true, from: 1883 })], KH: [S('FR', 'French Indochina (Cambodia)', 1953, { from: 1863 })],
   MZ: [S('PT', 'Portuguese Mozambique', 1975, { war: true })], GW: [S('PT', 'Portuguese Guinea', 1974, { war: true })],
   ID: [S('NL', 'the Dutch East Indies', 1949, { war: true })], CD: [S('BE', 'the Congo Free State, King Leopold\'s private colony', 1908, { from: 1885, leader: 'King Leopold\'s agents', noMovement: true }), S('BE', 'the Belgian Congo', 1960)],
-  PH: [S('ES', 'the Spanish East Indies', 1898, { war: true, leader: 'the Governor-General' }), S('US', 'the Philippine Islands, an American territory', 1946)], LY: [OTTOMAN('Ottoman Tripolitania', 1912), S('IT', 'Italian Libya', 1951, { from: 1911 })],
+  PH: [S('ES', 'the Spanish East Indies', 1898, { war: true, leader: 'the Governor-General' }), S('US', 'the Philippine Islands, an American territory', 1935, { fixed: true, leader: 'the American Governor-General', arrive: 'Spain has ceded the islands to the United States for twenty million dollars. Aguinaldo\'s republic fights the Americans until 1902; the Insular Government rules from Manila.' }),
+    S('US', 'the Commonwealth of the Philippines, self-governing under the United States', 1942, { fixed: true, noMovement: true, leader: 'the President of the Commonwealth', arrive: '15 November 1935: the Commonwealth is inaugurated, with President Quezon at its head and independence promised for 1946 (the Tydings–McDuffie Act).' }),
+    S('JP', 'the Japanese-occupied Philippines', 1945, { fixed: true, noMovement: true, occupation: true, leader: 'the Japanese Military Administration', arrive: 'Manila fell to the Japanese in January 1942; Bataan in April, and the death march; Corregidor in May. The Commonwealth government is in exile in Washington, and the guerrillas are in the hills.' }),
+    S('US', 'the restored Commonwealth of the Philippines', 1946, { fixed: true, noMovement: true, leader: 'the President of the Commonwealth', arrive: 'MacArthur has returned at Leyte, and Manila has been retaken, ruined, in a month of fighting. The Commonwealth is restored until independence.' })], LY: [OTTOMAN('Ottoman Tripolitania', 1912), S('IT', 'Italian Libya', 1951, { from: 1911 })],
   KR: [S('JP', 'Korea under Japanese rule', 1945, { leader: 'the Governor-General', from: 1910 , endsWith: 'ww2' })], KP: [S('JP', 'Korea under Japanese rule', 1945, { leader: 'the Governor-General', from: 1910 , endsWith: 'ww2' })],
   TW: [S('CN', 'Taiwan prefecture of the Qing Empire', 1895, { noMovement: true, leader: 'the Qing governor' }), S('JP', 'Taiwan under Japanese rule', 1945, { leader: 'the Governor-General' , endsWith: 'ww2' })],
   FI: [S('SE', 'the eastern half of the Swedish realm', 1809, { noMovement: true }), S('RU', 'the Grand Duchy of Finland, under the Tsar', 1917, { leader: 'the Governor-General' })], PL: [S('RU', 'Russian Poland', 1918)],
@@ -655,8 +658,20 @@ const TIMELINES = {
   JP: [[1868, MONARCH('the Tokugawa shogunate, the Emperor a figure in Kyoto', 'the Shogun')], [1890, KING('an empire governed by the Meiji oligarchs in the Emperor\'s name', 'the Emperor')],
     [1932, KING('a constitutional empire with an elected Diet', 'the Prime Minister')], [1945, JUNTA('an empire ruled by its generals and admirals', 'the Prime Minister (a general)')],
     [1952, AUTH('Japan under Allied occupation, with a new constitution and the Emperor a symbol', 'the Supreme Commander for the Allied Powers')]],
-  TH: [[1932, MONARCH('the Kingdom of Siam', 'the King')], [1973, JUNTA('a kingdom ruled by its generals', 'the Prime Minister (a field marshal)')], [1976, DEMO('a constitutional monarchy', 'the Prime Minister')],
-    [1992, OLIGARCHY('a military-guided democracy', 'the Prime Minister')], [2006, DEMO('a constitutional monarchy', 'the Prime Minister')], [2023, JUNTA('a kingdom under military-backed government', 'the Prime Minister')]],
+  // Thailand: the Chakri kings' absolute monarchy in Siam to the revolution of June 1932; the People's Party (Khana Ratsadon)
+  // and Phibun, who renamed the country Thailand (1939) and sided with Japan; Pridi's and the Free Thai post-war governments;
+  // the 1947 coup and Phibun again; Sarit's dictatorship (1957/58–63) and Thanom's to the uprising of 14 October 1973; three
+  // open years to the massacre of 6 October 1976; Prem's "semi-democracy"; Chatichai; the 1991 coup and Black May (1992);
+  // the 1997 "people's constitution"; the coups of September 2006 and May 2014; the 2017 constitution and its appointed Senate.
+  TH: [[1932, MONARCH('the absolute monarchy of Siam, under the Chakri kings', 'the King')], [1938, OLIGARCHY('the constitutional monarchy of the People\'s Party (Khana Ratsadon)', 'the Prime Minister')],
+    [1944, AUTH('Field Marshal Phibun\'s nationalist government, allied to Japan from 1941', 'Field Marshal Phibun')], [1947, DEMO('the post-war civilian governments of Pridi and the Free Thai', 'the Prime Minister')],
+    [1957, AUTH('Phibun\'s second government, installed by the 1947 coup', 'Field Marshal Phibun')], [1963, DICTATOR('Field Marshal Sarit\'s military dictatorship', 'Field Marshal Sarit')],
+    [1973, JUNTA('Thanom and Praphas\'s military government', 'Field Marshal Thanom')], [1976, DEMO('the democratic interlude after 14 October 1973', 'the Prime Minister')],
+    [1980, AUTH('the governments of the 6 October 1976 coup', 'the Prime Minister (a general)')], [1988, OLIGARCHY('General Prem\'s "semi-democracy"', 'Prime Minister Prem')],
+    [1991, DEMO('the elected government of Chatichai', 'the Prime Minister')], [1992, JUNTA('the National Peace Keeping Council (the 1991 coup)', 'General Suchinda')],
+    [2006, DEMO('a constitutional monarchy (the 1997 "people\'s constitution")', 'the Prime Minister')], [2008, JUNTA('the Council for National Security after the 2006 coup', 'General Sonthi')],
+    [2014, DEMO('a constitutional monarchy divided between yellow shirts and red shirts', 'the Prime Minister')], [2019, JUNTA('the National Council for Peace and Order (the 2014 coup)', 'General Prayut')],
+    [2023, OLIGARCHY('a kingdom under a military-backed government, with an appointed Senate (the 2017 constitution)', 'Prime Minister Prayut')]],
   NP: [[1846, MONARCH('the Kingdom of Nepal', 'the King')], [1951, DICTATOR('the Rana regime: hereditary prime ministers rule in the King\'s name', 'the Rana Prime Minister')], [1960, KING('a kingdom finding a constitution')],
     [1990, MONARCH('the Panchayat system: the King rules', 'the King')], [2008, KING('a constitutional monarchy at war with Maoist rebels', 'the King')]],
   BT: [[1907, MONARCH('Bhutan under its Druk Desi and penlops', 'the Druk Desi')], [2008, MONARCH('the Kingdom of Bhutan', 'the Druk Gyalpo')]],
@@ -669,10 +684,38 @@ const TIMELINES = {
   SY: [[1963, WAR('a republic of coups')], [1970, JUNTA('the Ba\'athist military committee')], [2024, TOTAL('the Assads\' dictatorship', 'the President')]],
   LY: [[1969, KING('the Kingdom of Libya', 'the King')], [2011, DICTATOR('Gaddafi\'s Jamahiriya', 'the Brotherly Leader')]],
   LB: [[1975, DEMO('a confessional republic')], [1990, WAR('the Lebanese civil war')]],
-  TR: [[1950, ONE('the Kemalist one-party republic', 'the President')], [1960, DEMO('a democracy')], [1961, JUNTA('the 1960 junta')], [1980, DEMO('a democracy of coups and crises')], [1983, JUNTA('the 1980 junta')]],
-  PK: [[1958, OLIGARCHY('a dominion finding its constitution', 'the Prime Minister')], [1971, JUNTA('Ayub Khan\'s and Yahya Khan\'s military rule')], [1977, DEMO('Bhutto\'s democracy', 'the Prime Minister')], [1988, JUNTA('Zia\'s military rule')], [1999, OLIGARCHY('a fragile democracy', 'the Prime Minister')], [2008, JUNTA('Musharraf\'s military rule')]],
+  // Türkiye after the sultanate: the Ankara government of the War of Independence; the Kemalist one-party republic (CHP);
+  // the open-ballot election of 1946; the Democrat Party's decade from 1950; the junta of 27 May 1960; the Second Republic of
+  // the 1961 constitution; the "memorandum" governments after 12 March 1971; coalitions and street violence; the
+  // 12 September 1980 junta; the 1982 constitution; the AKP; the emergency after 15 July 2016 and the 2018 presidency.
+  TR: [[1923, WAR('the Ankara government of the Grand National Assembly, at war for independence', 'Mustafa Kemal Pasha')], [1946, ONE('the Kemalist one-party republic (CHP)', 'the President')],
+    [1950, OLIGARCHY('a republic of the first multi-party election (1946, by open ballot)', 'President İnönü')], [1960, DEMO('the Democrat Party\'s republic', 'Prime Minister Menderes')],
+    [1961, JUNTA('the National Unity Committee (the 27 May junta)', 'General Gürsel')], [1971, DEMO('the Second Republic of the 1961 constitution', 'the Prime Minister')],
+    [1973, OLIGARCHY('the "memorandum" governments under the army\'s tutelage', 'the Prime Minister')], [1980, DEMO('a democracy of coalitions, crises and street violence', 'the Prime Minister')],
+    [1983, JUNTA('the National Security Council of the 12 September junta', 'General Evren')], [2002, DEMO('the republic of the 1982 constitution, under the army\'s eye', 'the Prime Minister')],
+    [2016, DEMO('the AKP\'s parliamentary republic', 'Prime Minister Erdoğan')], [2018, OLIGARCHY('the republic under emergency decrees after the coup attempt of 15 July 2016', 'President Erdoğan', { press: 'state' })]],
+  // Pakistan: the Dominion (1947–56) and the first Islamic Republic; Ayub Khan's martial law (October 1958) and his "Basic
+  // Democracies" (1962); Yahya Khan and the war of 1971; Bhutto and the 1973 constitution; Zia's martial law (July 1977) and
+  // Islamisation, then his partyless parliament (1985); Benazir Bhutto and Nawaz Sharif by turns; Musharraf's coup (1999).
+  PK: [[1956, OLIGARCHY('the Dominion of Pakistan, finding its constitution', 'the Prime Minister')], [1958, OLIGARCHY('the Islamic Republic of the 1956 constitution', 'the President')],
+    [1962, JUNTA('Ayub Khan\'s martial law', 'General Ayub Khan')], [1969, AUTH('Ayub Khan\'s "Basic Democracies"', 'Field Marshal Ayub Khan')], [1972, JUNTA('Yahya Khan\'s martial law', 'General Yahya Khan')],
+    [1977, DEMO('Bhutto\'s Pakistan (the 1973 constitution)', 'Prime Minister Bhutto')], [1985, JUNTA('Zia-ul-Haq\'s martial law and Islamisation', 'General Zia-ul-Haq', { religion: 'state', women: 'restricted', alcohol: false })],
+    [1988, AUTH('Zia\'s presidency over a partyless parliament', 'President Zia-ul-Haq', { religion: 'state', women: 'restricted', alcohol: false })],
+    [1999, OLIGARCHY('the democracy of Benazir Bhutto and Nawaz Sharif, the army behind the scenes', 'the Prime Minister', { alcohol: false })], [2002, JUNTA('Musharraf\'s military government', 'General Musharraf', { alcohol: false })],
+    [2008, AUTH('Musharraf\'s presidency over an elected parliament', 'President Musharraf', { alcohol: false })]],
+  // Bangladesh after the Liberation War: Mujib's parliamentary republic (1972), his one-party BAKSAL state (January 1975) and the
+  // coups of August and November 1975; Ziaur Rahman (1975–81); Ershad (1982–90); the parliamentary democracy restored in 1991;
+  // the army-backed caretaker government of 2007–08; Sheikh Hasina's governments; the interim government after July 2024.
+  BD: [[1975, DEMO('Sheikh Mujib\'s new republic', 'Prime Minister Sheikh Mujibur Rahman')], [1976, ONE('the one-party BAKSAL state, and the coups of 1975', 'the President')],
+    [1981, AUTH('Ziaur Rahman\'s military-led government', 'President Ziaur Rahman')], [1982, OLIGARCHY('the government of President Sattar', 'President Sattar')],
+    [1991, AUTH('General Ershad\'s rule, martial law turned presidency', 'President Ershad')], [2007, DEMO('the parliamentary democracy of the "battling begums"', 'the Prime Minister')],
+    [2009, AUTH('the army-backed caretaker government (the state of emergency)', 'the Chief Adviser')], [2014, DEMO('Sheikh Hasina\'s Awami League government', 'Prime Minister Sheikh Hasina')],
+    [2024, AUTH('Sheikh Hasina\'s Awami League state, after one-sided elections', 'Prime Minister Sheikh Hasina')], [2026, G({ kind: 'transitional', name: 'the interim government after the July uprising', elections: 'controlled', leader: 'the Chief Adviser' })]],
   ID: [[1957, DEMO('the parliamentary republic')], [1966, AUTH('Sukarno\'s Guided Democracy', 'President Sukarno')], [1998, AUTH('Suharto\'s New Order', 'President Suharto')]],
-  PH: [[1972, DEMO('the Philippine republic')], [1986, DICTATOR('Marcos\'s martial-law dictatorship', 'President Marcos')]],
+  // The Philippines after independence (4 July 1946): the Third Republic; Marcos's elected terms from 1965; martial law
+  // (September 1972 – January 1981); the "New Republic" of decrees to the People Power revolution of February 1986.
+  PH: [[1965, DEMO('the Third Philippine Republic')], [1972, DEMO('the Third Republic under President Marcos', 'President Marcos')], [1981, DICTATOR('Marcos\'s martial-law dictatorship', 'President Marcos')],
+    [1986, AUTH('Marcos\'s "New Society", still ruling by decree after martial law', 'President Marcos')]],
   KR: [[1897, MONARCH('the Joseon kingdom', 'the King', { exit: 'closed' })], [1910, MONARCH('the Korean Empire', 'the Emperor')]],
   KP: [[1897, MONARCH('the Joseon kingdom', 'the King', { exit: 'closed' })], [1910, MONARCH('the Korean Empire', 'the Emperor')], [1948, G({ kind: 'colony', name: 'Korea north of the 38th parallel, under Soviet occupation', elections: 'none', press: 'state', leader: 'the Soviet Civil Administration', colony: 'RU' })]],
   // Vietnam: the Nguyễn emperors; partition (1954); the reunified state of collective farms, re-education camps and
@@ -1365,6 +1408,10 @@ const OLD_RANKS = [
   ['IR', 'army', 'officer', 6, 'Sartip', 1979], ['IR', 'army', 'officer', 7, 'Sarlashkar', 1979], ['IR', 'army', 'officer', 8, 'Sepahbod', 1979], ['IR', 'army', 'officer', 9, 'Arteshbod', 1979],
   // The Imperial Navy's flag ranks had no second Daryadar: Daryadar, Daryaban, Daryabod and the admiral, Daryasalar.
   ['IR', 'navy', 'officer', 6, 'Daryadar', 1979], ['IR', 'navy', 'officer', 7, 'Daryaban', 1979], ['IR', 'navy', 'officer', 8, 'Daryabod', 1979], ['IR', 'navy', 'officer', 9, 'Daryasalar', 1979],
+  // Bangladesh's soldiers and junior commissioned officers kept the Indian Army's names (Sepoy to Subedar Major) until the
+  // reform of about 1999 (approximation).
+  ['BD', 'army', 'enlisted', 0, 'Sepoy', 1999], ['BD', 'army', 'enlisted', 1, 'Lance Naik', 1999], ['BD', 'army', 'enlisted', 2, 'Naik', 1999], ['BD', 'army', 'enlisted', 3, 'Havildar', 1999],
+  ['BD', 'army', 'enlisted', 4, 'Naib Subedar', 1999], ['BD', 'army', 'enlisted', 5, 'Subedar', 1999], ['BD', 'army', 'enlisted', 6, 'Subedar Major', 1999],
   // Independent Ukraine kept the Soviet ranks until the reforms: the praporshchyk and the yefreitor went
   // in 2016 (approximation: from 2017), the colonel-general and the general of the army in 2020, when the
   // brigadier general and the navy's commodore came in. Before 1991 a Ukrainian served in the Soviet forces.
@@ -1414,6 +1461,13 @@ const OLD_BRANCHES = [
   ['KR', 'army', 'Korean Imperial Army', 1910], ['KR', 'army', 'Imperial Japanese Army', 1946], ['KR', 'navy', 'Imperial Japanese Navy', 1946], ['KR', 'army', 'Korean Constabulary', 1948],
   // Poland: the Polish Army of the Second Republic, the Polish People's Army 1952-90.
   ['PL', 'army', 'Polish Army (Wojsko Polskie)', 1952], ['PL', 'army', 'Polish People\'s Army', 1990],
+  // Siam's forces until the country's renaming (1939); its air arm the Royal Siamese Aeronautical Service until 1937.
+  ['TH', 'army', 'Royal Siamese Army', 1939], ['TH', 'navy', 'Royal Siamese Navy', 1939], ['TH', 'airforce', 'Royal Siamese Aeronautical Service', 1937], ['TH', 'airforce', 'Royal Siamese Air Force', 1939],
+  // Pakistan's navy and air force were "Royal" until the republic of 1956; East Pakistan's soldiers served Pakistan's forces to 1971.
+  ['PK', 'navy', 'Royal Pakistan Navy', 1956], ['PK', 'airforce', 'Royal Pakistan Air Force', 1956],
+  ['BD', 'army', 'Pakistan Army', 1971], ['BD', 'navy', 'Royal Pakistan Navy', 1956], ['BD', 'navy', 'Pakistan Navy', 1971], ['BD', 'airforce', 'Royal Pakistan Air Force', 1956], ['BD', 'airforce', 'Pakistan Air Force', 1971],
+  // The Commonwealth's army (1935–46), its Offshore Patrol and Naval Patrol before the Philippine Navy (1951), its air corps before the Philippine Air Force (1947).
+  ['PH', 'army', 'Philippine Commonwealth Army', 1946], ['PH', 'navy', 'Offshore Patrol (Philippine Army)', 1947], ['PH', 'navy', 'Philippine Naval Patrol', 1951], ['PH', 'airforce', 'Philippine Army Air Corps', 1947],
   ['US', 'airforce', 'U.S. Army Air Forces', 1947], ['IN', 'army', 'British Indian Army', 1947], ['AU', 'army', 'Australian Military Forces', 1980],
 ];
 export function periodBranch(nation, branch, name) {
@@ -1570,7 +1624,7 @@ export function periodCountryName(state, cc, name) {
     IT: !hap(state, 'italianUnification') ? 'the Kingdom of Sardinia (the Italian states)' : y < 1946 ? 'the Kingdom of Italy' : null,
     JP: !hap(state, 'meiji') ? 'Tokugawa Japan' : y < 1947 ? 'the Empire of Japan' : null,
     CN: !hap(state, 'xinhai') ? 'Qing China' : !hap(state, 'prc') ? 'the Republic of China' : null,
-    TR: !hap(state, 'ottomanEnd') ? 'the Ottoman Empire' : null,
+    TR: !hap(state, 'ottomanEnd') ? 'the Ottoman Empire' : y < 2022 ? 'Turkey' : null,
     IR: y < 1935 ? 'Persia' : y < 1979 ? 'Imperial Iran' : null,
     AT: y < 1867 ? 'the Austrian Empire' : y < 1918 ? 'Austria-Hungary' : y >= 1938 && y < 1945 ? 'Austria (annexed to Germany)' : null,
     HU: y >= 1867 && y < 1918 ? 'Austria-Hungary (Kingdom of Hungary)' : null,
@@ -1583,6 +1637,7 @@ export function periodCountryName(state, cc, name) {
     BR: y < 1889 ? 'the Empire of Brazil' : null, ZA: y >= 1910 && y < 1961 ? 'the Union of South Africa' : null,
     LK: y < 1972 ? 'Ceylon' : null, MM: y < 1989 ? 'Burma' : null, TH: y < 1939 ? 'Siam' : null, CD: y >= 1971 && y < 1997 ? 'Zaire' : null,
     BD: y >= 1947 && y < 1971 ? 'East Pakistan' : null,
+    PK: y >= 1947 && y < 1956 ? 'the Dominion of Pakistan' : null, PH: y >= 1935 && y < 1946 ? 'the Commonwealth of the Philippines' : null,
     KR: y < 1897 ? 'Joseon Korea' : y < 1910 ? 'the Korean Empire' : y < 1945 ? 'Korea under Japanese rule' : y < 1948 ? 'Korea under Allied occupation' : null,
     KP: y < 1897 ? 'Joseon Korea' : y < 1910 ? 'the Korean Empire' : y < 1945 ? 'Korea under Japanese rule' : y < 1948 ? 'Korea under Allied occupation' : null,
     VN: y < 1887 ? 'the Nguyễn Empire (Đại Nam)' : y < 1945 ? 'French Indochina' : y < 1954 ? 'Vietnam (at war with France)' : y < 1976 ? 'Vietnam (divided)' : null,
@@ -1875,6 +1930,8 @@ export function innerBorder(state, fromRegion, toRegion) {
  * lives: the Bureau of Investigation before the FBI, the Bureau of Internal Revenue before the IRS,
  * CHAMPUS before TRICARE, a crisis line before 988, the Dow before the S&P 500.
  */
+/** Is the life being played in this country? (Renames for acronyms that mean other things elsewhere.) */
+const inCountry = (cc) => (getEraState()?.character?.countryId ?? 'US') === cc;
 const RENAMES = [
   // Words of their day, wherever the text comes from.
   // Soybeans became an American field crop in the 1920s; before, corn and wheat (or oats).
@@ -2298,6 +2355,67 @@ const RENAMES = [
   [/\bBeijing\b/g, 1979, (y) => (y >= 1928 && y < 1949 ? 'Peiping' : 'Peking')],
   [/\bHo Chi Minh City\b/g, 1976, () => 'Saigon'],
   [/\bMetro Manila\b/g, 1975, () => 'Manila'],
+  [/\bDhaka\b/g, 1982, () => 'Dacca'], [/\bChattogram\b/g, 2018, () => 'Chittagong'], [/\bBarishal\b/g, 2018, () => 'Barisal'], [/\bJashore\b/g, 2018, () => 'Jessore'],
+  [/\bFaisalabad\b/g, 1979, () => 'Lyallpur'], [/\bGilgit-Baltistan\b/g, 2009, () => 'the Northern Areas'], [/\bKhyber Pakhtunkhwa\b/g, 2010, () => 'the North-West Frontier Province'],
+  // Approximation: Islamabad was built from 1961; before, its site was Rawalpindi's.
+  [/\bIslamabad Capital Territory\b/g, 1961, () => 'Rawalpindi district'], [/\bIslamabad\b/g, 1961, () => 'Rawalpindi'],
+  // Constantinople and Angora in other languages until the Turkish Postal Service Law of 1930 (as Smyrna, below).
+  [/\bIstanbul\b/g, 1930, () => 'Constantinople'], [/\bAnkara\b/g, 1930, () => 'Angora'],
+  // Türkiye: "Turkey" in English until 2022; the Ottoman police (Emniyet-i Umumiye) and gendarmerie (Zaptiye) before the Republic's;
+  // SSK (1946) before the SGK (2006) and General Health Insurance (2008); ÜSS (1974), ÖSS (1981), YGS–LYS (2010) before YKS (2018).
+  [/\bTürkiye\b/g, 2022, () => 'Turkey'],
+  [/\bGeneral Directorate of Security \(Emniyet\)/g, 1923, () => 'the Ottoman police (Emniyet-i Umumiye)'], [/\bJandarma \(Gendarmerie General Command\)/g, 1909, () => 'the Zaptiye (Ottoman gendarmerie)'],
+  [/\bGeneral Health Insurance \(Genel Sağlık Sigortası, SGK\)/g, 2008, (y) => (y >= 1992 ? 'SSK health cover (or the green card)' : y >= 1946 ? 'SSK health cover' : 'the state hospital, for cash')],
+  [/\b(GSS)\b/g, 2008, (y, r) => (!inCountry('TR') ? r : y >= 1946 ? 'SSK health cover' : 'the state hospital')],
+  [/\bSocial Security Institution \(SGK\)/g, 2006, (y) => (y >= 1946 ? 'Social Insurance Institution (SSK)' : 'no social insurance')], [/\b(SGK)\b/g, 2006, (y, r) => (!inCountry('TR') ? r : y >= 1946 ? 'SSK' : 'no social insurance')],
+  [/\bYKS \(the higher education exam, ÖSYM\)/g, 2018, (y) => (y >= 2010 ? 'YGS–LYS (the university exams, ÖSYM)' : y >= 1981 ? 'ÖSS (the student selection exam, ÖSYM)' : y >= 1974 ? 'ÜSS (the university selection exam)' : 'the faculties\' entrance examinations')],
+  [/\bJustice and Development Party \(AKP\)/g, 2001, (y) => (y >= 1983 ? 'Motherland Party (ANAP)' : y >= 1981 ? 'no parties (closed by the 1980 junta)' : y >= 1961 ? 'Justice Party (AP)' : y >= 1946 ? 'Democrat Party (DP)' : 'no opposition (the one-party state)')],
+  [/\bRepublican People's Party \(CHP\)/g, 1993, (y) => (y >= 1985 ? 'Social Democratic Populist Party (SHP)' : y >= 1981 ? 'no parties (closed by the 1980 junta)' : y >= 1923 ? 'Republican People\'s Party (CHP)' : 'Committee of Union and Progress')],
+  [/\bBES private pension( \([^)]*\))?/g, 2003, () => 'bank savings'], [/\bPresidency of Migration Management\b/g, 2013, () => 'the foreigners\' police (Emniyet)'],
+  [/\bAFAD( \(the Disaster and Emergency Management Authority\))?/g, 2009, () => 'the General Directorate of Civil Defence'], [/\bAKUT( Search and Rescue Association)?/g, 1996, () => 'the Red Crescent'],
+  [/\b112 Emergency Health Services \(Ministry of Health\)/g, 1994, () => 'the state hospital ambulance'],
+  // Thailand: the Police Department (Ministry of Interior) before the Royal Thai Police (1998); "Siamese" before 1939; the
+  // low-income card before the 30-baht scheme (2002); Entrance (1961), Admissions (2006) before TCAS (2018).
+  [/\bRoyal Thai Police\b/g, 1998, (y) => (y < 1932 ? 'the Siamese police (Krom Tamruat)' : 'the Police Department (Ministry of Interior)')],
+  [/\bRoyal Thai (Army|Navy|Air Force|Armed Forces|Marine Corps)\b/g, 1939, (y, b) => `Royal Siamese ${b}`],
+  [/\bUniversal Coverage Scheme \(the "30-baht" gold card\)/g, 2002, (y) => (y >= 1975 ? 'the low-income card and public hospitals' : 'the public hospital, for cash')],
+  [/\b(the gold card)\b/g, 2002, (y, r) => (!inCountry('TH') ? r : 'the public hospital')],
+  [/\b(Social Security Office)\b/g, 1990, (y, r) => (!inCountry('TH') ? r : 'no social security office (civil servants\' pensions only)')],
+  [/\bTCAS \(university admission, with the TGAT\/TPAT and A-Level tests\)/g, 2018, (y) => (y >= 2010 ? 'Admissions (O-NET, GAT/PAT)' : y >= 2006 ? 'Admissions (O-NET and A-NET)' : y >= 1961 ? 'the national university entrance examination (Entrance)' : 'the university entrance examination')],
+  [/\bDepartment of Special Investigation \(DSI, Ministry of Justice\)/g, 2002, () => 'the Central Investigation Bureau (Police Department)'],
+  [/\b1669 Emergency Medical Services \(National Institute for Emergency Medicine\)/g, 2008, (y) => (y >= 1995 ? 'the hospital ambulances and the rescue foundations' : 'the rescue foundations\' volunteer ambulances')],
+  [/\bPeople's Party \(Phak Prachachon\)/g, 2024, (y) => (y >= 2020 ? 'Move Forward Party' : y >= 2018 ? 'Future Forward Party' : y >= 1946 ? 'Democrat Party' : y >= 1932 ? 'Khana Ratsadon (the People\'s Party of 1932)' : 'no parties (the absolute monarchy)')],
+  [/\bPheu Thai \/ Bhumjaithai\b/g, 2008, (y) => (y >= 1998 ? 'Thai Rak Thai' : y >= 1974 ? 'Chart Thai / Social Action Party' : y >= 1955 ? 'the generals\' parties (Seri Manangkhasila, then United Thai People\'s)' : 'no rival party')],
+  // Pakistan: the Central Board of Revenue before the FBR (2007), the Special Police Establishment before the FIA (1975),
+  // no EOBI before 1976, no Rescue 1122 before 2004 (Punjab; approximation for the other provinces), no Sehat card before 2016.
+  [/\bFederal Board of Revenue \(FBR\)/g, 2007, () => 'Central Board of Revenue (CBR)'], [/\b(the FBR)\b/g, 2007, (y, r) => (!inCountry('PK') ? r : 'the CBR')],
+  [/\bFederal Investigation Agency \(FIA\)/g, 1975, () => 'Special Police Establishment (SPE)'], [/\b(FIA)\b/g, 1975, (y, r) => (!inCountry('PK') ? r : 'SPE')],
+  [/\bEOBI old-age pension\b/g, 1976, () => 'no old-age pension (government servants only)'], [/\bEmployees' Old-Age Benefits Institution \(EOBI\)/g, 1976, () => 'the labour department'], [/\b(EOBI)\b/g, 1976, (y, r) => (!inCountry('PK') ? r : 'no pension fund')],
+  [/\bRescue 1122 ambulance service\b/g, 2004, (y) => (y >= 1951 ? 'the Edhi Foundation and hospital ambulances' : 'the hospital ambulance')],
+  [/\bRescue 1122( \(Emergency Service\))?/g, 2004, () => 'the municipal fire brigade'],
+  [/\bSehat Sahulat Programme \(the Sehat card\) and government hospitals/g, 2016, () => 'government hospitals'], [/\b(the Sehat card)\b/g, 2016, (y, r) => (!inCountry('PK') ? r : 'the government hospital')],
+  [/\bNational Assembly of Pakistan\b/g, 1956, () => 'Constituent Assembly of Pakistan'],
+  [/\bPakistan Muslim League \(N\)/g, 1993, (y) => (y >= 1988 ? 'Islami Jamhoori Ittehad (IJI)' : y >= 1978 ? 'no parties (Zia\'s partyless rule)' : y >= 1962 ? 'Pakistan Muslim League' : y >= 1958 ? 'no parties (martial law)' : 'Muslim League')],
+  [/\bPakistan Peoples Party \(PPP\)/g, 1967, (y) => (y >= 1957 ? 'National Awami Party (NAP)' : y >= 1949 ? 'Awami League' : 'Indian National Congress')],
+  // Bangladesh: Bengal and East Pakistan before 1971.
+  [/\bBangladesh Police\b/g, 1972, (y) => (y >= 1947 ? 'East Pakistan Police' : 'Bengal Police')],
+  [/\bBorder Guard Bangladesh( \(BGB\))?/g, 2010, (y) => (y >= 1972 ? 'Bangladesh Rifles (BDR)' : y >= 1947 ? 'East Pakistan Rifles' : 'the Eastern Frontier Rifles')],
+  [/\bJatiya Sangsad( \(House of the Nation\))?/g, 1972, (y) => (y >= 1956 ? 'East Pakistan Provincial Assembly' : y >= 1947 ? 'East Bengal Legislative Assembly' : y >= 1937 ? 'Bengal Legislative Assembly' : 'Bengal Legislative Council')],
+  [/\bBangladesh (Army|Navy|Air Force)\b/g, 1971, (y, b) => (y < 1947 ? (b === 'Army' ? 'British Indian Army' : `Royal Indian ${b}`) : b !== 'Army' && y < 1956 ? `Royal Pakistan ${b}` : `Pakistan ${b}`)],
+  [/\bFire Service and Civil Defence\b/g, 1982, (y) => (y >= 1972 ? 'Bangladesh Fire Service' : y >= 1947 ? 'East Pakistan Fire Service' : 'the municipal fire brigade')],
+  [/\bUniversal Pension Scheme( \([^)]*\))?/g, 2023, () => 'no state pension (government servants only)'], [/\bNational Pension Authority\b/g, 2023, () => 'the Department of Social Services'],
+  [/\bNational Emergency Service 999\b/g, 2017, () => 'the police control room'],
+  [/\bBCS examination \(Bangladesh Public Service Commission\)/g, 1972, (y) => (y >= 1947 ? 'CSS examination (Pakistan Public Service Commission)' : 'the Indian Civil Service examination')],
+  [/\bBangladesh Nationalist Party \(BNP\)/g, 1978, (y) => (y >= 1972 ? 'Jatiya Samajtantrik Dal (JSD)' : y >= 1947 ? 'Muslim League' : 'Krishak Praja Party')],
+  [/\bAwami League\b/g, 1955, (y) => (y >= 1949 ? 'Awami Muslim League' : 'Bengal Provincial Muslim League')],
+  // The Philippines: the Constabulary (1901) and the PC–Integrated National Police (1975) before the PNP (1991); the INP
+  // fire service before the Bureau of Fire Protection (1991); Medicare (1972) before PhilHealth (1995); no SSS before 1957.
+  [/\bPhilippine National Police\b/g, 1991, (y) => (y >= 1975 ? 'Philippine Constabulary–Integrated National Police (PC-INP)' : y >= 1901 ? 'Philippine Constabulary' : y >= 1868 ? 'the Guardia Civil' : 'the cuadrilleros')],
+  [/\b(PNP)\b/g, 1991, (y, r) => (!inCountry('PH') ? r : y >= 1975 ? 'PC-INP' : 'the Constabulary')],
+  [/\bBureau of Fire Protection\b/g, 1991, (y) => (y >= 1975 ? 'INP Fire Service' : y >= 1901 ? 'the city fire department' : 'the Cuerpo de Bomberos')], [/\b(BFP)\b/g, 1991, (y, r) => (!inCountry('PH') ? r : y >= 1975 ? 'INP Fire Service' : 'the fire department')],
+  [/\bPhilHealth\b/g, 1995, (y) => (y >= 1972 ? 'Medicare (Philippine Medical Care Commission)' : 'the charity ward')],
+  [/\bSSS pension\b/g, 1957, () => 'no pension'], [/\b(SSS)\b/g, 1957, (y, r) => (!inCountry('PH') ? r : 'no social security')],
+  [/\bPhilippine Military Academy\b/g, 1936, (y) => (y >= 1905 ? 'Philippine Constabulary Academy' : 'the Academia Militar')],
   [/\bJakarta\b/g, 1942, () => 'Batavia'],
   [/\bHarare\b/g, 1982, () => 'Salisbury'],
   [/\bKinshasa\b/g, 1966, () => 'Léopoldville'],

@@ -77,6 +77,16 @@ export const ERA_CONSCRIPTION = {
     { from: 1822, until: 1947, scheme: ballot('Conscription by lot (the badal buys exemption)', 36, 0.08, { text: 'The omda has put your name forward for the army. Families who can afford it pay the badal; yours must decide.' }) },
     { from: 1947, until: 1955, scheme: male('Military service (Law 140 of 1947)', 36, { text: 'The badal is gone: your call-up has come for military service.' }) },
   ],
+  // Türkiye: Law 1111 of 1927. Approximation: about two years until the 1980s, then 18 months, 15 from 2003, 12 from 2014,
+  // before the six months of Law 7179 (2019).
+  TR: [
+    { from: 1927, until: 1984, scheme: male('Askerlik (military service)', 24, { age: 20, text: 'Your call-up papers have come from the askerlik şubesi: two years in the army.' }) },
+    { from: 1984, until: 2003, scheme: male('Askerlik (military service)', 18, { age: 20, text: 'Your call-up papers have come: eighteen months as a private, or as a reserve officer if you graduated.' }) },
+    { from: 2003, until: 2014, scheme: male('Askerlik (military service)', 15, { age: 20, text: 'Your call-up papers have come: fifteen months as a private, or twelve as a reserve officer.' }) },
+    { from: 2014, until: 2019, scheme: male('Askerlik (military service)', 12, { age: 20, text: 'Your call-up papers have come: twelve months in uniform.' }) },
+  ],
+  // The Philippine Commonwealth's National Defense Act (Commonwealth Act No. 1, 1935): men of 20 trained for five and a half months.
+  PH: [{ from: 1936, until: 1942, scheme: male('Trainee instruction (National Defense Act)', 6, { age: 20, text: 'Your class of twenty-year-olds has been called for trainee instruction in the Philippine Army: five and a half months, then the reserve.' }) }],
   // Iran in the war with Iraq: service lengthened and the front called whole year groups.
   IR: [{ from: 1980, until: 1989, scheme: male('Sarbazi (wartime)', 24, { text: 'The war with Iraq: your call-up has come, and conscripts go to the front.' }) }],
   // Vietnam: service for the duration of the war (the 1960 Military Service Law in the North, general mobilisation in
