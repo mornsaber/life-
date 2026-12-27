@@ -2,6 +2,7 @@
 import { card, kv, button, esc, money } from '../Components.js';
 import { plateNow, rationLine, treatsNow, treatCost } from '../../modules/life/FoodOfTheDay.js';
 import { dressNow, garmentsNow, smartness, smartWord } from '../../modules/life/DressOfTheDay.js';
+import { shoppingCard } from './ShoppingCard.js';
 
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
@@ -29,4 +30,4 @@ function wardrobeCard(state) {
   return card('Clothes of the Day', body, { icon: '👗', open: false, summary: smartWord(n) });
 }
 
-export const foodDressCards = (state) => `${plateCard(state)}${wardrobeCard(state)}`;
+export const foodDressCards = (state) => `${plateCard(state)}${wardrobeCard(state)}${shoppingCard(state)}`;
