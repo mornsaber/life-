@@ -28,6 +28,7 @@ import { emergent, techKnown, namedWars } from '../modules/industry/IndustryEngi
 import { COMMONWEALTH_FORCES } from './Insignia.js';
 import { skinToneOf } from '../modules/people/SkinTone.js';
 import { paradeBelt, paradeSword, ribbonsOnDuty, wearOrder, stripesOf, ribbonLayout, medalLayout } from './DressRules.js';
+import { rankDressOf, rankCloth, rankFinish } from './RankDress.js';
 
 /**
  * The job you dress for: your career's, or an elected office that is itself a uniformed post (the
@@ -744,6 +745,7 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   // American corrections officers: grey shirt and navy trousers from the 1970s (police blue before).
   const jailer = /^(corrections|jail|federalPrisons|privatePrisons)$/.test(pid ?? '');
   if (jailer && !dress && cc === 'US' && y >= 1975) c = { coat: '#7d838c', legs: '#22283a' };
+  const rd = rankDressOf(state, job, { last, vol, civil, look, pid, work, dress, cc, y }); if (rd) { c = rankCloth(c, rd); senior = 0; }
   // Rangers, wardens and foresters: their own uniform (Workwear.js), with the service's patch, badge and years.
   const ranger = !last && /^(parkService|gameWarden|forester)$/.test(pid ?? '') && Boolean(work);
   // Navies and air forces wear their own badge; the army its corps' colour and badge.
@@ -804,7 +806,7 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   // Bare hands at work; white gloves on parade.
   const hand = dress && !work ? '#fafafa' : skin;
   const legs = skirt ? `<path d="M44 104 L76 104 L80 134 L40 134 Z" fill="${c.coat}"/><rect x="47" y="134" width="8" height="18" fill="#d9c2a3"/><rect x="65" y="134" width="8" height="18" fill="#d9c2a3"/>` : `<rect x="45" y="104" width="13" height="48" fill="${c.legs}"/><rect x="62" y="104" width="13" height="48" fill="${c.legs}"/>`;
-  return `<svg class="uniform-svg" viewBox="0 0 120 160" width="${small ? 75 : 150}" height="${small ? 100 : 200}" role="img" aria-label="Uniform">
+  return rankFinish(rd, `<svg class="uniform-svg" viewBox="0 0 120 160" width="${small ? 75 : 150}" height="${small ? 100 : 200}" role="img" aria-label="Uniform">
     ${legs}<rect x="44" y="152" width="14" height="6" rx="2" fill="#1d1d1d"/><rect x="62" y="152" width="14" height="6" rx="2" fill="#1d1d1d"/>
     <path d="M40 46 Q60 38 80 46 L82 106 L38 106 Z" fill="${c.coat}"/>${work?.long ? `<path d="M38 104 L82 104 L${skirt ? 84 : 86} 140 L${skirt ? 36 : 34} 140 Z" fill="${c.coat}"/>` : ''}${camo}
     ${hand === skin ? `<circle cx="34" cy="96.6" r="4.7" fill="${skin}"/><circle cx="86" cy="96.6" r="4.7" fill="${skin}"/>` : `${GLOVE(34)}${GLOVE(86)}`}
@@ -816,7 +818,7 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
     ${armHex && !field && PIPED.includes(cc) && y >= 1902 ? `<path d="M41 47 L53 44" stroke="${armHex}" stroke-width="1.9"/><path d="M79 47 L67 44" stroke="${armHex}" stroke-width="1.9"/>` : ''}
     ${armHex && !field && cc === 'US' && !officer && !work && y >= 1942 && y < 2001 ? `<g transform="translate(0 -9)"><path d="M48.6 22 H71.4" stroke="${armHex}" stroke-width="1.6"/><path d="M48.6 22 L48 35" stroke="${armHex}" stroke-width="1"/></g>` : ''}
     ${!work && !dress && c.tie ? '<path d="M58.6 45 L61.4 45 L62 62 L60 65 L58 62 Z" fill="#141414"/>' : ''}${!work && !dress && c.vest ? '<path d="M43 50 Q60 45 77 50 L77 90 L43 90 Z" fill="#0c0c0e"/><rect x="46" y="58" width="28" height="5" fill="#2a2a2a"/><text x="60" y="62.2" font-size="4" text-anchor="middle" fill="#d8d8d8" font-family="sans-serif">POLICE</text><rect x="43" y="84" width="34" height="2" fill="#d8e03a" opacity=".85"/>' : ''}${!work && !dress && c.turnout ? `<g fill="${c.coat === '#b59a5a' ? '#d8e03a' : '#e8d21a'}" opacity=".9"><rect x="40" y="92" width="42" height="2.6"/><rect x="40" y="98" width="42" height="1.4" fill="#c9ced6"/><rect x="28" y="82" width="12" height="2.4"/><rect x="80" y="82" width="12" height="2.4"/><rect x="45" y="136" width="13" height="2.4"/><rect x="62" y="136" width="13" height="2.4"/></g>` : ''}${dutyBelt}${stripes}${straps}${badge ? rankOn(badge) : ''}${sbSvg}${patches}${!last && !vol && !patch ? unitFlashes(state).slice(0, 1).map((f) => fitInto(f.svg, 28.8, 48.5, 10.4, 7)).join('') : ''}
-  </svg>`;
+  </svg>`);
 }
 
 /**
