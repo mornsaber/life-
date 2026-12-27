@@ -79,6 +79,7 @@ import { societyView } from './views/SocietyView.js';
 import { inSociety } from '../modules/life/HighSociety.js';
 import { leisureNow, leisureCost, activityLabel } from '../modules/life/LeisureOfTheDay.js';
 import { gamblingCard } from './views/GamblingCard.js';
+import { animalsCard } from './views/AnimalsCard.js';
 import { subcultureCard } from './views/SubcultureCard.js';
 const fandomCard = (state) => {
   const f = fandomOf(state);
@@ -377,7 +378,7 @@ export const VIEWS = {
       // The nights out sit with the everyday activities too: the common things to do, one tap each.
       quick: () => `${card('Activities', `<p class="muted">Each activity can be done once per year.</p><div class="action-grid">${items}</div>`, { icon: '🏃' })}${leisureCard(state)}${retirementLifeCard(state)}${fameCard(state)}${fameUseCard(state)}`,
       out: () => leisureCard(state) + subcultureCard(state) + fandomCard(state) + gamblingCard(state),
-      hobbies: () => hobbiesCard(state),
+      hobbies: () => hobbiesCard(state) + animalsCard(state),
       works: () => worksCard(state),
       trips: () => featsCard(state),
       week: () => weekCard(state),
