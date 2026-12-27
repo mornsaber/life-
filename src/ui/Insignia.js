@@ -582,6 +582,13 @@ export function militaryInsignia(code, nation = null, { branch = null, title = n
   const commonwealth = COMMONWEALTH.includes(nation ?? '');
   // Commonwealth air forces: officers wear pale-blue lace on the naval pattern, without the curl.
   if (branch === 'airforce' && commonwealth && (m[1] === 'OF' || m[1] === 'O')) return navalLace(laceGrade(nation, 'airforce', n), '', false, AIR_BLUE);
+  // The French navy's officers (and the navies of its pattern): the aspirant's thin ring, then one ring
+  // for each grade from the enseigne de 2e classe to the capitaine de corvette's four; five for the
+  // capitaine de frégate (three gold, two silver) and de vaisseau; stars for the admirals (five for an amiral).
+  if (NAVAL_BRANCHES.includes(branch) && (m[1] === 'OF' || m[1] === 'O') && MIL_STYLES[nation ?? ''] === frenchStyle) {
+    const t = title ?? ladderTitle(nation, branch, 'officer', n - 1) ?? '';
+    if (/vaisseau|corvette|frégate|amiral|Aspirant/i.test(t)) return /^Aspirant/i.test(t) ? navalLace(0) : /^Amiral$/i.test(t) ? stars(5, SILVER) : frenchStyle('O', n - 1);
+  }
   // A health corps abroad wears its army's rank (Defence Medical Services, Sanitätsdienst).
   if (NAVAL_BRANCHES.includes(branch) && !SHOULDER.includes(nation ?? '') && !(nation && branch === 'usphs')) {
     const naval = navalInsignia(m[1] === 'OR' ? 'E' : m[1] === 'OF' ? 'O' : m[1], n, nation, branch);
