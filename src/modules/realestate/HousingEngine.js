@@ -116,7 +116,7 @@ function financingPrompt(ctx, listing) {
   const quotes = loansFor(listing.type, state).map((id) => [id, quote(state, listing.price, id, { noi })]);
   const options = quotes.map(([id, q]) => ({
     id,
-    label: `🏦 ${LOAN_TYPES[id].name} @ ${(q.rate * 100).toFixed(2)}%`,
+    label: `🏦 ${q.name ?? LOAN_TYPES[id].name} @ ${(q.rate * 100).toFixed(2)}%`,
     hint: q.ok ? `$${q.cashNeeded.toLocaleString()} down+closing · $${Math.round((q.payment + q.mip) / 12).toLocaleString()}/mo` : q.reason,
     disabled: !q.ok,
   }));
@@ -173,7 +173,7 @@ function completePurchase(ctx, listing, loanType, q) {
   }
   const first = isFirstHome(state);
   state.housing.everOwned = true;
-  ctx.log(`${first ? 'You bought your first property! ' : 'You bought '}${first ? '' : 'a '}${property.typeName} in ${REGIONS[listing.regionId].name} for $${listing.price.toLocaleString()}${q ? ` with a ${LOAN_TYPES[loanType].name} at ${(q.rate * 100).toFixed(2)}%` : ' in cash'}. ${property.use === 'primary' ? 'You moved in.' : isLand(listing.type) ? 'It\'s ready to build on.' : def.kind === 'commercial' ? 'Time to find tenants.' : 'It\'ll be a rental.'}`, def.icon, 'milestone');
+  ctx.log(`${first ? 'You bought your first property! ' : 'You bought '}${first ? '' : 'a '}${property.typeName} in ${REGIONS[listing.regionId].name} for $${listing.price.toLocaleString()}${q ? ` with a ${q?.name ?? LOAN_TYPES[loanType].name} at ${(q.rate * 100).toFixed(2)}%` : ' in cash'}. ${property.use === 'primary' ? 'You moved in.' : isLand(listing.type) ? 'It\'s ready to build on.' : def.kind === 'commercial' ? 'Time to find tenants.' : 'It\'ll be a rental.'}`, def.icon, 'milestone');
   ctx.toast(`🏡 Bought: ${def.name}`, 'good');
   ctx.stat('happiness', first ? 12 : 5);
 }
