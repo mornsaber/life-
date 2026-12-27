@@ -22,6 +22,7 @@ import { periodRentName } from '../../modules/world/Eras.js';
 import { propertyBlock } from '../../modules/world/Regimes.js';
 import { titleCard } from './TitleCard.js';
 import { housingHistoryCard } from './HousingHistoryCard.js';
+import { historicCityCard } from './HistoricCityCard.js';
 import { housingMarketCard } from './HousingMarketCard.js';
 import { periodHomeName } from '../../modules/realestate/HomesOfTheDay.js';
 import { rentControlled } from '../../modules/realestate/HousingOfTheDay.js';
@@ -204,7 +205,7 @@ export function homeView(state) {
   const h = state.housing;
   const rentals = h.properties.filter((p) => rentableUnits(p) > 0).length;
   const worth = h.properties.reduce((n, p) => n + p.value, 0);
-  return `${residence(state)}${gadgetsCard(state)}${homeTechCard(state)}${titleCard(state)}${housingHistoryCard(state)}${housingMarketCard(state)}
+  return `${residence(state)}${gadgetsCard(state)}${homeTechCard(state)}${titleCard(state)}${housingHistoryCard(state)}${historicCityCard(state)}${housingMarketCard(state)}
     ${creditScoresExist(state) || !isAbroad(state) && yearOfLife(state) >= 1989 ? card('Credit', `${creditGauge(h.credit.score)}${kv([['On-time payments', h.credit.onTime], ['Derogatory marks', h.credit.events.length ? h.credit.events.map((e) => `${e.type} (age ${e.age})`).join(', ') : 'None']])}<p class="fine">Built from on-time rent and mortgage payments; hurt by late payments, evictions, foreclosures, bankruptcy and credit-card debt. Marks fade after 3–10 years.</p>`, { icon: '📊' }) : ''}
     ${selfBuild(state)}${listings(state)}
     ${h.properties.length ? `${rentals ? card('Landlording', `<p class="muted">${rentals} rental propert${rentals > 1 ? 'ies' : 'y'}.</p>${h.empire?.company ? '' : button(h.manager ? '🧑‍💼 Property manager: ON (10% of rents)' : '🧑‍💼 Hire a property manager', 'housing.toggleManager', { variant: h.manager ? 'small on' : 'small', hint: 'Handles tenants, evictions and vacancies' })}${empireBlock(state)}`, { icon: '🔑' }) : ''}${h.properties.map((p) => propertyCard(state, p)).join('')}` : card('Portfolio', empty('You don\'t own any property yet.'), { icon: '🏘️' })}
