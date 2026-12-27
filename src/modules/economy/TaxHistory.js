@@ -241,8 +241,9 @@ export function eraSalesTax(state, rate) {
   if (!state?.era) return rate;
   const cc = state.character.countryId ?? 'US';
   const y = yearNow(state);
-  // America: no state sales tax before Mississippi's (1932); excise and tariffs only.
-  if (cc === 'US') return y < 1932 ? rate * 0.25 : rate;
+  // America: no state sales tax before Mississippi's (1932), but tariffs and excise weighed as
+  // heavily on what people bought (Approximation: today's rate kept throughout).
+  if (cc === 'US') return rate;
   const vat = VAT_FROM[cc];
   return vat && y < vat[0] ? rate * PRE_VAT_SHARE : rate;
 }
@@ -292,7 +293,7 @@ export function avoidanceFactor(state) {
 /**
  * The year's income tax: today's bill (`bill`, already worked out from the country's brackets)
  * scaled to its era, with the era's exemption and top rate, less any avoidance. `ordinary` is the
- * year's ordinary taxable income; `contributions` (part of the bill) are social contributions on
+ * year's taxable income (ordinary pay and capital gains); `contributions` (part of the bill) are social contributions on
  * wages, which every worker paid from the start, so the exemption doesn't touch them. Records
  * what it did on state.taxEra.last.
  */

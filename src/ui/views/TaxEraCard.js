@@ -27,7 +27,7 @@ export function taxEraCard(state) {
   const rows = [
     ['Income tax', !share ? 'none this year' : row ? (row.rate ? `top rate ${pct(row.rate)}${now != null && Math.abs(row.rate - now) > 0.005 ? ` (today ${pct(now)})` : ''}` : 'brought in here, at rates of its own') : 'in force'],
     share && ex ? ['Who pays', ex >= 1 ? 'only the well-off: most wage earners are below the exemption' : 'most earners, above a modest exemption'] : null,
-    ['Tax on spending', cc === 'US' ? (y >= 1932 ? 'state sales taxes' : 'excise and tariffs only') : vat ? (y >= vat[0] ? vat[1] : 'excise and turnover taxes (no VAT yet)') : 'sales and excise taxes'],
+    ['Tax on spending', cc === 'US' ? (y >= 1932 ? 'state sales taxes' : 'tariffs and excise (no state sales tax yet)') : vat ? (y >= vat[0] ? vat[1] : 'excise and turnover taxes (no VAT yet)') : 'sales and excise taxes'],
     payroll ? ['On wages', payroll] : null,
     wealth ? ['Wealth tax', `${esc(wealth.name)}${T.wealthPaid ? ` · paid ${money(T.wealthPaid)} so far` : ''}`] : null,
     T.last?.surcharge ? ['The era\'s top rate', `${money(T.last.surcharge)} more than today's rates would take, last year`] : null,

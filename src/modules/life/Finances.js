@@ -188,7 +188,7 @@ export const Finances = {
     }
     // Income tax of its time (economy/TaxHistory.js): none in the US before 1913 bar the Civil War, a tax on the well-off until the
     // Second World War, the era's top rate for the very rich, less any offshore arrangement or tax exile.
-    const tax = eraIncomeTax(state, federalTax + stateTax, ordinary, contributions);
+    const tax = eraIncomeTax(state, federalTax + stateTax, ordinary + ltcg, contributions);
 
     // Cost of living: lifestyle scales with income and region; housing benefits
     // (park housing, embassy quarters, base housing) waive the rent share.
