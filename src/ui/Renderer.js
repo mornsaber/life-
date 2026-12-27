@@ -378,13 +378,8 @@ export const VIEWS = {
     const parts = {
       // The nights out sit with the everyday activities too: the common things to do, one tap each.
       quick: () => `${card('Activities', `<p class="muted">Each activity can be done once per year.</p><div class="action-grid">${items}</div>`, { icon: '🏃' })}${leisureCard(state)}${retirementLifeCard(state)}${fameCard(state)}${fameUseCard(state)}`,
-<<<<<<< HEAD
       out: () => leisureCard(state) + localCard(state) + subcultureCard(state) + fandomCard(state) + gamblingCard(state),
-      hobbies: () => hobbiesCard(state),
-=======
-      out: () => leisureCard(state) + subcultureCard(state) + fandomCard(state) + gamblingCard(state),
       hobbies: () => hobbiesCard(state) + animalsCard(state),
->>>>>>> worktree-agent-af25b65480bce323f
       works: () => worksCard(state),
       trips: () => featsCard(state),
       week: () => weekCard(state),
