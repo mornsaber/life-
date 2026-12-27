@@ -45,7 +45,8 @@ export const PACKS = [NZ, IE, ES, NL, SE, BR, SG, IL, PS, CN, NG, KE, ZA, ID, ..
 PACKS.push(AR);
 PACKS.push(IR, EG, VN);
 PACKS.push(PL, UA);
-PACKS.push(TR, TH, PK, BD);
+// Each in the place its earlier nation() entry held, so the country order (and every seeded life) stays as it was.
+for (const [p, after] of [[TR, 'RU'], [PK, 'NP'], [TH, 'MY'], [BD, 'VU']]) PACKS.splice(PACKS.findIndex((q) => q.id === after) + 1, 0, p);
 // Each in the place its earlier nation() entry held, so the country order (and every seeded life) stays as it was.
 for (const [p, after] of [[CO, 'TW'], [PE, 'HT'], [GR, 'FI'], [PT, 'PA'], [CL, 'BT']]) PACKS.splice(PACKS.findIndex((q) => q.id === after) + 1, 0, p);
 
