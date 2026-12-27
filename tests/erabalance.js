@@ -50,7 +50,8 @@ const BANDS = {
     // A median of about twenty adults moves a few years between runs: the bands allow for it. Born in
     // the 1920s, an adult of twenty lives into the 2000s and its medicine, so the top runs to 80.
     // Pay at 40 tops out a little higher than history's: acting up and partner tracks lift the able.
-    early: { lifespan20: [48, 80], employed40: [0.75, 1], pay40: [6000, 38000], nw65: [2000, 400000], top10nw65: [40000, 12000000], degree: [0, 0.2], home45: [0.15, 0.75], peakGrade: [3, 8] },
+    // nw65 ceiling 500k: wage earners paid no income tax before it became a mass tax (economy/TaxHistory.js), so the 1850s cohorts save more.
+    early: { lifespan20: [48, 80], employed40: [0.75, 1], pay40: [6000, 38000], nw65: [2000, 500000], top10nw65: [40000, 12000000], degree: [0, 0.2], home45: [0.15, 0.75], peakGrade: [3, 8] },
     // Pay at 40: women earned the women's rate before equal pay laws (career/EraPay.js), so the floor is lower.
     // Born after 1950, you reach the game's future medicine (2040 on): longer than history's.
     mid: { lifespan20: [62, 88], employed40: [0.8, 1], pay40: [12000, 70000], nw65: [20000, 1000000], top10nw65: [150000, 12000000], degree: [0.05, 0.6], home45: [0.15, 0.85], peakGrade: [3, 9] },
