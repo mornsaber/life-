@@ -29,6 +29,11 @@ import { EG } from './EG.js';
 import { VN } from './VN.js';
 import { PL } from './PL.js';
 import { UA } from './UA.js';
+import { CO } from './CO.js';
+import { CL } from './CL.js';
+import { PE } from './PE.js';
+import { GR } from './GR.js';
+import { PT } from './PT.js';
 import { NATIONS } from './nations/index.js';
 import { SKETCHES } from './sketches/index.js';
 
@@ -36,6 +41,8 @@ export const PACKS = [NZ, IE, ES, NL, SE, BR, SG, IL, PS, CN, NG, KE, ZA, ID, ..
 PACKS.push(AR);
 PACKS.push(IR, EG, VN);
 PACKS.push(PL, UA);
+// Each in the place its earlier nation() entry held, so the country order (and every seeded life) stays as it was.
+for (const [p, after] of [[CO, 'TW'], [PE, 'HT'], [GR, 'FI'], [PT, 'PA'], [CL, 'BT']]) PACKS.splice(PACKS.findIndex((q) => q.id === after) + 1, 0, p);
 
 const entryFor = (p, table, key) => {
   const own = p.tables?.[key];

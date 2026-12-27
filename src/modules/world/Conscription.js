@@ -50,7 +50,28 @@ export const ERA_CONSCRIPTION = {
   ],
   IT: [{ from: 1861, until: 2005, scheme: male('Servizio di leva', 12, { text: 'The cartolina precetto has arrived: your servizio di leva begins.', ...OBJECTOR('Do servizio civile instead', 15, 'Civilian service (from 1972)') }) }],
   ES: [{ from: 1912, until: 2002, scheme: male('Servicio militar (la mili)', 12, { text: 'Your quinta has been called up: la mili begins.', ...OBJECTOR('Do the prestación social sustitutoria', 13, 'Civilian service (from 1988)') }) }],
-  PT: [{ from: 1911, until: 2004, scheme: male('Serviço militar obrigatório', 18, { text: 'Your class has been called to the inspeção: military service begins.' }) }],
+  // Portugal: the draft of the Republic (1911), lengthened for the colonial wars in Angola, Guinea and Mozambique (1961–74),
+  // shortened after the revolution, ended in 2004. Approximation: terms averaged (two to four years in the wars).
+  PT: [
+    { from: 1911, until: 1961, scheme: male('Serviço militar obrigatório', 18, { text: 'Your class has been called to the inspeção: military service begins.' }) },
+    { from: 1961, until: 1975, scheme: male('Serviço militar obrigatório (the Ultramar)', 36, { text: 'The inspeção has passed you apto: two years and more, and the boat to Angola, Guinea or Mozambique.' }) },
+    { from: 1975, until: 2004, scheme: male('Serviço militar obrigatório', 12, { text: 'Your class has been called to the inspeção: a few months to a year in the forces.', ...OBJECTOR('Do the serviço cívico as an objector', 12, 'Civic service (from 1976)') }) },
+  ],
+  // Greece: two years and more through the wars, the civil war and the junta; then shorter, to nine months (2009) and twelve (2021).
+  // Approximation: the Army's terms (the Navy and Air Force served longer).
+  GR: [
+    { from: 1911, until: 1977, scheme: male('Military service (thiteia)', 24, { text: 'Your call-up papers have come: two years in the Army.' }) },
+    { from: 1977, until: 2004, scheme: male('Military service (thiteia)', 18, { age: 19, text: 'Your call-up papers have come: eighteen months or more in the Army.', ...OBJECTOR('Do alternative civilian service', 36, 'Social service, much longer (from 1997)') }) },
+    { from: 2004, until: 2009, scheme: male('Military service (thiteia)', 12, { age: 19, text: 'Your call-up papers have come: twelve months in the forces.' }) },
+    { from: 2009, until: 2021, scheme: male('Military service (thiteia)', 9, { age: 19, text: 'Your call-up papers have come: nine months in the Army.' }) },
+  ],
+  // Chile: the Ley de Reclutas y Reemplazos (1900): the year's class called up, a year as a conscript, until the
+  // voluntary-first law of 2005. Approximation: a quarter of each class was taken.
+  CL: [{ from: 1900, until: 2005, scheme: ballot('Servicio Militar Obligatorio', 12, 0.25, { genders: ['male'], text: 'Your class has been called: report to the cantón de reclutamiento for a year as a soldado conscripto.' }) }],
+  // Peru: compulsory service from the 1898 law (with forced levas in the provinces) until Ley 27178 (1999). Approximation: two years, a third of each class.
+  PE: [{ from: 1898, until: 1999, scheme: ballot('Servicio militar obligatorio', 24, 0.3, { genders: ['male'], text: 'The leva has come to your town: two years in the Army.' }) }],
+  // Colombia: two years for soldados regulares (one for bachilleres) until Ley 1861 de 2017. Approximation: the regular term.
+  CO: [{ from: 1900, until: 2017, scheme: ballot('Servicio militar obligatorio (la libreta militar)', 24, 0.3, { genders: ['male'], text: 'The junta de reclutamiento has drawn you: two years as a soldado regular (one with your bachillerato).' }) }],
   BE: [{ from: 1909, until: 1994, scheme: male('Service militaire', 12, { text: 'Your year has been called for military service.' }) }],
   NL: [{ from: 1898, until: 1996, scheme: male('Dienstplicht', 18, { text: 'You have been called for military service.' }) }],
   SE: [{ from: 1901, until: 2010, scheme: male('Värnplikt', 10, { text: 'Your mönstring is done: värnplikt begins.' }) }],

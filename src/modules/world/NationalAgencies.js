@@ -231,14 +231,8 @@ export const AGENCIES = {
   NL: {
     gendarmerie: { name: 'Koninklijke Marechaussee', employers: ['Brigade Koninklijke Marechaussee Schiphol', 'District Koninklijke Marechaussee'], titles: { gendarme: 'Marechaussee', corporal: 'Wachtmeester', sergeant: 'Opperwachtmeester', adjutant: 'Adjudant', lieutenant: 'Luitenant', captain: 'Kapitein', major: 'Majoor', ltColonel: 'Luitenant-kolonel', colonel: 'Kolonel', general: 'Luitenant-generaal' } },
   },
-  PT: {
-    gendarmerie: { name: 'Guarda Nacional Republicana', employers: ['Comando Territorial da GNR'], titles: { gendarme: 'Guarda', corporal: 'Cabo', sergeant: 'Sargento', adjutant: 'Sargento-mor', lieutenant: 'Tenente', captain: 'Capitão', major: 'Major', ltColonel: 'Tenente-coronel', colonel: 'Coronel', general: 'Tenente-general' } },
-  },
   TR: {
     gendarmerie: { name: 'Jandarma', employers: ['Jandarma Bölge Komutanlığı', 'İl Jandarma Komutanlığı'], titles: { gendarme: 'Jandarma Er', corporal: 'Onbaşı', sergeant: 'Astsubay Çavuş', adjutant: 'Astsubay Kıdemli Başçavuş', lieutenant: 'Teğmen', captain: 'Yüzbaşı', major: 'Binbaşı', ltColonel: 'Yarbay', colonel: 'Albay', general: 'Orgeneral' } },
-  },
-  CL: {
-    gendarmerie: { name: 'Carabineros de Chile', employers: ['Prefectura de Carabineros', 'Comisaría de Carabineros'], titles: { gendarme: 'Carabinero', corporal: 'Cabo', sergeant: 'Sargento', adjutant: 'Suboficial Mayor', lieutenant: 'Teniente', captain: 'Capitán', major: 'Mayor', ltColonel: 'Teniente coronel', colonel: 'Coronel', general: 'General Director' } },
   },
   AR: {
     gendarmerie: { name: 'Gendarmería Nacional Argentina', employers: ['Agrupación de Gendarmería'], titles: { gendarme: 'Gendarme', corporal: 'Cabo', sergeant: 'Sargento', adjutant: 'Suboficial Mayor', lieutenant: 'Teniente', captain: 'Capitán', major: 'Mayor', ltColonel: 'Comandante Principal', colonel: 'Comandante Mayor', general: 'Comandante General' } },
