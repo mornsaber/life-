@@ -50,6 +50,7 @@ import { highestDegree } from '../../core/State.js';
 import { inheritHeirlooms } from './FamilyLegacy.js';
 import { lawfulHeirShares, propertyBequests, passProperties } from './Succession.js';
 import { passesBySurvivorship, shareOf } from '../realestate/Title.js';
+import { historicDeathDuty, adjustShares, titleHeir } from './InheritanceLaw.js';
 
 export const FUNERAL_COST = 9000;
 export const PROBATE_RATE = 0.03;
@@ -109,10 +110,20 @@ export function deathDutyFactor(state) {
 }
 
 export function estateTax(state, taxable) {
+  // The death duty of its day where its schedule is known (people/InheritanceLaw.js).
+  const h = historicDeathDuty(state, taxable, dutyShares(state));
+  if (h) return h;
   const t = estateTaxNow(state, taxable);
   const k = deathDutyFactor(state);
   if (k === 1) return t;
   return { ...t, federal: Math.round(t.federal * k), state: Math.round(t.state * k), total: Math.round(t.total * k) };
+}
+
+function dutyShares(state) {
+  const shares = heirShares(state);
+  const sp = spouseOf(state)?.id;
+  const of = (f) => shares.filter(f).reduce((a, s) => a + s.share, 0);
+  return { spouseShare: of((s) => s.to === sp), charityShare: of((s) => s.to === 'charity'), heirs: Math.max(1, shares.filter((s) => s.to !== sp && s.to !== 'charity').length) };
 }
 
 function estateTaxNow(state, taxable) {
@@ -167,7 +178,7 @@ export function heirShares(state) {
     shares.push({ to: 'charity', label: 'Charity', share: 0.5 });
     family(0.5);
   } else family(1);
-  return lawfulHeirShares(state, applyWishes(state, shares));
+  return adjustShares(state, lawfulHeirShares(state, applyWishes(state, shares)));
 }
 
 /**
@@ -668,7 +679,8 @@ function passCrownAndTitles(old, s, child, childAge) {
   }
   const p = old.character.peerage;
   if (p?.kind === 'hereditary' || (p?.kind === 'royal' && p.rank === 'duke')) {
-    const heir = eldestSon ?? kids[0];
+    const heir = titleHeir(p, kids, currentYear(old));
+    if (!heir && kids.length) addLog(s, `Your ${old.character.gender === 'female' ? 'mother' : 'father'} left no son: the title passed to the nearest heir male, a cousin.`, '📜', 'info');
     if (heir?.id === child.id) {
       s.character.peerage = { ...p, seat: false, created: childAge };
       s.character.style = { ...(s.character.style ?? {}), peerage: peerTitle(p.rank, p.place, child.gender, child.lastName, p.cc ?? 'GB'), ...(s.royal ? {} : { prefix: (p.cc ?? 'GB') !== 'GB' && NOBILITY[p.cc] ? rankLabel(p.rank, child.gender, p.cc) : RANKS[p.rank].style[child.gender === 'female' ? 'female' : 'male'] }) };

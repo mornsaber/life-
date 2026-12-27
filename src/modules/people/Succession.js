@@ -24,6 +24,7 @@ import { PROPERTY_TYPES, priceOf } from '../realestate/PropertyMarket.js';
 import { yearNow } from '../world/Eras.js';
 import { REGIONS } from '../life/Regions.js';
 import { standingOf } from '../world/Standing.js';
+import { parentLineShares, dutyOnParents } from './InheritanceLaw.js';
 
 const srng = (state) => {
   state.succession ??= {};
@@ -150,12 +151,24 @@ export function parentsEstate(ctx, cash) {
   const regionId = state.character.birthRegion ?? state.character.regionId;
   const type = wealth === 'upper' ? (landed ? 'mansion' : 'luxury') : wealth === 'middle' ? 'family' : 'starter';
   const owned = REGIONS[regionId] && PROPERTY_TYPES[type] && rng.chance(ownedOdds(state, wealth));
-  const houseValue = owned ? Math.round(priceOf(state, type, regionId) * (0.7 + rng.float(0, 0.4))) : 0;
+  let houseValue = owned ? Math.round(priceOf(state, type, regionId) * (0.7 + rng.float(0, 0.4))) : 0;
   // Who gets what: the law of the day.
   let shares;
   if (landed || law.family === 'customary') shares = eldestSon ? kids.map((k) => ({ to: k.id, share: k.id === eldestSon.id ? (landed ? 0.8 : 1) : landed ? 0.2 / (kids.length - 1 || 1) : 0 })) : null;
   else if (law.family === 'islamic') { const units = kids.reduce((a, k) => a + (k.gender === 'male' ? 2 : 1), 0); shares = kids.map((k) => ({ to: k.id, share: (k.gender === 'male' ? 2 : 1) / units })); }
   shares ??= kids.map((k) => ({ to: k.id, share: 1 / kids.length }));
+  // The law of the line otherwise (people/InheritanceLaw.js): daughters, the eldest son, the household.
+  const line = landed || law.family === 'customary' || law.family === 'islamic' ? { note: null } : parentLineShares(state, kids, shares);
+  if (line.shares) shares = line.shares;
+  // The death duty of the day comes out of the estate before anyone's share.
+  const duty = dutyOnParents(state, cash + houseValue, kids.length);
+  if (duty?.total > 0) {
+    const fromCash = Math.min(cash, duty.total);
+    cash -= fromCash;
+    houseValue = Math.max(0, houseValue - (duty.total - fromCash));
+    ctx.log(`${duty.name} took $${duty.total.toLocaleString()} of your parents' estate before it was divided.`, '🏛️', 'info');
+  }
+  if (line.note) ctx.log(line.note, '📜', 'info');
   // Sometimes a parent's will cut someone out (where the law lets it): that can be fought.
   const contested = law.family === 'common' && kids.length > 1 && rng.chance(0.08);
   if (contested) {

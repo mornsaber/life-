@@ -21,6 +21,7 @@ import { clamp } from '../../core/Random.js';
 import { yearlyCount, bumpYearly } from '../../core/State.js';
 import { RANKS, NOBILITY, NOBLE_COUNTRIES, rankLabel } from './Peerage.js';
 import { makePerson } from '../people/PeopleEngine.js';
+import { dutyOnParents } from '../people/InheritanceLaw.js';
 
 const RANK_ORDER = ['baron', 'viscount', 'earl', 'marquess', 'duke'];
 const ESTATE_VALUE = { baron: 2.5e6, viscount: 4e6, earl: 7e6, marquess: 12e6, duke: 30e6 };
@@ -66,10 +67,11 @@ function nobilityYear(ctx) {
   // Succession: you now hold the title, and with it the estate — and the tax bill.
   if (holder(state) && e.owner === 'family' && !n.disclaimed) {
     e.owner = 'you';
-    const tax = Math.max(0, Math.round((e.value - INHERITANCE_TAX.threshold) * INHERITANCE_TAX.rate));
+    const duty = titleCountry(state) === (state.character.countryId ?? 'US') ? dutyOnParents(state, e.value, 1) : null;
+    const tax = duty ? duty.total : Math.max(0, Math.round((e.value - INHERITANCE_TAX.threshold) * INHERITANCE_TAX.rate));
     ctx.prompt({
       type: 'nobility.succession', icon: '🏰', title: `${e.name} Is Yours`,
-      text: `With the title comes ${e.name} and its land (worth about $${Math.round(e.value).toLocaleString()}). Inheritance tax of about $${tax.toLocaleString()} falls due.`,
+      text: `With the title comes ${e.name} and its land (worth about $${Math.round(e.value).toLocaleString()}). ${tax ? `${duty?.name ?? 'Inheritance tax'} of about $${tax.toLocaleString()} falls due.` : `${duty?.note ?? 'No duty falls due.'}`}`,
       options: [
         { id: 'pay', label: '💰 Pay it in full', hint: `$${tax.toLocaleString()}` },
         { id: 'sell', label: '🌾 Sell land to pay it', hint: 'The estate shrinks by half' },

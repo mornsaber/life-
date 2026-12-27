@@ -136,7 +136,8 @@ const tests = {
     state.people.list.filter((p) => p.relation === 'sibling').forEach((p) => { p.alive = false; });
     const sister = person(state, 'sibling', { gender: 'female', ageOffset: 3 });
     parentsEstate(ctx, 100000);
-    assert.ok(state.finances.cash >= 79000, `cash ${state.finances.cash}`);
+    // Probate, legacy and succession duty come out first (people/InheritanceLaw.js).
+    assert.ok(state.finances.cash >= 70000, `cash ${state.finances.cash}`);
     assert.ok(state.log.at(-1).entries.some((e) => /eldest son|entail/.test(e.text)), 'the law is said');
     assert.ok(sister.alive);
   },
