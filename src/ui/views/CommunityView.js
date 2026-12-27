@@ -10,6 +10,7 @@ import { PLACES } from '../../modules/life/WorldLegacies.js';
 import { secretSocietiesCard } from './SecretSocietiesView.js';
 import { schismIssue } from '../../modules/community/Religions.js';
 import { faithDayCard } from './FaithDayCard.js';
+import { villageCard } from './VillageCard.js';
 import { protestCard } from './ProtestCards.js';
 import { greenCard } from './GreenCard.js';
 import { everydayCards } from './EverydayCards.js';
@@ -335,5 +336,5 @@ function localCard(state) {
 }
 
 export function civicView(state) {
-  return `${classCard(state)}${marksCard(state)}${worldLegaciesCard(state)}${neighborsCard(state)}${hoaCard(state)}${schoolCard(state)}${activismCard(state)}${protestCard(state)}${greenCard(state)}${sectCard(state)}${localCard(state)}`;
+  return `${classCard(state)}${marksCard(state)}${worldLegaciesCard(state)}${neighborsCard(state)}${hoaCard(state)}${schoolCard(state)}${activismCard(state)}${protestCard(state)}${greenCard(state)}${sectCard(state)}${localCard(state)}${villageCard(state)}`;
 }

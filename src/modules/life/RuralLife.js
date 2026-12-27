@@ -23,6 +23,7 @@ import { ageOf } from '../people/People.js';
 import { PROFESSIONS } from '../career/JobTrees.js';
 import { workModeOf } from '../career/JobMarket.js';
 import { priceLevel } from '../world/Countries.js';
+import { yearNow } from '../world/Eras.js';
 
 /** null (a city), 'town' (a small town) or 'remote' (rural). */
 export function remoteness(state) {
@@ -134,16 +135,16 @@ const DECK = [
   { id: 'cutoff', icon: '🚧', title: 'Cut Off', text: 'Floodwater (or snow, or a landslide) has closed the only road out of town. It could be days.', options: [
     { id: 'wait', label: '🥫 Stock up and wait it out' }, { id: 'drive', label: '🚙 Try the back road', tone: 'danger' },
   ] },
-  { id: 'closing', icon: '🏚️', title: 'The Last One in Town', text: 'The last bank branch (or grocery, or doctor\'s clinic) in town is closing. The next one is forty minutes away.', options: [
+  { id: 'closing', from: 1960, icon: '🏚️', title: 'The Last One in Town', text: 'The last bank branch (or grocery, or doctor\'s clinic) in town is closing. The next one is forty minutes away.', options: [
     { id: 'fight', label: '📣 Start a petition and pack the meeting' }, { id: 'shrug', label: '🚗 Drive further, like everyone else' },
   ] },
-  { id: 'internet', icon: '📶', title: 'The Internet Barely Works', text: 'Video calls freeze, homework won\'t upload, and the provider says your street isn\'t "commercially viable."', options: [
+  { id: 'internet', from: 2005, icon: '📶', title: 'The Internet Barely Works', text: 'Video calls freeze, homework won\'t upload, and the provider says your street isn\'t "commercially viable."', options: [
     { id: 'satellite', label: '🛰️ Pay for satellite internet', hint: 'About $600 a year' }, { id: 'live', label: '📻 Live with it' },
   ] },
   { id: 'gossip', icon: '🗣️', title: 'Everybody Knows', text: 'Something you did last month is now the main topic at the café, the pub and the church hall.', options: [
     { id: 'laugh', label: '😄 Laugh it off' }, { id: 'confront', label: '😠 Find out who started it' },
   ] },
-  { id: 'wildlife', icon: '🦌', title: 'At Dusk', text: 'Driving home at dusk, something big leaps onto the road in front of you.', options: [
+  { id: 'wildlife', from: 1925, icon: '🦌', title: 'At Dusk', text: 'Driving home at dusk, something big leaps onto the road in front of you.', options: [
     { id: 'brake', label: '🛑 Brake hard' }, { id: 'swerve', label: '↪️ Swerve', tone: 'danger' },
   ] },
 ];
@@ -182,7 +183,8 @@ export const RuralLifeModule = {
       }
     }
     if (age >= 10 && rng.chance(0.35) && !state.prompts.some((x) => x.type === 'rural.moment')) {
-      const d = rng.pick(DECK);
+      // Moments that need their century (the car, the bank branch, broadband).
+      const d = rng.pick(DECK.filter((x) => !x.from || yearNow(state) >= x.from));
       const [icon, animal] = WILDLIFE[state.character.countryId ?? 'US'] ?? ['🦌', 'a deer'];
       ctx.prompt({ type: 'rural.moment', icon: d.id === 'wildlife' ? icon : d.icon, title: d.title, text: d.id === 'wildlife' ? `Driving home at dusk, ${animal} leaps onto the road in front of you.` : d.text, options: d.options, data: { id: d.id } });
     }
