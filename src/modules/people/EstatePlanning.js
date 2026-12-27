@@ -87,6 +87,7 @@ export const EstatePlanning = {
       if (state.finances.cash < amount) return ctx.toast('Gifts come out of cash, not credit.', 'warn');
       ctx.spend(amount, `Gift to ${person.firstName}`);
       plan.gifts[id] = (plan.gifts[id] ?? 0) + amount;
+      (plan.giftLog ??= []).push({ age: state.character.age, amount, to: id });
       const before = plan.giftedThisYear[id] ?? 0;
       plan.giftedThisYear[id] = before + amount;
       const over = Math.max(0, plan.giftedThisYear[id] - Math.max(before, exclusionFor(state)));

@@ -6,6 +6,7 @@ import { esc, card, button, select, money } from '../Components.js';
 import { titleOf, titleLabel, legatees, undercoverture } from '../../modules/realestate/Title.js';
 import { successionLaw } from '../../modules/world/SuccessionLaw.js';
 import { spouseOf, livingChildren } from '../../modules/people/People.js';
+import { inheritanceLawNote } from './InheritanceLawCard.js';
 
 function lawLine(state) {
   const law = successionLaw(state);
@@ -35,5 +36,5 @@ export function titleCard(state) {
     return `<li class="move-row"><div class="move-head"><b>${esc(p.typeName)}</b> <small class="muted">${money(Math.round(p.value * (t.share ?? 1)))}${t.how === 'inherited' ? ` · inherited from ${esc(t.from ?? 'family')}` : ''}</small></div>
       <small class="fine">${esc(titleLabel(state, p))}</small><div class="toggle-row">${joint}${leave}</div></li>`;
   }).join('');
-  return card('Title & Inheritance', `<p class="fine">${esc(lawLine(state))}</p>${rows ? `<ul class="move-list">${rows}</ul>` : '<p class="muted">You own no property.</p>'}`, { icon: '📜' });
+  return card('Title & Inheritance', `<p class="fine">${esc(lawLine(state))}</p>${inheritanceLawNote(state)}${rows ? `<ul class="move-list">${rows}</ul>` : '<p class="muted">You own no property.</p>'}`, { icon: '📜' });
 }
