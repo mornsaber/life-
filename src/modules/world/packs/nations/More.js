@@ -190,24 +190,6 @@ export const LR = nation({
   religion: { evangelical: 45, pentecostal: 20, catholic: 7, sunni: 12, none: 16 },
 });
 
-export const BD = nation({
-  id: 'BD', name: 'Bangladesh', flag: '🇧🇩', demonym: 'Bangladeshi', capital: 'Dhaka', cur: ['BDT', '৳'], ppp: 32, languages: ['Bengali'], emergency: '999', retire: 59, informality: 0.85,
-  tax: { allowance: 350000, brackets: [[100000, 0.05], [400000, 0.1], [500000, 0.15], [500000, 0.2], [2000000, 0.25], [Infinity, 0.3]], contributions: [], label: 'National Board of Revenue', vat: 0.15, corporate: 0.275 },
-  pension: { name: 'Universal Pension Scheme', short: 'the National Pension Authority', kind: 'account', rate: 0.05 }, health: { name: 'government hospitals and upazila health complexes', short: 'public hospitals', coinsurance: 0.6, oopMax: 300000, wait: 14 },
-  names: { male: ['Mohammad', 'Abdul', 'Rahim', 'Karim', 'Tanvir', 'Rakib', 'Sakib', 'Imran', 'Arif', 'Jamal', 'Shahid', 'Nayeem'], female: ['Fatema', 'Nusrat', 'Sumaiya', 'Taslima', 'Sharmin', 'Ayesha', 'Farzana', 'Nasrin', 'Sadia', 'Rokeya', 'Sabina', 'Mithila'], last: ['Rahman', 'Hossain', 'Islam', 'Ahmed', 'Khan', 'Chowdhury', 'Akter', 'Begum', 'Uddin', 'Sarkar', 'Miah', 'Das'] },
-  provinceWord: 'Division', provinces: [['BD-C', 'Dhaka Division', 44], ['BD-B', 'Chattogram Division', 33], ['BD-E', 'Rajshahi Division', 20]],
-  cities: [['dhaka', 'Dhaka', '🛺', 'Capital region', 'BD-C', 'mega', 22000000, 0.5, 0.25], ['chattogram', 'Chattogram', '⚓', 'Coastal metro', 'BD-B', 'large', 5200000, 0.45, 0.22], ['rajshahi', 'Rajshahi', '🥭', 'Mid-size city', 'BD-E', 'medium', 900000, 0.4, 0.2], ['coxsbazar', 'Cox\'s Bazar', '🏖️', 'Small town', 'BD-B', 'small', 250000, 0.4, 0.2]],
-  gov: { system: 'parliamentary', head: 'Prime Minister', lower: ['Jatiya Sangsad', 350, 'Member of Parliament'], term: 5, parties: ['Awami League', 'Bangladesh Nationalist Party (BNP)'], pardon: 'the President' },
-  police: { name: 'Bangladesh Police', local: (c) => `${c.split(',')[0]} Metropolitan Police`, academy: 'the Bangladesh Police Academy, Sarda', head: 'Inspector General of Police', ranks: ['Recruit', 'Constable', 'Naik', 'Assistant Sub-Inspector', 'Sub-Inspector', 'Inspector', 'Assistant Superintendent', 'Superintendent of Police', 'Deputy Inspector General', 'Additional Inspector General'] },
-  fire: 'Fire Service and Civil Defence', ems: 'government hospital ambulance service', prosecution: 'Public Prosecutor\'s Office', prosecutor: 'Attorney General of Bangladesh', intel: 'Directorate General of Forces Intelligence (DGFI)', foreign: 'Ministry of Foreign Affairs', prisons: 'Department of Prisons', border: 'Border Guard Bangladesh', post: 'Bangladesh Post Office', centralBank: 'Bangladesh Bank', nationalFire: true,
-  forces: { army: 'Bangladesh Army', navy: 'Bangladesh Navy', air: 'Bangladesh Air Force', reserve: 'Ansar and VDP', academy: 'the Bangladesh Military Academy', head: 'Chief of Army Staff', pay: 0.25, ranks: { enlisted: ['Sainik', 'Lance Corporal', 'Corporal', 'Sergeant', 'Warrant Officer', 'Senior Warrant Officer', 'Master Warrant Officer', 'Honorary Lieutenant', 'Honorary Captain'], officer: ['Second Lieutenant', 'Lieutenant', 'Captain', 'Major', 'Lieutenant Colonel', 'Colonel', 'Brigadier General', 'Major General', 'Lieutenant General', 'General'] }, bases: { army: [['dhaka', 'Dhaka Cantonment'], ['chattogram', 'Chattogram Cantonment']], navy: [['chattogram', 'BNS Issa Khan']], airforce: [['dhaka', 'BAF Base Bangabandhu']] }, overseas: [['South Sudan', 'UNMISS'], ['DR Congo', 'MONUSCO'], ['Central African Republic', 'MINUSCA']], units: ['Para-Commando Brigade', 'Special Warfare Diving and Salvage (SWADS)', 'Rapid Action Battalion'] },
-  orders: [['', 'Independence Day Award'], ['', 'Ekushey Padak'], ['', 'Swadhinata Padak']],
-  medals: { top: 'Bir Sreshtho', valour: 'Bir Uttom', service: 'Bir Bikrom', campaign: 'UN peacekeeping medal' },
-  courts: { top: 'Appellate Division of the Supreme Court', high: 'District and Sessions Court', appeal: 'High Court Division', magistrate: 'Judicial Magistrate', appointedBy: 'the President, on the Chief Justice\'s advice' }, judgeRoute: 'career',
-  edu: { exam: 'HSC (Higher Secondary Certificate)', state: 'University of Dhaka', private: 'North South University', elite: 'Bangladesh University of Engineering and Technology (BUET)', tvet: 'Polytechnic institute' },
-  immig: { work: 'Work permit (BIDA)', pr: 'Permanent residency', natYears: 5, dual: true }, unions: 'Jatiya Sramik League', stock: 'Dhaka Stock Exchange', lender: 'Sonali Bank', fees: 50000, groups: ['COMMON_LAW'],
-  religion: { sunni: 90, hindu: 8, buddhist: 1, none: 1 },
-});
 
 export const LK = nation({
   id: 'LK', name: 'Sri Lanka', flag: '🇱🇰', demonym: 'Sri Lankan', capital: 'Sri Jayawardenepura Kotte', cur: ['LKR', 'Rs'], ppp: 100, languages: ['Sinhala', 'Tamil', 'English'], emergency: '119 / 110', retire: 60, informality: 0.6,

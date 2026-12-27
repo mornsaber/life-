@@ -14,7 +14,9 @@ const names = (o) => (o ? o.ladder.tiers.map((t) => (typeof t.name === 'string' 
 const tests = {
   'every sovereign force with an army has its own ranks, nine enlisted and ten officer grades'() {
     // Left generic: places with no armed forces of their own (territories, microstates) and a few not yet written.
-    const allowed = new Set(['ET', 'SO', 'KH', 'MM', 'CR', 'LR', 'MH', 'PA', 'AD', 'IS', 'LI', 'SM', 'AZ', 'GE', 'TM', 'ER', 'SR', 'FM', 'LA', 'MN', 'PW', 'VA']);
+    const allowed = new Set(['ET', 'SO', 'KH', 'MM', 'CR', 'LR', 'MH', 'PA', 'AD', 'IS', 'LI', 'SM', 'AZ', 'GE', 'TM', 'ER', 'SR', 'FM', 'LA', 'MN', 'PW', 'VA',
+      // Bangladesh's officers' ranks are the English ones the generic table uses (Brigadier General included).
+      'BD']);
     const left = genericForces(FORCES).filter((cc) => !allowed.has(cc) && FORCES[cc]?.sovereign !== false && cc.length === 2);
     const territories = left.filter((cc) => !['HK', 'MO', 'FO', 'GL', 'KY', 'PR', 'AS', 'AW', 'CK', 'CW', 'EH', 'GF', 'GP', 'GU', 'MP', 'MQ', 'NC', 'PF', 'RE', 'SX', 'VI', 'YT', 'AQ', 'AX', 'BL', 'BQ', 'BV', 'CC', 'CX', 'GS', 'HM', 'IO', 'MF', 'NF', 'NU', 'PM', 'PN', 'SJ', 'TF', 'TK', 'UM', 'WF', 'XF', 'XQ', 'XS'].includes(cc));
     assert.deepEqual(territories, [], `still generic: ${territories.join(' ')}`);

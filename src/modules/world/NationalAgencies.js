@@ -278,6 +278,8 @@ export const AGENCIES = {
     gendarmerie: { name: 'Gendarmerie / Rijkswacht', employers: ['Groupe territorial de gendarmerie'], titles: { gendarme: 'Gendarme', corporal: 'Brigadier', sergeant: 'Maréchal des logis', adjutant: 'Adjudant', lieutenant: 'Lieutenant', captain: 'Capitaine', major: 'Major', ltColonel: 'Lieutenant-colonel', colonel: 'Colonel', general: 'Lieutenant-général' }, untilYear: 2001 },
   },
 };
+// Türkiye and Pakistan are full packs (packs/TR.js, PK.js) that carry their own agencies, the Jandarma and the Rangers included.
+for (const cc of ['TR', 'PK']) delete AGENCIES[cc];
 fromPacks(AGENCIES, 'AGENCIES');
 
 /**

@@ -185,7 +185,8 @@ NATIONS.SO = { army: { officer: ['Xiddigle (Second Lieutenant)', 'Laba Xiddigle 
 /* ---------------- Who wears which ---------------- */
 const FAMILY_OF = {
   ...Object.fromEntries(['MT', 'GM', 'MW', 'PG', 'VU', 'FJ', 'SS', 'SB', 'KI', 'TV', 'NR', 'GH', 'JM', 'LK', 'BS', 'TT', 'BB', 'AG', 'KN', 'LC', 'VC', 'GD', 'DM', 'BZ', 'GY', 'SL', 'TZ', 'MU', 'SC', 'NA', 'TO', 'MV', 'WS', 'UG', 'ZM', 'ZW', 'BW', 'LS', 'SZ'].map((c) => [c, BRITISH])),
-  ...Object.fromEntries(['PK', 'BD'].map((c) => [c, SOUTH_ASIAN])),
+  // Pakistan and Bangladesh are full packs (packs/PK.js, BD.js) with their own ranks; Bangladesh's Brigadier General would otherwise read as generic.
+  PK: SOUTH_ASIAN,
   NP: NEPAL, BT: SOUTH_ASIAN, NG: BRITISH, ZA: BRITISH,
   ...Object.fromEntries(['AE', 'BH', 'EG', 'IQ', 'JO', 'KW', 'LB', 'QA', 'SA', 'SY', 'YE', 'LY', 'SD', 'OM', 'PS'].map((c) => [c, ARAB])),
   ...Object.fromEntries(['CD', 'CI', 'DJ', 'CG', 'GA', 'GN', 'TG', 'MG', 'KM', 'SN', 'BJ', 'BF', 'ML', 'NE', 'TD', 'CF', 'BI', 'HT', 'MR', 'MA', 'DZ', 'TN', 'MC', 'LU', 'CM'].map((c) => [c, FRENCH])),
