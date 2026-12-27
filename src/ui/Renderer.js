@@ -82,6 +82,7 @@ import { gamblingCard } from './views/GamblingCard.js';
 import { animalsCard } from './views/AnimalsCard.js';
 import { subcultureCard } from './views/SubcultureCard.js';
 import { localCard } from './views/LocalCard.js';
+import { readingCard } from './views/ReadingCard.js';
 const fandomCard = (state) => {
   const f = fandomOf(state);
   const s = sportHere(state);
@@ -377,7 +378,7 @@ export const VIEWS = {
     // One page, in sections you can jump between (the dock's Activities menu links straight to each).
     const parts = {
       // The nights out sit with the everyday activities too: the common things to do, one tap each.
-      quick: () => `${card('Activities', `<p class="muted">Each activity can be done once per year.</p><div class="action-grid">${items}</div>`, { icon: '🏃' })}${leisureCard(state)}${retirementLifeCard(state)}${fameCard(state)}${fameUseCard(state)}`,
+      quick: () => `${card('Activities', `<p class="muted">Each activity can be done once per year.</p><div class="action-grid">${items}</div>`, { icon: '🏃' })}${leisureCard(state)}${readingCard(state)}${retirementLifeCard(state)}${fameCard(state)}${fameUseCard(state)}`,
       out: () => leisureCard(state) + localCard(state) + subcultureCard(state) + fandomCard(state) + gamblingCard(state),
       hobbies: () => hobbiesCard(state) + animalsCard(state),
       works: () => worksCard(state),
