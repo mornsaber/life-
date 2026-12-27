@@ -47,8 +47,21 @@ for (const [cc, m] of Object.entries(MORTGAGES)) {
 /** Buying costs (transfer tax, notary, fees) as a share of the price where you live. */
 export const closingRate = (state) => MORTGAGES[state?.character?.countryId]?.closing ?? 0.03;
 
+/**
+ * Rules of the time and place laid over the loans (realestate/HousingMarkets.js): `menu` the home loans
+ * on offer that year, `terms` a loan's terms that year, `check` a reason a lender says no, `refi` a
+ * reason no lender will refinance, `foreclosed` what follows a forced sale for less than is owed.
+ */
+export const LOAN_RULES = { menu: null, terms: null, check: null, refi: null, foreclosed: null };
+/** A loan's terms in the year being lived. */
+export const loanTerms = (state, id) => (state && LOAN_RULES.terms?.(state, id, LOAN_TYPES[id])) || LOAN_TYPES[id];
+
 /** Which loans fit a property type: home mortgages for 1–4 units, commercial loans for bigger or business property, land loans for lots. */
 export function loansFor(type, state = null) {
+  const list = baseLoans(type, state);
+  return state && isResidential(type) && LOAN_RULES.menu ? LOAN_RULES.menu(state, list) : list;
+}
+function baseLoans(type, state) {
   if (isLand(type)) return ['land'];
   const cc = state?.character?.countryId;
   // Before the long mortgage, anywhere: the short loan for half the price.
@@ -170,7 +183,7 @@ export function existingDebtService(state) {
 /** From the FHA maps of 1934 until the Fair Housing Act (1968), or a fair-housing law passed sooner in this world. */
 export const redlined = (state) => (state.character.countryId ?? 'US') === 'US' && yearNow(state) >= 1934 && !statuteIn(state, 'fairHousing', 'US') && africanDescent(state);
 export function quote(state, price, typeId, { downPct = null, inflateIncome = false, noi = 0 } = {}) {
-  const t = LOAN_TYPES[typeId];
+  const t = loanTerms(state, typeId);
   const score = state.housing.credit.score;
   // Difficulty: lenders are kinder (Story) or stingier (Hard, Brutal) — on every score, not just poor ones.
   const credit = knob(state, 'credit');
@@ -196,7 +209,7 @@ export function quote(state, price, typeId, { downPct = null, inflateIncome = fa
   const closing = Math.round(price * closingRate(state));
   // Lenders want three months of payments in reserve after closing.
   const reserves = Math.round((payment + mip) / 4);
-  const base = { rate, down, principal, payment, mip, fee, dti, closing, reserves, cashNeeded: down + closing };
+  const base = { rate, down, principal, payment, mip, fee, dti, closing, reserves, cashNeeded: down + closing, years: t.years, name: t.name };
   if (t.va && !vaEligible(state)) return { ok: false, reason: 'VA loans need 2+ years of honorable service', ...base };
   // Redlining: from the HOLC maps of the 1930s until the Fair Housing Act of 1968, Black families
   // were refused mortgages in most of America, whatever their income.
@@ -206,6 +219,8 @@ export function quote(state, price, typeId, { downPct = null, inflateIncome = fa
   const scored = creditScoresExist(state) && !NO_SCORES.includes(state.character?.countryId ?? 'US');
   if (score < (scored ? t.minScore : Math.min(t.minScore, BAD_RECORD))) return { ok: false, reason: scored ? `Needs a ${t.minScore}+ credit score` : 'Defaults on your record with the credit registry', ...base };
   if (t.formalJob && (state.career.job ? state.career.job.informal : !isEmployed(state))) return { ok: false, reason: 'Needs a formal job paying into the housing fund', ...base };
+  const barred = LOAN_RULES.check?.(state, typeId, t);
+  if (barred) return { ok: false, reason: barred, ...base };
   if (state.finances.cash < down + closing + reserves) return { ok: false, reason: `Needs $${(down + closing + reserves).toLocaleString()} cash (down payment, closing, reserves)`, ...base };
   // Commercial lenders size the loan to the building's income (1.25× debt coverage); your own income can make up a shortfall.
   const dscr = t.commercial && payment > 0 ? noi / payment : 0;
@@ -219,8 +234,8 @@ export function originate(property, typeId, q) {
   property.mortgage = {
     type: typeId,
     rate: q.rate,
-    termYears: LOAN_TYPES[typeId].years,
-    yearsLeft: LOAN_TYPES[typeId].years,
+    termYears: q.years ?? LOAN_TYPES[typeId].years,
+    yearsLeft: q.years ?? LOAN_TYPES[typeId].years,
     balance: q.principal,
     original: q.principal,
     payment: q.payment,
@@ -248,7 +263,9 @@ export function foreclose(ctx, property) {
   if (surplus) state.finances.cash += surplus;
   state.housing.properties = state.housing.properties.filter((p) => p !== property);
   recordCreditEvent(state, 'foreclosure');
-  ctx.log(`The bank foreclosed on your ${property.typeName} and sold it at auction for $${sale.toLocaleString()}.${surplus ? ` You received the $${surplus.toLocaleString()} surplus.` : ' The deficiency was written off.'}`, '🏚️', 'bad');
+  // Where the law lets the lender pursue the shortfall, it does (LOAN_RULES.foreclosed says so and logs it).
+  const pursued = !surplus && owed > sale && LOAN_RULES.foreclosed?.(ctx, property, owed - sale);
+  ctx.log(`The bank foreclosed on your ${property.typeName} and sold it at auction for $${sale.toLocaleString()}.${surplus ? ` You received the $${surplus.toLocaleString()} surplus.` : pursued ? '' : ' The deficiency was written off.'}`, '🏚️', 'bad');
   ctx.toast('Foreclosure', 'bad');
   ctx.stat('happiness', -18);
   ctx.stat('stress', 15);
@@ -324,6 +341,8 @@ export function refinance(ctx, property) {
   const { state } = ctx;
   const m = property.mortgage;
   if (!m) return ctx.toast('No mortgage to refinance.', 'warn');
+  const refused = LOAN_RULES.refi?.(state, property);
+  if (refused) return ctx.toast(refused, 'warn');
   const newRate = Math.round((state.housing.rates.base + scoreSpread(state.housing.credit.score)) * 10000) / 10000;
   if (newRate > m.rate - 0.005) return ctx.toast(`Today's rate (${(newRate * 100).toFixed(2)}%) isn't low enough to beat ${(m.rate * 100).toFixed(2)}%.`, 'warn');
   if (state.housing.credit.score < 620) return ctx.toast('Needs a 620+ credit score.', 'warn');
