@@ -470,6 +470,7 @@ import { InheritanceLawModule } from './people/InheritanceLaw.js';
 import { HousingMarketsModule } from './realestate/HousingMarkets.js';
 import { TaxEraModule } from './life/TaxEra.js';
 import { TheLocalModule } from './life/TheLocal.js';
+import { HolidaysOfTheDayModule } from './life/HolidaysOfTheDay.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -580,4 +581,5 @@ export const MODULES = [
   HousingMarketsModule,
   TaxEraModule,
   TheLocalModule,
+  HolidaysOfTheDayModule,
 ];
