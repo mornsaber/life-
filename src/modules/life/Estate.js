@@ -53,6 +53,8 @@ export const COLLECTABLES = {
   cards: { label: 'Sports cards', icon: '⚾', from: 1975, drift: (y) => (y < 1980 ? 0.04 : y < 1992 ? 0.15 : y < 2001 ? -0.1 : y < 2020 ? 0.03 : y < 2022 ? 0.4 : -0.12) },
   // Beanie Babies: bought as an investment in 1996–99, worth almost nothing after the 1999 crash.
   beanies: { label: 'Beanie Babies (tags on)', icon: '🧸', from: 1996, drift: (y) => (y < 1999 ? 0.5 : y < 2002 ? -0.45 : -0.1) },
+  // Rare records (Goldmine magazine from 1974): flat in the CD years, up with the vinyl revival after 2007. Approximation: yearly drifts.
+  records: { label: 'Rare records', icon: '💿', from: 1975, drift: (y) => (y < 1990 ? 0.03 : y < 2007 ? 0.01 : y < 2022 ? 0.07 : 0.02) },
 };
 export const collectablesNow = (state, y = yearNow(state)) => Object.entries(COLLECTABLES).filter(([, c]) => y >= c.from).map(([id, c]) => ({ id, ...c }));
 export const LOT = 20000;
