@@ -39,7 +39,7 @@ export const EVENT_LABELS = {
   germanUnification: 'Germany unified', longDepression: 'the Long Depression', scrambleForAfrica: 'the scramble for Africa', brazilRepublic: 'Brazil a republic',
   spanishAmericanWar: 'the Spanish–American War', boerWar: 'the Boer War', russoJapaneseWar: 'the Russo-Japanese War', ottomanEnd: 'the end of the Ottoman Empire',
   xinhai: 'China\'s last emperor falls', ww1: 'the Great War', spanishFlu: 'the influenza pandemic', russianRevolution: 'the Russian Revolution',
-  fascismIT: 'Mussolini takes power', depression: 'the Great Depression', fascismDE: 'the Nazis take power in Germany', militarismJP: 'Japan\'s generals take over',
+  fascismIT: 'Mussolini takes power', depression: 'the Great Depression', fascismDE: 'the Nazis take power in Germany', militarismJP: 'Japan\'s generals take over', sinoJapaneseWar: 'the Second Sino-Japanese War',
   spanishCivilWar: 'the Spanish Civil War', ww2: 'the Second World War', prc: 'the People\'s Republic of China', coldWar: 'the Cold War begins',
   apartheid: 'apartheid in South Africa', koreanWar: 'the Korean War', vietnamWar: 'the Vietnam War', oilShock: 'the oil shock',
   carnationRevolution: 'Portugal\'s Carnation Revolution', francoDies: 'Franco dies; Spain turns democratic', reformOpening: 'China opens up',

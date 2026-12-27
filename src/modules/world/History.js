@@ -1,8 +1,10 @@
 /**
  * History, loosely: the twentieth century happens around you, but not on rails. Each event
- * has a window (the Great War between 1912 and 1917, the Depression between 1927 and 1932);
- * within it the year drifts, some events can fail to happen, and what follows depends on what
- * did. No fascist Germany, no Second World War; a Soviet Union that never falls stays.
+ * has a window (the Depression between 1927 and 1932, the Soviet collapse between 1985 and
+ * 2000); within it the year drifts, some events can fail to happen, and what follows depends on
+ * what did. A Soviet Union that never falls stays. The two world wars keep history's dates in
+ * every world (1914-18, 1939-45, each country entering in its own year); in a life on history's
+ * dates, so do the revolutions and regimes that led to them (`dated`).
  *
  *   wars          the world wars, Spain, Korea, Vietnam and Afghanistan, fought through
  *                 world/War.js: the draft, the home front, mobilisation, casualties
@@ -156,9 +158,84 @@ function civilRightsPrompt(ctx) {
 /* The timeline                                                        */
 /* ------------------------------------------------------------------ */
 
-const WW1_ALLIES = ['GB', 'FR', 'RU', 'IT', 'JP', 'BE', 'RO', 'PT', 'GR', 'CA', 'AU', 'NZ'];
-const WW1_CENTRAL = ['DE', 'AT', 'TR'];
-const WW2_ALLIES = ['GB', 'FR', 'RU', 'CN', 'PL', 'NL', 'BE', 'NO', 'GR', 'DK', 'CA', 'AU', 'NZ'];
+/*
+ * The world wars, country by country: the year each went to war (a colony goes with its ruler,
+ * the year its ruler did). Every front closes in the war's last year (the Armistice of 11
+ * November 1918; VE Day, 8 May 1945, and Japan's surrender on 2 September 1945).
+ *   1914  Austria-Hungary, Serbia, Germany, Russia, France, Belgium, Britain and the Dominions
+ *         (Canada, Australia, New Zealand, South Africa, India), Montenegro, Japan (23 August),
+ *         the Ottoman Empire (November)
+ *   1915  Italy (May), Bulgaria (October)   1916  Portugal (March), Romania (August)
+ *   1917  the United States (6 April), Siam, Greece, China (August), Cuba, Panama, Brazil (October)
+ *   1918  Guatemala, Nicaragua, Costa Rica, Haiti, Honduras
+ * Russia made a separate peace at Brest-Litovsk (March 1918): its war ends in 1918 like everyone's,
+ * but not in victory.
+ */
+const WW1_ALLIES = ['GB', 'FR', 'RU', 'RS', 'ME', 'BE', 'JP', 'CA', 'AU', 'NZ', 'ZA', 'IT', 'PT', 'RO', 'US', 'TH', 'GR', 'CN', 'CU', 'PA', 'BR', 'GT', 'NI', 'CR', 'HT', 'HN'];
+const WW1_CENTRAL = ['DE', 'AT', 'HU', 'TR', 'BG'];
+export const WW1_JOINS = { IT: 1915, BG: 1915, PT: 1916, RO: 1916, US: 1917, TH: 1917, GR: 1917, CN: 1917, CU: 1917, PA: 1917, BR: 1917, GT: 1918, NI: 1918, CR: 1918, HT: 1918, HN: 1918 };
+/*
+ * 1937  China and Japan (the Marco Polo Bridge, 7 July: the Second Sino-Japanese War, which
+ *       became part of the world war)
+ * 1939  Germany and Austria, Poland (1 September), Britain, France, Australia and New Zealand
+ *       (3 September), South Africa (6 September), Canada (10 September), India with Britain
+ * 1940  Denmark and Norway (April), the Netherlands, Belgium and Luxembourg (May), Italy (10 June),
+ *       Greece (28 October)
+ * 1941  Yugoslavia (April), Hungary, Romania, Finland and the Soviet Union (June), Bulgaria,
+ *       the United States and Japan against the West (7-8 December)
+ * 1942  Thailand (January), Mexico (May), Brazil (August)   1943  Iraq, Iran, Colombia, Bolivia
+ * 1945  Türkiye, Egypt and Argentina, at the very end (February-March)
+ * Neutral throughout: Sweden, Switzerland, Spain, Portugal, Ireland.
+ * Approximation: an occupied country stays at war until 1945 (France after the armistice of June
+ * 1940, the Netherlands, Denmark, Norway: the occupation, the resistance and the forces in exile),
+ * and the countries that changed sides (Italy 1943, Romania and Bulgaria 1944, Finland's armistice
+ * of 1944) count on the side they began on. The Soviet Union's invasion of Poland (September 1939)
+ * and the Winter War with Finland (1939-40) are its own wars, before it joined this one.
+ */
+const WW2_ALLIES = ['GB', 'FR', 'PL', 'CA', 'AU', 'NZ', 'ZA', 'NO', 'DK', 'NL', 'BE', 'LU', 'GR', 'RS', 'RU', 'US', 'CN', 'MX', 'BR', 'IQ', 'IR', 'CO', 'BO', 'TR', 'EG', 'AR'];
+const WW2_MINOR_AXIS = ['HU', 'RO', 'FI', 'BG', 'TH'];
+export const WW2_JOINS = { CN: 1937, JP: 1941, NO: 1940, DK: 1940, NL: 1940, BE: 1940, LU: 1940, IT: 1940, GR: 1940, RS: 1941, HU: 1941, RO: 1941, FI: 1941, BG: 1941, RU: 1941, US: 1941, TH: 1942, MX: 1942, BR: 1942, IQ: 1943, IR: 1943, CO: 1943, BO: 1943, TR: 1945, EG: 1945, AR: 1945 };
+const WW_INTENSITY = {
+  ww1: { CA: 3, AU: 3, NZ: 3, ZA: 2, JP: 1, PT: 2, GR: 2, US: 3, TH: 1, CN: 1, CU: 1, PA: 1, BR: 1, GT: 1, NI: 1, CR: 1, HT: 1, HN: 1 },
+  ww2: { CA: 3, AU: 3, NZ: 3, ZA: 3, MX: 1, BR: 2, IQ: 1, IR: 1, CO: 1, BO: 1, TR: 1, EG: 1, AR: 1, LU: 2, TH: 2, BG: 3 },
+};
+/**
+ * A world war takes over from a lesser war a country is fighting (America's border war with
+ * revolutionary Mexico in 1917, a Chinese civil war in 1937): it ends where the record has it
+ * over, and gives way otherwise.
+ */
+function supersede(ctx, cc) {
+  const w = warIn(ctx.state, cc);
+  if (!w || !String(w.id).startsWith('cow.')) return;
+  const rec = recordedWar(w.id.slice(4));
+  endWarNow(ctx, cc, rec && rec.to < yearNow(ctx.state) ? 'ended' : 'gave way to the world war');
+}
+/**
+ * The world war a country is in by year y, and those its colonies follow: everyone on a side
+ * whose year has come, with the empires their rulers send. A country already fighting a war of
+ * its own that the record says is over (the Winter War, by 1941) leaves it for this one.
+ */
+function enlist(ctx, rec, id) {
+  const { state } = ctx;
+  const y = yearNow(state);
+  const joins = id === 'ww1' ? WW1_JOINS : WW2_JOINS;
+  const shift = rec.year - EVENTS[id].at;
+  // Japan's war in China, where it came in 1937, is already its part of the world war.
+  const yearOf = (cc) => (id === 'ww2' && ['JP', 'CN'].includes(cc) ? (hap(state, 'sinoJapaneseWar') ? 1937 : 1941) : (joins[cc] ?? EVENTS[id].at) + shift);
+  const base = id === 'ww1' ? { name: 'the Great War', operation: 'the Great War' } : { name: 'the Second World War', operation: 'the Second World War' };
+  const homes = id === 'ww1' ? { FR: 0.4, BE: 0.6, RU: 0.3, DE: 0.1, AT: 0.25, HU: 0.15, IT: 0.2, RO: 0.35, TR: 0.15, GR: 0.1, RS: 0.6, ME: 0.5, BG: 0.1 }
+    : { PL: 0.8, RU: 0.5, CN: 0.6, FR: 0.5, NL: 0.6, BE: 0.6, LU: 0.5, NO: 0.4, GR: 0.5, DK: 0.3, RS: 0.6, DE: 0.4, AT: 0.3, JP: 0.3, IT: 0.35, HU: 0.4, RO: 0.2, FI: 0.2, GB: 0.2, PH: 0.5, ID: 0.4, MY: 0.4, SG: 0.5, MM: 0.4 };
+  const sides = [[rec.allies ?? [], id === 'ww1' ? 'the Central Powers' : 'the Axis'], [rec.central ?? rec.axis ?? [], 'the Allies']];
+  for (const [list, adversary] of sides) {
+    const due = only(list).filter((cc) => y >= yearOf(cc));
+    for (const cc of withEmpires(state, due)) {
+      if (warIn(state, cc)?.id === id) continue;
+      supersede(ctx, cc);
+      joinWar(ctx, cc, { id, ...base, adversary, intensity: WW_INTENSITY[id][cc] ?? 4, homes, ...(id === 'ww1' && cc === 'US' ? { operation: 'the American Expeditionary Forces' } : {}), ...(id === 'ww2' && cc === 'US' ? { homes: { PH: 0.5 } } : {}) });
+      if (id === 'ww2' && cc === 'US' && hereIs(ctx, 'US')) news(ctx, 'America enters the war', '🇺🇸', 'world', 8);
+    }
+  }
+}
 
 /**
  * id: { at (our history), window [from, to], lasts (years, rolled), odds (that it happens at
@@ -274,29 +351,29 @@ export const EVENTS = {
   },
   ottomanEnd: { at: 1922, window: [1918, 1924], needs: (s) => over(s, 'ww1') || yearNow(s) >= 1923, start(ctx) { news(ctx, 'The Ottoman sultanate is abolished; a Turkish republic rises', '🌙', 'world', 8); if (hereIs(ctx, 'TR')) ctx.log('The Sultan is gone. The Republic of Turkey is proclaimed, and Atatürk is remaking everything.', '🌙', 'milestone'); } },
   xinhai: { at: 1911, window: [1908, 1913], start(ctx) { news(ctx, 'Revolution in China: the last emperor abdicates', '🏯'); if (hereIs(ctx, 'CN')) ctx.log('The Qing dynasty fell. China is a republic now — in name, at least; the warlords have other ideas.', '🏯', 'milestone'); } },
+  // The world wars keep history's dates in every world (world/History.js WW1_JOINS, WW2_JOINS; the
+  // world model's own GREAT_WARS): who wins them is this world's, unless the life runs on history's dates.
   ww1: {
-    war: true, at: 1914, window: [1912, 1917], lasts: [3, 5],
-    start(ctx, rec, rng) {
+    war: true, dated: true, at: 1914, window: [1914, 1914], lasts: [5, 5],
+    start(ctx, rec) {
       const s = ctx.state;
-      // Where the world runs itself, its own great war: the powers that went to war, with their friends and empires.
-      const model = rec.emergent ? namedWars(s).ww1 : null;
-      const centralCore = model ? [...model.aggressors, ...(model.aggressors.includes('DE') ? ['AT', 'TR'] : [])] : WW1_CENTRAL;
-      const allies = withEmpires(s, model ? [...new Set([...model.defenders, ...WW1_ALLIES])].filter((cc) => !centralCore.includes(cc) && cc !== 'US') : WW1_ALLIES);
-      const central = withEmpires(s, centralCore);
-      rec.central = [...central];
-      const homes = { FR: 0.4, BE: 0.6, RU: 0.3, DE: 0.1, AT: 0.25, IT: 0.2, RO: 0.35, TR: 0.15, GR: 0.1 };
-      for (const cc of allies) joinWar(ctx, cc, { id: 'ww1', name: 'the Great War', adversary: 'the Central Powers', operation: 'the Great War', intensity: 4, homes, intensities: { CA: 3, AU: 3, NZ: 3, JP: 1, PT: 2, GR: 2 } });
-      for (const cc of central) joinWar(ctx, cc, { id: 'ww1', name: 'the Great War', adversary: 'the Allies', operation: 'the Great War', intensity: 4, homes });
-      rec.usJoins = rec.year + rng.int(2, 3);
-      news(ctx, 'War in Europe: the great powers mobilise', '⚔️', 'world', 9);
+      // Where the world runs itself, its great war is fought by the powers its model put in it, with their friends and empires.
+      const model = emergent(s) ? namedWars(s).ww1 : null;
+      const central = model ? [...new Set([...model.aggressors, ...(model.aggressors.includes('DE') ? WW1_CENTRAL : [])])] : WW1_CENTRAL;
+      rec.central = central;
+      rec.allies = [...new Set([...WW1_ALLIES, ...(model?.defenders ?? [])])].filter((cc) => !central.includes(cc));
+      enlist(ctx, rec, 'ww1');
+      if (yearNow(s) === rec.year) news(ctx, 'War in Europe: the great powers mobilise', '⚔️', 'world', 9);
     },
-    tick(ctx, rec) { if (yearNow(ctx.state) === rec.usJoins) joinWar(ctx, 'US', { id: 'ww1', name: 'the Great War', adversary: 'the Central Powers', operation: 'the American Expeditionary Forces', intensity: 3 }); },
+    tick(ctx, rec) { if (rec.allies) enlist(ctx, rec, 'ww1'); },
     end(ctx, rec, rng) {
-      const model = rec.emergent ? namedWars(ctx.state).ww1 : null;
-      rec.outcome = model?.winner ? (model.winner === 'aggressor' ? 'central' : 'allies') : rng.chance(0.85) ? 'allies' : 'central';
+      const model = emergent(ctx.state) ? namedWars(ctx.state).ww1 : null;
+      rec.outcome = !emergent(ctx.state) ? 'allies' : model?.winner ? (model.winner === 'aggressor' ? 'central' : 'allies') : rng.chance(0.85) ? 'allies' : 'central';
       const central = rec.central ?? WW1_CENTRAL;
       const won = (cc) => (central.includes(cc) ? rec.outcome === 'central' : rec.outcome === 'allies');
-      endAll(ctx, 'ww1', (cc) => (won(cc) ? 'ended in victory and an armistice' : 'ended in defeat and a harsh peace'));
+      // Russia's revolution took it out of the war: the separate peace of Brest-Litovsk.
+      const separate = (cc) => cc === 'RU' && hap(ctx.state, 'russianRevolution') && rec.outcome === 'allies';
+      endAll(ctx, 'ww1', (cc) => (separate(cc) ? 'ended in a separate peace at Brest-Litovsk' : won(cc) ? 'ended in victory and an armistice' : 'ended in defeat and a harsh peace'));
       if (rec.outcome === 'allies') { if (central.includes('DE')) fallThrone(ctx, 'DE', 'The Kaiser abdicates; Germany is a republic'); if (central.includes('AT')) fallThrone(ctx, 'AT', 'The Habsburg Emperor gives up the throne'); }
       news(ctx, rec.outcome === 'allies' ? 'Armistice: the guns fall silent on the Western Front' : 'The Central Powers dictate the peace', '🕊️', 'world', 9);
     },
@@ -310,47 +387,58 @@ export const EVENTS = {
     end(ctx) { ctx.log('The influenza burned itself out. Tens of millions died worldwide.', '🕯️', 'info'); },
   },
   russianRevolution: {
-    at: 1917, window: [1915, 1920], needs: (s) => hap(s, 'ww1') || yearNow(s) >= 1918,
+    dated: true, at: 1917, window: [1915, 1920], needs: (s) => hap(s, 'ww1') || yearNow(s) >= 1918,
     start(ctx) {
       news(ctx, 'Revolution in Russia: the Tsar is overthrown; the Bolsheviks take power', '🚩', 'world', 9);
       fallThrone(ctx, 'RU', 'The Tsar abdicates');
       if (hereIs(ctx, 'RU', 'UA')) { ctx.log('The Tsar is gone. The Bolsheviks have taken power, and civil war has followed.', '🚩', 'milestone'); expropriate(ctx, 'The Bolsheviks'); }
     },
   },
-  fascismIT: { at: 1922, window: [1920, 1925], odds: 0.9, start(ctx) { news(ctx, 'Mussolini\'s Blackshirts march on Rome', '⚫'); if (hereIs(ctx, 'IT')) ctx.log('Mussolini is in power. The Blackshirts are on every street corner.', '⚫', 'warn'); } },
+  fascismIT: { dated: true, at: 1922, window: [1920, 1925], odds: 0.9, start(ctx) { news(ctx, 'Mussolini\'s Blackshirts march on Rome', '⚫'); if (hereIs(ctx, 'IT')) ctx.log('Mussolini is in power. The Blackshirts are on every street corner.', '⚫', 'warn'); } },
   depression: { econ: true,
     at: 1929, window: [1927, 1932], lasts: [6, 10],
     start(ctx) { news(ctx, 'Wall Street crashes; banks fail across the world', '📉', 'world', 9); if (regimeHere(ctx.state).business === 'state') ctx.log('In the West the banks are failing and the factories are closing. Here the papers say it proves capitalism is dying; the Five-Year Plan goes on.', '📉', 'info'); else recession(ctx, 'financial', 5, '📉 The stock market crashed and the banks followed. The Great Depression has begun: breadlines, shuttered factories, families on the road.'); },
     end(ctx) { ctx.log('The Depression is lifting at last.', '🌱', 'info'); },
   },
-  fascismDE: { at: 1933, window: [1930, 1935], odds: 0.85, needs: (s) => hap(s, 'depression') || (emergent(s) && crashedBetween(s, 'DE', 1919, Math.min(1935, yearNow(s)))), start(ctx) { news(ctx, 'Hitler becomes Chancellor of Germany', '⚫', 'world', 8); if (hereIs(ctx, 'DE', 'AT')) ctx.log('The Nazis have taken power. Opponents are being arrested; Jewish families are being driven out of their jobs, and many are leaving while they can.', '⚫', 'bad'); } },
-  militarismJP: { at: 1932, window: [1930, 1937], odds: 0.85, start(ctx) { news(ctx, 'Japan\'s army seizes Manchuria; the generals rule in Tokyo', '🎌'); } },
+  fascismDE: { dated: true, at: 1933, window: [1930, 1935], odds: 0.85, needs: (s) => hap(s, 'depression') || (emergent(s) && crashedBetween(s, 'DE', 1919, Math.min(1935, yearNow(s)))), start(ctx) { news(ctx, 'Hitler becomes Chancellor of Germany', '⚫', 'world', 8); if (hereIs(ctx, 'DE', 'AT')) ctx.log('The Nazis have taken power. Opponents are being arrested; Jewish families are being driven out of their jobs, and many are leaving while they can.', '⚫', 'bad'); } },
+  militarismJP: { dated: true, at: 1931, window: [1930, 1937], odds: 0.85, start(ctx) { news(ctx, 'Japan\'s army seizes Manchuria; the generals rule in Tokyo', '🎌'); } },
   spanishCivilWar: {
     at: 1936, window: [1933, 1939], odds: 0.85, lasts: [2, 4],
     start(ctx) { joinWar(ctx, 'ES', { id: 'spanishCivilWar', name: 'the Spanish Civil War', adversary: 'the Nationalists', operation: 'the Civil War', intensity: 3, homes: { ES: 0.8 }, internal: true, own: true }); news(ctx, 'Civil war in Spain', '🇪🇸'); },
     end(ctx) { endAll(ctx, 'spanishCivilWar', () => 'ended with Franco in power'); },
   },
-  ww2: {
-    war: true, at: 1939, window: [1936, 1942], lasts: [4, 7],
-    needs: (s) => hap(s, 'fascismDE') || hap(s, 'militarismJP') || hap(s, 'fascismIT'),
-    start(ctx, rec, rng) {
-      const s = ctx.state;
-      const model = rec.emergent ? namedWars(s).ww2 : null;
-      const fascist = [...(hap(s, 'fascismDE') ? ['DE', 'AT'] : []), ...(hap(s, 'fascismIT') ? ['IT'] : []), ...(hap(s, 'militarismJP') ? ['JP'] : [])];
-      // In a world of its own making, the powers that went to war (and any regimes the slump brought to power).
-      const axis = only(model ? [...new Set([...model.aggressors, ...fascist.filter((cc) => !model.defenders.includes(cc))])] : fascist);
-      rec.axis = axis;
-      const allies = withEmpires(s, WW2_ALLIES.filter((cc) => !axis.includes(cc)));
-      const homes = { PL: 0.8, RU: 0.5, CN: 0.6, FR: 0.5, NL: 0.6, BE: 0.6, NO: 0.4, GR: 0.5, DK: 0.3, DE: 0.4, AT: 0.3, JP: 0.3, IT: 0.35, GB: 0.2, PH: 0.5, ID: 0.4, MY: 0.4, SG: 0.5, MM: 0.4 };
-      for (const cc of axis) joinWar(ctx, cc, { id: 'ww2', name: 'the Second World War', adversary: 'the Allies', operation: 'the Second World War', intensity: 4, homes });
-      for (const cc of allies) joinWar(ctx, cc, { id: 'ww2', name: 'the Second World War', adversary: 'the Axis', operation: 'the Second World War', intensity: 4, homes, intensities: { CA: 3, AU: 3, NZ: 3 } });
-      rec.usJoins = rec.year + rng.int(0, 2);
-      news(ctx, 'The world is at war again', '⚔️', 'world', 10);
+  // The war in China from the Marco Polo Bridge (7 July 1937): the first front of the Second World War.
+  sinoJapaneseWar: {
+    dated: true, at: 1937, window: [1937, 1937], needs: (s) => hap(s, 'militarismJP'),
+    start(ctx) {
+      for (const [cc, adversary] of [['CN', 'Japan'], ['JP', 'China']]) supersede(ctx, cc), joinWar(ctx, cc, { id: 'ww2', name: 'the Second Sino-Japanese War', adversary, operation: cc === 'JP' ? 'the China Incident' : 'the War of Resistance against Japan', intensity: 4, homes: { CN: 0.6 }, own: true });
+      news(ctx, 'Fighting at the Marco Polo Bridge: Japan and China at war', '⚔️', 'world', 8);
     },
-    tick(ctx, rec) { if (yearNow(ctx.state) === rec.usJoins) { joinWar(ctx, 'US', { id: 'ww2', name: 'the Second World War', adversary: 'the Axis', operation: 'the Second World War', intensity: 4, homes: { PH: 0.5 } }); news(ctx, 'America enters the war', '🇺🇸', 'world', 8); } },
+  },
+  ww2: {
+    war: true, dated: true, at: 1939, window: [1939, 1939], lasts: [7, 7],
+    needs: (s) => hap(s, 'fascismDE') || hap(s, 'militarismJP') || hap(s, 'fascismIT'),
+    start(ctx, rec) {
+      const s = ctx.state;
+      const model = emergent(s) ? namedWars(s).ww2 : null;
+      const fascist = [...(hap(s, 'fascismDE') ? ['DE', 'AT', ...WW2_MINOR_AXIS] : []), ...(hap(s, 'fascismIT') ? ['IT'] : []), ...(hap(s, 'militarismJP') ? ['JP'] : [])];
+      // In a world of its own making, the powers its model put in the war (and any regimes the slump brought to power).
+      const axis = only(model ? [...new Set([...model.aggressors, ...(model.aggressors.includes('DE') ? ['AT', ...WW2_MINOR_AXIS] : []), ...fascist.filter((cc) => !model.defenders.includes(cc))])] : fascist);
+      rec.axis = axis;
+      rec.allies = WW2_ALLIES.filter((cc) => !axis.includes(cc));
+      enlist(ctx, rec, 'ww2');
+      // The war in China, already two years old, is part of it now.
+      for (const cc of ['CN', 'JP']) { const w = warIn(s, cc); if (w?.id === 'ww2' && yearNow(s) >= 1941) { w.name = 'the Second World War'; w.adversary = cc === 'CN' ? 'Japan and the Axis' : 'the Allies'; } }
+      if (yearNow(s) === rec.year) news(ctx, 'The world is at war again', '⚔️', 'world', 10);
+    },
+    tick(ctx, rec) {
+      if (!rec.allies) return;
+      enlist(ctx, rec, 'ww2');
+      if (yearNow(ctx.state) === 1941) for (const cc of ['CN', 'JP']) { const w = warIn(ctx.state, cc); if (w?.id === 'ww2') { w.name = 'the Second World War'; w.adversary = cc === 'CN' ? 'Japan and the Axis' : 'the Allies'; } }
+    },
     end(ctx, rec, rng) {
-      const model = rec.emergent ? namedWars(ctx.state).ww2 : null;
-      rec.axisWon = model?.winner ? model.winner === 'aggressor' : rng.chance(0.12);
+      const model = emergent(ctx.state) ? namedWars(ctx.state).ww2 : null;
+      rec.axisWon = !emergent(ctx.state) ? false : model?.winner ? model.winner === 'aggressor' : rng.chance(0.12);
       endAll(ctx, 'ww2', (cc) => ((rec.axis ?? []).includes(cc) === rec.axisWon ? 'ended in victory' : 'ended in defeat and occupation'));
       news(ctx, rec.axisWon ? 'The Allies sue for peace; the Axis redraws the map' : 'Victory: the war is over', '🕊️', 'world', 10);
       if (rec.axisWon) ctx.log('The war ended the other way. Europe and Asia are ruled from Berlin and Tokyo now.', '⚫', 'bad');
@@ -671,19 +759,29 @@ function movementPrompt(ctx) {
 /* The module                                                          */
 /* ------------------------------------------------------------------ */
 
+/**
+ * When an event can come. A `dated` event keeps history's year in a life on history's dates (the
+ * revolutions and regimes that bring the world wars); the world wars themselves keep it everywhere.
+ */
+/**
+ * The year a war that lasted `lasts` years from `at` is recorded as ending. A world war is fought
+ * through its last year (1918, 1945) and its fronts close at the turn of the next; it ended in 1918.
+ */
+const endedIn = (ev, at, lasts) => (ev.dated && ev.war ? at + lasts - 1 : at + lasts);
+export const windowOf = (state, ev) => (ev.dated && (ev.war || !emergent(state)) ? [ev.at, ev.at] : ev.window);
 /** What our history says had already happened before a life starting in `start`. */
 function seedPast(state) {
   const era = state.era;
   for (const [id, ev] of Object.entries(EVENTS)) {
     // The economy's crashes, where the economy runs itself: when the model had them, if before this life.
-    const modelled = (ev.econ || ev.war) && emergent(state);
+    const modelled = (ev.econ || (ev.war && !ev.dated)) && emergent(state);
     const at = modelled ? (ev.war ? namedWars(state)[id]?.from : namedCrashes(state)[id]) : ev.at;
     if (modelled) { if (era.events[id] || at == null || at >= era.start) continue; }
-    else if (era.events[id] || (ev.window[1] >= era.start && !(ev.fixed && ev.at < era.start))) continue;
+    else if (era.events[id] || (windowOf(state, ev)[1] >= era.start && !(ev.fixed && ev.at < era.start))) continue;
     const until = modelled && ev.war ? namedWars(state)[id]?.until : null;
     const lasts = until != null ? Math.max(1, until - at) : modelled && ev.war ? Math.max(1, era.start - at + 1) : ev.lasts ? Math.round((ev.lasts[0] + ev.lasts[1]) / 2) : null;
     const rec = (era.events[id] = { year: at, past: true, ...(modelled ? { emergent: true } : {}) });
-    if (lasts != null) { rec.lasts = lasts; if (at + lasts <= era.start) rec.ended = at + lasts; else rec.resume = true; }
+    if (lasts != null) { rec.lasts = lasts; if (at + lasts <= era.start) rec.ended = endedIn(ev, at, lasts); else rec.resume = true; }
   }
   for (const [cc, stages] of Object.entries(COLONIES)) {
     const rec = (era.colonies[cc] ??= { done: [], pressure: 0 });
@@ -1287,16 +1385,16 @@ export const HistoryModule = {
         if (rec.ended != null || rec.skipped) continue;
         // Still going when this life began (a 1970 start is born into Vietnam): pick it up.
         // (One that would be over this very year ended before you can remember: nothing to announce.)
-        if (rec.resume && rec.lasts != null && y >= rec.year + rec.lasts) { delete rec.resume; rec.ended = rec.year + rec.lasts; continue; }
+        if (rec.resume && rec.lasts != null && y >= rec.year + rec.lasts) { delete rec.resume; rec.ended = endedIn(ev, rec.year, rec.lasts); continue; }
         if (rec.resume) { delete rec.resume; ev.start?.(ctx, rec, rng); }
         if (ev.war && rec.emergent) { const m = namedWars(state)[id]; if (m?.until != null) rec.lasts = Math.max(1, m.until - rec.year); }
         ev.tick?.(ctx, rec, rng);
-        if (rec.lasts != null && y >= rec.year + rec.lasts) { rec.ended = y; ev.end?.(ctx, rec, rng); }
+        if (rec.lasts != null && y >= rec.year + rec.lasts) { rec.ended = ev.dated && ev.war ? endedIn(ev, rec.year, rec.lasts) : y; ev.end?.(ctx, rec, rng); }
         continue;
       }
       // The economy's crashes, where the economy runs itself: they come when the world model has them.
       // The great wars likewise: when this world's powers go to war, and over when the model says.
-      if (ev.war && emergent(state)) {
+      if (ev.war && !ev.dated && emergent(state)) {
         const war = namedWars(state)[id];
         if (!war || y < war.from) continue;
         const lasts = war.until != null ? Math.max(1, war.until - war.from) : 99;
@@ -1314,25 +1412,28 @@ export const HistoryModule = {
         ev.start?.(ctx, r, rng);
         continue;
       }
-      const [from, to] = ev.window;
+      const [from, to] = windowOf(state, ev);
+      // History's dates: what happened, happens, in its year.
+      const onDate = ev.dated && !emergent(state);
       if (y < from || (era.skipped ?? []).includes(id)) continue;
-      if (ev.needs && !ev.needs(state)) {
+      // (Where the world runs itself, its world wars come with its model's, whatever regimes it has.)
+      if (ev.needs && !(ev.war && ev.dated && emergent(state)) && !ev.needs(state)) {
         if (y > to + 6) (era.skipped ??= []).push(id); // the moment passed
         continue;
       }
-      if (ev.odds != null && !(era.rolled ??= {})[id]) {
+      if (ev.odds != null && !onDate && !(era.rolled ??= {})[id]) {
         era.rolled[id] = true;
         if (!rng.chance(ev.odds)) { (era.skipped ??= []).push(id); continue; }
       }
       // Years skipped past the whole window (an heir picked up decades on, a jump in age): it happened while you weren't looking.
       if (y > to + 2) {
         const lasts = ev.lasts ? Math.round((ev.lasts[0] + ev.lasts[1]) / 2) : null;
-        era.events[id] = { year: Math.min(ev.at, to), past: true, quiet: true, ...(lasts != null ? { lasts, ended: Math.min(ev.at, to) + lasts } : {}) };
+        era.events[id] = { year: Math.min(ev.at, to), past: true, quiet: true, ...(lasts != null ? { lasts, ended: endedIn(ev, Math.min(ev.at, to), lasts) } : {}) };
         continue;
       }
       const fire = y >= to || rng.chance(Math.min(1, 1 / Math.max(1, to - y + 1) + (ev.boost?.(state) ?? 0)));
       if (!fire) continue;
-      const r = { year: y, ...(ev.lasts ? { lasts: rng.int(...ev.lasts) } : {}) };
+      const r = { year: ev.dated ? from : y, ...(ev.lasts ? { lasts: rng.int(...ev.lasts) } : {}) };
       era.events[id] = r;
       ev.start?.(ctx, r, rng);
     }
