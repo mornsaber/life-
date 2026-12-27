@@ -435,8 +435,6 @@ export const VOLUNTEER_SERVICES = {
   NO: { fire: 'Deltidsbrannvesen (part-time fire service)', police: null, sar: 'Røde Kors Hjelpekorps', ambulance: null, wildland: null, auxiliary: 'Redningsselskapet', cap: null, cert: null, redcross: 'Norges Røde Kors', skiPatrol: null, mrc: null },
   FI: { fire: 'Vapaapalokunta (VPK)', police: null, sar: 'Vapepa (Voluntary Rescue Service)', ambulance: null, wildland: null, auxiliary: 'Suomen Meripelastusseura', cap: null, cert: null, redcross: 'Suomen Punainen Risti', skiPatrol: null, mrc: null },
   DK: { fire: 'Frivilligt brandværn', police: null, sar: null, ambulance: null, wildland: null, auxiliary: null, cap: null, cert: null, redcross: 'Dansk Røde Kors', skiPatrol: null, mrc: null },
-  PT: { fire: 'Bombeiros Voluntários', police: null, sar: null, ambulance: null, wildland: null, auxiliary: null, cap: null, cert: null, redcross: 'Cruz Vermelha Portuguesa', skiPatrol: null, mrc: null },
-  CL: { fire: 'Bomberos de Chile', police: null, sar: 'Cuerpo de Socorro Andino', ambulance: null, wildland: null, auxiliary: null, cap: null, cert: null, redcross: 'Cruz Roja Chilena', skiPatrol: null, mrc: null },
 };
 fromPacks(VOLUNTEER_SERVICES, 'VOLUNTEER_SERVICES');
 /**

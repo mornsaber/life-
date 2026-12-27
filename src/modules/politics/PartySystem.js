@@ -238,6 +238,68 @@ export const PARTIES = {
     P('pro', 'Propuesta Republicana (PRO)', 'PRO', '#fdd500', 40, B, 2005, NOW, 0.2),
     P('lla', 'La Libertad Avanza', 'LLA', '#753bbd', 70, B, 2021, NOW, 0.3),
   ],
+  // Colombia: Liberals and Conservatives from 1848–49 (sharing power alone under the Frente Nacional, 1958–74), the Patriotic Union
+  // (1985, exterminated), the 1991 constitution's new parties, Uribe's Centro Democrático (2013), the Pacto Histórico (2021).
+  CO: [
+    P('pl-co', 'Partido Liberal Colombiano', 'PL', '#e30613', -10, L, 1848, NOW, 0.45),
+    P('pc-co', 'Partido Conservador Colombiano', 'PC', '#0033a0', 45, B, 1849, NOW, 0.45),
+    P('anapo', 'Alianza Nacional Popular (ANAPO)', 'ANAPO', '#7b3f00', 0, L, 1961, 1998, 0.15),
+    P('up-co', 'Unión Patriótica', 'UP', '#ffcc00', -55, L, 1985, NOW, 0.04, { banned: [[2002, 2013]] }),
+    P('u-co', 'Partido de la U', 'U', '#f39200', 30, B, 2005, NOW, 0.15),
+    P('cd-co', 'Centro Democrático', 'CD', '#1f3c88', 60, B, 2013, NOW, 0.2),
+    P('ph-co', 'Pacto Histórico', 'PH', '#6a1b9a', -45, L, 2021, NOW, 0.25),
+  ],
+  // Chile: Conservatives, Liberals and Radicals in the nineteenth century; the Socialists (1933), the Communists (outlawed 1948–58),
+  // the Christian Democrats (1957); all parties banned under the junta (1973–87); the Concertación and the right after 1990.
+  CL: [
+    P('pcon-cl', 'Partido Conservador', 'PCon', '#1f3a68', 50, B, 1857, 1966, 0.3),
+    P('plib-cl', 'Partido Liberal', 'PL', '#f2c500', 25, B, 1849, 1966, 0.25),
+    P('pr-cl', 'Partido Radical', 'PR', '#d40000', -5, L, 1863, NOW, 0.2, { banned: [[1973, 1987]] }),
+    P('ps-cl', 'Partido Socialista de Chile', 'PS', '#e2001a', -45, L, 1933, NOW, 0.15, { banned: [[1973, 1987]] }),
+    P('pc-cl', 'Partido Comunista de Chile', 'PC', '#b30000', -70, L, 1922, NOW, 0.1, { banned: [[1948, 1958], [1973, 1990]] }),
+    P('pdc-cl', 'Partido Demócrata Cristiano', 'PDC', '#0066b3', 10, L, 1957, NOW, 0.3, { banned: [[1973, 1987]] }),
+    P('pn-cl', 'Partido Nacional', 'PN', '#002f6c', 55, B, 1966, 1973, 0.25),
+    P('udi', 'Unión Demócrata Independiente (UDI)', 'UDI', '#2a5caa', 60, B, 1983, NOW, 0.2),
+    P('rn', 'Renovación Nacional', 'RN', '#0a3d91', 45, B, 1987, NOW, 0.18),
+    P('fa-cl', 'Frente Amplio', 'FA', '#e94e1b', -40, L, 2017, NOW, 0.15),
+    P('rep-cl', 'Partido Republicano', 'PRep', '#0d2c54', 75, B, 2019, NOW, 0.2),
+  ],
+  // Peru: Civilistas, APRA (1930, banned for long spells until 1956), Acción Popular (1956), Fujimori's movements, Fuerza Popular.
+  PE: [
+    P('pcivil', 'Partido Civil', 'PCiv', '#1f3a68', 40, B, 1871, 1930, 0.5),
+    P('apra', 'Partido Aprista Peruano (APRA)', 'APRA', '#e30613', -20, L, 1930, NOW, 0.3, { banned: [[1932, 1945], [1948, 1956]] }),
+    P('ap-pe', 'Acción Popular', 'AP', '#000000', 10, B, 1956, NOW, 0.25, { banned: [[1968, 1978]] }),
+    P('ppc', 'Partido Popular Cristiano', 'PPC', '#00843d', 45, B, 1966, NOW, 0.1, { banned: [[1968, 1978]] }),
+    P('iu-pe', 'Izquierda Unida', 'IU', '#c8102e', -55, L, 1980, 1995, 0.2),
+    P('cambio90', 'Cambio 90 / Nueva Mayoría (Fujimori)', 'C90', '#f39200', 30, B, 1990, 2010, 0.35),
+    P('fp-pe', 'Fuerza Popular', 'FP', '#f37021', 55, B, 2010, NOW, 0.2),
+    P('pl-pe', 'Perú Libre', 'PL', '#c8102e', -60, L, 2016, NOW, 0.1),
+  ],
+  // Greece: Venizelos's Liberals and the royalist People's Party between the wars; the post-war Right (Papagos's Greek Rally, Karamanlis's
+  // ERE), the Centre Union, the EDA of the banned KKE (outlawed 1947–74); after the junta New Democracy, PASOK, SYRIZA.
+  GR: [
+    P('lib-gr', 'Liberal Party (Venizelists)', 'KF', '#0067a5', 0, L, 1910, 1961, 0.4, { banned: [[1936, 1946]] }),
+    P('laiko', 'People\'s Party (royalists)', 'LK', '#1f3a68', 50, B, 1920, 1951, 0.4, { banned: [[1936, 1946]] }),
+    P('kke', 'Communist Party of Greece (KKE)', 'KKE', '#cc0000', -80, L, 1918, NOW, 0.08, { banned: [[1936, 1946], [1947, 1974]] }),
+    P('ere', 'National Radical Union (ERE)', 'ERE', '#003f87', 45, B, 1955, 1967, 0.45),
+    P('ek', 'Centre Union', 'EK', '#00a651', -5, L, 1961, 1967, 0.4),
+    P('nd', 'New Democracy', 'ND', '#0057b8', 40, B, 1974, NOW, 0.35),
+    P('pasok', 'PASOK', 'PASOK', '#009b3a', -25, L, 1974, NOW, 0.3),
+    P('syriza', 'SYRIZA', 'SYRIZA', '#e30074', -45, L, 2004, NOW, 0.2),
+  ],
+  // Portugal: the Regeneradores and Progressistas who rotated under the monarchy; the Republicans (Democrats) of the First
+  // Republic; the União Nacional, the Estado Novo's only legal party (1930–74); after 1974 the PS, PSD, CDS, PCP and Chega (2019).
+  PT: [
+    P('regen', 'Partido Regenerador', 'PRg', '#1f3a68', 40, B, 1851, 1910, 0.45),
+    P('progr', 'Partido Progressista', 'PPg', '#3b7a57', 10, L, 1876, 1910, 0.45),
+    P('prp', 'Partido Republicano Português (Democráticos)', 'PRP', '#00843d', -10, L, 1876, 1926, 0.45),
+    P('un-pt', 'União Nacional / Ação Nacional Popular', 'UN', '#1f1f1f', 60, B, 1930, 1974, 0.9),
+    P('pcp', 'Partido Comunista Português (PCP)', 'PCP', '#d40000', -75, L, 1921, NOW, 0.1, { banned: [[1926, 1974]] }),
+    P('ps-pt', 'Partido Socialista (PS)', 'PS', '#ff66ff', -25, L, 1973, NOW, 0.35),
+    P('psd-pt', 'Partido Social Democrata (PSD)', 'PSD', '#f68a21', 25, B, 1974, NOW, 0.35),
+    P('cds', 'CDS – Partido Popular', 'CDS', '#0093dd', 50, B, 1974, NOW, 0.06),
+    P('chega', 'Chega', 'CH', '#202056', 75, B, 2019, NOW, 0.2),
+  ],
   // Colonies and their successors: the parties that fought the councils, then the elections.
   HK: [
     P('reform', 'Reform Club of Hong Kong', 'RC', '#7a5c2e', 15, B, 1949, 1995, 0.3),

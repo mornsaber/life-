@@ -6,6 +6,7 @@
  */
 import { IR_EG_VN_EPISODES } from './IrEgVnEpisodes.js';
 import { TR_TH_PK_BD_PH_EPISODES } from './TrThPkBdPhEpisodes.js';
+import { ANDES_AEGEAN_EPISODES } from './AndesAegeanEpisodes.js';
 const cc = (s) => s.character.countryId ?? 'US';
 const age = (s) => s.character.age;
 const male = (s) => s.character.gender !== 'female';
@@ -355,4 +356,5 @@ export const COUNTRY_EPISODES = [
     ] },
   ...IR_EG_VN_EPISODES,
   ...TR_TH_PK_BD_PH_EPISODES,
+  ...ANDES_AEGEAN_EPISODES,
 ];

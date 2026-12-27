@@ -1,8 +1,8 @@
 /**
  * The Americas and the Pacific in the game: Haiti (the UN and Kenyan-led
- * missions), Colombia (exercises and missions), Venezuela, and
+ * missions), Venezuela, and
  * the Solomon Islands and Papua New Guinea (Australian deployments). Built with
- * nation(); PPP factors World Bank 2023. (Argentina is a full pack: ../AR.js.)
+ * nation(); PPP factors World Bank 2023. (Argentina, Colombia and Peru are full packs: ../AR.js, ../CO.js, ../PE.js.)
  */
 import { nation } from '../Nation.js';
 
@@ -26,28 +26,6 @@ export const HT = nation({
   edu: { exam: 'Baccalauréat haïtien', state: 'Université d\'État d\'Haïti', private: 'Université Quisqueya', elite: 'Université d\'État d\'Haïti', tvet: 'centre de formation professionnelle' },
   immig: { work: 'Work permit', pr: 'Residence permit', natYears: 5, dual: true, asylum: false }, unions: 'Confédération des travailleurs haïtiens', stock: 'no stock exchange', lender: 'Unibank', fees: 60 * 500, jury: true,
   religion: { catholic: 55, evangelical: 20, pentecostal: 10, none: 15 },
-});
-
-export const CO = nation({
-  id: 'CO', name: 'Colombia', flag: '🇨🇴', demonym: 'Colombian', capital: 'Bogotá', cur: ['COP', '$'], ppp: 1450, languages: ['Spanish'], emergency: '123', retire: 62, informality: 0.58, cityFare: 3,
-  tax: { allowance: 1450 * 12000, brackets: [[1450 * 10000, 0.19], [1450 * 20000, 0.28], [1450 * 60000, 0.33], [Infinity, 0.39]], contributions: [['Pension (Colpensiones / AFP)', 0.04, null], ['Health (EPS)', 0.04, null]], label: 'DIAN', vat: 0.19, corporate: 0.35 },
-  pension: { name: 'Colpensiones pension', short: 'Colpensiones', rate: 0.16 }, health: { name: 'the EPS health system', short: 'the EPS', coinsurance: 0.1, oopMax: 1450 * 800, wait: 4 },
-  names: { male: ['Santiago', 'Sebastián', 'Juan David', 'Andrés', 'Carlos', 'Daniel', 'Alejandro', 'Felipe', 'Camilo', 'Julián', 'Mateo', 'Jhon'], female: ['Valentina', 'Mariana', 'Daniela', 'Laura', 'Natalia', 'Paula', 'Juliana', 'Camila', 'Isabella', 'Andrea', 'Carolina', 'Luisa'], last: ['Rodríguez', 'Gómez', 'González', 'Martínez', 'García', 'López', 'Hernández', 'Sánchez', 'Ramírez', 'Pérez', 'Díaz', 'Torres'] },
-  provinceWord: 'Department', provinces: [['CO-DC', 'Bogotá D.C.', 7.9], ['CO-ANT', 'Antioquia', 6.8], ['CO-VAC', 'Valle del Cauca', 4.6], ['CO-BOL', 'Bolívar', 2.2], ['CO-TOL', 'Tolima', 1.3]],
-  cities: [['bogota', 'Bogotá', '🏔️', 'Capital region', 'CO-DC', 'mega', 7900000, 0.48, 0.32], ['medellin', 'Medellín', '🚡', 'Major metro', 'CO-ANT', 'large', 2600000, 0.45, 0.3], ['cali', 'Cali', '💃', 'Major metro', 'CO-VAC', 'large', 2300000, 0.42, 0.28], ['cartagena', 'Cartagena', '🏰', 'Coastal metro', 'CO-BOL', 'large', 1000000, 0.45, 0.3], ['tolemaida', 'Tolemaida, Tolima', '🪖', 'Rural', 'CO-TOL', 'small', 30000, 0.35, 0.22]],
-  gov: { system: 'presidential', head: 'President of Colombia', lower: ['Chamber of Representatives', 188, 'Representative'], upper: ['Senate', 108, 'Senator', true], local: ['Governor', 'Departmental Assembly'], term: 4, termLimit: 1, parties: ['Pacto Histórico', 'Centro Democrático'] },
-  police: { name: 'National Police of Colombia', local: (c) => `Policía Metropolitana de ${c.split(',')[0]}`, academy: 'the General Santander Police Academy', head: 'Director General of the National Police', ranks: ['Alumno', 'Patrullero', 'Subintendente', 'Intendente', 'Subteniente', 'Teniente', 'Capitán', 'Mayor', 'Coronel', 'Brigadier General'] },
-  fire: 'Cuerpo Oficial de Bomberos', ems: 'Centro Regulador de Urgencias', prosecution: 'Fiscalía General de la Nación', prosecutor: 'Fiscal General de la Nación', intel: 'Dirección Nacional de Inteligencia (DNI)', foreign: 'Ministry of Foreign Affairs (Cancillería)', prisons: 'INPEC', border: 'Migración Colombia', post: '4-72 (Servicios Postales Nacionales)', pensionAgency: 'Colpensiones', centralBank: 'Banco de la República', audit: 'Contraloría General de la República', cid: 'DIJIN (judicial police)',
-  volunteer: { fire: 'Bomberos Voluntarios', civil: 'Defensa Civil Colombiana' },
-  forces: { army: 'National Army of Colombia', navy: 'Colombian Navy', air: 'Colombian Aerospace Force', reserve: 'Colombian reserve', academy: 'the José María Córdova Military School', head: 'Commander of the Military Forces', ranks: { enlisted: ES_ENLISTED, officer: ES_OFFICERS }, conscription: { kind: 'lottery', age: 18, months: 18, share: 0.3, branch: 'army', genders: ['male'], name: 'Servicio militar obligatorio', text: 'Colombian men must define their military situation at 18: many serve eighteen months as soldados regulares; students and those who pay the quota are excused.' }, bases: { army: [['tolemaida', 'Tolemaida military base'], ['bogota', 'Bogotá garrison']], navy: [['cartagena', 'ARC Bolívar naval base']], airforce: [['cali', 'Marco Fidel Suárez air base']] }, overseas: [['Egypt', 'Multinational Force and Observers (Sinai)']], sof: ['Fuerzas Especiales (Lanceros)', 'the Lancero course', 'Escuela de Lanceros, Tolemaida', 'Lancero badge', 'Jungle operations against armed groups.'] },
-  war: [{ id: 'armedGroups', name: 'the conflict with armed groups', adversary: 'the ELN and FARC dissidents', intensity: 1, home: 0.2, weight: 50, internal: true }], warChance: 0.008,
-  orders: [['', 'Order of Boyacá (Knight)'], ['', 'Order of Boyacá (Officer)'], ['', 'Order of Boyacá (Commander)'], ['', 'Order of Boyacá (Grand Cross)']],
-  medals: { top: 'Order of Military Merit José María Córdova', valour: 'Medalla al Valor', service: 'Medalla Servicios Distinguidos', campaign: 'Medalla de Orden Público' },
-  courts: { top: 'Supreme Court of Justice', high: 'Circuit Court', appeal: 'Superior Tribunal', magistrate: 'Municipal judge', appointedBy: 'the courts themselves (judicial career)' }, judgeRoute: 'career',
-  edu: { exam: 'Saber 11 (ICFES)', state: 'National University of Colombia', private: 'Universidad de los Andes', elite: 'Pontificia Universidad Javeriana', tvet: 'SENA' },
-  immig: { work: 'Migrant visa (M)', pr: 'Resident visa (R)', natYears: 5, dual: true }, unions: 'Central Unitaria de Trabajadores (CUT)', stock: 'MSCI COLCAP', lender: 'Bancolombia', fees: 1450 * 3000, jury: false,
-  religion: { catholic: 70, evangelical: 14, pentecostal: 5, none: 11 },
-  farm: { price: 3500, unit: 'ha', plots: [5, 10, 25, 50, 100], prod: 0.55, grass: 1.3, drought: 0.8, flood: 1.2, crops: ['corn', 'rice', 'vegetables', 'orchard', 'pasture'] },
 });
 
 export const VE = nation({
@@ -103,26 +81,6 @@ export const PG = nation({
   edu: { exam: 'Grade 12 national examination', state: 'University of Papua New Guinea', private: 'Divine Word University', elite: 'PNG University of Technology', tvet: 'technical college' },
   immig: { work: 'Work permit and entry permit', pr: 'Permanent residence', natYears: 8, dual: true }, unions: 'PNG Trade Union Congress', stock: 'PNGX', lender: 'Bank South Pacific', fees: 2000, groups: ['COMMON_LAW'],
   religion: { evangelical: 30, catholic: 26, pentecostal: 10, anglican: 3, mainline: 20, lds: 1, none: 10 },
-});
-
-export const PE = nation({
-  id: 'PE', name: 'Peru', flag: '🇵🇪', demonym: 'Peruvian', capital: 'Lima', cur: ['PEN', 'S/'], ppp: 1.8, languages: ['Spanish', 'Quechua'], emergency: '105 / 116 / 117', retire: 65, informality: 0.72, cityFare: 3,
-  tax: { allowance: 36050, brackets: [[25750, 0.08], [77250, 0.14], [103000, 0.17], [92700, 0.2], [Infinity, 0.3]], contributions: [['ONP / AFP pension', 0.13, null]], label: 'SUNAT', vat: 0.18, corporate: 0.295 },
-  pension: { name: 'ONP or AFP pension', short: 'the ONP', rate: 0.13 }, health: { name: 'EsSalud / SIS', short: 'EsSalud', coinsurance: 0.2, oopMax: 3000, wait: 6 },
-  names: { male: ['José', 'Luis', 'Carlos', 'Jorge', 'Juan', 'Miguel', 'César', 'Raúl', 'Renzo', 'Diego', 'Alonso', 'Wilmer'], female: ['María', 'Rosa', 'Ana', 'Carmen', 'Lucía', 'Milagros', 'Ximena', 'Fiorella', 'Gabriela', 'Yesenia', 'Flor', 'Sofía'], last: ['Quispe', 'Flores', 'Sánchez', 'Rodríguez', 'García', 'Mamani', 'Huamán', 'Rojas', 'Vargas', 'Chávez', 'Ramírez', 'Torres'] },
-  provinceWord: 'Region', provinces: [['PE-LIM', 'Lima', 10.0], ['PE-CUS', 'Cusco', 1.4], ['PE-ARE', 'Arequipa', 1.5]],
-  cities: [['lima', 'Lima', '🏛️', 'Capital region', 'PE-LIM', 'mega', 10000000, 0.45, 0.3], ['cusco', 'a mountain town near Cusco', '🦙', 'Rural', 'PE-CUS', 'small', 30000, 0.35, 0.2], ['arequipa', 'Arequipa', '🌋', 'Major metro', 'PE-ARE', 'large', 1100000, 0.4, 0.26], ['cuscocity', 'Cusco', '🏔️', 'Mid-size city', 'PE-CUS', 'medium', 430000, 0.38, 0.24]],
-  gov: { system: 'presidential', head: 'President of Peru', lower: ['Congress of the Republic', 130, 'Congressman'], local: ['Regional Governor', 'Regional Council'], term: 5, termLimit: 1, parties: ['Perú Libre', 'Fuerza Popular'] },
-  police: { name: 'Policía Nacional del Perú', local: (c) => `Policía Nacional — ${c.split(',')[0]} police region`, academy: 'the Escuela de Oficiales de la Policía Nacional', head: 'Commander-General of the Policía Nacional', ranks: ['Alumno', 'Suboficial de tercera', 'Suboficial de segunda', 'Suboficial de primera', 'Alférez', 'Teniente', 'Capitán', 'Mayor', 'Comandante', 'Coronel'] },
-  fire: 'Cuerpo General de Bomberos Voluntarios del Perú', ems: 'SAMU', prosecution: 'Ministerio Público', prosecutor: 'Fiscal de la Nación', intel: 'Dirección Nacional de Inteligencia', foreign: 'Ministry of Foreign Affairs (Torre Tagle)', prisons: 'INPE', border: 'Superintendencia Nacional de Migraciones', post: 'Serpost', centralBank: 'Central Reserve Bank of Peru', audit: 'Contraloría General', volunteer: { fire: 'Bomberos Voluntarios del Perú' },
-  forces: { army: 'Peruvian Army', navy: 'Peruvian Navy', air: 'Peruvian Air Force', reserve: 'Peruvian reserve', academy: 'the Escuela Militar de Chorrillos', head: 'Chief of the Joint Command', ranks: { enlisted: ES_ENLISTED, officer: ES_OFFICERS }, bases: { army: [['lima', 'Fuerte Rímac'], ['cuscocity', 'Cusco garrison']], navy: [['lima', 'Callao naval base']], airforce: [['arequipa', 'La Joya air base']] }, overseas: [['Central African Republic', 'UN mission (MINUSCA)']] },
-  war: [{ id: 'vraem', name: 'operations in the VRAEM valley', adversary: 'Shining Path remnants', intensity: 1, home: 0.05, weight: 15, internal: true }], warChance: 0.003,
-  orders: [['', 'Order of the Sun of Peru (Knight)'], ['', 'Order of the Sun of Peru (Officer)'], ['', 'Order of the Sun of Peru (Commander)'], ['', 'Order of the Sun of Peru (Grand Cross)']],
-  courts: { top: 'Supreme Court of Peru', high: 'Superior Court', appeal: 'Superior Court of Justice', magistrate: 'Justice of the Peace', appointedBy: 'the National Board of Justice' },
-  edu: { exam: 'university admission exam (examen de admisión)', state: 'National University of San Marcos', private: 'Universidad del Pacífico', elite: 'Pontifical Catholic University of Peru', tvet: 'SENATI' },
-  immig: { work: 'Worker resident visa', pr: 'Permanent resident card', natYears: 2, dual: true, birthright: true }, unions: 'CGTP', stock: 'S&P/BVL Peru General', lender: 'BCP', fees: 0,
-  religion: { catholic: 76, evangelical: 14, none: 10 },
-  farm: { price: 4000, unit: 'ha', plots: [1, 3, 5, 10, 25], prod: 0.5, grass: 0.8, drought: 1.1, flood: 1.1, crops: ['potatoes', 'corn', 'rice', 'vegetables', 'orchard', 'pasture'] },
 });
 
 export const GT = nation({
