@@ -263,14 +263,46 @@ function peerageYear(ctx) {
   if (n?.heir && !c.peerage && !n.disclaimed) {
     const holder = state.people?.list.find((p) => p.id === n.holderId);
     if (!holder || holder.alive === false) {
-      grantPeerage(ctx, { rank: n.rank, place: n.place, kind: 'hereditary', seat: false });
+      const gb = (n.cc ?? c.countryId ?? 'GB') === 'GB';
+      const y = yearNow(state);
+      grantPeerage(ctx, { rank: n.rank, place: n.place, kind: 'hereditary', seat: gb && lordsByRight(state) });
       n.courtesyTitle = null;
-      ctx.log(`Your ${holder?.relation ?? 'parent'} has died. You succeed to the title: ${c.style.peerage}.`, '👑', 'milestone');
+      ctx.log(`Your ${holder?.relation ?? 'parent'} has died. You succeed to the title: ${c.style.peerage}.${c.peerage.seat ? ' The writ of summons follows: you take your seat in the House of Lords.' : ''}`, '👑', 'milestone');
+      // Before 1999 a peer could not sit in the Commons: an MP who succeeded left it (Tony Benn, 1960),
+      // until the Peerage Act 1963 let him disclaim the title within a month and keep his seat.
+      if (gb && y < 2000 && inOffice(state, /^gb_(mp|pm)$/)) {
+        if (y >= 1963) {
+          ctx.prompt({ type: 'peerage.succeedMP', icon: '📜', title: 'The Commons or the Lords?', text: `As ${c.style.peerage} you can no longer sit in the Commons. The Peerage Act 1963 gives a sitting MP one month to disclaim the title for life and keep the seat.`,
+            options: [{ id: 'disclaim', label: '📜 Disclaim the title, stay an MP' }, { id: 'lords', label: '🏛️ Go to the Lords' }], data: {} });
+        } else {
+          ctx.emit('politics:leave', { reason: 'Succeeded to a peerage: a peer cannot sit in the Commons' });
+          ctx.log('A peer cannot sit in the House of Commons. Your seat was declared vacant, and a by-election called.', '🏛️', 'warn');
+        }
+      }
+    }
+  }
+  // Pre-1999: an hereditary peer sits by right from 21 (peeresses in their own right from 1963).
+  const pe = c.peerage;
+  const y = yearNow(state);
+  if (pe?.kind === 'hereditary' && (pe.cc ?? 'GB') === 'GB' && !pe.seat && !pe.retiredLords && !pe.excluded && lordsByRight(state)) {
+    pe.seat = true;
+    ctx.log('You took your seat in the House of Lords, by right of your peerage.', '🏛️', 'milestone');
+  }
+  // The House of Lords Act 1999: the hereditary peers lose their seats, but for 92 they elect among themselves.
+  if (pe?.kind === 'hereditary' && (pe.cc ?? 'GB') === 'GB' && pe.seat && !pe.firstCreation && y >= 2000 && !pe.elected92) {
+    if (rng.chance(0.12)) {
+      pe.elected92 = true;
+      ctx.log('Under the House of Lords Act 1999 the hereditary peers lost their seats, but 92 stay on, elected by their fellows. You were one of them.', '🏛️', 'good');
+    } else {
+      pe.seat = false;
+      pe.excluded = true;
+      if (state.legislature?.seat?.bodyId?.startsWith('upper_')) state.legislature.seat = null;
+      ctx.log('The House of Lords Act 1999 took your seat: you keep the title, but only 92 hereditary peers sit now, and you were not elected among them. You may now stand for the Commons.', '🏛️', 'warn');
     }
   }
   // A hereditary seat falls vacant in your group: stand?
   const p = c.peerage;
-  if (p?.kind === 'hereditary' && !p.seat && c.age >= 21 && (p.cc ?? 'GB') === 'GB' && (state.character.countryId ?? 'US') === 'GB' && !state.prompts.some((x) => x.type === 'peerage.byElection') && rng.chance(0.35)) {
+  if (p?.kind === 'hereditary' && !p.seat && c.age >= 21 && yearNow(state) >= 2003 && (p.cc ?? 'GB') === 'GB' && (state.character.countryId ?? 'US') === 'GB' && !state.prompts.some((x) => x.type === 'peerage.byElection') && rng.chance(0.35)) {
     const bloc = state.civic?.party?.bloc;
     const group = bloc ? `${partyName(state, bloc).replace(/ Party$/, '')} hereditary peers` : 'crossbench hereditary peers';
     ctx.prompt({
@@ -291,6 +323,12 @@ function peerageYear(ctx) {
 /* Creations for commoners                                             */
 /* ------------------------------------------------------------------ */
 
+/** Whether an hereditary peer sits in the Lords by right this year: from 21, before the 1999 Act; women from 1963. */
+function lordsByRight(state) {
+  const c = state.character;
+  const y = yearNow(state);
+  return y < 2000 && c.age >= 21 && (c.gender !== 'female' || y >= 1963);
+}
 const held = (state, re) => (state.politics?.history ?? []).some((h) => re.test(h.officeId));
 const inOffice = (state, re) => re.test(state.politics?.office?.id ?? '');
 const rankOrder = (rank) => RANKS[rank]?.order ?? 0;
@@ -457,7 +495,8 @@ function creation(ctx, data, optionId) {
   }
   const was = c.style?.peerage;
   grantPeerage(ctx, { rank: data.rank, place: data.place, kind: 'hereditary', seat: true });
-  // Those who create a title, rather than inherit one, sit for life.
+  // Those who create a title, rather than inherit one, sit for life (in 1999 the first holders were given life peerages to stay on).
+  c.peerage.firstCreation = true;
   if (state.noble) state.noble.heir = false;
   return ctx.log(`${was ? `Raised from ${was}: you` : 'You'} were created ${c.style.peerage}, a hereditary title for you and your heirs.`, '👑', 'honor');
 }
@@ -482,6 +521,12 @@ export const PeerageModule = {
   resolvers: {
     byElection,
     creation,
+    /** An MP who has just succeeded to a peerage (1963–99): disclaim it, or go to the Lords. */
+    succeedMP(ctx, _data, optionId) {
+      if (optionId === 'disclaim') return PeerageModule.actions.disclaim(ctx);
+      ctx.emit('politics:leave', { reason: 'Succeeded to a peerage and went to the Lords' });
+      return ctx.log('You left the Commons for the Lords. Your old seat goes to a by-election.', '🏛️', 'milestone');
+    },
   },
   actions: {
     /** Retire from the House of Lords (House of Lords Reform Act 2014): the title stays, the seat goes for good. */
@@ -509,6 +554,7 @@ export const PeerageModule = {
       const { state } = ctx;
       const p = state.character.peerage;
       if (p?.kind !== 'hereditary') return ctx.toast('Only an inherited title can be disclaimed.', 'warn');
+      if (yearNow(state) < 1963) return ctx.toast('A peerage cannot be given up: the law to disclaim one comes only with the Peerage Act 1963.', 'warn');
       if (yearlyCount(state, 'peerage.disclaim')) return undefined;
       bumpYearly(state, 'peerage.disclaim');
       const title = state.character.style?.peerage;

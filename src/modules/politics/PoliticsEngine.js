@@ -18,7 +18,8 @@ import { stateOf, regionOf } from '../life/Regions.js';
 import { promotionStatus } from '../career/CareerEngine.js';
 import { OFFICES } from './Offices.js';
 import { SEAT_OFFICES, executiveOf } from './Legislature.js';
-import { voteShare, appointmentEligibility } from './Campaigns.js';
+import { voteShare, appointmentEligibility, peerBarredFromCommons } from './Campaigns.js';
+import { yearNow } from '../world/Eras.js';
 import { CampaignTrail, campaignYear } from './CampaignTrail.js';
 import { officePay, officeSalary, raceCost } from './PoliticsOfTheDay.js';
 import { newCampaign, outsideCalendar, electorateOf, distance } from './Elections.js';
@@ -192,6 +193,8 @@ export const PoliticsEngine = {
     bus.on('politics:leave', ({ ctx, reason }) => leaveOffice(ctx, reason));
     // Offices that come by offer: a cabinet post, the vice presidency, succession, a Governor-General.
     bus.on('politics:take', ({ ctx, officeId, appointed, dept }) => {
+      // No route seats a peer in the Commons or (since 1902) in Downing Street.
+      if ((officeId === 'gb_mp' || (officeId === 'gb_pm' && yearNow(ctx.state) >= 1902)) && peerBarredFromCommons(ctx.state)) return;
       takeOffice(ctx, officeId, { appointed });
       const o = ctx.state.politics.office;
       if (o && dept && CABINET[dept]) { o.dept = dept; o.title = cabinetTitle(dept) ?? CABINET[dept].title; }

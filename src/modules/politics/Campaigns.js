@@ -22,6 +22,11 @@ import { presidencyInEra, yearNow, PRESENT } from '../world/Eras.js';
 import { statuteIn, womenVoteHere, suffrageYearHere } from './StatuteBook.js';
 import { standCheck, statehoodCheck, neutralityBar, senateByLegislature } from './PoliticsOfTheDay.js';
 
+/** A peer can't sit in the Commons; after the 1999 Act an hereditary peer without a Lords seat may. */
+export function peerBarredFromCommons(state) {
+  const pe = state.character.peerage;
+  return Boolean(state.character.style?.peerage) && !(pe?.kind === 'hereditary' && !pe.seat && yearNow(state) >= 2000);
+}
 export function runEligibility(state, officeId) {
   const office = OFFICES[officeId];
   const p = state.politics;
@@ -63,7 +68,11 @@ export function runEligibility(state, officeId) {
   if (notHere) return { ok: false, reason: notHere };
   if (state.character.gender === 'female' && !womenVoteHere(state)) return { ok: false, reason: `Women can't stand for election here until ${suffrageYearHere(state)}` };
   // Members of the House of Lords can't sit in the Commons.
-  if (officeId === 'gb_mp' && state.character.style?.peerage) return { ok: false, reason: 'Peers can\'t sit in the Commons' };
+  // A peer can't sit in the Commons, nor (since Salisbury left in 1902) be Prime Minister; after the 1999 Act
+  // an hereditary peer without a seat in the Lords may stand for the Commons.
+  const peerBarred = peerBarredFromCommons(state);
+  if (officeId === 'gb_mp' && peerBarred) return { ok: false, reason: 'Peers can\'t sit in the Commons' };
+  if (officeId === 'gb_pm' && peerBarred && yearNow(state) >= 1902) return { ok: false, reason: 'The Prime Minister sits in the Commons: a peer would have to disclaim the title first' };
   if (office.requires && !office.requires.includes(p.office?.id)) return { ok: false, reason: office.leader ? `Party leaders come from the house: hold ${office.requires.map((id) => OFFICES[id].name).join(' or ')} first` : `Elected by local officials: hold ${office.requires.map((id) => OFFICES[id].name).join(' or ')} first` };
   if (office.runningMate) return { ok: false, reason: 'Chosen as a running mate by the presidential nominee' };
   if (office.selection === 'appointed') return { ok: false, reason: `Appointed by ${office.chosenBy}` };
