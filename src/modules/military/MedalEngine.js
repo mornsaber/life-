@@ -111,6 +111,7 @@ export function awardMedal(ctx, medalId, { branch, citation, valorDevice = false
     id: medalId,
     source: 'military',
     name,
+    ...(branch ? { branch } : {}),
     icon: local?.icon ?? medal.icon,
     ribbon: local && 'ribbon' in local && hist ? local.ribbon : local?.ribbon ?? medal.ribbon,
     // Some decorations are grades of an order (the OBE, the DSO, the Légion d'honneur) or carry letters (VC, MC).
