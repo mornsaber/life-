@@ -169,6 +169,7 @@ export const PT = {
     PROFESSION_TITLES: {
       medical: { resident: 'Médico interno de formação especializada', chiefResident: 'Interno do último ano', attending: 'Assistente hospitalar', senior: 'Assistente graduado', renowned: 'Professor catedrático de medicina', head: 'Diretor de serviço', chief: 'Diretor clínico' },
       law: { clerk: 'Advogado estagiário', associate: 'Advogado associado', senior: 'Associado sénior', counsel: 'Consultor', partner: 'Sócio', seniorPartner: 'Sócio de capital', managingPartner: 'Sócio-gerente' },
+      university: { adjunct: 'Assistente convidado', assistant: 'Professor auxiliar', associate: 'Professor associado', professor: 'Professor catedrático', distinguished: 'Professor catedrático jubilado (emérito)', chair: 'Diretor de departamento', dean: 'Diretor da faculdade', provost: 'Vice-reitor', president: 'Reitor' },
     },
     // The Prova Nacional de Acesso, a year of formação geral, then the specialty by PNA rank.
     MEDICAL_SYSTEMS: { foundation: 1, foundationTitle: 'Médico interno (formação geral)', allocation: { name: 'the Prova Nacional de Acesso (PNA) ranking', kind: 'ranking', comp: 0.85 }, training: 1.1 },

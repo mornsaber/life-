@@ -170,6 +170,8 @@ export const GR = {
     APPRENTICESHIP_SYSTEMS: { name: 'DYPA apprenticeship schools (EPAS)', years: 2, pay: ppp(4000), exam: 'vocational certificate' },
     PROFESSION_TITLES: {
       medical: { resident: 'Eidikevomenos (doctor in specialty training)', chiefResident: 'Senior trainee', attending: 'Epimelitis B (consultant)', senior: 'Epimelitis A', renowned: 'Professor of medicine', head: 'Director of the clinic', chief: 'Medical director' },
+      law: { clerk: 'Askoumenos dikigoros (trainee lawyer)', associate: 'Dikigoros (lawyer)', senior: 'Senior associate', counsel: 'Of counsel', partner: 'Partner', seniorPartner: 'Senior partner', managingPartner: 'Managing partner' },
+      university: { adjunct: 'Didaskon (adjunct teaching staff)', assistant: 'Lektoras (lecturer)', associate: 'Anaplirotis Kathigitis (associate professor)', professor: 'Kathigitis (professor)', distinguished: 'Omotimos Kathigitis (emeritus)', chair: 'Proedros Tmimatos (head of department)', dean: 'Kosmitoras (dean)', provost: 'Antiprytanis (vice-rector)', president: 'Prytanis (rector)' },
     },
     // After the degree, a place on the waiting list for a specialty (the wait can run to years); rural service was once compulsory.
     MEDICAL_SYSTEMS: { foundation: 1, foundationTitle: 'Agrotikos iatros (rural doctor, on the specialty waiting list)', allocation: { name: 'the specialty waiting list (seniority)', kind: 'queue', comp: 0.6 }, training: 1.2 },

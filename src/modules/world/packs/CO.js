@@ -187,6 +187,7 @@ export const CO = {
     PROFESSION_TITLES: {
       medical: { resident: 'Médico residente', chiefResident: 'Residente de último año', attending: 'Médico especialista', senior: 'Especialista de planta', renowned: 'Profesor titular de medicina', head: 'Jefe de servicio', chief: 'Director médico' },
       law: { clerk: 'Judicante', associate: 'Abogado asociado', senior: 'Abogado senior', counsel: 'Consultor', partner: 'Socio', seniorPartner: 'Socio senior', managingPartner: 'Socio director' },
+      university: { adjunct: 'Profesor de cátedra', assistant: 'Profesor auxiliar', associate: 'Profesor asociado', professor: 'Profesor titular', distinguished: 'Profesor emérito', chair: 'Director de departamento', dean: 'Decano', provost: 'Vicerrector académico', president: 'Rector' },
     },
     // Six years of medicine, the año rural (servicio social obligatorio), then a residency place by exam.
     MEDICAL_SYSTEMS: { foundation: 1, foundationTitle: 'Médico de servicio social obligatorio (año rural)', allocation: { name: 'the university residency exams', kind: 'ranking', comp: 0.9 }, training: 1 },
