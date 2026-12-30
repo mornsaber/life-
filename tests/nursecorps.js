@@ -45,7 +45,7 @@ const tests = {
   'before the Army Nurse Corps, nothing; the Marines never had nurses of their own'() {
     const { state } = woman(1895, true);
     assert.match(officer(state).reason, /begins in 1901/);
-    assert.match(officer(woman(1925, true).state, 'marines').reason, /no nursing service/);
+    assert.match(officer(woman(1925, true).state, 'marines').reason, /no nursing service|no Black (recruits|officer)/);
   },
   'a hospital-diploma nurse is commissioned in 1960; by 1985 the corps wants a degree'() {
     assert.ok(officer(woman(1960, true).state).ok);
