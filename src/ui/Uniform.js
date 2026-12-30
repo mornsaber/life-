@@ -31,6 +31,8 @@ import { skinToneOf } from '../modules/people/SkinTone.js';
 import { paradeBelt, paradeSword, ribbonsOnDuty, wearOrder, stripesOf, ribbonLayout, medalLayout } from './DressRules.js';
 import { rankDressOf, rankCloth, rankFinish } from './RankDress.js';
 import { militaryDress } from './MilitaryRankDress.js';
+import { militaryWings, jumpBadge, civilWings, JUMP_FROM } from './Wings.js';
+import { MOS } from '../modules/military/MOS.js';
 
 /**
  * The job you dress for: your career's, or an elected office that is itself a uniformed post (the
@@ -67,21 +69,45 @@ const SILVER = '#c9ced6';
 
 /** When each badge was first awarded (American dates; others near enough), and how it's drawn. */
 const QUAL_BADGES = {
-  airborne: { from: 1941, tech: 'aviation', glyph: '🪂', label: 'Parachutist wings' },
-  jumpmaster: { from: 1949, tech: 'aviation', glyph: '🪂', label: 'Senior parachutist wings', star: true },
-  airAssault: { from: 1974, tech: 'jet', glyph: '🚁', label: 'Air Assault badge' },
+  airborne: { from: 1941, tech: 'aviation', label: 'Parachutist wings' },
+  jumpmaster: { from: 1949, tech: 'aviation', label: 'Senior parachutist wings' },
+  airAssault: { from: 1974, tech: 'jet', label: 'Air Assault badge' },
   rangerSchool: { from: 1950, tab: 'RANGER', label: 'Ranger tab' },
-  pathfinder: { from: 1964, tech: 'aviation', glyph: '🧭', label: 'Pathfinder badge' },
-  freefall: { from: 1994, tech: 'jet', glyph: '🪂', label: 'Freefall parachutist badge', star: true },
-  combatDiver: { from: 1964, glyph: '🤿', label: 'Combat diver badge' },
-  expertBadge: { from: 1944, glyph: '🎯', label: 'Expert badge' },
+  pathfinder: { from: 1964, tech: 'aviation', label: 'Pathfinder badge' },
+  freefall: { from: 1994, tech: 'jet', label: 'Freefall parachutist badge' },
+  combatDiver: { from: 1964, label: 'Combat diver badge' },
+  expertBadge: { from: 1944, label: 'Expert badge' },
 };
 const tab = (text, color = '#1f1f1f', fill = '#e2b52f') => `<svg class="insignia-svg" viewBox="0 0 64 18" width="64" height="18"><rect x="1" y="1" width="62" height="16" rx="3" fill="${color}"/><text x="32" y="13" font-size="10" font-weight="700" text-anchor="middle" fill="${fill}">${esc(text)}</text></svg>`;
-const glyphBadge = (glyph, star = false) => `<svg class="insignia-svg" viewBox="0 0 40 22" width="40" height="22"><path d="M2 12 Q10 4 20 9 Q30 4 38 12 Q30 10 20 14 Q10 10 2 12 Z" fill="${SILVER}"/><text x="20" y="15" font-size="11" text-anchor="middle">${glyph}</text>${star ? `<text x="20" y="6" font-size="6" text-anchor="middle" fill="${GOLD}">★</text>` : ''}</svg>`;
+/**
+ * Who flies, from the military job: pilots and aviators wear pilots' wings, flight engineers and
+ * aircrewmen aircrew wings; mechanics and air traffic controllers none. (Old saves without a job:
+ * aviation officers are pilots, aviation enlisted aircrew.)
+ */
+export function flyingRole(t) {
+  const m = t?.mos ? MOS[t.mos] : null;
+  if (m) {
+    if (/Aviator|Pilot/.test(m.title) && m.pilot) return { role: 'pilot' };
+    if (m.pilot || /Rescue Swimmer|Aircrew/.test(m.title)) return { role: 'aircrew', trade: /Engineer/.test(m.title) ? 'engineer' : null };
+    return null;
+  }
+  return t?.specialty === 'aviation' ? { role: t.track === 'enlisted' ? 'aircrew' : 'pilot' } : null;
+}
+/** The wings a tour earned, drawn as worn in the year (null if it earned none, or none yet existed). */
+export function tourWings(state, t, year) {
+  const fly = flyingRole(t);
+  if (!fly) return null;
+  const spec = { cc: t.nation ?? 'US', branch: t.branch, ...fly, yos: t.yearsOfService ?? 0 };
+  const w = militaryWings(spec, year);
+  // Where the world runs itself, flyers have wings once there is flight, whatever the calendar says:
+  // their country's first pattern (or plain wings where its pattern's years fall in a gap).
+  if (w || !live(state)) return w;
+  return militaryWings(spec, Math.max(year, 1918)) ?? militaryWings({ ...spec, cc: 'XX' }, Math.max(year, 1918));
+}
 
 /** In a world that runs itself, a badge exists once what it needs is invented (wings with aviation, the helicopter's air-assault badge with the jet age); on history's dates, from its year. */
 const live = (state) => Boolean(state.industry) && emergent(state);
-const badgeExists = (state, b, year) => (live(state) ? !b.tech || techKnown(state, b.tech) : year >= b.from);
+const badgeExists = (state, b, year, from = b.from) => (live(state) ? !b.tech || techKnown(state, b.tech) : year >= from);
 
 /** Badges earned in every spell of service: [{ label, svg, year }], each only once it existed. */
 export function qualBadges(state) {
@@ -93,14 +119,21 @@ export function qualBadges(state) {
     for (const [id, age] of Object.entries(t.schools ?? {})) {
       const b = QUAL_BADGES[id];
       const year = y0 + age;
-      if (!b || seen.has(id) || !badgeExists(state, b, year)) continue;
+      if (!b || seen.has(id) || !badgeExists(state, b, year, id === 'airborne' ? JUMP_FROM[t.nation ?? 'US'] ?? b.from : b.from)) continue;
       seen.add(id);
-      out.push({ label: QUALS[id]?.badge ?? b.label, svg: b.tab ? tab(b.tab) : glyphBadge(b.glyph, b.star), year });
+      out.push({ id, label: QUALS[id]?.badge ?? b.label, svg: b.tab ? tab(b.tab) : jumpBadge(id, t.nation ?? 'US'), year });
     }
-    // Wings for those who flew: pilots' from 1913, aircrews' from the 1940s.
-    if (t.specialty === 'aviation' && !seen.has('wings')) {
-      const year = y0 + (t.startAge ?? t.joinedAge ?? 18);
-      if (live(state) ? techKnown(state, 'aviation') : year >= (t.track === 'officer' ? 1913 : 1942)) { seen.add('wings'); out.push({ label: t.track === 'officer' ? (t.branch === 'navy' ? 'Naval aviator wings' : 'Pilot wings') : 'Aircrew wings', svg: glyphBadge('✈️'), year }); }
+    // Wings for those who flew, earned at the end of flight training (approximation: a year after joining),
+    // in the pattern of their country, service and year (ui/Wings.js); one pair, the latest service's.
+    if (!seen.has('wings') && flyingRole(t) && (!live(state) || techKnown(state, 'aviation'))) {
+      const current = t === state.military?.service;
+      const until = current ? yearNow(state) : y0 + (t.endAge ?? state.character.age);
+      const trained = !current || (t.yearsOfService ?? 1) >= 1;
+      // One who learned to fly before his country had a badge was given it when it came in (the RFC's in 1913).
+      let year = Math.min(until, y0 + (t.startAge ?? t.joinedAge ?? 18) + 1);
+      let w = trained ? tourWings(state, t, year) : null;
+      while (trained && !w && year < until) { year += 1; w = tourWings(state, t, year); }
+      if (w) { seen.add('wings'); out.push({ id: 'wings', label: w.label, svg: w.svg, year, tour: t }); }
     }
     // A combat infantryman's badge (from 1943), for infantry who served in combat.
     if (t.specialty === 'infantry' && (t.combatTours ?? 0) > 0 && !seen.has('cib') && !t.nation) {
@@ -327,7 +360,7 @@ function dressCloth(cc, branch, y, civil, officer = false) {
   return y < 1914 ? { coat: '#1d2540', legs: '#1d2540', stripe: '#b3202a' } : { coat: '#4f5a3a', legs: '#4f5a3a' };
 }
 /** What parade dress adds: medals in place of ribbons, white gloves, a sword for officers, the trouser stripe. */
-function dressExtras(state, officer, c, civil, { cc = state.character.countryId ?? 'US', branch = null } = {}) {
+function dressExtras(state, officer, c, civil, { cc = state.character.countryId ?? 'US', branch = null, drop = 0 } = {}) {
   // Full-size medals replace the ribbon bar: four to a row across the left breast (inside x 62–79),
   // each on its own ribbon with the disc below; further rows hang below the first (ui/DressRules.js
   // medalLayout). In their order of wear, the senior nearest the centre of the chest.
@@ -354,7 +387,7 @@ function dressExtras(state, officer, c, civil, { cc = state.character.countryId 
   const belt = kind === 'samBrowne' ? strap('#6b3e1e')
     : kind === 'policeSam' ? strap(['US', 'CA'].includes(cc) ? '#141414' : '#6b3e1e')
       : kind === 'white' ? '<rect x="40" y="94" width="40" height="3" fill="#f4f4f4"/>' : '';
-  return `${belt}${medals}${sword}${stripe}`;
+  return `${belt}<g transform="translate(0 ${drop.toFixed(2)})">${medals}</g>${sword}${stripe}`;
 }
 /** A white-gloved hand (outlined, so it shows on a white page). */
 const GLOVE = (cx) => `<circle cx="${cx}" cy="96.6" r="4.7" fill="#fafafa" stroke="rgba(0,0,0,.28)" stroke-width=".5"/>`;
@@ -792,6 +825,22 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   const patchKind = pid === 'sheriff' || pid === 'constable' ? 'sheriff' : jailer ? 'corrections' : pid === 'borderPatrol' ? 'border' : pid === 'parkService' ? 'ranger' : pid === 'gameWarden' ? 'warden' : pid === 'forester' ? 'forester' : civil;
   const patch = patchOn ? departmentPatch(job.employer?.name, patchKind) : '';
   const patches = patch ? `${fitInto(patch, 29, 46.5, 10, 9.5)}${fitInto(patch, 81, 46.5, 10, 9.5)}` : '';
+  // Wings (or, for those who never flew, the parachutist's or air-assault badge) above the ribbons on
+  // the left breast, one badge only, in the pattern of the year; a Fleet Air Arm flyer's on the left
+  // cuff above the lace, a British-pattern parachutist's on the right sleeve. An airline's on its crews'.
+  const qb = last && !field ? qualBadges(state) : [];
+  const wq = qb.find((b) => b.id === 'wings');
+  const flown = wq ? tourWings(state, wq.tour, y) ?? { svg: wq.svg, at: 'breast' } : null;
+  const jumpQ = !flown ? qb.find((b) => ['freefall', 'jumpmaster', 'airborne', 'airAssault'].includes(b.id)) : null;
+  const sleeveJump = jumpQ && ['airborne', 'jumpmaster'].includes(jumpQ.id) && ['GB', 'CA', 'AU', 'NZ', 'IN', 'ZA', 'PK'].includes(cc);
+  const wingSvg = work?.wings && !field ? civilWings(work.wings, { initial: job?.employer?.name ?? '' }) : flown?.svg ?? (jumpQ && !sleeveJump ? jumpQ.svg : '');
+  const wingAt = !wingSvg ? (sleeveJump ? 'sleeve' : null) : flown?.at === 'cuff' && md?.rankAt === 'cuff' ? 'cuff' : 'breast';
+  const kindOf = (w) => /data-wing-kind="([^"]*)"/.exec(w)?.[1] ?? 'badge';
+  const wings = wingAt === 'breast' ? `<g data-wings="${kindOf(wingSvg)}">${fitInto(wingSvg, 62.4, 52.2, 16.6, 4.8)}</g>`
+    : wingAt === 'cuff' ? `<g data-wings="${kindOf(wingSvg)}">${fitInto(wingSvg, 80.6, 75.2, 10.6, 3.6)}</g>`
+      : wingAt === 'sleeve' ? `<g data-wings="${kindOf(jumpQ.svg)}">${fitInto(jumpQ.svg, 28.8, 49.2, 10.6, 4)}</g>` : '';
+  // With wings on the breast, the ribbons (or medals) start below them.
+  const wingDrop = (top) => (wingAt === 'breast' ? Math.max(0, 57.8 - top) : 0);
   // Ribbons on the left breast, three to a row (four beyond nine: ui/DressRules.js ribbonLayout).
   // (Not on a stab vest or fire kit: ribbons go on the tunic.)
   // (On parade, full-size medals are worn instead: dressExtras.)
@@ -800,8 +849,7 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   // Kept on the chest (inside x 62–79) and below the shoulder strap; the senior ribbon at the top,
   // nearest the centre of the chest; a part-filled top row centred over the one below, as racks are worn.
   const ribbons = (work && !work.ribbons) || field || (dress && !work) || (!dress && (c.vest || c.turnout)) || (!dress && !ribbonsOnDuty(civil, cc)) ? ''
-    : rack.at.map(({ x, y: yy, w, h }, i) => `<g data-ribbon="${i}"><title>${esc(worn[i].name ?? '')}</title>${stripeRects(stripesOf(worn[i]), x, yy, w, h)}</g>`).join('') + moreMark(rack);
-  const quals = qualBadges(state).length && !field ? `<path d="M62 50 Q70 46 78 50 Q70 49 62 50 Z" fill="${SILVER}"/>` : '';
+    : `<g transform="translate(0 ${wingDrop(rack.at[0]?.y ?? 60).toFixed(2)})">${rack.at.map(({ x, y: yy, w, h }, i) => `<g data-ribbon="${i}"><title>${esc(worn[i].name ?? '')}</title>${stripeRects(stripesOf(worn[i]), x, yy, w, h)}</g>`).join('')}${moreMark(rack)}</g>`;
   const pat = c.camo ? camoPattern(cc, branch, y) : null;
   if (pat) c = { ...c, coat: pat.base, legs: pat.base };
   const spots = [[48, 52, 6], [66, 70, 5], [54, 86, 7], [72, 92, 5], [50, 120, 6], [68, 130, 5], [60, 60, 4], [45, 100, 4], [75, 112, 4], [58, 138, 4]];
@@ -814,10 +862,10 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
     <path d="M40 46 Q60 38 80 46 L82 106 L38 106 Z" fill="${c.coat}"/>${work?.long ? `<path d="M38 104 L82 104 L${skirt ? 84 : 86} 140 L${skirt ? 36 : 34} 140 Z" fill="${c.coat}"/>` : ''}${camo}
     ${hand === skin ? `<circle cx="34" cy="96.6" r="4.7" fill="${skin}"/><circle cx="86" cy="96.6" r="4.7" fill="${skin}"/>` : `${GLOVE(34)}${GLOVE(86)}`}
     <path d="M40.6 45.8 Q31.4 46 29 52.6 L28.6 93 L39.6 93 L40.4 52 Z" fill="${c.coat}"/><path d="M79.4 45.8 Q88.6 46 91 52.6 L91.4 93 L80.4 93 L79.6 52 Z" fill="${c.coat}"/><path d="M40.4 52 L39.6 93 M79.6 52 L80.4 93" stroke="rgba(0,0,0,.25)" stroke-width=".6"/>
-    ${(work && !work.buttons) || field || md ? md?.under ?? '' : [60, 70, 80, 90].map((yy) => `<circle cx="60" cy="${yy}" r="1.4" fill="${work?.buttons ?? GOLD}"/>`).join('')}${dress && !work ? dressExtras(state, officer, c, civil, { cc, branch }) : ''}
+    ${(work && !work.buttons) || field || md ? md?.under ?? '' : [60, 70, 80, 90].map((yy) => `<circle cx="60" cy="${yy}" r="1.4" fill="${work?.buttons ?? GOLD}"/>`).join('')}${dress && !work ? dressExtras(state, officer, c, civil, { cc, branch, drop: wingDrop(53.5) }) : ''}
     <rect x="54" y="36" width="12" height="8" fill="${skin}"/>${work ? (dress && work.gala ? work.gala.over : work.over) : ''}${hairBack(female, y, hc)}<circle cx="60" cy="30" r="11" fill="${skin}"/>${hairFront(female, hc)}<circle cx="56" cy="31" r="1.1" fill="#2a1d14"/><circle cx="64" cy="31" r="1.1" fill="#2a1d14"/><path d="M57 35.5 Q60 37.3 63 35.5" stroke="#7a3f2c" stroke-width=".9" fill="none" stroke-linecap="round"/>
     <g transform="translate(0 -9)">${work ? (dress && work.gala ? work.gala.hat : work.hat) : (bareheaded ? '' : field ? fieldCap(cc, branch, y) : `${(md?.hat ?? String)(seniorCap(headdress(cc, branch, y, civil === 'fire' && ['GB', 'IE', 'AU', 'NZ'].includes(cc) && /^(lieutenant|captain)$/.test(job?.acting?.levelId ?? job?.levelId ?? '') ? false : officer, whiteShirt ? 'fireDress' : stationChief ? 'fireDressDark' : look, female), senior, false))}${last ? `<g transform="translate(0 9)">${capBadge(md?.capCc ?? cc, branch, y, officer, corps)}</g>` : ''}`)}</g>
-    ${ribbons}${work ? '' : quals}
+    ${ribbons}${wings}
     ${armHex && !field && PIPED.includes(cc) && y >= 1902 ? `<path d="M41 47 L53 44" stroke="${armHex}" stroke-width="1.9"/><path d="M79 47 L67 44" stroke="${armHex}" stroke-width="1.9"/>` : ''}
     ${armHex && !field && cc === 'US' && !officer && !work && y >= 1942 && y < 2001 ? `<g transform="translate(0 -9)"><path d="M48.6 22 H71.4" stroke="${armHex}" stroke-width="1.6"/><path d="M48.6 22 L48 35" stroke="${armHex}" stroke-width="1"/></g>` : ''}
     ${!work && !dress && c.tie ? '<path d="M58.6 45 L61.4 45 L62 62 L60 65 L58 62 Z" fill="#141414"/>' : ''}${!work && !dress && c.vest ? '<path d="M43 50 Q60 45 77 50 L77 90 L43 90 Z" fill="#0c0c0e"/><rect x="46" y="58" width="28" height="5" fill="#2a2a2a"/><text x="60" y="62.2" font-size="4" text-anchor="middle" fill="#d8d8d8" font-family="sans-serif">POLICE</text><rect x="43" y="84" width="34" height="2" fill="#d8e03a" opacity=".85"/>' : ''}${!work && !dress && c.turnout ? `<g fill="${c.coat === '#b59a5a' ? '#d8e03a' : '#e8d21a'}" opacity=".9"><rect x="40" y="92" width="42" height="2.6"/><rect x="40" y="98" width="42" height="1.4" fill="#c9ced6"/><rect x="28" y="82" width="12" height="2.4"/><rect x="80" y="82" width="12" height="2.4"/><rect x="45" y="136" width="13" height="2.4"/><rect x="62" y="136" width="13" height="2.4"/></g>` : ''}${dutyBelt}${stripes}${straps}${badge ? rankOn(badge) : ''}${sbSvg}${patches}${!last && !vol && !patch ? unitFlashes(state).slice(0, 1).map((f) => fitInto(f.svg, 28.8, 48.5, 10.4, 7)).join('') : ''}${md?.over ?? ''}
