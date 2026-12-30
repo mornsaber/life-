@@ -275,7 +275,7 @@ export const FameModule = {
       let sev = data.severity;
       if (optionId === 'apologise') sev = Math.round(sev * (rng.chance(check(state, 0.6)) ? 0.5 : 0.9));
       else if (optionId === 'deny') sev = rng.chance(0.4) ? Math.round(sev * 0.3) : Math.round(sev * 1.5);
-      else { ctx.spend(Math.round(40000 * wageScale(ctx.state)), 'Media lawyers', { allowDebt: false }); sev = rng.chance(pressLawOdds(state, 'libel')) ? 2 : sev; }
+      else { ctx.spend(Math.round(30000 * wageScale(ctx.state)), 'Media lawyers', { allowDebt: false }); sev = rng.chance(pressLawOdds(state, 'libel')) ? 2 : sev; }
       scandal(ctx, sev, data.headline);
       return undefined;
     },

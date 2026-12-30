@@ -218,6 +218,15 @@ export function warmWorld(variant, to = PRESENT + 5, budgetMs = 8) {
   return true;
 }
 /* ---- The great powers: strength from industry, tension, and the great wars ---- */
+/**
+ * The world wars on history's dates (28 July 1914 to the Armistice of 11 November 1918; 1 September
+ * 1939 to Japan's surrender on 2 September 1945), with the powers that started them and the powers
+ * they fought. Which side wins is still this world's: strength decides it.
+ */
+export const GREAT_WARS = [
+  { id: 'ww1', from: 1914, until: 1918, aggressors: ['DE', 'AT', 'TR'], defenders: ['GB', 'FR', 'RU', 'IT', 'JP', 'US'] },
+  { id: 'ww2', from: 1939, until: 1945, aggressors: ['DE', 'IT', 'JP'], defenders: ['GB', 'FR', 'RU', 'US', 'CN'] },
+];
 /** A country's war-making capacity: what its war industries turn out. */
 const powerOf = (c) => c.out.reduce((s, v, i) => s + v * (INDUSTRIES[IDS[i]].war ?? 0), 0);
 /**
@@ -235,11 +244,19 @@ function greatPowers(w, y, rng, crashedNow) {
   const [lead, chal] = top;
   const g = (w.great ??= { tension: 0.1, wars: [], ratio: 0, power: {} });
   g.power = Object.fromEntries(top.map((cc) => [cc, r3(pw[cc])]));
+  // The two world wars come on history's dates, between history's powers: only who wins them is this world's.
+  const dated = GREAT_WARS.find((x) => x.from === y && !g.wars.some((v) => v.id === x.id));
+  if (dated && !g.wars.some((x) => x.until == null)) {
+    const has = (cc) => ccs.includes(cc);
+    const aggressors = dated.aggressors.filter(has); const defenders = dated.defenders.filter(has);
+    g.wars.push({ id: dated.id, from: y, until: null, ends: dated.until, dated: true, aggressors, defenders });
+    return { kind: 'greatWar', y, id: dated.id, aggressors, defenders };
+  }
   const war = g.wars.find((x) => x.until == null);
   if (war) {
-    // The war goes on until a side is spent.
+    // The war goes on until a side is spent (a world war, until its date).
     const years = y - war.from;
-    if (rng.next() < 0.1 + years * 0.07 || years >= 8) {
+    if (war.dated ? y >= war.ends : rng.next() < 0.1 + years * 0.07 || years >= 8) {
       const side = (list) => list.reduce((s, cc) => s + (pw[cc] ?? 0), 0);
       const a = side(war.aggressors); const d = side(war.defenders);
       const pA = clamp(a ** 2 / (a ** 2 + d ** 2 + 1e-9), 0.05, 0.95);
@@ -264,6 +281,8 @@ function greatPowers(w, y, rng, crashedNow) {
   if (losers.some((cc) => top.slice(0, 4).includes(cc))) up += 0.008;
   up -= (w.open ?? 0.3) * 0.01;
   if (exhausted) up = Math.min(up, 0);
+  // No great war of this world's own before the world wars are over: they keep their dates.
+  const beforeTheWorldWars = y <= GREAT_WARS.at(-1).until;
   if (w.known.nuclear != null) up *= 0.12;
   g.ratio = r3(ratio);
   // A world war needs industrial armies: steel and railways long enough to arm and move millions.
@@ -272,7 +291,7 @@ function greatPowers(w, y, rng, crashedNow) {
   // Democracies do not start great wars with each other: the aggressor is the strongest autocrat.
   const aggressor = top.slice(0, 4).find(autocrat);
   const deterred = w.known.nuclear != null ? 0.1 : 1;
-  if (industrial && aggressor && g.tension > 0.6 && rng.next() < (g.tension - 0.55) * 0.6 * deterred) {
+  if (industrial && aggressor && !beforeTheWorldWars && g.tension > 0.6 && rng.next() < (g.tension - 0.55) * 0.6 * deterred) {
     // Its autocratic fellows may join it.
     const aggressors = [aggressor, ...top.filter((cc) => cc !== aggressor && autocrat(cc) && autocrat(aggressor) && rng.next() < 0.5)];
     const defenders = top.filter((cc) => !aggressors.includes(cc));

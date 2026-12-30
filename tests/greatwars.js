@@ -1,6 +1,7 @@
 /**
- * Great wars from the world, not the calendar: strength from industry, tension among the powers,
- * the aggressor an autocracy, the bomb a deterrent; History's world wars come when the model's do;
+ * Great wars from the world: strength from industry, tension among the powers, the aggressor an
+ * autocracy, the bomb a deterrent; the two world wars keep history's dates (only who wins is the
+ * world's), and History's world wars come when the model's do;
  * conscription is a law passed in war.
  *
  *   node tests/greatwars.js
