@@ -16,7 +16,7 @@ const tests = {
     for (const cc of ['GB', 'FR', 'DE', 'JP']) assert.notEqual(ins(cc, 'fire', 'captain'), usCaptain, `${cc} fire captain`);
     assert.match(ins('GB', 'fire', 'captain'), /✲/, 'a British watch manager wears impellers');
     assert.match(ins('GB', 'fire', 'chief'), /path/, 'a chief fire officer has a wreath');
-    assert.match(ins('DE', 'fire', 'firefighter'), /#c0392b/, 'a Brandmeister\'s red star');
+    assert.match(ins('DE', 'fire', 'firefighter'), /#c9ced6/, 'a Brandmeister\'s silver star');
   },
   'British police: a superintendent wears a crown, a chief constable crossed tipstaves and a crown'() {
     assert.match(ins('GB', 'police', 'deputyChief'), /♛/);

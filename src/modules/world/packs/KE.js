@@ -195,7 +195,7 @@ export const KE = {
       },
       fire: {
         name: 'County Fire and Rescue Services', employer: (c, s, sn) => `${sn} Fire and Rescue Services`,
-        titles: { recruit: 'Fireman (recruit)', firefighter: 'Fireman', engineer: 'Leading Fireman (driver)', inspector: 'Fire Safety Inspector', investigator: 'Fire Investigator', lieutenant: 'Sub-Officer', captain: 'Station Officer', battalion: 'Divisional Officer', deputyChief: 'Deputy Chief Fire Officer', ...cmd('chief', ['Assistant Director'], 'Chief Fire Officer') },
+        titles: { recruit: 'Fireman (recruit)', firefighter: 'Fireman', engineer: 'Leading Fireman (driver)', inspector: 'Fire Safety Inspector', investigator: 'Fire Investigator', lieutenant: 'Sub-Officer', captain: 'Station Officer', battalion: 'Divisional Officer', deputyChief: 'Assistant Chief Fire Officer', ...cmd('chief', ['Deputy Chief Fire Officer'], 'Chief Fire Officer') },
       },
       ems: {
         name: 'County Emergency Medical Services', employer: (c, s, sn) => `${sn} Emergency Medical Services`,
