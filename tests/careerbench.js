@@ -16,9 +16,9 @@ import { setCurrentCountry } from '../src/core/Locale.js';
 import { careerJudge, leansOnJudges } from '../src/modules/legal/CareerBench.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
-function judge(cc, year, pick) {
+function judge(cc, year, pick, seed = 3) {
   setCurrentCountry(cc);
-  const engine = new Engine({ store: new Store(memory()), rng: new Random(3), modules: MODULES });
+  const engine = new Engine({ store: new Store(memory()), rng: new Random(seed), modules: MODULES });
   const state = engine.newLife({ countryId: cc, startYear: year - 50 });
   state.character.age = 49; engine.ageUp(); state.prompts = [];
   const p = PROFESSIONS.judiciary;
@@ -48,10 +48,13 @@ const tests = {
   },
   'where elections aren\u2019t free the ministry calls; refusing can cost the seat'() {
     try {
-      const { engine, state } = judge('RU', 2015, (ls) => ls[2]);
-      assert.ok(leansOnJudges(state), 'Russia leans on its judges');
-      let call = null;
-      for (let i = 0; i < 25 && !call && state.career.job; i++) { state.prompts = []; engine.ageUp(); call = state.prompts.find((q) => q.type === 'careerBench.pressure'); }
+      // The call comes in a quiet year (few other decisions pending); which years are quiet depends on the life, so a few lives.
+      let engine; let state; let call = null;
+      for (let seed = 3; seed < 9 && !call; seed++) {
+        ({ engine, state } = judge('RU', 2015, (ls) => ls[2], seed));
+        assert.ok(leansOnJudges(state), 'Russia leans on its judges');
+        for (let i = 0; i < 25 && !call && state.career.job; i++) { state.prompts = []; engine.ageUp(); call = state.prompts.find((q) => q.type === 'careerBench.pressure'); }
+      }
       assert.ok(call, 'the telephone call');
       engine.resolvePrompt(call.id, 'judge');
       assert.equal(state.careerBench.refused, 1);
