@@ -20,6 +20,7 @@ const EAST_LAENDER = ['DE-SN', 'DE-TH', 'DE-BB', 'DE-ST', 'DE-MV'];
 import { colonialRuler } from '../modules/world/ColonialForces.js';
 import { PACKS } from '../modules/world/packs/index.js';
 import { branchOf } from '../modules/military/MilitaryEngine.js';
+import { astronautWings as drawnAstronautWings } from './Wings.js';
 const GOLD = '#d4a017';
 const SILVER = '#c9ced6';
 import { policeShield, sheriffStar, fireCross, emsShield, brunswickStar, capStar, polizeistern, rfWreath, flamingGrenade, itEagle, militsiyaCockade } from './Badges.js';
@@ -1097,7 +1098,7 @@ const zucchetto = (color, cross = false, archi = false) => svg(34, `<path d="M6 
 const PURPLE = '#7b2d8b';
 const SCARLET = '#c0182c';
 /** An astronaut's wings: gold wings over a shooting star. */
-const astronautWings = (color = GOLD) => svg(46, `<path d="M23 20 C14 12 8 14 3 12 C8 18 14 20 23 22 Z M23 20 C32 12 38 14 43 12 C38 18 32 20 23 22 Z" fill="${color}"/><circle cx="23" cy="16" r="4.2" fill="none" stroke="${color}" stroke-width="1.6"/><path d="M23 8 L23 30" stroke="${color}" stroke-width="1.6"/>`);
+const astronautWings = (color = GOLD) => drawnAstronautWings(color);
 
 /** Ranks of the Vatican's and Singapore's own services, and the Swiss Guard. */
 /** A railway officer's cap: gold braid bands round the peak (one for an inspector, more up the line); a conductor's cap plate. */

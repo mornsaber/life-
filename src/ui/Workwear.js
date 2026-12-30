@@ -149,13 +149,13 @@ function outfitFor(state, job) {
       if (y < 1919) return null;
       if (y < 1930) return { kind: 'uniform', coat: '#6b4a2b', legs: '#5a4a3a', hat: leatherHelmet(), over: neckerchief(WHITE), buttons: null, rank: null, note: 'A pilot of the 1920s: the leather coat and helmet of the open cockpit.' };
       const cap = /captain|Captain|checkAirman|chiefPilot|dfo|corporatePilot|leadPilot|flightDeptManager|vpFlightOps/.test(lvl(job));
-      return { kind: 'uniform', coat: NAVY, legs: NAVY, hat: peaked(NAVY, NAVY, GOLD, '#1d1d1d', cap ? (is(job, 'chiefPilot', 'dfo', 'vpFlightOps', 'flightDeptManager') ? 2 : 1) : 0), over: shirtTie() + doubleBreast(), buttons: null, rank: 'cuff', note: `Airline uniform, cut on the navy's: rings of gold braid on the cuffs, four for a captain${cap ? ', and gold braid on the peak of the cap' : ''}.` };
+      return { kind: 'uniform', coat: NAVY, legs: NAVY, hat: peaked(NAVY, NAVY, GOLD, '#1d1d1d', cap ? (is(job, 'chiefPilot', 'dfo', 'vpFlightOps', 'flightDeptManager') ? 2 : 1) : 0), over: shirtTie() + doubleBreast(), buttons: null, rank: 'cuff', wings: 'pilot', note: `Airline uniform, cut on the navy's: the company's gold wings on the breast, rings of gold braid on the cuffs, four for a captain${cap ? ', and gold braid on the peak of the cap' : ''}.` };
     }
     case 'flightAttendant': {
       if (y < 1930) return null;
       const coat = y >= 1966 && y < 1980 ? '#2b7fa8' : '#1f2f55';
       const hat = female ? (y < 1960 ? sideCap(coat) : y < 1976 ? pillbox(coat) : '') : y < 1970 ? peaked(coat, coat, GOLD) : '';
-      return { kind: 'uniform', coat, legs: coat, skirt: female, hat, over: female ? (y >= 1976 ? scarf('#c0242f') : neckerchief(WHITE)) : shirtTie(), buttons: SILVER_BTN, rank: 'cuff', note: female ? (y < 1960 ? 'The stewardess\'s suit and cap of the early airlines.' : y < 1976 ? 'The jet age: a fitted suit and pillbox hat.' : 'The cabin crew suit and scarf.') : 'The steward\'s jacket, rings on the cuff.' };
+      return { kind: 'uniform', coat, legs: coat, skirt: female, hat, over: female ? (y >= 1976 ? scarf('#c0242f') : neckerchief(WHITE)) : shirtTie(), buttons: SILVER_BTN, rank: 'cuff', ...(is(job, 'trainee') ? {} : { wings: 'cabin' }), note: female ? (y < 1960 ? 'The stewardess\'s suit and cap of the early airlines.' : y < 1976 ? 'The jet age: a fitted suit and pillbox hat.' : 'The cabin crew suit and scarf.') : 'The steward\'s jacket, rings on the cuff.' };
     }
     case 'merchantMarine': case 'maritimeFaculty': {
       if (is(job, 'thirdMate', 'chiefMate', 'master', 'portCaptain', 'thirdAE', 'firstAE', 'chiefEngineer') || pid === 'maritimeFaculty') return { kind: 'uniform', coat: NAVY, legs: NAVY, hat: peaked(NAVY, NAVY, GOLD, '#1d1d1d', is(job, 'master', 'portCaptain', 'chiefEngineer') ? 1 : 0), over: shirtTie() + doubleBreast(), buttons: null, rank: 'cuff', note: 'A merchant officer\'s reefer jacket and cap; the rings of rank on the cuff (with purple between them for engineers, in the British tradition).' };
