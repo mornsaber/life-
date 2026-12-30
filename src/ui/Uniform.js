@@ -18,7 +18,8 @@ import { commissionRecord } from '../modules/military/ForeignCommissionRank.js';
 import { QUALS } from '../modules/military/Schools.js';
 import { yearNow, setEraYear, periodTitle } from '../modules/world/Eras.js';
 import { getProfession } from '../modules/career/JobTrees.js';
-import { workOutfit, peakBraid, rankShare, volunteerOutfit, assignmentOutfit } from './Workwear.js';
+import { workOutfit, peakBraid, rankShare, assignmentOutfit } from './Workwear.js';
+import { volunteerDress } from './VolunteerDress.js';
 import { departmentPatch } from './Badges.js';
 import { addressOf, badgeTier } from '../modules/career/BadgeNumbers.js';
 import { keepsakeJob, finalBadge } from '../modules/career/Keepsakes.js';
@@ -714,7 +715,7 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   // Detectives' ranks are plain-clothes posts: the CID suit, whatever the assignment.
   const plainRank = civil === 'police' && /^(detective|seniorDetective|detSergeant|detLieutenant|detCaptain|investigator|majorCrimes)$/.test(job?.acting?.levelId ?? job?.levelId ?? '');
   const posting = !vol && !last && civil && (job?.assignment?.id || plainRank) && !dress ? assignmentOutfit(job.assignment?.id ?? 'cid', { y, cc: state.character.countryId ?? 'US', female: state.character.gender === 'female', coat: cloth(state.character.countryId ?? 'US', null, y, civil).coat, service: civil }) : null;
-  const work = vol ? volunteerOutfit(vol.serviceId, vol.rankIndex, { y: vol.year ?? y, cc: vol.cc ?? state.character.countryId ?? 'US', female: state.character.gender === 'female', top: vol.top ?? 6 }) : posting ?? (!last && !civil ? workOutfit(state, job) : null);
+  const work = vol ? volunteerDress(state, vol, y) : posting ?? (!last && !civil ? workOutfit(state, job) : null);
   if (!last && !civil && !work) return '';
   const cc = vol ? vol.cc ?? state.character.countryId ?? 'US' : last?.nation ?? (last ? 'US' : state.character.countryId ?? 'US');
   const branch = last?.branch ?? null;
