@@ -305,7 +305,9 @@ export function periodCurrency(cc, year, currency) {
 
 /** Wars the history engine already tells in its own words (world/History.js). */
 const SCRIPTED = /World War|Crimean|Mexican-American|Franco-Prussian|Spanish-American|Russo-Japanese|^Korean|Vietnam War|^Vietnam Phase|Spanish Civil|Taiping|Boxer|Invasion of Afghanistan|Opium|Union vs|Confederacy|American Civil|Boer|Indian Mutiny|Sepoy|Napoleon/i;
-const scripted = (w) => !w.known && SCRIPTED.test(w.name);
+// The Second Sino-Japanese War (1937-45) is the world war's first front there (History.js sinoJapaneseWar).
+const SCRIPTED_IDS = new Set([130]);
+const scripted = (w) => SCRIPTED_IDS.has(w.id) || (!w.known && SCRIPTED.test(w.name));
 const ours = (w, cc) => w.a.includes(cc) || w.b.includes(cc);
 /** Correlates of War wars starting in a year that a country fought (and history doesn't script). */
 export const warsStarting = (year) => WARS.filter((w) => w.from === year && !scripted(w));

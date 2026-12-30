@@ -64,14 +64,19 @@ const tests = {
     assert.ok(ran, 'someone got onto the programme');
   },
   'running a region: promoted, posted to the hub, the assignment ends in the usual way'() {
-    const { engine, state } = life({ age: 42, levelId: 'opsManager' });
-    const up = _test.nextRung(state.career.job);
-    assert.ok(up, 'a rung above');
-    answer(engine, state, 'expatCareer.regional', 'go', { to: 'SG', region: 'Asia-Pacific', levelId: up.id });
-    assert.equal(state.character.countryId, 'SG');
-    assert.equal(state.career.job.levelId, up.id, 'promoted');
-    assert.equal(state.migration.assignment?.region, 'Asia-Pacific');
-    for (let i = 0; i < 5 && !state.prompts.some((p) => p.type === 'expat.end'); i += 1) { state.stats.health = 95; engine.ageUp(); state.prompts = state.prompts.filter((p) => p.type === 'expat.end'); }
+    // A life whose job (and life) lasts the posting: in some worlds a recession's layoffs end it early, and the assignment with it.
+    let engine; let state;
+    for (const seed of [5, 6, 7, 8, 9, 10]) {
+      ({ engine, state } = life({ seed, age: 42, levelId: 'opsManager' }));
+      const up = _test.nextRung(state.career.job);
+      assert.ok(up, 'a rung above');
+      answer(engine, state, 'expatCareer.regional', 'go', { to: 'SG', region: 'Asia-Pacific', levelId: up.id });
+      assert.equal(state.character.countryId, 'SG');
+      assert.equal(state.career.job.levelId, up.id, 'promoted');
+      assert.equal(state.migration.assignment?.region, 'Asia-Pacific');
+      for (let i = 0; i < 5 && state.career.job && state.character.alive && !state.prompts.some((p) => p.type === 'expat.end'); i += 1) { state.stats.health = 95; engine.ageUp(); state.prompts = state.prompts.filter((p) => p.type === 'expat.end'); }
+      if (state.career.job && state.character.alive) break;
+    }
     const end = state.prompts.find((p) => p.type === 'expat.end');
     assert.ok(end, 'the assignment ends');
     assert.match(end.text, /running Asia-Pacific/);

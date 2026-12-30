@@ -19,7 +19,8 @@ const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ??
 const tests = {
   'NatWest becomes the Royal Bank of Scotland, in the job and the organisation alike'() {
     const engine = new Engine({ store: new Store(memory()), rng: new Random(4), modules: MODULES });
-    const state = engine.newLife({ countryId: 'GB', startYear: 1960 });
+    // On history's dates: where the economy runs itself, this world's governments may have nationalised the banks.
+    const state = engine.newLife({ countryId: 'GB', startYear: 1960, economy: 'historical' });
     state.character.age = 37; engine.ageUp(); state.prompts = [];
     let em;
     for (let i = 0; i < 400 && em?.firmId !== 'natwest'; i += 1) em = createEmployer(new Random(i), state, getProfession('finance'), state.character.regionId);
