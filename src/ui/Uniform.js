@@ -402,6 +402,9 @@ function camoPattern(cc, branch, y) {
   const woodland = { base: '#6b7a4f', spots: ['#3f4a2f', '#6b5236', '#1f2418'], shape: 'blob' };
   if (cc === 'US') {
     if (branch === 'marines' && y >= 2002) return { base: '#5f6b48', spots: ['#3b4a2e', '#86805a', '#2a2a20'], shape: 'pixel' };
+    // The Marines' ERDL "leaf" pattern (Vietnam, 1968, worn until woodland in 1981) and the P44 "frogskin" of the Pacific (1943–45).
+    if (branch === 'marines' && y >= 1968 && y < 1981) return { base: '#6f7d4a', spots: ['#2f4a24', '#7a5a34', '#1d1d16'], shape: 'blob' };
+    if (branch === 'marines' && y >= 1943 && y < 1946) return { base: '#7a8a5a', spots: ['#4f6a38', '#8a6e48', '#3a4a2a'], shape: 'fleck' };
     if (branch === 'airforce' && y >= 2007 && y < 2018) return { base: '#8a8a78', spots: ['#5a5f4e', '#a9a38c', '#3f4236'], shape: 'pixel' };
     if ((branch === 'army' && y >= 2015) || (branch === 'airforce' && y >= 2018)) return { base: '#a39b74', spots: ['#6f6d4a', '#4f4a35', '#c2b58a'], shape: 'blob' };
     if (branch === 'army' && y >= 2005) return { base: '#8e9285', spots: ['#6b6f63', '#b0ad9c', '#5a5c52'], shape: 'pixel' };
@@ -434,6 +437,12 @@ function cloth(cc, branch, y, civil) {
   if (cc === 'FR') return y < 1915 ? { coat: '#2a3a66', legs: '#b3202a' } : y < 1945 ? { coat: '#7b8aa3', legs: '#7b8aa3' } : camo ? { coat: '#6b7a4f', legs: '#6b7a4f', camo: true } : { coat: '#7a7a4a', legs: '#7a7a4a' };
   if (cc === 'RU') return { coat: y < 1917 ? '#3f4a3a' : '#5b6340', legs: '#3a3f35', camo: camo && y >= 1990 };
   if (cc === 'JP') return { coat: y < 1945 ? '#7a6a3a' : '#5f6b4f', legs: y < 1945 ? '#7a6a3a' : '#5f6b4f' };
+  // US Marines in the field: forest-green wool and khaki (1912), herringbone utilities in sage green (1941), the frogskin
+  // reversible in the Pacific (1943–45), OG-107 sateen (1958), ERDL (1968), woodland (1981), MARPAT (2002).
+  if (cc === 'US' && branch === 'marines' && y >= 1912 && y < 1985) {
+    if ((y >= 1943 && y < 1946) || y >= 1968) return { coat: '#6b7a4f', legs: '#6b7a4f', camo: true };
+    return y < 1941 ? { coat: '#4f5a3a', legs: '#4f5a3a' } : y < 1958 ? { coat: '#6e7656', legs: '#6e7656' } : { coat: '#4f5232', legs: '#4f5232' };
+  }
   // America and the rest: Union blue, then olive drab, then camouflage.
   return y < 1902 ? { coat: '#22335e', legs: '#5b7fb0' } : camo ? { coat: '#6b7a4f', legs: '#6b7a4f', camo: true } : { coat: '#5e5e36', legs: '#5e5e36' };
 }

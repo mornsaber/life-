@@ -19,10 +19,11 @@ import { serviceWar, serviceWarFactor, serviceCombatFactor, warContribution } fr
 import { nationalOverseas } from '../world/NationalForces.js';
 import { upOrOut, mustRetire, waiverOpen, stopLoss, holdForWar } from './Separation.js';
 import { postAbroad } from '../world/Posting.js';
+import { marineTheaters } from './USMC.js';
 import { pickFresh } from '../../core/Pools.js';
 import { clamp } from '../../core/Random.js';
 import { addHonor } from '../../core/State.js';
-import { fitsEra } from '../world/Eras.js';
+import { fitsEra, yearNow } from '../world/Eras.js';
 import {
   ranksOf,
   BRANCHES, SPECIALTIES, rankOf, specialtyName, exposureOf, flightHoursOf, isMedical, completeTraining, finishOfficerAcademy, entrySchool, annualActivePay, updateEvaluation, tryPromotion, discharge, RETIREMENT_YEARS, retirementYearsFor, branchOf } from './MilitaryEngine.js';
@@ -107,7 +108,7 @@ export function runDeployment(ctx, svc, { mobilized = false } = {}) {
   const branch = branchOf(svc);
   // At war, your forces go to the war; otherwise to your country's standing missions abroad.
   const war = serviceWar(ctx.state, svc);
-  const peacetime = svc.nation ? historicNationalTheaters(svc.nation, NATIONAL_THEATERS(svc)) : historicTheaters(branch.theater) ?? THEATERS[branch.theater];
+  const peacetime = svc.nation ? historicNationalTheaters(svc.nation, NATIONAL_THEATERS(svc)) : (svc.branch === 'marines' ? marineTheaters(yearNow(ctx.state)) : null) ?? historicTheaters(branch.theater) ?? THEATERS[branch.theater];
   // In a war of history, a real campaign for your country, branch and year (Campaigns.js).
   const campaigns = war ? campaignsFor(ctx.state, svc, war) : [];
   const campaign = campaigns.length && rng.chance(0.85) ? rng.pick(campaigns) : null;

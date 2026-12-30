@@ -567,14 +567,19 @@ export function localizeTerms(text, country) {
   return out;
 }
 
-/** Localize the text between tags of an HTML string (never attributes or button arguments). */
-export function localizeHtml(html, country) {
+/**
+ * Localize the text between tags of an HTML string (never attributes or button arguments).
+ * `moneyCountry`: whose money to show, when it isn't your country's (posted abroad: world/Posting.js).
+ */
+export function localizeHtml(html, country, moneyCountry = country) {
+  if (moneyCountry && moneyCountry !== country) return localizeHtml(String(html).replace(/>([^<]+)</g, (m, text) => `>${localizeMoney(text, moneyCountry)}<`), country, null);
   if (!country || country.id === 'US') return html;
   // <span data-raw>…</span> is shown as written (a foreign degree keeps its school's own name).
   const raw = [];
   const kept = html.replace(/<span data-raw>([^<]*)<\/span>/g, (m) => `\u0000${raw.push(m) - 1}\u0000`);
   // (Apostrophes arrive escaped; terms are written with plain ones.)
-  return kept.replace(/>([^<]+)</g, (m, text) => `>${localizeTerms(localizeMoney(text.replace(/&#39;/g, '\''), country), country).replace(/'/g, '&#39;')}<`).replace(/\u0000(\d+)\u0000/g, (m, i) => raw[Number(i)]);
+  const money = moneyCountry === null ? (t) => t : (t) => localizeMoney(t, country);
+  return kept.replace(/>([^<]+)</g, (m, text) => `>${localizeTerms(money(text.replace(/&#39;/g, '\'')), country).replace(/'/g, '&#39;')}<`).replace(/\u0000(\d+)\u0000/g, (m, i) => raw[Number(i)]);
 }
 
 /* ------------------------------------------------------------------ */

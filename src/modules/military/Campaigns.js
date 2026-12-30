@@ -31,6 +31,7 @@ export const CAMPAIGNS = {
     { id: 'isonzo', name: 'the Isonzo front', from: 1915, until: 1918, nations: ['IT', 'AT'], branches: ['army'], text: 'Twelve battles on the river and the mountains above it.' },
     { id: 'eastern1', name: 'the Eastern Front', from: 1914, until: 1918, nations: ['RU', 'DE', 'AT'], branches: ['army'], text: 'Vast distances, shortages of everything, and winter.' },
     { id: 'mesopotamia', name: 'Mesopotamia', from: 1915, until: 1919, nations: ['GB', 'IN'], branches: ['army'], text: 'Heat, disease and the long advance up the Tigris.' },
+    { id: 'belleau', name: 'Belleau Wood', from: 1918, until: 1919, nations: ['US'], branches: ['marines'], text: 'June 1918: the 4th Marine Brigade through the wheatfield into the wood, and the Germans\' "Teufelshunde".' },
     { id: 'argonne', name: 'the Meuse–Argonne', from: 1918, until: 1919, nations: ['US'], branches: ['army', 'marines'], text: 'The American Expeditionary Forces\' great offensive in the forest.' },
     { id: 'jutland', name: 'the Battle of Jutland', from: 1916, until: 1917, nations: ['GB', 'DE', 'AU'], branches: ['navy'], text: 'The fleets met in the North Sea; ships blew up and the line held.' },
     { id: 'uboat1', name: 'the U-boat war', from: 1915, until: 1919, nations: ['GB', 'US', 'CA', 'DE', 'FR', 'IT'], branches: ['navy'], text: 'Convoys, depth charges, and ships going down at night.' },
@@ -80,6 +81,7 @@ export const CAMPAIGNS = {
     { id: 'desertstorm', name: 'Desert Storm', from: 1990, until: 1992, nations: ['US', 'GB', 'FR', 'SA', 'CA', 'AU', 'IT', 'KW', 'EG'], branches: ['army', 'marines', 'airforce', 'navy'], text: 'Five weeks of air war and a hundred hours on the ground.' },
   ],
   '/Iraq/': [
+    { id: 'fallujah', name: 'Fallujah', from: 2004, until: 2005, nations: ['US', 'GB', 'IQ'], branches: ['marines'], text: 'Operation Phantom Fury: house by house through the city, the heaviest street fighting since Hue.' },
     { id: 'iraq', name: 'the invasion and occupation of Iraq', from: 2003, until: 2012, nations: ['US', 'GB', 'AU', 'PL'], branches: ['army', 'marines', 'airforce', 'navy'], text: 'Baghdad in three weeks, then years of roadside bombs. Fallujah, Basra, Ramadi.' },
   ],
   '/Afghan/': [

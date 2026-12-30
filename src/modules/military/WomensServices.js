@@ -32,7 +32,8 @@ export const WOMENS_SERVICES = {
   US: {
     army: [[1942, 1943, "Women's Army Auxiliary Corps", WAAC_E, WAAC_O], [1943, 1978, "Women's Army Corps", null, null]],
     navy: [[1942, 1948, 'WAVES (Women Accepted for Volunteer Emergency Service)', null, null]],
-    marines: [[1943, 1948, "Marine Corps Women's Reserve", null, null], [1948, 1977, 'Women Marines', null, null]],
+    // The 305 "Marinettes" of 1918: enrolled for clerical duty in Washington, disenrolled in 1919.
+    marines: [[1918, 1919, 'Marine Corps Reserve (Female)', null, null], [1943, 1948, "Marine Corps Women's Reserve", null, null], [1948, 1977, 'Women Marines', null, null]],
     airforce: [[1948, 1976, 'Women in the Air Force (WAF)', null, null]],
     coastguard: [[1942, 1946, 'SPARS (Coast Guard Women\'s Reserve)', null, null]],
   },

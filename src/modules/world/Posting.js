@@ -12,12 +12,26 @@
  * and its language are yours while you're there. Territories count as their
  * country (Guam, Greenland, Gibraltar, the Falklands).
  *
- * state.character.posting = { place, country, countryId, regionId, language, atSea, kind, since, until }
- *   kind: 'deployment' | 'tour' | 'secondment' | 'exercise' | 'mission'
+ * The one standard posting (every service uses postAbroad: the forces, diplomats, colonial and
+ * international civil servants, correspondents, missionaries, peacekeepers, contractors, foreign
+ * commissions):
+ *   - you are physically in the host country: its city on the top bar and flag, its language, and
+ *     money shown in its currency, as its residents see it (postedMoneyCountry);
+ *   - your home stays home: citizenship, tax residence, home region, job, pension record and vote
+ *     (absentee) stay where they were, and no host residency or naturalisation clock starts;
+ *   - a family goes with you on an accompanied tour, not on a combat deployment (`accompanied`);
+ *   - when it ends (or the next posting starts) you are home again, region and all.
+ * A colonial tour (liveAtPosting) is the one kind that moves your household for real: it keeps a
+ * `home` to come back to, its residence is marked `posted` and never counts toward naturalisation,
+ * and it is undone when you come home (or made yours if you settle).
+ *
+ * state.character.posting = { place, country, countryId, regionId, language, atSea, kind, since, until,
+ *   accompanied, homeAt: { countryId, regionId }, v: 2 }
+ *   kind: 'deployment' | 'tour' | 'secondment' | 'exercise' | 'mission' | 'intl' | 'colonial' | 'contract'
  */
 import { COUNTRIES, FOREIGN_CITIES } from './Countries.js';
 import { setNameCountry } from '../../core/State.js';
-import { eraYear } from './Eras.js';
+import { eraYear, yearNow } from './Eras.js';
 /** Capitals built later: the colonial seat was elsewhere (Lagos, not Abuja). */
 const LATER_CITY = { abuja: 1976, yamoussoukro: 1983, lilongwe: 1975, naypyidaw: 2005, islamabad: 1961, tema: 1962, putrajaya: 1999, shahalam: 1978 };
 import { speaks, LANGUAGE_FLUENT } from './Immigration.js';
@@ -42,7 +56,8 @@ const ALIASES = [
   [/Kabul/, 'Afghanistan'], [/Lakenheath|Fylingdales/, 'United Kingdom'], [/Pituffik/, 'Greenland'], [/Rota/, 'Spain'], [/Naples|Aviano|Vicenza/, 'Italy'],
 ];
 /** Territories, and the country they belong to. */
-const TERRITORIES = { Greenland: 'DK', Guam: 'US', 'Puerto Rico': 'US', Gibraltar: 'GB', 'Falkland Islands': 'GB', 'Diego Garcia': 'GB', Okinawa: 'JP', 'New Caledonia': 'FR', 'French Guiana': 'FR', Mayotte: 'FR', Réunion: 'FR', Curaçao: 'NL', Aruba: 'NL' };
+// Approximation: Guantánamo Bay is leased from Cuba but run as an American base (dollars, US law): it counts as the US's.
+const TERRITORIES = { 'Guantánamo Bay': 'US', Guantanamo: 'US', Greenland: 'DK', Guam: 'US', 'Puerto Rico': 'US', Gibraltar: 'GB', 'Falkland Islands': 'GB', 'Diego Garcia': 'GB', Okinawa: 'JP', 'New Caledonia': 'FR', 'French Guiana': 'FR', Mayotte: 'FR', Réunion: 'FR', Curaçao: 'NL', Aruba: 'NL' };
 /** Other spellings of playable countries. */
 const OTHER_NAMES = { 'Democratic Republic of the Congo': 'CD', Turkey: 'TR', 'Republic of Korea': 'KR', Burma: 'MM', UAE: 'AE', 'Gaza': 'PS', 'West Bank': 'PS' };
 /** The playable country a place name belongs to (by name, territory or other spelling). */
@@ -58,10 +73,19 @@ const CITY_HINTS = [
   [/Forward Presence|battlegroup|Rukla/, 'rukla'], [/Forward Presence|battlegroup|Ādaži|Adazi/, 'adazi'], [/Forward Presence|battlegroup|Tapa\b/, 'tapa'],
   [/Forward Presence|battlegroup|Żagań|Zagan/, 'zagan'], [/Forward Presence|battlegroup|Kogălniceanu|Kogalniceanu/, 'kogalniceanu'], [/KFOR|Bondsteel/, 'ferizaj'], [/EUFOR|Butmir/, 'butmir'],
   [/Arifjan/, 'arifjan'], [/Buehring|Ali Al Salem/, 'jahra'], [/Udeid/, 'aludeid'], [/Al Asad/, 'alasad'], [/Erbil|Kurd|Peshmerga/, 'erbil'], [/Bagram/, 'bagram'], [/Incirlik/, 'incirlik'],
+  // American bases abroad, and the town outside the gate. Approximation: Iwakuni (Yamaguchi) has no city of its own here, so
+  // the nearest, Fukuoka; Camp Bastion and Leatherneck in Helmand are lived as Kandahar's.
+  [/Okinawa|Camp Butler|Camp Schwab|Camp Foster|Camp Hansen|Camp Courtney|Camp Kinser|Futenma|Kadena/, 'okinawa'], [/Iwakuni/, 'fukuoka'], [/Yokosuka/, 'yokosuka'], [/Zama|Yokota/, 'tokyo'],
+  [/Humphreys|Osan|Pyeongtaek/, 'pyeongtaek'], [/Mujuk|Pohang/, 'pohang'], [/Bastion|Leatherneck|Helmand|Sangin|Marjah|Garmsir|Lashkar Gah|Kandahar/, 'kandahar'],
+  [/Fallujah|Ramadi|Anbar/, 'alasad'], [/Shanghai/, 'shanghai'], [/Peking|Peiping|Tientsin|Legation Guard/, 'beijing'], [/Nicaragua|Guardia Nacional/, 'managua'],
+  [/Gendarmerie d'Haïti|Haiti/, 'portauprince'], [/Darwin|Rotational Force/, 'darwin'], [/Beirut/, 'beirut'], [/Khe Sanh|Hue\b|Huế/, 'hue'], [/Da Nang/, 'danang'],
   [/Baledogle/, 'baledogle'], [/Lemonnier/, 'djibouti'], [/Agadez|Air Base 201/, 'agadez'], [/Gao\b|MINUSMA/, 'gao'], [/MONUSCO/, 'goma'], [/MINUSCA/, 'bangui'], [/UNMISS/, 'juba'], [/UNFICYP/, 'nicosia'],
 ];
+/** Words in a base's name too common to say which base it is ("Camp", "Naval", "Air"). */
+const GENERIC_WORDS = /^(Camp|Fort|Base|Naval|Air|Army|Station|Marine|Corps|the|of|and|Joint|Garrison|Barracks|Kaserne|Caserma)$/i;
+const ofDay = (id) => !(LATER_CITY[id] > eraYear());
 function cityFor(countryId, place) {
-  const cities = Object.entries(FOREIGN_CITIES).filter(([, c]) => c.country === countryId);
+  const cities = Object.entries(FOREIGN_CITIES).filter(([id, c]) => c.country === countryId && ofDay(id));
   if (!cities.length) return null;
   const s = String(place ?? '');
   const hinted = CITY_HINTS.find(([re, id]) => re.test(s) && FOREIGN_CITIES[id]?.country === countryId);
@@ -69,8 +93,8 @@ function cityFor(countryId, place) {
   const named = cities.find(([, c]) => s.includes(c.name.split(',')[0]));
   if (named) return named[0];
   const bases = Object.values(FORCES[countryId]?.bases ?? {}).flat();
-  const base = bases.find(([, name]) => s.includes(String(name).split(/[ ,(]/)[0]));
-  if (base) return base[0];
+  const base = bases.find(([, name]) => String(name).split(/[ ,()]+/).some((w) => w.length > 3 && !GENERIC_WORDS.test(w) && s.includes(w)));
+  if (base && FOREIGN_CITIES[base[0]]?.country === countryId) return base[0];
   const capital = COUNTRIES[countryId]?.capital;
   return (cities.find(([, c]) => c.name.split(',')[0] === capital) ?? cities[0])[0];
 }
@@ -82,6 +106,8 @@ const AT_SEA = /\bSea\b|Strait|Gulf\b|Pacific|Caribbean|Mediterranean|Atlantic|a
 export function placeCountry(text) {
   const s = String(text ?? '');
   if (AT_SEA.test(s) && !/\bBase\b|\bStation\b|Camp\b/.test(s)) return { country: null, language: null, atSea: true };
+  // Guantánamo Bay and Puerto Rico are American ground (TERRITORIES), whatever country the name also mentions.
+  if (/Guant[aá]namo|Puerto Rico/.test(s)) return { country: 'United States', countryId: 'US', regionId: null, language: 'English', atSea: false };
   const names = { ...Object.fromEntries(Object.values(COUNTRIES).map((c) => [c.name, c.languages?.[0] ?? 'English'])), ...WORLD };
   let country = Object.keys(names).filter((n) => s.includes(n)).sort((a, b) => b.length - a.length)[0] ?? null;
   if (!country) country = ALIASES.find(([re]) => re.test(s))?.[1] ?? null;
@@ -91,15 +117,22 @@ export function placeCountry(text) {
 
 export const postingOf = (state) => state.character?.posting ?? null;
 
-/** Post the player abroad for `years` (a deployment inside the year: 1). */
-export function postAbroad(ctx, { place, kind = 'deployment', years = 1, country = null }) {
+/** Kinds of posting no family comes on: a deployment, an exercise, a peacekeeping or a contract tour in the field. */
+const UNACCOMPANIED = ['deployment', 'exercise'];
+/**
+ * Post the player abroad for `years` (a deployment inside the year: 1). `accompanied`: whether a
+ * family comes too (the default: not on a deployment or exercise, or to a hardship or war-zone post;
+ * otherwise yes).
+ */
+export function postAbroad(ctx, { place, kind = 'deployment', years = 1, country = null, accompanied = null }) {
   const { state } = ctx;
   const id = country ? countryIdOfName(country) : null;
   const where = country ? { country, countryId: id, regionId: id ? cityFor(id, place) : null, language: WORLD[country] ?? COUNTRIES[id]?.languages?.[0] ?? null, atSea: false } : placeCountry(place);
   // A posting to the country you already live in is just work.
   const home = state.character.countryId ?? 'US';
   if (where.countryId === home || where.country === COUNTRIES[home]?.name) return null;
-  state.character.posting = { place, ...where, kind, since: state.character.age, until: state.character.age + years };
+  const family = accompanied ?? !(UNACCOMPANIED.includes(kind) || HARDSHIP.includes(place));
+  state.character.posting = { place, ...where, kind, since: state.character.age, until: state.character.age + years, accompanied: Boolean(family), homeAt: { countryId: home, regionId: state.character.regionId }, v: 2 };
   // Volunteer service at home goes on hold while you're away.
   for (const [id, m] of Object.entries(state.emergency ?? {})) {
     if (id === 'history' || !m || m.onLeave) continue;
@@ -131,7 +164,6 @@ export function postedHousing(state) {
 export function liveAtPosting(ctx, p) {
   const { state } = ctx;
   const to = p.countryId;
-  const ofDay = (id) => !(LATER_CITY[id] > eraYear());
   const city = FOREIGN_CITIES[p.regionId]?.country === to && ofDay(p.regionId) ? p.regionId : Object.values(FOREIGN_CITIES).find((r) => r.country === to && ofDay(r.id))?.id;
   if (!to || !city) return false;
   const from = state.character.countryId ?? 'US';
@@ -139,6 +171,7 @@ export function liveAtPosting(ctx, p) {
   const m = (state.migration ??= { birthCountry: from, residences: {}, languages: {}, history: [] });
   m.residences ??= {};
   p.home = { countryId: from, regionId: state.character.regionId };
+  // An official's right to live there, for the tour: `posted` keeps it off the naturalisation clock (Immigration.js).
   m.residences[to] = { status: 'permanent', visa: 'official', arrived: state.character.age, qualifyingSince: null, posted: true };
   if (to === 'US') delete state.character.countryId; else state.character.countryId = to;
   setNameCountry(to);
@@ -206,6 +239,34 @@ export const postingLabel = (p) => {
   return `${p.countryId ? `${COUNTRIES[p.countryId]?.flag ?? ''} ` : ''}${base}${town && !base.includes(town) ? ` · ${town}` : ''}`;
 };
 
+/**
+ * The money you see while posted: the host country's, as its residents see it (yen on Okinawa,
+ * won at Camp Humphreys); null when you're home, at sea, or living there for real (a colonial tour
+ * already makes it your country). Okinawa under American rule (1945–72) ran on B-yen scrip and,
+ * from 1958, the dollar.
+ */
+export function postedMoneyCountry(state) {
+  const p = postingOf(state);
+  if (!p?.countryId || p.atSea || p.home) return null;
+  // Approximation: the B-yen military scrip of 1945–58 is shown as dollars.
+  const y = yearNow(state);
+  if (p.regionId === 'okinawa' && y != null && y >= 1945 && y < 1972) return 'US';
+  return p.countryId;
+}
+
+/**
+ * An in-progress posting from an older save: fill in what the standard posting now records
+ * (where home is, whether the family came), so it ends and brings you home the same way.
+ */
+export function standardisePosting(state) {
+  const p = postingOf(state);
+  if (!p || p.v === 2) return;
+  p.homeAt ??= p.home ? { ...p.home } : { countryId: state.character.countryId ?? 'US', regionId: state.character.regionId };
+  if (p.accompanied == null) p.accompanied = !(UNACCOMPANIED.includes(p.kind) || HARDSHIP.includes(p.place));
+  if (p.until == null) p.until = (p.since ?? state.character.age) + 1;
+  p.v = 2;
+}
+
 /** Where you physically are: the country and city of a posting, or home. */
 export function whereNow(state) {
   const p = postingOf(state);
@@ -217,10 +278,12 @@ export const PostingModule = {
   id: 'posting',
   // Before military, careers and secondments, so a new posting can start the year an old one ends.
   order: 1.5,
+  init(state) { standardisePosting(state); },
   onAgeUp(ctx) {
     const { state } = ctx;
     const p = postingOf(state);
     if (!p) return;
+    standardisePosting(state);
     // Living there teaches you the language (a ship teaches you nothing of the kind).
     const lang = p.language;
     state.migration ??= { birthCountry: state.character.countryId ?? 'US', residences: {}, languages: {}, history: [] };

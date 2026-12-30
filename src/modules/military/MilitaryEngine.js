@@ -52,6 +52,7 @@ import { yearNow, diplomaExpected, degreesOptional, getEraState } from '../world
 import { eraScale, countryWageFactor } from '../economy/EraEconomy.js';
 import { nationalWageLevel } from '../career/PayGrades.js';
 import { colonialBranchBlock } from '../world/ColonialForces.js';
+import { marineBar, marineSchool } from './USMC.js';
 /** Set by military/ColonialSoldiers.js (avoids an import cycle). */
 export const COMMISSION_BLOCK = { fn: null };
 
@@ -436,6 +437,8 @@ export function enlistmentEligibility(state, branchId, track, component = 'reser
   if (colonialBlock) return { ok: false, reason: colonialBlock };
   // A colonial subject's commission came late (military/ColonialSoldiers.js).
   if (track !== 'enlisted') { const cb = COMMISSION_BLOCK.fn?.(state); if (cb) return { ok: false, reason: cb }; }
+  const marine = marineBar(state, branchId, track);
+  if (marine) return { ok: false, reason: marine };
   if (b.reserveOnly && component === 'active') return { ok: false, reason: `The ${b.name} is a part-time force` };
   if (!branchExists(state, isAbroad(state) ? countryOf(state).id : 'US', branchId)) return { ok: false, reason: `Doesn't exist yet (from ${branchFrom(isAbroad(state) ? countryOf(state).id : 'US', branchId)})` };
   if (isAbroad(state) && branchId === 'army' && component === 'reserve' && armyReserveIsGuard(countryOf(state).id)) return { ok: false, reason: `Part-time soldiers join the ${nationalBranch(countryOf(state).id, 'guard').name}` };
@@ -954,5 +957,7 @@ export const isVeteran = (state) => homeService(state).some((h) => h.discharge !
 export function entrySchool(svc) {
   if (svc.direct) return DIRECT_COMMISSIONS[svc.direct].school;
   if (svc.track === 'warrant') return `${branchOf(svc).basic}, then Warrant Officer Candidate School`;
+  const marine = marineSchool(svc);
+  if (marine) return marine;
   return svc.track === 'officer' ? branchOf(svc).officerSchool : branchOf(svc).basic;
 }
