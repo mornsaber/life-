@@ -36,6 +36,7 @@ import { addLevelGate, leaveJob, promote } from './CareerEngine.js';
 import { hasCredential, grantCredential } from '../credentials/LicensingEngine.js';
 import { CREDENTIALS } from '../credentials/CredentialRegistry.js';
 import { credentialExists } from '../world/Eras.js';
+import { courseSponsorship, noteCourseStarted, syncCourseDegrees } from '../education/SponsoredDegrees.js';
 
 export { compose, VOCATIONS, packFor, vocationOf, peekVocation, setVocationsEnabled } from './vocations/registry.js';
 import { VOCATIONS, packFor, vocationOf, peekVocation } from './vocations/registry.js';
@@ -140,7 +141,9 @@ export function courseOptions(state, pack) {
 function costOf(state, c) {
   const big = ['large', 'enterprise'].includes(state.career?.job?.employer?.size);
   const publicJob = state.career?.job && getProfession(state.career.job.professionId).sector !== 'private';
-  return Math.round((c.cost ?? 0) * ((big || publicJob) && isRequired(c) ? 0.2 : 1));
+  // A degree course (an MBA) may be paid by the employer outright, or in part by its tuition assistance.
+  const paid = courseSponsorship(state, c)?.share ?? 0;
+  return Math.round((c.cost ?? 0) * Math.min((big || publicJob) && isRequired(c) ? 0.2 : 1, 1 - paid));
 }
 /** What finishing a course does beyond the record: optional courses sharpen your work. */
 function courseDone(state, c) {
@@ -158,6 +161,7 @@ function takeCourse(ctx, pack, id) {
   bumpYearly(state, `vocation.course.${pack.id}`);
   const v = vocationOf(state, pack);
   ctx.stat('stress', c.stress ?? 3);
+  noteCourseStarted(state, pack, c);
   if (c.years) {
     v.inCourse = { id: c.id, until: state.character.age + c.years };
     return ctx.log(`You started ${nameOf(state, c)}: ${c.years} year${c.years > 1 ? 's' : ''} alongside the job.`, c.icon ?? '📘', 'info');
@@ -170,6 +174,7 @@ function takeCourse(ctx, pack, id) {
   courseDone(state, c);
   ctx.log(`${c.renew && v.history.includes(c.id) ? 'You renewed' : 'You completed'} ${nameOf(state, c)}.${c.post ? ` You can use the letters ${c.post} now.` : ''}`, c.icon ?? '📘', 'good');
   if (!v.history.includes(c.id)) v.history.push(c.id);
+  syncCourseDegrees(state);
 }
 
 /* ------------------------------------------------------------------ */
@@ -398,6 +403,7 @@ function sentOnCourse(ctx, pack) {
   const odds = profession.sector !== 'private' || ['large', 'enterprise', 'mega'].includes(job.employer?.size) ? 0.95 : 0.7;
   if (!rng.chance(odds)) return;
   bumpYearly(state, `vocation.course.${pack.id}`);
+  noteCourseStarted(state, pack, c, { sent: true });
   if (c.years) { v.inCourse = { id: c.id, until: state.character.age + c.years }; return ctx.log(`${job.employer?.name ?? 'Your employer'} sent you on ${nameOf(state, c)}.`, c.icon ?? '📘', 'info'); }
   if (c.passRate && !rng.chance(clamp(c.passRate + (state.stats.smarts - 60) / 200 + 0.1, 0.3, 0.97))) return ctx.log(`You sat ${nameOf(state, c)} on your employer's account, and failed. Another try next year.`, '📝', 'bad');
   const cred = linkedCredential(state, c);
