@@ -138,7 +138,7 @@ export function sketch(s) {
     freeMovement: s.freeMovement, war: s.war, warChance: s.warChance ?? (['micro', 'pacific', 'caribbean'].includes(s.family) ? 0 : 0.0008), monarchy: s.monarchy,
     immig: s.immig, terms: s.terms, tables: s.tables,
     // The services by name, where the spec gives them (else nation()'s generic names).
-    fire: s.fire, ems: s.ems, prosecution: s.prosecution, prosecutor: s.prosecutor, fireRanks: s.fireRanks, fireHead: s.fireHead,
+    fire: s.fire, ems: s.ems, prosecution: s.prosecution, prosecutor: s.prosecutor, fireRanks: s.fireRanks, fireHead: s.fireHead, fireFamily: s.family,
   };
   for (const k of Object.keys(spec)) if (spec[k] === undefined) delete spec[k];
   const pack = nation(spec);

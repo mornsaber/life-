@@ -6,7 +6,9 @@
  *   ★ star · ✦ the Bath star (a British pip) · ✶ ✷ ✵ ✱ six- and eight-pointed stars · ♛ a crown
  *   (the pattern of the day: see setCrownStyle) · ⚜ the royal arms · ☸ the Ashoka wheel · ✿ ❀ a
  *   flower · ☪ ☾ crescents · ✠ a Maltese cross · ❂ ☀ a sun · 🦅 an eagle · 🍁 a maple leaf ·
- *   ⚔ crossed swords · ⚓ an anchor · ❦ a leaf · ☫ the Islamic Republic of Iran's emblem
+ *   ⚔ crossed swords · ⚓ an anchor · ❦ a leaf · ☫ the Islamic Republic of Iran's emblem · 🌲 Lebanon's cedar · ✲ a fire
+ *   officer's impeller (a hub and six curved blades: the British fire services' "pip", and the
+ *   emblem on Japan's fire ranks)
  */
 const f = (n) => Math.round(n * 100) / 100;
 let crownStyle = 'tudor';
@@ -100,7 +102,21 @@ const iranEmblem = (x, y, r, c) => {
   const arc = (dx, k) => `<path d="M${f(x + dx * 0.25 * r)} ${f(y - r * k)} Q${f(x + dx * r * (0.55 + k * 0.4))} ${f(y)} ${f(x + dx * 0.25 * r)} ${f(y + r * k)}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
   return `${arc(-1, 0.55)}${arc(-1, 0.9)}${arc(1, 0.55)}${arc(1, 0.9)}<rect x="${f(x - r * 0.09)}" y="${f(y - r)}" width="${f(r * 0.18)}" height="${f(r * 1.9)}" fill="${c}"/>`;
 };
+/** A fire service impeller: a ring hub and six blades swept round it. */
+const impeller = (x, y, r, c) => {
+  let d = '';
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3; const b = a + 0.9;
+    const p = (ang, k) => `${f(x + Math.cos(ang) * r * k)} ${f(y + Math.sin(ang) * r * k)}`;
+    d += `M${p(a, 0.32)} Q${p(a + 0.25, 0.85)} ${p(b, 1)} Q${p(a + 0.75, 0.55)} ${p(a + 0.55, 0.32)} Z `;
+  }
+  return `<path d="${d.trim()}" fill="${c}"/><circle cx="${f(x)}" cy="${f(y)}" r="${f(r * 0.3)}" fill="${c}" stroke="rgba(0,0,0,.35)" stroke-width="${f(r * 0.08)}"/>`;
+};
+/** Lebanon's cedar: three tiers of spreading branches over a short trunk. */
+const cedar = (x, y, r, c) => `<path d="M${f(x)} ${f(y - r)} L${f(x + r * 0.45)} ${f(y - r * 0.4)} H${f(x + r * 0.2)} L${f(x + r * 0.75)} ${f(y + r * 0.15)} H${f(x + r * 0.35)} L${f(x + r)} ${f(y + r * 0.7)} H${f(x - r)} L${f(x - r * 0.35)} ${f(y + r * 0.15)} H${f(x - r * 0.75)} L${f(x - r * 0.2)} ${f(y - r * 0.4)} H${f(x - r * 0.45)} Z" fill="${c}"/><rect x="${f(x - r * 0.12)}" y="${f(y + r * 0.7)}" width="${f(r * 0.24)}" height="${f(r * 0.35)}" fill="${c}"/>`;
 const SHAPES = {
+  '🌲': cedar,
+  '✲': impeller,
   '☫': iranEmblem,
   '★': (x, y, r, c) => star(x, y, r, c, 5),
   '✦': (x, y, r, c) => bath(x, y, r * 1.2, c),

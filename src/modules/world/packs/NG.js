@@ -196,7 +196,7 @@ export const NG = {
       },
       fire: {
         name: 'State Fire Service', employer: (c, s, sn) => (s === 'NG-LA' ? 'Lagos State Fire and Rescue Service' : `${sn} State Fire Service`),
-        titles: { recruit: 'Fireman (recruit)', firefighter: 'Fireman', engineer: 'Leading Fireman (driver)', inspector: 'Fire Safety Inspector', investigator: 'Fire Investigator', lieutenant: 'Sub-Officer', captain: 'Station Officer', battalion: 'Divisional Officer', deputyChief: 'Deputy Chief Fire Officer', ...cmd('chief', ['Assistant Controller'], 'Director (Chief Fire Officer)') },
+        titles: { recruit: 'Fireman (recruit)', firefighter: 'Fireman', engineer: 'Leading Fireman (driver)', inspector: 'Fire Safety Inspector', investigator: 'Fire Investigator', lieutenant: 'Sub-Officer', captain: 'Station Officer', battalion: 'Divisional Officer', deputyChief: 'Assistant Chief Fire Officer', ...cmd('chief', ['Deputy Chief Fire Officer'], 'Director (Chief Fire Officer)') },
       },
       ems: {
         name: 'State Ambulance Service', employer: (c, s, sn) => (s === 'NG-LA' ? 'Lagos State Ambulance Service (LASAMBUS)' : `${sn} State Emergency Medical Service`),

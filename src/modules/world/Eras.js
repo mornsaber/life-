@@ -1977,7 +1977,8 @@ const RENAMES = [
   [/\bCrew Manager\b/g, 2006, () => 'Leading Firefighter'], [/\bWatch Manager\b/g, 2006, () => 'Sub-Officer'],
   // Firemen until the 1970s, everywhere English was spoken (after the rank renames above).
   [/\bFirefighters\b/g, 1975, () => 'Firemen'], [/\bFirefighter\b/g, 1975, () => 'Fireman'],
-  [/\bStation Manager\b/g, 2006, () => 'Assistant Divisional Officer'], [/\bGroup Manager\b/g, 2006, () => 'Divisional Officer'], [/\bArea Manager\b/g, 2006, () => 'Senior Divisional Officer'],
+  // Rung for rung (the 2004–06 roles replaced Leading Fireman, Sub-Officer, Station Officer, ADO, DO and SDO in turn).
+  [/\bStation Manager\b/g, 2006, () => 'Station Officer'], [/\bGroup Manager\b/g, 2006, () => 'Assistant Divisional Officer'], [/\bArea Manager\b/g, 2006, () => 'Divisional Officer'],
   // HM Prison Service before Fresh Start (1987) and the governor grades' old names.
   [/\bSupervising Officer\b/g, 1987, () => 'Senior Officer'], [/\bCustodial Manager\b/g, 1987, () => 'Principal Officer'], [/\bGoverning Governor\b/g, 1990, () => 'Governor'],
   [/\bPrison Group Director\b/g, 2017, (y) => (y >= 1990 ? 'Area Manager (Prison Service)' : 'Regional Director (Prisons)')], [/\bChief Executive of the Prison Service\b/g, 1993, (y) => (y >= 1963 ? 'Director General of the Prison Service' : 'Chairman of the Prison Commission')],

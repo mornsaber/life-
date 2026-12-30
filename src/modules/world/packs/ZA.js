@@ -215,7 +215,7 @@ export const ZA = {
       },
       fire: {
         name: 'Municipal Fire and Rescue', employer: (c) => `${metro(c)} Fire and Rescue Service`,
-        titles: { recruit: 'Learner Firefighter', firefighter: 'Firefighter', engineer: 'Senior Firefighter (driver)', inspector: 'Fire Safety Officer', investigator: 'Fire Investigator', lieutenant: 'Platoon Commander', captain: 'Station Commander', battalion: 'Divisional Commander', deputyChief: 'Deputy Chief Fire Officer', ...cmd('chief', ['Senior Divisional Chief'], 'Chief Fire Officer') },
+        titles: { recruit: 'Learner Firefighter', firefighter: 'Firefighter', engineer: 'Senior Firefighter (driver)', inspector: 'Fire Safety Officer', investigator: 'Fire Investigator', lieutenant: 'Platoon Commander', captain: 'Station Commander', battalion: 'Divisional Commander', deputyChief: 'Senior Divisional Chief', ...cmd('chief', ['Deputy Chief Fire Officer'], 'Chief Fire Officer') },
       },
       ems: {
         name: 'Provincial EMS', employer: (c, s, sn) => `${sn} Emergency Medical Services`,

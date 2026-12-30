@@ -17,8 +17,11 @@ const LFB = {
   lieutenant: 'Leading Firefighter', captain: 'Sub Officer', battalion: 'Station Commander', deputyChief: 'Group Commander',
   chief_cmd1: 'Deputy Assistant Commissioner', chief_cmd2: 'Assistant Commissioner', chief_cmd3: 'Deputy Commissioner', chief: 'Commissioner',
 };
+// The Brigade's head has been its Commissioner since 2007 (the Commissioner for Fire and Emergency Planning until the London Fire Commissioner of 2018).
+const LFB_2007 = { chief: 'Commissioner for Fire and Emergency Planning' };
 const RULES = [
   { when: (state, job) => job.professionId === 'fire' && (state.character.countryId ?? 'US') === 'GB' && /London Fire Brigade/.test(job.employer?.name ?? job.employerName ?? '') && yearNow(state) >= 2019, titles: LFB },
+  { when: (state, job) => job.professionId === 'fire' && (state.character.countryId ?? 'US') === 'GB' && /London Fire Brigade/.test(job.employer?.name ?? job.employerName ?? '') && yearNow(state) >= 2007, titles: LFB_2007 },
 ];
 
 /** Put a service's own rank names on the job (once they apply). */

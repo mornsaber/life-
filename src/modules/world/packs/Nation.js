@@ -55,11 +55,43 @@ const SIZE_POP = { mega: 'enterprise', enterprise: 'enterprise', large: 'large',
 const FIRE_RANKS = {
   Spanish: ['Bombero aspirante', 'Bombero', 'Bombero maquinista', 'Inspector de prevención', 'Perito en incendios', 'Teniente', 'Capitán', 'Mayor', 'Subcomandante', 'Comandante', 'Comandante General'],
   French: ['Sapeur-pompier stagiaire', 'Sapeur-pompier', 'Caporal (conducteur)', 'Préventionniste', 'Enquêteur incendie', 'Lieutenant', 'Capitaine', 'Commandant', 'Lieutenant-colonel', 'Colonel', 'Directeur des sapeurs-pompiers'],
+  // Approximation for each list below: the brigades' usual grades, not any one city's regulations.
+  // Austria's and Liechtenstein's professional brigades (Vienna's grades).
+  German: ['Feuerwehrmann (in Ausbildung)', 'Feuerwehrmann', 'Oberfeuerwehrmann (Maschinist)', 'Brandschutzsachverständiger', 'Brandermittler', 'Brandmeister', 'Oberbrandmeister', 'Brandinspektor', 'Brandrat', 'Oberbrandrat', 'Branddirektor'],
+  Italian: ['Allievo vigile del fuoco', 'Vigile del fuoco', 'Vigile esperto (autista)', 'Ispettore antincendi', 'Ispettore investigativo', 'Capo squadra', 'Capo reparto', 'Funzionario', 'Vice comandante', 'Comandante', 'Comandante del Corpo'],
+  Portuguese: ['Bombeiro estagiário', 'Bombeiro de 3.ª classe', 'Bombeiro de 2.ª classe (motorista)', 'Inspetor de segurança contra incêndios', 'Perito de incêndios', 'Subchefe', 'Chefe', 'Oficial bombeiro', 'Adjunto de comando', 'Segundo-comandante', 'Comandante'],
+  // The Soviet pattern's special ranks "of the internal service" (the MVD's fire protection, then the MChS and its neighbours').
+  Russian: ['Ryadovoy vnutrenney sluzhby (stazhyor)', 'Ryadovoy vnutrenney sluzhby (pozharny)', 'Mladshiy serzhant vnutrenney sluzhby (voditel)', 'Inspektor gospozhnadzora', 'Doznavatel (pozharny)', 'Starshiy serzhant vnutrenney sluzhby (komandir otdeleniya)', 'Leytenant vnutrenney sluzhby (nachalnik karaula)', 'Kapitan vnutrenney sluzhby (nachalnik chasti)', 'Mayor vnutrenney sluzhby (nachalnik otryada)', 'Polkovnik vnutrenney sluzhby (nachalnik upravleniya)', 'General-mayor vnutrenney sluzhby (nachalnik glavnogo upravleniya)'],
+  // The Arab states' civil defence: army ranks.
+  Arabic: ['Jundi (civil defence recruit)', 'Jundi (firefighter)', 'Arif (driver)', 'Fire prevention inspector', 'Fire investigator', 'Raqib (crew commander)', 'Mulazim Awwal (station officer)', 'Naqib (station commander)', "Ra'id (sector commander)", 'Muqaddam (deputy director)', null],
+  Swedish: ['Brandman (under utbildning)', 'Brandman', 'Chaufför', 'Brandinspektör', 'Brandutredare', 'Styrkeledare', 'Insatsledare', 'Brandmästare', 'Räddningschef i beredskap', 'Biträdande räddningschef', 'Räddningschef'],
+  Dutch: ['Aspirant brandwacht', 'Manschap', 'Chauffeur/pompbediende', 'Specialist brandveiligheid', 'Brandonderzoeker', 'Bevelvoerder', 'Officier van dienst', 'Hoofdofficier van dienst', 'Sectorhoofd', 'Plaatsvervangend commandant', 'Commandant brandweer'],
+  Danish: ['Brandmand (under uddannelse)', 'Brandmand', 'Brandmand (chauffør)', 'Brandteknisk inspektør', 'Brandefterforsker', 'Holdleder', 'Indsatsleder', 'Beredskabsinspektør', 'Vicebrandchef', 'Viceberedskabschef', 'Beredskabschef'],
+  Norwegian: ['Brannkonstabel (under opplæring)', 'Brannkonstabel', 'Brannkonstabel (sjåfør)', 'Branninspektør', 'Brannetterforsker', 'Røykdykkerleder', 'Utrykningsleder', 'Vaktleder', 'Brannmester', 'Varabrannsjef', 'Brannsjef'],
+  Finnish: ['Palomiesharjoittelija', 'Palomies', 'Palomies (kuljettaja)', 'Palotarkastaja', 'Palontutkija', 'Ylipalomies', 'Paloesimies', 'Palomestari', 'Apulaispalopäällikkö', 'Palopäällikkö', 'Pelastusjohtaja'],
+  Icelandic: ['Slökkviliðsmaður (nemi)', 'Slökkviliðsmaður', 'Slökkviliðsmaður (bílstjóri)', 'Eldvarnaeftirlitsmaður', 'Rannsóknarmaður bruna', 'Varðstjóri', 'Aðalvarðstjóri', 'Deildarstjóri', 'Varaslökkviliðsstjóri', 'Aðstoðarslökkviliðsstjóri', 'Slökkviliðsstjóri'],
+  Estonian: ['Päästja (õppur)', 'Päästja', 'Päästja (autojuht)', 'Ohutusjärelevalve inspektor', 'Tuleuurija', 'Vanempäästja', 'Rühmapealik', 'Komandopealik', 'Päästepiirkonna juht', 'Päästekeskuse juhataja', 'Päästeameti peadirektor'],
+  Latvian: ['Ugunsdzēsējs glābējs (mācībās)', 'Ugunsdzēsējs glābējs', 'Ugunsdzēsējs glābējs (autovadītājs)', 'Ugunsdrošības inspektors', 'Ugunsgrēku izmeklētājs', 'Nodaļas komandieris', 'Maiņas komandieris', 'Daļas komandieris', 'Brigādes komandieris', 'Pārvaldes priekšnieks', 'VUGD priekšnieks'],
+  Lithuanian: ['Ugniagesys gelbėtojas (stažuotojas)', 'Ugniagesys gelbėtojas', 'Ugniagesys gelbėtojas (vairuotojas)', 'Priešgaisrinės priežiūros inspektorius', 'Gaisrų tyrėjas', 'Skyriaus vadas', 'Pamainos vadas', 'Komandos viršininkas', 'Valdybos viršininko pavaduotojas', 'Valdybos viršininkas', 'Departamento direktorius'],
+  Czech: ['Hasič (v přípravě)', 'Hasič', 'Strojník', 'Inspektor požární prevence', 'Vyšetřovatel požárů', 'Velitel družstva', 'Velitel čety', 'Velitel stanice', 'Ředitel územního odboru', 'Ředitel krajského HZS', 'Generální ředitel HZS'],
+  Slovak: ['Hasič (v príprave)', 'Hasič', 'Strojník', 'Inšpektor požiarnej prevencie', 'Vyšetrovateľ požiarov', 'Veliteľ družstva', 'Veliteľ zmeny', 'Veliteľ stanice', 'Riaditeľ okresného riaditeľstva', 'Riaditeľ krajského riaditeľstva', 'Prezident Hasičského a záchranného zboru'],
+  Hungarian: ['Tűzoltó (gyakornok)', 'Tűzoltó', 'Gépjárművezető tűzoltó', 'Tűzvédelmi felügyelő', 'Tűzvizsgáló', 'Rajparancsnok', 'Szolgálatparancsnok', 'Tűzoltóparancsnok', 'Igazgatóhelyettes', 'Katasztrófavédelmi igazgató', 'Országos katasztrófavédelmi főigazgató'],
+  // Romania's IGSU is a military service: army ranks.
+  Romanian: ['Pompier (elev)', 'Pompier (soldat)', 'Caporal (conducător auto)', 'Inspector de prevenire', 'Investigator de incendii', 'Sergent (șef de echipaj)', 'Locotenent (șef de gardă)', 'Căpitan (comandant de subunitate)', 'Maior (adjunct al inspectorului șef)', 'Colonel (inspector șef)', 'Inspector general (general de brigadă)'],
+  Croatian: ['Vatrogasac (pripravnik)', 'Vatrogasac', 'Vatrogasac vozač', 'Inspektor zaštite od požara', 'Istražitelj požara', 'Voditelj odjeljenja', 'Zapovjednik smjene', 'Zapovjednik postrojbe', 'Zamjenik zapovjednika', 'Županijski vatrogasni zapovjednik', 'Glavni vatrogasni zapovjednik'],
+  Serbian: ['Vatrogasac-spasilac (pripravnik)', 'Vatrogasac-spasilac', 'Vatrogasac-spasilac (vozač)', 'Inspektor preventivne zaštite', 'Istražitelj požara', 'Vođa odeljenja', 'Komandir smene', 'Komandir vatrogasne jedinice', 'Načelnik odeljenja', 'Načelnik uprave', 'Načelnik Sektora za vanredne situacije'],
+  Slovene: ['Gasilec (pripravnik)', 'Gasilec', 'Gasilec voznik', 'Inšpektor za požarno varstvo', 'Preiskovalec požarov', 'Vodja skupine', 'Vodja izmene', 'Poveljnik enote', 'Namestnik poveljnika', 'Poveljnik gasilske brigade', 'Generalni direktor Uprave za zaščito in reševanje'],
+  Macedonian: ['Pozharnikar (pripravnik)', 'Pozharnikar', 'Pozharnikar vozach', 'Inspektor za zashtita od pozhar', 'Istrazhuvach na pozhari', 'Vodach na oddelenie', 'Komandir na smena', 'Komandir na edinica', 'Zamenik-komandant', 'Komandant na protivpozharnata edinica', 'Direktor na Direkcijata za zashtita i spasuvanje'],
+  Bulgarian: ['Pozharnikar (stazhant)', 'Pozharnikar', 'Pozharnikar-shofyor', 'Inspektor po pozharna bezopasnost', 'Razsledvach na pozhari', 'Komandir na otdelenie', 'Nachalnik na smyana', 'Nachalnik na rayonna sluzhba', 'Zamestnik-direktor', 'Direktor na regionalna direktsiya', 'Glaven direktor PBZN'],
+  Albanian: ['Zjarrfikës (praktikant)', 'Zjarrfikës', 'Zjarrfikës shofer', 'Inspektor i mbrojtjes nga zjarri', 'Hetues zjarresh', 'Kryetar skuadre', 'Shef turni', 'Komandant i stacionit', 'Zëvendësdrejtor', 'Drejtor rajonal', 'Drejtor i Përgjithshëm'],
 };
-const ENGLISH_FIRE = ['Firefighter (recruit)', 'Firefighter', 'Leading Firefighter (driver)', 'Fire Safety Inspector', 'Fire Investigator', 'Sub-Officer', 'Station Officer', 'Divisional Officer', 'Deputy Chief Fire Officer', 'Assistant Director', null];
+FIRE_RANKS.Bosnian = FIRE_RANKS.Croatian; FIRE_RANKS.Montenegrin = FIRE_RANKS.Serbian; FIRE_RANKS.Belarusian = FIRE_RANKS.Russian;
+/** Families whose services kept the Soviet pattern, whatever their first language. */
+const FAMILY_FIRE = { postSoviet: 'Russian' };
+const ENGLISH_FIRE = ['Firefighter (recruit)', 'Firefighter', 'Leading Firefighter (driver)', 'Fire Safety Inspector', 'Fire Investigator', 'Sub-Officer', 'Station Officer', 'Divisional Officer', 'Assistant Chief Fire Officer', 'Deputy Chief Fire Officer', null];
 const tongue = (s) => (s.languages ?? []).find((l) => FIRE_RANKS[l]) ?? null;
 function fireTitles(s) {
-  const r = s.fireRanks ?? FIRE_RANKS[tongue(s)] ?? ENGLISH_FIRE;
+  const r = s.fireRanks ?? FIRE_RANKS[tongue(s)] ?? FIRE_RANKS[FAMILY_FIRE[s.fireFamily]] ?? ENGLISH_FIRE;
   const head = s.fireHead ?? r[10] ?? `Director-General of the ${s.fire ?? 'Fire Service'}`;
   return { recruit: r[0], firefighter: r[1], engineer: r[2], inspector: r[3], investigator: r[4], lieutenant: r[5], captain: r[6], battalion: r[7], deputyChief: r[8], chief_cmd1: r[9], chief: head };
 }

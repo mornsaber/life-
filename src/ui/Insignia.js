@@ -13,7 +13,7 @@
 import { localAgency } from '../modules/world/LocalAgencies.js';
 import { drawGlyphs, setCrownStyle, swordAlong, batonAlong } from './InsigniaShapes.js';
 import { crownOf } from '../modules/world/Crown.js';
-import { eraYear, PRESENT, getEraState, periodRank, periodText } from '../modules/world/Eras.js';
+import { eraYear, PRESENT, getEraState, periodRank, periodText, periodTitle } from '../modules/world/Eras.js';
 import { stateIdHook } from '../modules/life/StateIdHook.js';
 /** The Länder of the GDR, for the Volkspolizei's badge (world/PeriodRungs.js has its ranks). */
 const EAST_LAENDER = ['DE-SN', 'DE-TH', 'DE-BB', 'DE-ST', 'DE-MV'];
@@ -1299,7 +1299,11 @@ function titleRank(title) {
 }
 
 /** A British fire officer's impellers (a wreath round them for principal officers; a bar beneath for an area manager). */
-const impellers = (n, wreath = false, bar = false) => svg(12 + n * 12 + (wreath ? 8 : 0), `${wreath ? `<path d="M4 12 Q2 28 12 32 M${8 + n * 12 + 12} 12 Q${10 + n * 12 + 14} 28 ${n * 12 + 8} 32" fill="none" stroke="${SILVER}" stroke-width="1.6"/>` : ''}${Array.from({ length: n }, (_, i) => `<text x="${(wreath ? 14 : 10) + i * 12}" y="22" font-size="13" text-anchor="middle" fill="${SILVER}">✲</text>`).join('')}${bar ? `<rect x="${wreath ? 8 : 4}" y="26" width="${n * 12 + 4}" height="2.5" fill="${SILVER}"/>` : ''}`);
+const impellers = (n, wreath = false, bar = false) => {
+  const w = 14 + n * 12 + (wreath ? 10 : 0); const x0 = (w - n * 12) / 2 + 6;
+  const leaves = wreath ? [14, 20, 26].map((yy, i) => `<ellipse cx="${3.4 + i * 0.6}" cy="${yy}" rx="1.2" ry="2.6" fill="${SILVER}" transform="rotate(-20 ${3.4 + i * 0.6} ${yy})"/><ellipse cx="${w - 3.4 - i * 0.6}" cy="${yy}" rx="1.2" ry="2.6" fill="${SILVER}" transform="rotate(20 ${w - 3.4 - i * 0.6} ${yy})"/>`).join('') : '';
+  return svg(w, `${wreath ? `<path d="M5 9 Q2 28 ${w / 2 - 3} 32 M${w - 5} 9 Q${w - 2} 28 ${w / 2 + 3} 32" fill="none" stroke="${SILVER}" stroke-width="1.5"/>${leaves}` : ''}${Array.from({ length: n }, (_, i) => `<text x="${x0 + i * 12}" y="${bar ? 20 : 22}" font-size="12" text-anchor="middle" fill="${SILVER}">✲</text>`).join('')}${bar ? `<rect x="${x0 - 6}" y="25" width="${n * 12}" height="2.5" fill="${SILVER}"/>` : ''}`);
+};
 const epaulettebars = (n) => svg(30, Array.from({ length: n }, (_, i) => `<rect x="5" y="${10 + i * 7}" width="20" height="3.5" rx="1" fill="${SILVER}"/>`).join(''));
 /** British fire and rescue roles. */
 const GB_FIRE = {
@@ -1346,32 +1350,186 @@ const JP_FIRE = {
   chief_cmd1: () => jpFire(GOLD, GOLD, 0, 1), chief_cmd2: () => jpFire(GOLD, GOLD, 0, 2), chief_cmd3: () => jpFire(GOLD, GOLD, 0, 3), chief: () => jpFire(GOLD, GOLD, 0, 4),
 };
 /** British brigades before the 2006 roles: a Leading Firefighter's one bar, a Sub-Officer's two; before 1941, police ranks. */
-const GB_FIRE_OLD = { lieutenant: () => epaulettebars(1), captain: () => epaulettebars(2) };
+const GB_FIRE_OLD = { lieutenant: () => epaulettebars(1), captain: () => epaulettebars(2), battalion: () => impellers(2), deputyChief: () => impellers(3), chief_cmd1: () => impellers(1, true), chief_cmd2: () => impellers(1, true, true), chief_cmd3: () => impellers(2, true), chief: () => impellers(4, true) };
 /** Fire services that wear their country's police or army pattern (Japan, Korea, China, the former Soviet states, India). */
 const FIRE_AS_RANK = { lieutenant: 'sgt', captain: 'lt', battalion: 'capt', deputyChief: 'major', chief_cmd1: 'col', chief_cmd2: '1star', chief_cmd3: '2star', chief: '3star' };
 const RANKED_FIRE = ['JP', 'KR', 'CN', 'TW', 'IN', 'RU'];
 /** The fire insignia for a rung in this country (bugles are the American and Canadian pattern). */
-const FIRE_ALIAS = { helitack: 'lieutenant', division: 'battalion', unitChief: 'deputyChief', siteChief: 'battalion', director: 'chief', vp: 'chief', director_cmd1: 'chief_cmd1', director_cmd2: 'chief_cmd2', director_cmd3: 'chief_cmd3' };
-function fireInsignia(id, country, profession = null) {
-  const y = eraYear();
-  if (country === 'JP' && y >= 1962) return JP_FIRE[FIRE_ALIAS[id] ?? id]?.() ?? null;
-  if (country === 'IT' && y >= 1940) return IT_FIRE[FIRE_ALIAS[id] ?? id]?.() ?? null;
-  if (country === 'ES') return ES_FIRE[FIRE_ALIAS[id] ?? id]?.() ?? null;
-  // Brigades were police branches until the National Fire Service (1941): they wore the police's ranks.
-  if (['GB', 'IE'].includes(country) && y < 1941) { const pid = { lieutenant: 'sergeant', captain: 'lieutenant', battalion: 'captain' }[FIRE_ALIAS[id] ?? id] ?? (FIRE_ALIAS[id] ?? id); return periodCivilBadge('police', pid, 'GB') ?? GB_POLICE[pid]?.() ?? null; }
-  if (['GB', 'IE'].includes(country) && y < 2006 && GB_FIRE_OLD[FIRE_ALIAS[id] ?? id]) return GB_FIRE_OLD[FIRE_ALIAS[id] ?? id]();
-  // A plain firefighter wears rank where the fire service is a ranked (state or galon) service.
-  if (id === 'firefighter' || id === 'engineer') {
-    if (RANKED_FIRE.includes(country) || SHOULDER.includes(country)) return id === 'engineer' ? draw('cpl', country) || null : null;
-    if (GALONS.includes(country)) return id === 'engineer' ? GALON_FIRE.engineer() : chevrons(1, 0, '', RED_CHEVRON);
-  }
-  if (!['GB', 'IE', 'DE', 'AT', 'CH'].includes(country) && !GALONS.includes(country) && !RANKED_FIRE.includes(country) && !SHOULDER.includes(country) && fireRank(id)) return FIRE_DRAW[fireLadder(profession, id)]();
+const FIRE_ALIAS = { helitack: 'lieutenant', division: 'battalion', unitChief: 'deputyChief', siteChief: 'battalion', director: 'chief', vp: 'chief', director_cmd1: 'chief_cmd1', director_cmd2: 'chief_cmd2', director_cmd3: 'chief_cmd3', driver: 'engineer' };
+/** Bugles (speaking trumpets) are the North American pattern: the United States and Canada. */
+const BUGLE_FIRE = ['US', 'CA'];
+/** The fire rungs from the first officer up, in order (the default slide counts along them). */
+const FIRE_RUNGS = ['lieutenant', 'captain', 'battalion', 'deputyChief', 'chief_cmd1', 'chief_cmd2', 'chief_cmd3', 'chief'];
+/**
+ * Fire services the game has no regulations for (the Nordic, Dutch, Baltic, Gulf and many Asian
+ * services): a dark red shoulder slide, silver bars for the crew and station officers, gold stars for
+ * the chief officers. A game convention, not any one service's pattern.
+ */
+const fireSlide = (k) => { const gold = k > 3; const n = gold ? k - 3 : k; return svg(26, `<rect x="5" y="2" width="16" height="32" rx="3" fill="#4a1a1d" stroke="#888"/>${gold ? Array.from({ length: Math.min(5, n) }, (_, i) => `<text x="13" y="${30 - i * 5.6}" font-size="7" text-anchor="middle" fill="${GOLD}">★</text>`).join('') : Array.from({ length: n }, (_, i) => `<rect x="7" y="${28 - i * 4}" width="12" height="2.4" fill="${SILVER}"/>`).join('')}`, 36); };
+/** A German fire officer's shoulder board: stars in silver (the middle grades) or gold (the upper), a gold edge for the senior service. */
+const deBoard = (n, color, edge = false) => svg(Math.max(26, n * 9 + 10), `<rect x="2" y="9" width="${Math.max(26, n * 9 + 10) - 4}" height="16" rx="5" fill="#1d2433" stroke="${edge ? GOLD : '#6a7280'}" stroke-width="${edge ? 1.8 : 0.8}"/>${Array.from({ length: n }, (_, i) => `<text x="${Math.max(26, n * 9 + 10) / 2 - (n - 1) * 4.5 + i * 9}" y="21.4" font-size="9" text-anchor="middle" fill="${color}">✶</text>`).join('')}`);
+/**
+ * Fire ranks read off the title of the day, pattern by pattern. Each row: [title, (cc, year) => badge].
+ *
+ *   British   bars for a Leading Fireman (one; two for a Crew Manager from 2006) and a Sub-Officer;
+ *             impellers (the fire services' pip) for the station officers; impellers in a laurel
+ *             wreath for the principal officers, a bar beneath for the senior divisional and area
+ *             grades. Also Ireland, Australia, New Zealand and the Commonwealth brigades.
+ *             Approximation: brigades and states differ in detail (an Australian Inspector wears
+ *             three impellers here, a Superintendent the wreath).
+ */
+const BRITISH_FIRE = [
+  [/\b(Trainee|Recruit|Probationer|Learner)\b|\((recruit|trainee)\)|\(driver|Driver\)|Driver\/Mechanic|^(Qualified |Competent )?Fire(man|fighter)$/i, () => null],
+  [/Senior Assistant Chief/i, () => impellers(2, true, true)],
+  [/Deputy Assistant Commissioner|Senior Divisional (Officer|Chief|Commander)|Area Manager|Chief Superintendent|Region(al)? (Manager|Commander)/i, () => impellers(1, true, true)],
+  [/Assistant Divisional Officer|Station (Manager|Commander)|Senior Station Officer|^(Fire )?Inspector$/i, () => impellers(3)],
+  [/Assistant Chief( Fire)? Officer|Assistant Commissioner|Assistant (Director|Controller)/i, () => impellers(2, true)],
+  [/Deputy (Chief|Commissioner|Director|National Commander|Firemaster)/i, () => impellers(3, true)],
+  [/Divisional (Fire )?(Officer|Commander|Chief)|Group (Manager|Commander)|District (Officer|Manager|Commander)|Branch Inspector|^Superintendent$|^(Assistant )?Area Commander/i, () => impellers(1, true)],
+  [/^(Senior )?Sub Officer$/i, () => impellers(1)],
+  [/Sub-?Officer|Crew (Manager|Commander)|Platoon Commander|Shift Commander|Sub-Station Officer/i, () => epaulettebars(2)],
+  [/Station Officer|Watch (Manager|Commander)/i, () => impellers(2)],
+  [/^Leading Fire(man|fighter)\b|^Senior Fire(man|fighter)$/i, (cc, y) => epaulettebars(['GB', 'IE'].includes(cc) && y >= 2006 ? 2 : 1)],
+  [/Chief( Fire)? Officer|Commissioner|Firemaster|Chief Executive|National Commander|Director|Controller|Chief of the Fire/i, () => impellers(4, true)],
+];
+/**
+ *   German    the Berufsfeuerwehren (and Vienna's): silver stars for the middle grades (Brandmeister
+ *             to Hauptbrandmeister), gold for the upper (Brandinspektor to Brandamtsrat), gold on a
+ *             gold-edged board for the senior service (Brandrat up). Before the Federal Republic's
+ *             grades, the professional brigades' own names on the same steps; the Feuerschutzpolizei
+ *             (1938–45) and the GDR's Feuerwehr (Volkspolizei ranks) wear the police's pattern.
+ *             Approximation: each Land's boards differ in detail (some add a bar, Bavaria oak leaves).
+ */
+const DE_FIRE_T = [
+  [/anwärter|in Ausbildung|\(Probe\)|^Feuerwehrmann\b/i, () => null],
+  [/^Oberfeuerwehrmann|^Hauptfeuerwehrmann/, (cc) => (cc === 'AT' ? deBoard(1, RED_CHEVRON) : null)],
+  [/^Leitender Branddirektor|^Leiter der Berufsfeuerwehr|^Landesbranddirektor|^Oberbranddirektor/, () => deBoard(4, GOLD, true)],
+  [/^Branddirektor/, () => deBoard(3, GOLD, true)], [/^Brandoberrat|^Oberbrandrat|^Oberbaurat/, () => deBoard(2, GOLD, true)], [/^Brandrat|^Baurat/, () => deBoard(1, GOLD, true)],
+  [/^Brandamtsrat/, () => deBoard(4, GOLD)], [/^Brandamtmann/, () => deBoard(3, GOLD)], [/^Brandoberinspektor|^Oberbrandinspektor/, () => deBoard(2, GOLD)], [/^Brandinspektor/, () => deBoard(1, GOLD)],
+  [/^Hauptbrandmeister/, () => deBoard(3, SILVER)], [/^Oberbrandmeister|^Oberlöschmeister/, () => deBoard(2, SILVER)], [/^Brandmeister|^Löschmeister/, () => deBoard(1, SILVER)],
+];
+/**
+ *   French    the sapeurs-pompiers' army pattern: red chevrons for the sapeur de 1re classe and the
+ *             caporaux, silver bars for the sergents, the adjudant's silver with a red line; the
+ *             officers' silver galons (a lieutenant-colonel's alternate silver and gold), stars for the
+ *             contrôleurs généraux. Belgium, Luxembourg, Monaco and the francophone services alike.
+ */
+const offGalons = (n, alt = false) => svg(30, `<rect x="4" y="3" width="22" height="30" rx="3" fill="#1d2433"/>${Array.from({ length: n }, (_, i) => `<rect x="6" y="${27 - i * 5.4}" width="18" height="3.6" rx=".6" fill="${alt && i % 2 ? GOLD : SILVER}"/>`).join('')}`, 36);
+const FR_FIRE_T = [
+  [/stagiaire|^Sapeur de 2e|^Sapeur(-pompier)?$|^Sapeur-pompier volontaire$/i, () => null],
+  [/^Sapeur/, () => chevrons(1, 0, '', RED_CHEVRON)], [/^Caporal-chef/, () => chevrons(3, 0, '', RED_CHEVRON)], [/^Caporal/, () => chevrons(2, 0, '', RED_CHEVRON)],
+  [/^Sergent-chef/, () => patte([SILVER, SILVER])], [/^Sergent/, () => patte([SILVER])], [/^Adjudant-chef/, () => patte(['r', 'r'])], [/^Adjudant/, () => patte(['r'])], [/^Major$/, () => patte(['r', 'r', 'r'])],
+  [/^Sous-lieutenant|^Aspirant/, () => offGalons(1)], [/^Lieutenant-colonel/, () => offGalons(5, true)], [/^Lieutenant/, () => offGalons(2)], [/^Capitaine/, () => offGalons(3)], [/^Commandant/, () => offGalons(4)],
+  [/^Colonel hors classe/, () => offGalons(5)], [/^Colonel/, () => offGalons(5)],
+  [/Contrôleur général d'État|Général de division|Général commandant/i, () => stars(3, SILVER)], [/Contrôleur général|Général de brigade|^Directeur/i, () => stars(2, SILVER)],
+];
+/**
+ *   Spanish   Latin America's and Andorra's bomberos: red chevrons for the cabos and sargentos, silver
+ *             bars for the company officers, gold for the commanders, stars for the generals.
+ *             Approximation: each country's corps (and Chile's and Peru's volunteer companies) differ.
+ */
+const ES_FIRE_T = [
+  [/aspirante|en prácticas|^Bombero( raso| voluntario)?$|^Seccionario/i, () => null], [/maquinista|conductor/i, () => chevrons(1, 0, '', RED_CHEVRON)],
+  [/^Cabo/, () => chevrons(2, 0, '', RED_CHEVRON)], [/^Sargento/, () => chevrons(3, 0, '', RED_CHEVRON)], [/^Suboficial/, () => chevrons(3, 1, '', RED_CHEVRON)],
+  [/^Subteniente|^Alférez/, () => offGalons(1)], [/^Teniente Brigadier/, () => galons(1)], [/^Teniente( coronel)?/i, (cc, y, t) => (/coronel/i.test(t) ? galons(3) : offGalons(2))], [/^Capitán/, () => offGalons(3)],
+  [/^Mayor|^Brigadier Mayor/, () => galons(2)], [/^Subcomandante/, () => galons(3)], [/^Comandante General|General|^Superintendente/, () => stars(2, GOLD)], [/^Brigadier/, () => galons(2)], [/^(Comandante|Director|Primer Superintendente)/, () => galons(4)],
+];
+/** Brazil's Corpos de Bombeiros Militares and Portugal's bombeiros by title. */
+const PT_FIRE_T = [
+  [/estagiário|recruta|^Bombeiro de 3/i, () => null], [/^Bombeiro de 2/, () => chevrons(1, 0, '', RED_CHEVRON)], [/^Bombeiro de 1/, () => chevrons(2, 0, '', RED_CHEVRON)],
+  [/^Subchefe/, () => chevrons(3, 0, '', RED_CHEVRON)], [/^Chefe/, () => patte([SILVER])], [/^Oficial bombeiro/, () => offGalons(2)], [/^Adjunto de comando/, () => offGalons(3)],
+  [/^Segundo-comandante|^2\.º comandante/, () => offGalons(4)], [/^Comandante nacional|^Presidente/, () => stars(2, SILVER)], [/^Comandante/, () => offGalons(5)],
+];
+/**
+ * Fire services with army or police ranks in the title: Singapore's SCDF, the Arab states' civil
+ * defence (Jundi, Arif, Raqib, Mulazim, Naqib, Ra'id, Muqaddam, Aqid, Amid, Liwa), Switzerland's
+ * brigades (the army's names), the Feuerschutzpolizei and the GDR's Feuerwehr: the rank in the
+ * country's own army or police pattern. [title, rank key].
+ */
+const MIL_FIRE_T = [
+  [/\b(Jundi|Private|Soldat|Feuerwehrmann)\b|^Firefighter \(trainee/i, null],
+  [/Lance Corporal|\bArif\b|Gefreiter|^Corporal|\bKorporal|Unterwachtmeister/i, 'cpl'],
+  [/Staff Sergeant|Raqib Awwal|Oberwachtmeister|Feldweibel|Hauptwachtmeister|Meister der|Warrant Officer/i, 'ssgt'],
+  [/Sergeant|\bRaqib\b|Wachtmeister|^Sergent/i, 'sgt'],
+  [/Lieutenant-?Colonel|Lieutenant Colonel|Muqaddam|Oberstleutnant|Locotenent-colonel/i, 'col'],
+  [/Mulazim Awwal|Oberleutnant|(First |1st )?Lieutenant\b|Mulazim|Leutnant|Unterleutnant|^Locotenent/i, 'lt'],
+  [/Captain|Naqib|Hauptmann|^Căpitan/i, 'capt'],
+  [/Major(?! General)|Ra'?id|Major der|^Maior/i, 'major'],
+  [/\bAqid\b|\bColonel\b|\bOberst\b/i, '1star'],
+  [/Senior Assistant Commissioner|\bAmid\b|Generalmajor|Brigadier|general de brigad/i, '2star'],
+  // Singapore's SCDF commissioners; an Arab civil defence's director-general is a major general (liwa).
+  [/^Commissioner, SCDF|\bLiwa\b|Major General|^Director-General of the (.*Civil Defen[cs]e|Kuwait Fire Force)/i, '3star'],
+];
+/** The Soviet pattern's ranks "of the internal service" (Russia's MChS and its neighbours'), by title. */
+const RU_FIRE_T = [
+  [/General-polkovnik/i, () => board({ zigzag: true, big: 3 })], [/General-leytenant/i, () => board({ zigzag: true, big: 2 })], [/General-mayor/i, () => board({ zigzag: true, big: 1 })],
+  [/Ryadovoy|Ryadovyi/i, () => ''], [/Mladshiy serzhant/i, () => board({ cross: 2 })], [/Starshiy serzhant/i, () => board({ wide: true })], [/Starshina/i, () => board({ wideCross: true })], [/Serzhant/i, () => board({ cross: 3 })],
+  [/Starshiy praporshchik/i, () => board({ vstars: 3, small: 3 })], [/Praporshchik/i, () => board({ small: 2 })],
+  [/Mladshiy leytenant/i, () => board({ gaps: 1, small: 1 })], [/Starshiy leytenant/i, () => board({ gaps: 1, small: 3 })], [/Leytenant/i, () => board({ gaps: 1, small: 2 })], [/Kapitan/i, () => board({ gaps: 1, small: 4 })],
+  [/Mayor/i, () => board({ gaps: 2, big: 1 })], [/Podpolkovnik/i, () => board({ gaps: 2, big: 2 })], [/Polkovnik/i, () => board({ gaps: 2, big: 3 })],
+];
+/** Korea's fire ranks (소방공무원 계급장): silver buds for 소방사 to 소방장, silver flowers for 소방위 to 소방정, gold for 소방준감 up. */
+const KR_FIRE_T = [
+  [/Sobangchonggam/i, () => flowers(4, false, GOLD)], [/Sobangjeonggam/i, () => flowers(3, false, GOLD)], [/Sobangjunggam/i, () => flowers(1, false, GOLD)], [/Sobanggam/i, () => flowers(2, false, GOLD)],
+  [/Sobangjeong/i, () => flowers(4)], [/Sobangryeong/i, () => flowers(3)], [/Sobangkyeong/i, () => flowers(2)], [/Sobangwi/i, () => flowers(1)],
+  [/Sobangjang/i, () => flowers(3, true)], [/Sobanggyo/i, () => flowers(2, true)], [/Sobangsa/i, () => flowers(1, true)],
+];
+const hit = (table, t) => table.find(([re]) => re.test(t));
+/** Which pattern a country's fire service wears (the default slide where none is known). */
+/** The Arab states, whose civil defence and fire services are headed by a general. */
+const ARAB_FIRE = new Set(PACKS.filter((p) => p.country?.languages?.[0] === 'Arabic').map((p) => p.id));
+function firePattern(cc) {
+  if (BUGLE_FIRE.includes(cc)) return 'bugles';
+  if (['GB', 'IE', 'AU', 'NZ'].includes(cc) || (UK_STYLE.includes(cc) && !['IN', 'SG', 'CA', 'HK'].includes(cc))) return 'british';
+  if (['DE', 'AT', 'LI'].includes(cc)) return 'german';
+  if (['JP', 'IT', 'ES', 'KR', 'BR'].includes(cc)) return cc;
+  if (['PT', 'AO', 'MZ', 'GW', 'CV', 'ST'].includes(cc)) return 'portuguese';
+  if (GALONS.includes(cc) && cc !== 'CH') return 'galons';
+  if (RANKED_FIRE.includes(cc) || SHOULDER.includes(cc)) return 'ranked';
+  return 'slide';
+}
+function fireInsignia(id, country, profession = null, title = '') {
+  const y = eraYear() ?? PRESENT;
+  const t = String(title ?? '');
   id = FIRE_ALIAS[id] ?? id;
-  if (['GB', 'IE'].includes(country)) return GB_FIRE[id]?.() ?? null;
-  if (['DE', 'AT', 'CH'].includes(country)) return DE_FIRE[id]?.() ?? null;
-  if (GALONS.includes(country)) return GALON_FIRE[id]?.() ?? null;
-  if (RANKED_FIRE.includes(country) || SHOULDER.includes(country)) return draw(FIRE_AS_RANK[id], country) || null;
-  return fireRank(id) ? FIRE_DRAW[fireLadder(profession, id)]() : null;
+  const pattern = firePattern(country);
+  if (pattern === 'JP' && y >= 1962) return JP_FIRE[id]?.() ?? null;
+  if (pattern === 'IT' && y >= 1940) return IT_FIRE[id]?.() ?? null;
+  if (pattern === 'ES') return ES_FIRE[id]?.() ?? null;
+  if (pattern === 'KR' && hit(KR_FIRE_T, t)) return hit(KR_FIRE_T, t)[1]();
+  // Brazil's military fire corps wear the army's (and the PM's) pattern: chevrons, then stars.
+  if (pattern === 'BR') { const r = brPmRank(/\bBM\b/.test(t) ? t : `${t} BM`); if (r !== undefined) return r; }
+  // Brigades were police branches until the National Fire Service (1941): they wore the police's ranks.
+  if (['GB', 'IE'].includes(country) && y < 1941) { const pid = { lieutenant: 'sergeant', captain: 'lieutenant', battalion: 'captain' }[id] ?? id; return periodCivilBadge('police', pid, 'GB') ?? GB_POLICE[pid]?.() ?? null; }
+  if (pattern === 'bugles') return fireRank(id) ? FIRE_DRAW[fireLadder(profession, id)]() : null;
+  // Read off the title: the country's own words first, then any pattern the title names.
+  const own = pattern === 'german' ? hit(DE_FIRE_T, t) : pattern === 'galons' ? hit(FR_FIRE_T, t) ?? hit(ES_FIRE_T, t) : pattern === 'portuguese' ? hit(PT_FIRE_T, t) : null;
+  if (own) return own[1](country, y, t) || null;
+  const ru = (pattern === 'ranked' || pattern === 'slide') && hit(RU_FIRE_T, t);
+  if (ru) return ru[1]() || null;
+  const de = hit(DE_FIRE_T, t);
+  if (de && pattern !== 'british') return de[1](country, y, t) || null;
+  const mil = pattern !== 'british' && (hit(MIL_FIRE_T, t) || (ARAB_FIRE.has(country) && /^Director-General/.test(t) && [t, '3star']));
+  if (mil && !mil[1]) return null;
+  // On galons a colonel wears the colonel's five (the key's general's stars are for the commonwealth crowns' pattern).
+  if (mil) { const r = GALONS.includes(country) && /\bcolonel\b/i.test(t) && !/locotenent|lieutenant/i.test(t) ? 'col' : mil[1]; return draw(r, country) || fireSlide(Math.min(8, Math.max(1, POLICE_SEQ.indexOf(r) - 2))); }
+  // A British rung below the officers (a Senior Firefighter, a driver) wears none, whatever the title.
+  if (pattern === 'british' && ['recruit', 'firefighter', 'engineer'].includes(id) && !/^Leading Fire/i.test(t)) return null;
+  const br = pattern === 'british' && hit(BRITISH_FIRE, t);
+  if (br) return br[1](country, y, t) || null;
+  if (pattern === 'british') return (['GB', 'IE'].includes(country) && y < 2006 ? GB_FIRE_OLD[id] : GB_FIRE[id])?.() ?? null;
+  if (pattern === 'german') return DE_FIRE[id]?.() ?? null;
+  if (pattern === 'galons' || pattern === 'portuguese') {
+    if (id === 'firefighter' || id === 'recruit') return null;
+    return (id === 'engineer' ? GALON_FIRE.engineer() : GALON_FIRE[id]?.()) ?? null;
+  }
+  if (pattern === 'ranked' || pattern === 'JP' || pattern === 'KR') {
+    if (id === 'firefighter' || id === 'recruit') return null;
+    if (id === 'engineer') return draw('cpl', country) || null;
+    return draw(FIRE_AS_RANK[id], country) || null;
+  }
+  const k = FIRE_RUNGS.indexOf(id);
+  return k >= 0 ? fireSlide(Math.min(8, k + 1)) : null;
 }
 
 /**
@@ -1574,7 +1732,7 @@ function rawJobInsignia(job, profession, country = 'US') {
     if (r) return draw(r, country) || null;
   }
   if (POLICE_LIKE.includes(key)) return draw(policeLadder(profession, id, key), country) || null;
-  if (FIRE_LIKE.includes(key)) return fireInsignia(id, country, profession);
+  if (FIRE_LIKE.includes(key)) return fireInsignia(id, country, profession, periodText(periodTitle(String((job?.titleMap ?? job?.employer?.titleMap)?.[id] ?? localAgency(country, key)?.titles?.[id] ?? profession?.levels?.find((l) => l.id === id)?.title ?? ''), undefined, key)));
   // Ranks along the service's own ladder, so a deputy chief never wears less than the rung below.
   if (EMS_LIKE.includes(key)) return draw(ladderRank(profession, id, 'ems', (x) => emsRank(x), POLICE_SEQ, 'major'), country) || null;
   return null;
@@ -1665,14 +1823,14 @@ function itPoliceRank(t) {
   return hit ? hit[1]() : undefined;
 }
 
-/** Brazilian military police (PM) by title; undefined for the Polícia Civil's plain-clothes rungs. */
+/** Brazilian military police (PM) and military fire corps (BM) by title; undefined for the Polícia Civil's plain-clothes rungs. */
 const brStars = (n, bar = false) => svg(Math.max(18, n * 12 + 6), `${Array.from({ length: n }, (_, i) => `<text x="${9 + i * 12}" y="20" font-size="13" text-anchor="middle" fill="${GOLD}">★</text>`).join('')}${bar ? `<rect x="3" y="25" width="${n * 12 + 2}" height="3" fill="${GOLD}"/>` : ''}`);
 function brPmRank(t) {
-  if (!/\bPM\b|da PM$/.test(t)) return undefined;
+  if (!/\b(PM|BM)\b|da PM$|Corpo de Bombeiros/.test(t)) return undefined;
   const R = [
-    [/^Soldado/, () => null], [/^Cabo/, () => chevrons(2, 0, '', GOLD)], [/^(3º )?Sargento/, () => chevrons(3, 0, '', GOLD)], [/^Subtenente/, () => brStars(1).replace(/★/, '◆')],
-    [/^(2º )?Tenente(?!-)/, () => brStars(1)], [/^1º Tenente/, () => brStars(2)], [/^Capitão/, () => brStars(3)],
-    [/^Major/, () => brStars(1, true)], [/^Tenente-coronel/, () => brStars(2, true)], [/^Coronel|^Comandante-geral/, () => brStars(3, true)],
+    [/^Soldado/, () => null], [/^Cabo/, () => chevrons(2, 0, '', GOLD)], [/^(3º )?Sargento/, () => chevrons(3, 0, '', GOLD)], [/^Subtenente/, () => svg(18, `<text x="9" y="20" font-size="13" text-anchor="middle" fill="${GOLD}">◆</text>`)],
+    [/^(2º |Segundo-)?[Tt]enente(?!-)/, () => brStars(1)], [/^(1º |Primeiro-)[Tt]enente/, () => brStars(2)], [/^Capitão/, () => brStars(3)],
+    [/^Major/, () => brStars(1, true)], [/^Tenente-coronel/, () => brStars(2, true)], [/^Coronel|^Comandante-geral|^Subcomandante-geral/, () => brStars(3, true)],
   ];
   const hit = R.find(([re]) => re.test(t));
   return hit ? hit[1]() : undefined;
@@ -1932,6 +2090,8 @@ function breastBadge(job, key, id, country, y, us) {
     return { svg: policeShield({ gold, rank, number, word, device, tier, eagleTop: key !== 'universityPolice' && key !== 'privatePolice' }), label: `${gold ? 'Gold' : 'Silver'} ${gold && (/detective/i.test(id) || job?.assignment?.id === 'cid') ? 'detective\'s ' : ''}shield${numberNote}`, ...seniority };
   }
   if (fire) {
+    // The Maltese cross breast badge is North America's; brigades elsewhere wear a helmet or cap badge, not drawn here.
+    if (!BUGLE_FIRE.includes(country)) return null;
     if (y < 1870) return ['firefighter', 'engineer', 'recruit'].includes(id) ? { svg: helmetFront(badgeNumber(job, 1, 9)), label: 'Company helmet front' } : undefined;
     return { svg: fireCross({ gold, rank: titled?.word ?? rankWord(id, 'FIREFIGHTER'), number, device }), label: `${gold ? 'Gold' : 'Silver'} Maltese cross${numberNote}`, ...seniority };
   }

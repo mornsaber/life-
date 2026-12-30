@@ -449,6 +449,7 @@ const SERVICES = {
     ...R('Emergency Medical Services', ['City Ambulance Service', 1970]), ...R('Emergency Communications', ['Police and Fire Alarm Telegraph', 1930], ['Radio Dispatch', 1970]),
   ],
   IE: [...R('Garda (Tutor)', ['Garda (senior)', 1990])],
+  NZ: [...R('Fire and Emergency New Zealand', ['Metropolitan Fire Board', 1976], ['New Zealand Fire Service', 2017])],
   AU: [...R('Senior Constable (Tutor)', ['Senior Constable', 1990])],
   IN: [
     ...R('Uttar Pradesh Police', ['North-Western Provinces and Oudh Police', 1902], ['United Provinces Police', 1950]),
@@ -492,6 +493,67 @@ const SERVICES = {
     ...['Sachsen', 'Thüringen', 'Brandenburg', 'Sachsen-Anhalt', 'Mecklenburg-Vorpommern'].flatMap((l) => R(`Polizei ${l}`, [`Polizeiverwaltung ${l}`, 1919], [`Landespolizei ${l}`, 1936], [`Ordnungspolizei (${l})`, 1945, 1936], [`Deutsche Volkspolizei (${l})`, 1990, 1949])),
   ],
 };
+/*
+ * Fire ranks by their day, scoped to the fire service (the sixth value), so a police or council text keeps its words.
+ *   Britain    the 2004–06 roles (Crew, Watch, Station, Group, Area Manager; Brigade Managers) replaced
+ *              Leading Fireman, Sub-Officer, Station Officer, ADO, DO, SDO and the Assistant and Chief
+ *              Officers rung for rung (Eras.js renames the managers; the brigade managers here). Scotland's
+ *              brigades were headed by a Firemaster until 2005. Before about 1920 the Victorian and
+ *              Edwardian brigades' names. Approximation: those names are the Metropolitan Fire Brigade's
+ *              (Engineer, Foreman, Superintendent, Second Officer, Chief Officer); provincial brigades,
+ *              many of them police branches, varied.
+ *   Australia  the state brigades' heads were Chief Officers until the commissioners of the 1990s
+ *              (approximation: the date differs by state; NSW's from the 1990s).
+ *   Germany    the professional brigades' own names before the Federal Republic's career grades, and the
+ *              Feuerschutzpolizei's police ranks (1938–45). Approximation: city brigades' names varied.
+ *   Japan      before the fire services were taken out of the police (1948), the police's fire ranks.
+ */
+const FIRE_ERAS = {
+  GB: [
+    ...R('Crew Manager', ['Engineer', 1920]), ...R('Watch Manager', ['Foreman', 1920]),
+    ...R('Group Manager', ['Superintendent', 1920]), ...R('Area Manager', ['District Superintendent', 1920]),
+    ...R('Assistant Chief Fire Officer', ['Principal Officer', 1920], ['Senior Divisional Officer', 2006]),
+    ...R('Deputy Chief Fire Officer', ['Second Officer', 1920], ['Assistant Chief Officer', 2006]),
+    ...R('Chief Fire Officer', ['Chief Officer', 1948]),
+    ['Chief Fire Officer', 'Firemaster', 2005, 1948, ['GB-SCT']], ['Chief Officer', 'Firemaster', 2005, 1948, ['GB-SCT']],
+  ],
+  AU: [...R('Commissioner', ['Chief Officer', 1990]), ...R('Deputy Commissioner', ['Deputy Chief Officer', 1990]), ...R('Assistant Commissioner', ['Assistant Chief Officer', 1990])],
+  DE: [
+    ...R('Brandmeisteranwärter', ['Feuerwehranwärter', 1938], ['Anwärter der Feuerschutzpolizei', 1945, 1938]),
+    ...R('Brandmeister', ['Feuerwehrmann', 1938], ['Wachtmeister der Feuerschutzpolizei', 1945, 1938]),
+    ...R('Oberbrandmeister (Maschinist)', ['Oberfeuerwehrmann (Maschinist)', 1938], ['Oberwachtmeister der Feuerschutzpolizei (Maschinist)', 1945, 1938]),
+    ...R('Hauptbrandmeister', ['Oberfeuerwehrmann', 1938], ['Hauptwachtmeister der Feuerschutzpolizei', 1945, 1938]),
+    ...R('Brandinspektor', ['Brandmeister', 1938], ['Leutnant der Feuerschutzpolizei', 1945, 1938]),
+    ...R('Brandamtmann', ['Oberbrandmeister', 1938], ['Hauptmann der Feuerschutzpolizei', 1945, 1938]),
+    ...R('Brandrat', ['Brandinspektor', 1938], ['Major der Feuerschutzpolizei', 1945, 1938]),
+    ...R('Brandoberrat', ['Baurat (Brandrat)', 1938], ['Oberstleutnant der Feuerschutzpolizei', 1945, 1938]),
+    ...R('Branddirektor', ['Branddirektor', 1938], ['Oberst der Feuerschutzpolizei', 1945, 1938]),
+    ...R('Leitender Branddirektor', ['Oberbranddirektor', 1938], ['Generalmajor der Feuerschutzpolizei', 1945, 1938]),
+    ...R('Leiter der Berufsfeuerwehr', ['Leiter der Berufsfeuerwehr (Branddirektor)', 1938], ['Kommandeur der Feuerschutzpolizei', 1945, 1938]),
+  ],
+  // New Zealand: the fire boards (to 1976), the New Zealand Fire Service (1976–2017), then FENZ's new names.
+  // Approximation: the boards' chief officers stand in for the national ranks before 1976.
+  NZ: [
+    ...R('District Manager', ['Superintendent', 1976], ['Area Commander', 2017]), ...R('Region Manager', ['Deputy Chief Fire Officer', 1976], ['Fire Region Commander', 2017]),
+    ...R('Deputy National Commander', ['Chief Fire Officer', 1976]), ...R('National Commander', ['Chief Fire Officer (metropolitan board)', 1976]),
+    ...R('Chief Executive, FENZ', ['Inspector of Fire Brigades', 1976], ['Chief Executive and National Commander, NZFS', 2017]),
+  ],
+  // Sweden: brandchefer until the Räddningstjänstlag of 1986, brandförmän until the crew leaders of the 2000s.
+  SE: [...R('Räddningschef', ['Brandchef', 1986]), ...R('Biträdande räddningschef', ['Biträdande brandchef', 1986]), ...R('Styrkeledare', ['Brandförman', 2004])],
+  // The Netherlands: the rank names before the functional names of about 2014 (approximation: the
+  // municipal brigades' usual grades; the safety regions themselves date from 2010).
+  NL: [
+    ...R('Manschap', ['Brandwacht', 2014]), ...R('Chauffeur/pompbediende', ['Hoofdbrandwacht', 2014]), ...R('Bevelvoerder', ['Brandmeester', 2014]),
+    ...R('Officier van dienst', ['Hoofdbrandmeester', 2014]), ...R('Hoofdofficier van dienst', ['Commandeur', 2014]), ...R('Sectorhoofd', ['Adjunct-commandant', 2014]),
+    ...R('Clustercommandant', ['Plaatsvervangend commandant der brandweer', 2014]), ...R('Plaatsvervangend regionaal commandant', ['Commandant der brandweer', 2010]), ...R('Regionaal commandant brandweer', ['Hoofdcommandant der brandweer (grote stad)', 2010]),
+  ],
+  JP: [
+    ...R('Shōbōshi (Firefighter)', ['Shōbōshu (Fireman)', 1948]), ...R('Shōbōfukushichō (Senior Firefighter)', ['Shōbōshu (senior fireman)', 1948]),
+    ...R('Shōbōshichō (Fire Sergeant)', ['Shōbō Kogashira (fire foreman)', 1948]), ...R('Shōbōshireiho (Fire Lieutenant)', ['Shōbōshi (fire officer)', 1948]),
+    ...R('Shōbōshirei (Fire Captain)', ['Shōbō Shirei (fire commander)', 1948]),
+  ],
+};
+for (const [cc, rows] of Object.entries(FIRE_ERAS)) COUNTRY_RUNGS[cc] = [...rows.map(([modern, old, until, from = 0, states = null]) => [modern, old, until, from, states, ['fire', 'airportFire']]), ...(COUNTRY_RUNGS[cc] ?? [])];
 // Rendered text has already turned "Fire and Rescue Service" into "Fire Brigade" before 2004 (Eras.js): match that too.
 const withBrigade = (rows) => rows.flatMap((r) => (/Fire and Rescue Service$/.test(r[0]) ? [r, [r[0].replace(/Fire and Rescue Service$/, 'Fire Brigade'), ...r.slice(1)]] : [r]));
 for (const [cc, rows] of Object.entries(SERVICES)) COUNTRY_RUNGS[cc] = [...withBrigade(rows), ...(COUNTRY_RUNGS[cc] ?? [])];
