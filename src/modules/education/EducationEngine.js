@@ -50,6 +50,7 @@ import { arrive, bannedFrom } from '../world/Migration.js';
 import { showResult } from '../life/ResultCards.js';
 import { yearNow, tuitionEraFactor } from '../world/Eras.js';
 import { eraScale } from '../economy/EraEconomy.js';
+import { mbaFrom } from './BusinessSchools.js';
 
 /** A university by id, or the local stand-in for one of the old school-type ids ('state', 'elite'…). */
 export function resolveSchool(state, id, programId = null, major = null) {
@@ -253,6 +254,8 @@ export function enrollmentEligibility(state, programId, schoolId, major, { apply
   if (eraBlock) return { ok: false, reason: eraBlock };
   // Programmes and majors that didn't exist yet (the MBA before 1908, Computer Science before 1965).
   if (!programIdInEra(state, programId)) return { ok: false, reason: `Not offered yet (from about ${PRESENT_PROGRAM_FROM[programId]})` };
+  // Harvard's MBA was 1908; abroad it came with the post-war business schools (education/BusinessSchools.js).
+  if (['mba', 'jdmba'].includes(programId) && yearNow(state) < mbaFrom(uni?.country ?? homeCountry(state))) return { ok: false, reason: `No MBA here yet (from about ${mbaFrom(uni?.country ?? homeCountry(state))})` };
   if (major && !majorInEra(state, major)) return { ok: false, reason: 'That subject isn\'t taught yet' };
   const segregated = segregationHook?.(state, uni);
   if (segregated) return { ok: false, reason: segregated };
@@ -462,6 +465,12 @@ function fundTuition(ctx, e) {
     notes.push(`$${covered.toLocaleString()} military Tuition Assistance`);
   }
   const job = state.career.job;
+  // A company-paid degree (education/SponsoredDegrees.js): the sponsor pays the lot while you work there.
+  if (due > 0 && e.sponsor && job?.employer.name === e.sponsor.employer) {
+    e.sponsor.paid = (e.sponsor.paid ?? 0) + due;
+    notes.push(`$${due.toLocaleString()} paid by ${job.employer.name}`);
+    due = 0;
+  }
   const benefit = job?.employer.benefits.tuition ?? 0;
   if (due > 0 && benefit > 0 && program.type !== 'vocational') {
     const covered = Math.min(due, benefit, job.employer.budget.left);
@@ -554,6 +563,8 @@ export const EducationEngine = {
         const degree = { type: program.type, programId: e.programId, major: e.major, schoolId: e.schoolId, gpa: e.gpa, year: state.character.age, honors, ...(uni ? { universityId: uni.id, schoolName: uni.name, prestige: uni.prestige, country: uni.country } : {}) };
         // Combined programs (4+1, MD/MPH) confer more than one degree; see academia/HigherEd.js.
         if (e.extraGrants?.length) degree.extraGrants = [...e.extraGrants];
+        if (e.pace === 'part') degree.partTime = true;
+        if (e.sponsor) degree.sponsor = { ...e.sponsor };
         state.education.degrees.push(degree);
         ctx.log(`You graduated from ${uni?.name ?? SCHOOLS[e.schoolId].name}: ${label} (GPA ${e.gpa.toFixed(2)}${honors ? `, ${honors}` : ''})! 🎓`, '🎓', 'milestone');
         ctx.toast(`Graduated: ${label}`, 'good');

@@ -31,6 +31,7 @@ import {
 import { pensionMultiplier, militaryHonors } from '../../modules/military/MedalEngine.js';
 import { serviceLimit, transferEligibility, transferChance, UP_OR_OUT_GRADES, PASSOVER_LIMIT, retirementOutlook, stopLoss, holdName } from '../../modules/military/Separation.js';
 import { serviceOpen } from '../../modules/emergency/abroad/index.js';
+import { volunteerEmblem } from '../VolunteerDress.js';
 import { SERVICES, SERVICE_LIST, joinEligibility, nextRankStatus, rankOfMember } from '../../modules/emergency/EmergencyEngine.js';
 import { getCredential } from '../../modules/credentials/CredentialRegistry.js';
 import { equipmentCard } from './EquipmentView.js';
@@ -395,6 +396,7 @@ export function emergencyView(state) {
       <div class="job-head">
         ${rankBadge(`RANK ${member.rankIndex + 1}`, rank.title, member.rankIndex / (svc.ranks.length - 1), { icon: svc.icon, insignia: volunteerInsignia(svc.id, member.rankIndex, state.character.countryId ?? 'US') })}
         <figure style="margin:0;text-align:center">${uniformSvg(state, { volunteer: { serviceId: svc.id, rankIndex: member.rankIndex, top: svc.ranks.length - 1 }, small: true })}</figure>
+        ${((e) => (e ? `<figure style="margin:0;text-align:center;max-width:90px">${e.svg}<figcaption class="fine muted">${esc(e.label)}</figcaption></figure>` : ''))(volunteerEmblem(state, svc.id, member.rankIndex, svc.ranks.length - 1))}
         <div class="job-meta">
           <p class="muted">${esc(member.unit)} ${member.onLeave ? chip('🪖 Military leave', 'warn') : ''}</p>
           ${kv([['Years', member.years], ['Calls run', member.calls.toLocaleString()], ['Lives saved', member.saves], ['Injuries', member.injuries], ['Unit training budget', `$${member.budget.left.toLocaleString()} left`], member.complaints ? ['Complaints', `<span class="neg">${member.complaints}/3</span>`] : null])}

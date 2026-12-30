@@ -1,56 +1,15 @@
 /**
  * More countries built with nation(): the shipping registries and crewing nations the merchant
- * navy already names (Greece, Panama, Liberia, the Marshall Islands, the Bahamas, Bangladesh),
+ * navy already names (Panama, Liberia, the Marshall Islands, the Bahamas, Bangladesh),
  * Commonwealth realms and kingdoms for the Crown (Jamaica, the Bahamas, Tonga, Bhutan, Oman,
- * Luxembourg), and Portugal, Finland, Chile and Sri Lanka.
+ * Luxembourg), and Finland and Sri Lanka. (Greece, Portugal and Chile are full packs: ../GR.js,
+ * ../PT.js, ../CL.js.)
  */
 import { nation } from '../Nation.js';
 
 const BRIT_ENLISTED = ['Private', 'Lance Corporal', 'Corporal', 'Sergeant', 'Staff Sergeant', 'Warrant Officer Class 2', 'Warrant Officer Class 1', 'Regimental Sergeant Major', 'Force Sergeant Major'];
 const BRIT_OFFICERS = ['Second Lieutenant', 'Lieutenant', 'Captain', 'Major', 'Lieutenant Colonel', 'Colonel', 'Brigadier', 'Major General', 'Lieutenant General', 'General'];
 const BRIT_POLICE = ['Recruit', 'Constable', 'Corporal', 'Sergeant', 'Inspector', 'Assistant Superintendent', 'Superintendent', 'Senior Superintendent', 'Assistant Commissioner', 'Deputy Commissioner'];
-
-export const GR = nation({
-  id: 'GR', name: 'Greece', flag: '🇬🇷', demonym: 'Greek', capital: 'Athens', cur: ['EUR', '€'], ppp: 0.55, languages: ['Greek'], emergency: '112 / 100', retire: 67, informality: 0.22,
-  tax: { allowance: 8636, brackets: [[10000, 0.09], [10000, 0.22], [10000, 0.28], [10000, 0.36], [Infinity, 0.44]], contributions: [['e-EFKA social insurance', 0.1337, 90000]], label: 'AADE (Independent Authority for Public Revenue)', vat: 0.24, corporate: 0.22 },
-  pension: { name: 'e-EFKA pension', short: 'e-EFKA', rate: 0.2, cap: 90000 }, health: { name: 'the National Health System (ESY / EOPYY)', short: 'the ESY', coinsurance: 0.25, oopMax: 2000, wait: 8 },
-  childBenefit: [840, 'Epidoma paidiou'], unemployment: ['Unemployment benefit (DYPA)', 0.35, 6000, 1],
-  names: { male: ['Georgios', 'Konstantinos', 'Ioannis', 'Dimitrios', 'Nikolaos', 'Panagiotis', 'Christos', 'Vasileios', 'Athanasios', 'Michail', 'Evangelos', 'Spyridon'], female: ['Maria', 'Eleni', 'Aikaterini', 'Vasiliki', 'Sofia', 'Angeliki', 'Georgia', 'Dimitra', 'Konstantina', 'Paraskevi', 'Anastasia', 'Christina'], last: ['Papadopoulos', 'Papageorgiou', 'Oikonomou', 'Georgiou', 'Nikolaidis', 'Karagiannis', 'Vlachos', 'Angelopoulos', 'Pappas', 'Dimitriou', 'Makris', 'Antoniou'] },
-  provinceWord: 'Region', provinces: [['GR-I', 'Attica', 3.8], ['GR-B', 'Central Macedonia', 1.8], ['GR-M', 'Crete', 0.62], ['GR-F', 'Ionian Islands', 0.2]],
-  cities: [['athensgr', 'Athens', '🏛️', 'Capital region', 'GR-I', 'large', 3150000, 0.85, 0.8], ['piraeus', 'Piraeus', '🚢', 'Coastal metro', 'GR-I', 'medium', 170000, 0.85, 0.8], ['thessaloniki', 'Thessaloniki', '🌊', 'Major metro', 'GR-B', 'large', 800000, 0.8, 0.72], ['heraklion', 'Heraklion, Crete', '🏺', 'Mid-size city', 'GR-M', 'medium', 180000, 0.8, 0.7], ['corfu', 'Corfu', '🏝️', 'Small town', 'GR-F', 'small', 32000, 0.85, 0.7]],
-  gov: { system: 'parliamentary', head: 'Prime Minister', lower: ['Hellenic Parliament (Vouli)', 300, 'Member of the Hellenic Parliament'], term: 4, parties: ['PASOK / SYRIZA', 'New Democracy'], pardon: 'the President of the Hellenic Republic' },
-  police: { name: 'Hellenic Police (ELAS)', local: (c) => `Hellenic Police — ${c.split(',')[0]} Directorate`, academy: 'the Hellenic Police Academy', head: 'Chief of the Hellenic Police', ranks: ['Police cadet', 'Police Constable (Astifylakas)', 'Sergeant (Archifylakas)', 'Warrant Officer (Anthypastynomos)', 'Lieutenant (Ypastynomos)', 'Captain (Astynomos A)', 'Police Major (Astynomikos Diefthyntis)', 'Police Brigadier', 'Police Major General', 'Police Lieutenant General'] },
-  fire: 'Hellenic Fire Service', ems: 'National Centre for Emergency Care (EKAV)', prosecution: 'Public Prosecutor\'s Office (Eisaggelia)', prosecutor: 'Prosecutor of the Supreme Court', intel: 'National Intelligence Service (EYP)', foreign: 'Ministry of Foreign Affairs', prisons: 'General Secretariat for Crime Policy (prisons)', border: 'Hellenic Coast Guard', post: 'ELTA Hellenic Post', centralBank: 'Bank of Greece',
-  volunteer: { fire: 'volunteer firefighters (Ethelontes Pyrosvestes)' },
-  forces: { army: 'Hellenic Army', navy: 'Hellenic Navy', air: 'Hellenic Air Force', reserve: 'National Guard reserve', academy: 'the Hellenic Army Academy (Evelpidon)', head: 'Chief of the Hellenic National Defence General Staff', conscription: { kind: 'universal', age: 19, months: 12, genders: ['male'], branches: ['army', 'navy', 'airforce'], name: 'Military service (thiteia)', text: 'Greek men serve twelve months, nine on the border or the islands.' }, bases: { army: [['thessaloniki', 'III Army Corps, Thessaloniki']], navy: [['piraeus', 'Salamis Naval Base']], airforce: [['heraklion', 'Souda Bay air base']] }, overseas: [['Cyprus', 'ELDYK (Hellenic Force in Cyprus)']], units: ['Hellenic Army Special Forces', 'Underwater Demolition Command', 'Presidential Guard (Evzones)'] },
-  orders: [['', 'Order of the Phoenix (Knight)'], ['', 'Order of Honour (Commander)'], ['', 'Order of the Phoenix (Grand Commander)'], ['', 'Order of the Redeemer (Grand Cross)']],
-  medals: { top: 'Cross of Valour (Gold)', valour: 'War Cross', service: 'Medal of Military Merit', campaign: 'Commemorative medal for peace operations' },
-  courts: { top: 'Areios Pagos (Supreme Civil and Criminal Court)', high: 'Court of First Instance', appeal: 'Court of Appeal', magistrate: 'Justice of the Peace', appointedBy: 'presidential decree, on the Supreme Judicial Council\'s decision' }, judgeRoute: 'career',
-  edu: { exam: 'Panhellenic examinations', state: 'National and Kapodistrian University of Athens', private: 'American College of Greece', elite: 'National Technical University of Athens', tvet: 'Institute of Vocational Training (IEK)' },
-  immig: { work: 'National work visa', pr: 'Long-term resident permit', natYears: 7, dual: true }, unions: 'GSEE (General Confederation of Greek Workers)', stock: 'Athens Stock Exchange', lender: 'National Bank of Greece', fees: 0,
-  religion: { orthodoxChristian: 88, sunni: 4, catholic: 1, none: 7 }, groups: ['EU', 'RICH_SYSTEMS'],
-});
-
-export const PT = nation({
-  id: 'PT', name: 'Portugal', flag: '🇵🇹', demonym: 'Portuguese', capital: 'Lisbon', cur: ['EUR', '€'], ppp: 0.6, languages: ['Portuguese'], emergency: '112', retire: 66, informality: 0.12,
-  tax: { allowance: 4104, brackets: [[7703, 0.13], [3920, 0.165], [5475, 0.22], [5280, 0.25], [6000, 0.32], [11000, 0.355], [8000, 0.435], [Infinity, 0.48]], contributions: [['Segurança Social', 0.11, null]], label: 'Autoridade Tributária e Aduaneira', vat: 0.23, corporate: 0.21 },
-  pension: { name: 'Segurança Social old-age pension', short: 'the Segurança Social', rate: 0.2375 }, health: { name: 'the Serviço Nacional de Saúde (SNS)', short: 'the SNS', coinsurance: 0.05, oopMax: 600, wait: 8 },
-  childBenefit: [600, 'Abono de família'], unemployment: ['Subsídio de desemprego', 0.65, 14000, 1.5],
-  names: { male: ['João', 'Francisco', 'Santiago', 'Afonso', 'Tomás', 'Duarte', 'Miguel', 'Rodrigo', 'Pedro', 'Rui', 'Nuno', 'José'], female: ['Maria', 'Leonor', 'Matilde', 'Beatriz', 'Carolina', 'Ana', 'Inês', 'Mariana', 'Sofia', 'Rita', 'Catarina', 'Joana'], last: ['Silva', 'Santos', 'Ferreira', 'Pereira', 'Oliveira', 'Costa', 'Rodrigues', 'Martins', 'Sousa', 'Fernandes', 'Gonçalves', 'Gomes'] },
-  provinceWord: 'District', provinces: [['PT-11', 'Lisbon', 2.3], ['PT-13', 'Porto', 1.8], ['PT-08', 'Faro (Algarve)', 0.47], ['PT-20', 'Azores', 0.24]],
-  cities: [['lisbon', 'Lisbon', '🚋', 'Capital region', 'PT-11', 'large', 2900000, 0.9, 0.8], ['porto', 'Porto', '🍷', 'Major metro', 'PT-13', 'large', 1700000, 0.82, 0.72], ['faro', 'Faro, Algarve', '🏖️', 'Mid-size city', 'PT-08', 'medium', 65000, 0.85, 0.7], ['pontadelgada', 'Ponta Delgada, Azores', '🌋', 'Small town', 'PT-20', 'small', 68000, 0.8, 0.65]],
-  gov: { system: 'semi', head: 'Prime Minister', lower: ['Assembleia da República', 230, 'Deputy (deputado)'], term: 4, parties: ['Partido Socialista', 'PSD (Democratic Alliance)'], pardon: 'the President of the Republic' },
-  police: { name: 'Public Security Police (PSP)', local: (c) => `PSP — ${c.split(',')[0]} Metropolitan Command`, academy: 'the Higher Institute of Police Sciences (ISCPSI)', head: 'National Director of the PSP', ranks: ['Agente provisório', 'Agente', 'Agente principal', 'Chefe', 'Subcomissário', 'Comissário', 'Subintendente', 'Intendente', 'Superintendente', 'Superintendente-chefe'] },
-  fire: 'Bombeiros (municipal and volunteer fire brigades)', ems: 'INEM (National Institute of Medical Emergency)', prosecution: 'Ministério Público', prosecutor: 'Procurador-Geral da República', intel: 'Security Intelligence Service (SIS)', foreign: 'Ministry of Foreign Affairs', prisons: 'Directorate-General of Rehabilitation and Prison Services', border: 'AIMA (migration agency)', post: 'CTT Correios de Portugal', centralBank: 'Banco de Portugal',
-  volunteer: { fire: 'Bombeiros Voluntários' },
-  forces: { army: 'Portuguese Army', navy: 'Portuguese Navy', air: 'Portuguese Air Force', reserve: 'Army reserve', academy: 'the Military Academy (Academia Militar)', head: 'Chief of the General Staff of the Armed Forces', ranks: { enlisted: ['Soldado', 'Segundo-cabo', 'Primeiro-cabo', 'Cabo-adjunto', 'Furriel', 'Segundo-sargento', 'Primeiro-sargento', 'Sargento-chefe', 'Sargento-mor'], officer: ['Alferes', 'Tenente', 'Capitão', 'Major', 'Tenente-coronel', 'Coronel', 'Brigadeiro-general', 'Major-general', 'Tenente-general', 'General'] }, bases: { army: [['lisbon', 'Amadora garrison']], navy: [['lisbon', 'Alfeite Naval Base']], airforce: [['pontadelgada', 'Lajes Air Base, Terceira']] }, overseas: [['Central African Republic', 'MINUSCA quick reaction force']], units: ['Commandos', 'Rangers (Operações Especiais)', 'Fuzileiros'] },
-  orders: [['', 'Order of Merit (Knight)'], ['', 'Order of Prince Henry (Officer)'], ['', 'Order of Prince Henry (Commander)'], ['', 'Military Order of the Tower and of the Sword (Grand Cross)']],
-  medals: { top: 'Military Order of the Tower and Sword', valour: 'Medal of Military Valour', service: 'Medal of Military Merit', campaign: 'Commemorative Medal of Overseas Missions' },
-  courts: { top: 'Supreme Court of Justice', high: 'Judicial Court (comarca)', appeal: 'Court of Appeal (Relação)', magistrate: 'Juiz de paz', appointedBy: 'the Superior Council of Magistracy' }, judgeRoute: 'career',
-  edu: { exam: 'Exames nacionais', state: 'University of Lisbon', private: 'Universidade Católica Portuguesa', elite: 'University of Porto', tvet: 'Escola profissional' },
-  immig: { work: 'Residence visa for work', pr: 'Permanent residence', natYears: 5, dual: true }, unions: 'CGTP-IN / UGT', stock: 'PSI (Euronext Lisbon)', lender: 'Caixa Geral de Depósitos', fees: 700,
-  religion: { catholic: 80, evangelical: 3, orthodoxChristian: 1, none: 16 }, groups: ['EU', 'RICH_SYSTEMS'],
-});
 
 export const FI = nation({
   id: 'FI', name: 'Finland', flag: '🇫🇮', demonym: 'Finnish', capital: 'Helsinki', cur: ['EUR', '€'], ppp: 0.85, languages: ['Finnish', 'Swedish'], emergency: '112', retire: 65, informality: 0.02,
@@ -148,28 +107,6 @@ export const BS = nation({
   edu: { exam: 'BGCSE', state: 'University of The Bahamas', private: 'Bahamas Technical and Vocational Institute', elite: 'University of The Bahamas', tvet: 'BTVI' },
   immig: { work: 'Work permit (Department of Immigration)', pr: 'Permanent residence with the right to work', natYears: 10, dual: false }, unions: 'National Congress of Trade Unions', stock: 'BISX', lender: 'Bank of The Bahamas', fees: 1500, groups: ['COMMON_LAW'],
   religion: { evangelical: 35, anglican: 15, catholic: 14, pentecostal: 15, mainline: 10, none: 11 },
-});
-
-export const CL = nation({
-  id: 'CL', name: 'Chile', flag: '🇨🇱', demonym: 'Chilean', capital: 'Santiago', cur: ['CLP', '$'], ppp: 430, languages: ['Spanish'], emergency: '133 / 131 / 132', retire: 65, informality: 0.27,
-  tax: { allowance: 11000000, brackets: [[13000000, 0.04], [21000000, 0.08], [30000000, 0.135], [Infinity, 0.3]], contributions: [['AFP pension account', 0.1, 40000000], ['Fonasa / Isapre health', 0.07, 40000000]], label: 'SII (Servicio de Impuestos Internos)', vat: 0.19, corporate: 0.27 },
-  pension: { name: 'AFP individual pension account and PGU', short: 'your AFP', kind: 'account', rate: 0.1 }, health: { name: 'Fonasa (public) or an Isapre', short: 'Fonasa', coinsurance: 0.2, oopMax: 2000000, wait: 8 },
-  unemployment: ['Seguro de cesantía (AFC)', 0.55, 8000000, 0.5],
-  names: { male: ['Agustín', 'Benjamín', 'Vicente', 'Matías', 'Cristóbal', 'Felipe', 'Sebastián', 'Rodrigo', 'Gonzalo', 'Alejandro', 'Claudio', 'Patricio'], female: ['Sofía', 'Isidora', 'Florencia', 'Josefa', 'Catalina', 'Valentina', 'Francisca', 'Camila', 'Javiera', 'Constanza', 'Paulina', 'Carolina'], last: ['González', 'Muñoz', 'Rojas', 'Díaz', 'Pérez', 'Soto', 'Contreras', 'Silva', 'Martínez', 'Sepúlveda', 'Morales', 'Fuentes'] },
-  provinceWord: 'Region', provinces: [['CL-RM', 'Santiago Metropolitan Region', 8.1], ['CL-VS', 'Valparaíso Region', 1.9], ['CL-MA', 'Magallanes Region', 0.17]],
-  cities: [['santiagocl', 'Santiago', '🏔️', 'Capital region', 'CL-RM', 'large', 6900000, 0.7, 0.62], ['valparaiso', 'Valparaíso', '🎨', 'Coastal metro', 'CL-VS', 'medium', 300000, 0.65, 0.55], ['puntaarenas', 'Punta Arenas', '🐧', 'Small town', 'CL-MA', 'small', 130000, 0.7, 0.55]],
-  gov: { system: 'presidential', head: 'President of Chile', lower: ['Chamber of Deputies', 155, 'Deputy'], upper: ['Senate', 50, 'Senator', true, 8], term: 4, parties: ['Frente Amplio / Socialist Party', 'Chile Vamos / Republicanos'], pardon: 'the President' },
-  police: { name: 'Carabineros de Chile', local: (c) => `Carabineros — ${c.split(',')[0]} Prefecture`, academy: 'the Carabineros Officers\' School', head: 'General Director of Carabineros', ranks: ['Aspirante', 'Carabinero', 'Cabo segundo', 'Cabo primero', 'Sargento segundo', 'Subteniente', 'Teniente', 'Capitán', 'Mayor', 'Teniente coronel'] },
-  // Chile's volunteer brigades: companies led by a Captain (Director for the company's affairs), the Cuerpo by its Comandante, the institution by its Superintendente.
-  fireRanks: ['Aspirante', 'Bombero voluntario', 'Maquinista', 'Inspector de prevención', 'Perito de incendios', 'Teniente', 'Capitán', 'Director de compañía', 'Segundo Comandante', 'Comandante', 'Superintendente'],
-  fire: 'Bomberos de Chile (volunteer)', ems: 'SAMU', prosecution: 'Ministerio Público (Fiscalía)', prosecutor: 'Fiscal Nacional', intel: 'National Intelligence Agency (ANI)', foreign: 'Ministry of Foreign Affairs', prisons: 'Gendarmería de Chile', border: 'PDI (Policía de Investigaciones)', post: 'Correos de Chile', centralBank: 'Banco Central de Chile',
-  volunteer: { fire: 'Bomberos de Chile' },
-  forces: { army: 'Chilean Army', navy: 'Chilean Navy', air: 'Chilean Air Force', reserve: 'Army reserve', academy: 'the Escuela Militar Bernardo O\'Higgins', head: 'Chief of the Joint Staff', conscription: { kind: 'lottery', age: 18, months: 12, share: 0.05, branch: 'army', genders: ['male'], name: 'Servicio Militar', text: 'Service is voluntary first; a lottery fills any shortfall.' }, ranks: { enlisted: ['Soldado conscripto', 'Soldado', 'Cabo', 'Cabo segundo', 'Sargento segundo', 'Sargento primero', 'Suboficial', 'Suboficial mayor', 'Suboficial mayor del Ejército'], officer: ['Subteniente', 'Teniente', 'Capitán', 'Mayor', 'Teniente coronel', 'Coronel', 'General de brigada', 'General de división', 'General de ejército', 'Comandante en jefe'] }, bases: { army: [['santiagocl', 'Santiago garrison'], ['puntaarenas', 'V Army Division, Punta Arenas']], navy: [['valparaiso', 'Valparaíso naval base']], airforce: [['santiagocl', 'El Bosque air base']] }, overseas: [['Cyprus', 'UNFICYP']], units: ['Agrupación de Fuerzas Especiales', 'Infantería de Marina'] },
-  orders: [['', 'Order of Merit (Knight)'], ['', 'Order of Merit (Officer)'], ['', 'Order of Bernardo O\'Higgins (Commander)'], ['', 'Order of Merit (Grand Cross)']],
-  courts: { top: 'Supreme Court of Chile', high: 'Juzgado de garantía', appeal: 'Court of Appeals', magistrate: 'Juez de policía local', appointedBy: 'the President, from the Supreme Court\'s shortlists' }, judgeRoute: 'career',
-  edu: { exam: 'PAES (university entrance test)', state: 'University of Chile', private: 'Pontifical Catholic University of Chile', elite: 'Pontifical Catholic University of Chile', tvet: 'INACAP' },
-  immig: { work: 'Temporary residence for work', pr: 'Residencia definitiva', natYears: 5, dual: true }, unions: 'CUT', stock: 'S&P IPSA (Santiago Stock Exchange)', lender: 'BancoEstado', fees: 4000000,
-  religion: { catholic: 54, evangelical: 14, none: 30, mainline: 2 },
 });
 
 export const LR = nation({
