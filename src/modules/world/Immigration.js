@@ -490,7 +490,8 @@ export function prYearsLeft(state) {
 export function naturalizationYearsLeft(state) {
   const here = state.character.countryId ?? 'US';
   const res = residencyOf(state);
-  if (!res) return null;
+  // A posting's right to live there (a colonial official's) is no road to citizenship (world/Posting.js).
+  if (!res || res.posted) return null;
   const law = IMMIGRATION[here].nat;
   const spouse = state.people?.list?.find((p) => p.alive && p.relation === 'spouse');
   // `fast`: shorter waits for some nationalities (Spain: two years for Ibero-Americans and Filipinos).
@@ -517,7 +518,7 @@ export function heirCitizenships(parentState, child) {
   if (child.citizenships?.length) return { citizenships: [...child.citizenships], born };
   const out = new Set(parentState.character.citizenships ?? [birthCountryOf(parentState)]);
   const rule = IMMIGRATION[born]?.birthright;
-  if (rule === true || (rule?.parentPR && residencesOf(parentState)[born]?.status === 'permanent')) out.add(born);
+  if (rule === true || (rule?.parentPR && residencesOf(parentState)[born]?.status === 'permanent' && !residencesOf(parentState)[born]?.posted)) out.add(born);
   const other = parentState.people?.list?.find((p) => p.id === child.otherParentId);
   const otherCode = nationalityCode(other);
   if (otherCode) out.add(otherCode);

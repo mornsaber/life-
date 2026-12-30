@@ -477,6 +477,7 @@ import { MusicFandomModule } from './life/music/MusicFandom.js';
 import { VillageLifeModule } from './farm/VillageLife.js';
 import { HistoricCityModule } from './life/historiccity/HistoricCity.js';
 import { SponsoredDegreesModule } from './education/SponsoredDegrees.js';
+import { OverseasTourModule } from './world/OverseasTour.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -594,4 +595,5 @@ export const MODULES = [
   VillageLifeModule,
   HistoricCityModule,
   SponsoredDegreesModule,
+  OverseasTourModule,
 ];

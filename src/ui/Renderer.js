@@ -124,7 +124,7 @@ import { obituaryHeadline, lifeStoryFacts } from '../modules/life/LifeStory.js';
 import { obituaryPlacement } from '../modules/life/FameAfter.js';
 import { COUNTRIES, countryOf, localizeHtml, localizeMoney, localizeTerms } from '../modules/world/Countries.js';
 import { branchOf } from '../modules/military/MilitaryEngine.js';
-import { postingLabel } from '../modules/world/Posting.js';
+import { postingLabel, postedMoneyCountry, whereNow } from '../modules/world/Posting.js';
 import { gradeName } from '../modules/career/PayGrades.js';
 import { fameSummary } from '../modules/life/Fame.js';
 import { REACH_LABEL, mediaNow } from '../modules/life/FameOfTheDay.js';
@@ -572,7 +572,8 @@ export class Renderer {
     const el = document.createElement('div');
     el.className = `toast ${kind}`;
     const country = this.engine?.state ? countryOf(this.engine.state) : null;
-    el.textContent = periodIcons(country ? localizeTerms(localizeMoney(tidyText(text), country), country) : tidyText(text));
+    const posted = this.engine?.state && postedMoneyCountry(this.engine.state);
+    el.textContent = periodIcons(country ? localizeTerms(localizeMoney(tidyText(text), posted ? COUNTRIES[posted] : country), country) : tidyText(text));
     this.toastRoot.prepend(el);
     while (this.toastRoot.children.length > 3) this.toastRoot.lastChild.remove();
     setTimeout(() => el.remove(), 3200);
@@ -594,7 +595,7 @@ export class Renderer {
     // Pressing a button re-renders the page: keep the reader where they were (age-up and tab changes scroll to the top themselves).
     const win = this.root.ownerDocument?.defaultView;
     const scrollY = win?.scrollY ?? 0;
-    this.root.innerHTML = flagEmojiInPage(localizeHtml(fixMoneySigns(this.html(state)), state ? countryOf(state) : null));
+    this.root.innerHTML = flagEmojiInPage(localizeHtml(fixMoneySigns(this.html(state)), state ? countryOf(state) : null, state && postedMoneyCountry(state) ? COUNTRIES[postedMoneyCountry(state)] : undefined));
     for (const d of this.root.querySelectorAll('details[data-key]')) if (d.dataset.key in this.disclosures) d.open = this.disclosures[d.dataset.key];
     this.restoreFocus(focusKey, state);
     if (win && scrollY && Math.abs((win.scrollY ?? 0) - scrollY) > 1) win.scrollTo(0, scrollY);
@@ -842,7 +843,7 @@ export class Renderer {
 
   /** The flag of the country you're in now (its flag of the day), beside your money. */
   hereFlag(state) {
-    const cc = state.character.countryId ?? 'US';
+    const cc = whereNow(state).countryId;
     const name = eraCountryName(cc, COUNTRIES[cc]?.name ?? cc);
     return `<span class="here-flag" title="${esc(name)}" aria-label="In ${esc(name)}">${flagImg(cc)}</span>`;
   }
