@@ -72,8 +72,10 @@ function decide(promptId, optionId) {
 }
 engine.bus.on('ageUp', () => window.scrollTo({ top: 0 }));
 
-function startNewLife(form) {
+function startNewLife(form, pick = null) {
   const data = new FormData(form);
+  // One tap from the challenge panel: today's (or this week's) challenge life.
+  if (pick) data.set('challenge', pick);
   const gender = data.get('gender');
   renderer.panel = null;
   engine.newLife({
@@ -244,7 +246,7 @@ function handleAction(el) {
       return pool.length ? decide(p.id, pool[Math.floor(Math.random() * pool.length)].id) : undefined;
     }
     case 'engine.newLife':
-      return startNewLife(el.closest('form'));
+      return startNewLife(el.closest('form'), ['daily', 'weekly'].includes(arg) ? arg : null);
     case 'engine.abandon':
       renderer.panel = null;
       if (arg === 'skipConfirm' || window.confirm('Abandon this life and start over? This cannot be undone.')) engine.abandonLife();

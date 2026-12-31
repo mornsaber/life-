@@ -25,6 +25,7 @@ import { flagImg } from './Flags.js';
 import { flagSpec } from './Flags.js';
 import { ribbonFor } from './DressRules.js';
 import { promptCategory, shortText, surpriseOptions } from './PromptCards.js';
+import { datedChallengesPanel } from './views/ChallengeLifeCards.js';
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ESCAPES[c]);
@@ -548,12 +549,13 @@ export function newLifeForm(rngName) {
             <label class="country-pick">House<select name="houseCountry" id="house-country">${crowns.house}</select></label>
             <p class="fine">Hohenzollern (Germany), Orléans (France), Savoy (Italy), Habsburg (Austria), Romanov (Russia), Orléans-Braganza (Brazil), Hohenzollern-Sigmaringen (Romania). Win back the throne in a referendum, or live with the claim.</p>`)}
         </div>
+        ${datedChallengesPanel()}
         <details class="disclosure more-options"><summary>⚙️ More options: difficulty and challenges</summary><div class="disclosure-body">
           <fieldset class="gender">
             <legend>Difficulty</legend>
             ${Object.entries(DIFFICULTIES).filter(([id]) => id !== 'royal').map(([id, d]) => `<label title="${esc(d.desc)}"><input type="radio" name="difficulty" value="${id}"${id === 'normal' ? ' checked' : ''}> ${d.icon} ${esc(d.name)}</label>`).join('')}
           </fieldset>
-          <label class="country-pick">Challenge<select name="challenge"><option value="">None — just live</option><optgroup label="Scenarios (a fixed start: overrides the choices above)">${Object.entries(CHALLENGES).filter(([, c]) => c.scenario).map(([id, c]) => `<option value="${id}">${c.icon} ${esc(c.name)}: ${esc(c.desc)}</option>`).join('')}</optgroup><optgroup label="Goals">${Object.entries(CHALLENGES).filter(([, c]) => !c.scenario).map(([id, c]) => `<option value="${id}">${c.icon} ${esc(c.name)}: ${esc(c.desc)}</option>`).join('')}</optgroup></select></label>
+          <label class="country-pick">Challenge<select name="challenge"><option value="">None — just live</option><optgroup label="Scenarios (a fixed start: overrides the choices above)">${Object.entries(CHALLENGES).filter(([, c]) => c.scenario && !c.dated).map(([id, c]) => `<option value="${id}">${c.icon} ${esc(c.name)}: ${esc(c.desc)}</option>`).join('')}</optgroup><optgroup label="Goals">${Object.entries(CHALLENGES).filter(([, c]) => !c.scenario).map(([id, c]) => `<option value="${id}">${c.icon} ${esc(c.name)}: ${esc(c.desc)}</option>`).join('')}</optgroup></select></label>
           <label class="check"><input type="checkbox" name="bornFree"> 🕊️ Always born free (before abolition, a Black child born in a slave society may otherwise be born enslaved, as history would have it)</label>
           <label class="check"><input type="checkbox" name="sandbox"> 🧪 Sandbox: edit your money and stats as you play (not in the Hall of Fame)</label>
         </div></details>
