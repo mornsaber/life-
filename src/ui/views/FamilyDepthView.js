@@ -8,6 +8,7 @@ import { siblingsOf, word } from '../../modules/people/Siblinghood.js';
 import { familyFirmOf, firmLabel, healthWord } from '../../modules/business/FamilyFirm.js';
 import { underOneRoofCard } from './UnderOneRoofCard.js';
 import { guardianshipCard } from './GuardianshipCard.js';
+import { earlyYearsCard } from './EarlyYearsCard.js';
 
 const rivalryWord = (r) => (r >= 65 ? 'fierce rivals' : r >= 40 ? 'competitive' : r >= 20 ? 'easy' : 'no rivalry left');
 
@@ -42,4 +43,4 @@ function firmCard(state) {
   ]), { icon: f.kind === 'farm' ? '🚜' : '🏪', open: false });
 }
 
-export const familyDepthCards = (state) => `${siblingsCard(state)}${firmCard(state)}${underOneRoofCard(state)}${guardianshipCard(state)}`;
+export const familyDepthCards = (state) => `${siblingsCard(state)}${firmCard(state)}${underOneRoofCard(state)}${guardianshipCard(state)}${earlyYearsCard(state)}`;
