@@ -44,9 +44,34 @@ export function quietChoice(prompt) {
   return [PREFER[prompt.type], ...QUIET].map((id) => enabled.find((o) => o.id === id)).find(Boolean)?.id ?? null;
 }
 
-/** Decisions per year the player wants to see: every one, or a cap with low-stakes ones handled quietly. */
+/**
+ * How much a decision matters, for a busy year: 3 for the ones that change a life (service and
+ * war, the law, health, work, money at risk, office, family crises, history at your door), 1 for
+ * the low-stakes moments above, 2 for everything else. A prompt with a risky or illegal option
+ * counts as weighty.
+ */
+const HIGH_STAKES = /^(conscription|military|service|war|wars|legal|court|courts|trial|justice|crime|prison|police|health|medical|career|business|finances|debt|politics|campaign|peerage|crown|royal|inheritance|estate|livingHistory|revolution|occupation|holocaust|genocide|migration|asylum|marriage|relationships|divorce|pregnancy|childbirth|guardianship|family|bondage|unfreedom)\b/i;
+export function stakes(prompt) {
+  if (MINOR.has(prompt.type)) return 1;
+  if (HIGH_STAKES.test(String(prompt.type)) || prompt.options.some((o) => o.tone === 'danger' || o.illegal)) return 3;
+  return 2;
+}
+
+/** A safe answer for an everyday decision over the yearly limit (null: it waits for next year instead). */
+export function safeChoice(prompt) {
+  const quiet = quietChoice(prompt);
+  if (quiet) return quiet;
+  if (stakes(prompt) >= 3) return null;
+  const enabled = prompt.options.filter((o) => !o.disabled && o.tone !== 'danger' && !o.illegal);
+  return QUIET.map((id) => enabled.find((o) => o.id === id)).find(Boolean)?.id ?? null;
+}
+
+/** The most decisions a year ever asks of you; the rest are answered quietly or wait a year. */
+export const MAX_DECISIONS = 5;
+
+/** Decisions per year the player wants to see: a cap, with low-stakes ones handled quietly. */
 export const DECISION_LEVELS = {
-  all: { label: 'Every decision', budget: Infinity },
+  all: { label: `Most (up to ${MAX_DECISIONS} a year)`, budget: MAX_DECISIONS },
   focused: { label: 'Focused (up to 3 a year)', budget: 3 },
   light: { label: 'Light (up to 2 a year)', budget: 2 },
 };

@@ -22,7 +22,7 @@
  */
 import { tickCache } from '../modules/career/JobTrees.js';
 import { snapshot, review } from './YearReview.js';
-import { quietChoice } from './Routine.js';
+import { quietChoice, safeChoice, stakes } from './Routine.js';
 import { createInitialState, addLog, adjustStat, currentYear, compactLog, START_YEAR, canAfford, familyCovers, dependant, setNameCountry, skipSaves } from './State.js';
 import { Random } from './Random.js';
 import { fitsEra } from '../modules/world/Eras.js';
@@ -323,20 +323,46 @@ export class Engine {
 
   /**
    * Over the player's decisions-per-year limit (promptBudget), answer low-stakes moments
-   * quietly with their safe default, newest first, and note each in the life story.
+   * quietly with their safe default, newest first, and note each in the life story. Still over:
+   * keep the weightiest (core/Routine.js stakes); an everyday one with a safe answer is answered
+   * quietly, and anything that matters waits for next year (state.promptsLater) rather than
+   * being decided for you.
    */
   trimPrompts() {
     const state = this.state;
+    // Last year's waiting decisions come first this year.
+    if (state.promptsLater?.length) {
+      // (Not if the same kind of decision came up again anyway: modules that ask once look for their own prompt.)
+      const later = state.promptsLater.filter((p) => !isStale(state, p) && !state.prompts.some((q) => q.type === p.type));
+      state.promptsLater = [];
+      state.prompts.unshift(...later);
+    }
     if (!(this.promptBudget < Infinity)) return;
-    for (let guard = 0; guard < 20 && state.prompts.length > this.promptBudget && state.character.alive; guard++) {
-      pruneStalePrompts(state);
-      const prompt = [...state.prompts].reverse().find((p) => quietChoice(p));
-      if (!prompt) return;
-      const optionId = quietChoice(prompt);
+    const answer = (prompt, optionId) => {
       const option = prompt.options.find((o) => o.id === optionId);
       state.prompts.splice(state.prompts.indexOf(prompt), 1);
       this.resolvers.get(prompt.type)(this.context(), prompt.data ?? {}, optionId, prompt);
       addLog(state, `A busy year: "${prompt.title}" — ${option.label.replace(/^\S+\s/, '').toLowerCase()}.`, '🫥', 'muted');
+    };
+    for (let guard = 0; guard < 20 && state.prompts.length > this.promptBudget && state.character.alive; guard++) {
+      pruneStalePrompts(state);
+      const prompt = [...state.prompts].reverse().find((p) => quietChoice(p));
+      if (!prompt) break;
+      answer(prompt, quietChoice(prompt));
+    }
+    for (let guard = 0; guard < 40 && state.prompts.length > this.promptBudget && state.character.alive; guard++) {
+      pruneStalePrompts(state);
+      if (state.prompts.length <= this.promptBudget) break;
+      // The least weighty, newest first; a decision already put off once counts for more.
+      const weight = (p) => stakes(p) + (p.deferred ? 0.5 * p.deferred : 0);
+      const prompt = state.prompts.map((p, i) => ({ p, i })).sort((a, b) => weight(a.p) - weight(b.p) || b.i - a.i)[0].p;
+      const id = safeChoice(prompt);
+      if (id) answer(prompt, id);
+      else {
+        state.prompts.splice(state.prompts.indexOf(prompt), 1);
+        prompt.deferred = (prompt.deferred ?? 0) + 1;
+        (state.promptsLater ??= []).push(prompt);
+      }
     }
   }
 

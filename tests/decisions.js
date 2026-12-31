@@ -9,7 +9,7 @@ import { Engine } from '../src/core/Engine.js';
 import { Store } from '../src/core/State.js';
 import { Random } from '../src/core/Random.js';
 import { MODULES } from '../src/modules/registry.js';
-import { MINOR, quietChoice } from '../src/core/Routine.js';
+import { MINOR, quietChoice, safeChoice, stakes, MAX_DECISIONS, DECISION_LEVELS } from '../src/core/Routine.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 const life = (seed, budget) => {
@@ -37,6 +37,33 @@ const tests = {
       }
     }
     assert.ok(trimmed > 0, 'some busy years were trimmed');
+  },
+  'never more than five decisions a year; weighty ones wait a year instead of being decided for you'() {
+    let waited = 0; let cameBack = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const engine = life(seed, MAX_DECISIONS);
+      const s = engine.state;
+      for (let y = 0; y < 70 && s.character.alive; y++) {
+        answer(engine);
+        const later = (s.promptsLater ?? []).map((p) => p.id);
+        engine.ageUp();
+        assert.ok(s.prompts.length <= MAX_DECISIONS, `seed ${seed} age ${s.character.age}: ${s.prompts.length} decisions`);
+        cameBack += s.prompts.filter((p) => later.includes(p.id)).length;
+        for (const p of s.promptsLater ?? []) { waited += 1; assert.ok(!safeChoice(p) || p.deferred > 1, `${p.type} had a safe answer but waited`); }
+      }
+    }
+    assert.ok(cameBack > 0 || waited === 0, 'decisions that waited come back the next year');
+    assert.equal(DECISION_LEVELS.all.budget, MAX_DECISIONS, 'the highest setting is capped too');
+  },
+  'stakes: service, the law and health outrank a neighbour'() {
+    const opt = [{ id: 'skip', label: 'x' }, { id: 'go', label: 'y' }];
+    assert.equal(stakes({ type: 'conscription.universal', options: opt }), 3);
+    assert.equal(stakes({ type: 'legal.trial', options: opt }), 3);
+    assert.equal(stakes({ type: 'civic.neighbor', options: opt }), 1);
+    assert.equal(stakes({ type: 'homeGadgets.offer', options: opt }), 2);
+    assert.equal(stakes({ type: 'homeGadgets.offer', options: [...opt, { id: 'steal', label: 'z', tone: 'danger' }] }), 3, 'a risky option makes it weighty');
+    assert.equal(safeChoice({ type: 'conscription.universal', options: opt }), null, 'a call-up is never answered for you');
+    assert.equal(safeChoice({ type: 'homeGadgets.offer', options: opt }), 'skip');
   },
   'every decision still asks when the limit is off'() {
     const engine = life(3, Infinity);
