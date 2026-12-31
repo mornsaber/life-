@@ -16,7 +16,7 @@ import {
   selfBuildHere, plotPrice, shackCost, stageCost, selfBuilds, nextStage, cantStart, stageLeft, minPayment, SELF_BUILD_STAGES, LIVABLE,
 } from '../../modules/realestate/index.js';
 
-import { cashOutAvailable } from '../../modules/realestate/MortgageSystem.js';
+import { cashOutAvailable, closingRate } from '../../modules/realestate/MortgageSystem.js';
 import { portfolio, empireOf, allRentals, RENT_POLICIES, RENT_CONTROL_CAP, COMPANY_MIN_PROPERTIES, companyCost } from '../../modules/realestate/PropertyEmpire.js';
 import { periodRentName } from '../../modules/world/Eras.js';
 import { propertyBlock } from '../../modules/world/Regimes.js';
@@ -58,6 +58,12 @@ function residence(state) {
     <div class="row-end">${(h.properties.some((p) => p.use === 'primary') || h.rental?.tier === 'house') && state.character.age >= 18 ? button(state.housingDay?.lodger ? '🧳 Give the lodger notice' : '🧳 Take in a lodger', 'housingDay.lodger', { variant: 'small ghost' }) : ''}${button('🛋️ Move in with parents', 'housing.moveInWithParents', { variant: 'small ghost', disabled: status === 'parents' || state.character.age >= 45 })}</div>`, { icon: '🏠', accent: 'cyan' });
 }
 
+/** No bank lends on homes here this year (China before 1998, …): houses change hands for cash. */
+function cashOnly(state, price) {
+  const need = Math.round(price * (1 + closingRate(state)));
+  return state.finances.cash >= need ? `💵 Cash only here — no bank lends on homes. You have the ${money(need)}.` : `✗ Cash only here — no bank lends on homes. ${money(need)} needed.`;
+}
+
 function listings(state) {
   if (state.character.age < 18) return '';
   if (propertyBlock(state)) return card('Buying a Home', `<p class="muted">${esc(propertyBlock(state))}.</p>`, { icon: '🏢' });
@@ -69,7 +75,7 @@ function listings(state) {
     return `<li class="listing">
       <span class="listing-icon">${t.icon}</span>
       <div class="job-info"><b>${l.rightToBuy ? "🏠 Your council house (Right to Buy, 40% off) — " : l.levitt ? "🏘️ A new tract house in the suburbs — " : ""}${esc(periodHomeName(state, l.type, t.name))}</b><small>${money(l.price)}${isLand(l.type) ? ` · zoned for ${esc(ZONING[l.type].map((id) => PROPERTY_TYPES[id].name.split(' (')[0].toLowerCase()).join(', '))}` : ` · condition ${l.condition}/100`}${t.units > 1 ? ` · ${t.units} ${t.kind === 'commercial' ? 'leasable spaces' : 'units'} (~${money(marketRent(state, l.type, l.regionId))}/mo each${noi ? `, NOI ≈${money(noi)}/yr` : ''})` : ''}${t.vacation ? ' · short-term rental or getaway' : ''}${t.hoa ? ` · HOA ${money(t.hoa)}/yr` : ''}</small>
-        <small class="${best ? 'req' : 'why'}">${best ? `✓ Pre-approved: ${LOAN_TYPES[best[0]].name} ${(best[1].rate * 100).toFixed(2)}%, ${money(best[1].cashNeeded)} down+closing, ${money(Math.round((best[1].payment + best[1].mip) / 12))}/mo` : `✗ ${esc(quotes.at(-1)[1].reason)}`}</small></div>
+        <small class="${best ? 'req' : 'why'}">${best ? `✓ Pre-approved: ${LOAN_TYPES[best[0]].name} ${(best[1].rate * 100).toFixed(2)}%, ${money(best[1].cashNeeded)} down+closing, ${money(Math.round((best[1].payment + best[1].mip) / 12))}/mo` : quotes.length ? `✗ ${esc(quotes.at(-1)[1].reason)}` : cashOnly(state, l.price)}</small></div>
       ${button('Make offer', 'housing.buy', { arg: l.id, variant: 'small' })}
     </li>`;
   }).join('');

@@ -156,6 +156,8 @@ export const GovernmentDeskModule = {
       const d = ensure(state);
       const c = CRISES[data.id];
       if (!c) return;
+      // Answered after leaving office (lost an election, a coup, a resignation): the crisis is your successor's.
+      if (!leadsCountry(state)) { d.crisis = null; return; }
       if (data.act === 0) {
         for (const [g, v] of Object.entries(c.hit[optionId] ?? {})) d.groups[g] = clamp(d.groups[g] + v);
         d.crisis = { id: data.id, act: 1, choice: optionId };

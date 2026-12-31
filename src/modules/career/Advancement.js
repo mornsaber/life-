@@ -114,6 +114,8 @@ function nextRung(state, job) {
   const p = getProfession(job.professionId);
   return p ? nextLevels(p, job.employer.size, job.levelId).find((l) => !l.appointed && levelCheck(state, l).ok) ?? null : null;
 }
+/** A prompt's offer still stands only at the job it was made at (a trade ended, a move since?). */
+const sameJob = (job, data) => !(data.professionId && data.professionId !== job.professionId) && !(data.employer && data.employer !== job.employer?.name);
 export const confirmOdds = (job) => clamp(0.3 + ((job.performance ?? 55) - 60) / 90 + ((job.boss ?? 50) - 50) / 200, 0.1, 0.85);
 
 function actingYear(ctx, job, rng) {
@@ -124,6 +126,9 @@ function actingYear(ctx, job, rng) {
     if (state.character.age < job.acting.until) return;
     const a = job.acting;
     job.acting = null;
+    // An acting post from a ladder this job no longer has (older saves) just lapses.
+    const prof = getProfession(job.professionId);
+    if (!prof || !levelById(prof, a.levelId)) return;
     if (rng.chance(confirmOdds(job))) {
       ctx.log(`You were confirmed as ${a.title}. No more "acting".`, '🪪', 'milestone');
       return promote(ctx, a.levelId);
@@ -141,7 +146,7 @@ function actingYear(ctx, job, rng) {
     options: [
       { id: 'accept', label: `🪪 Act up as ${next.title}`, hint: `${Math.round(confirmOdds(job) * 100)}% to be confirmed in it, on today's record` },
       { id: 'decline', label: '🙅 Stay in your own job' },
-    ], data: { levelId: next.id, title: next.title, acting: actingTitle(state, job, next) } });
+    ], data: { levelId: next.id, title: next.title, acting: actingTitle(state, job, next), professionId: job.professionId, employer: job.employer?.name ?? null } });
 }
 
 /* ------------------------------------------------------------------ */
@@ -173,7 +178,7 @@ function upOrOutYear(ctx, job) {
       { id: 'pitch', label: `🏛️ Make your case (${Math.round(partnerOdds(state, job) * 100)}%)`, hint: 'Your record, your sponsors, your clients' },
       ...(counsel ? [{ id: 'counsel', label: `📚 Ask to stay on as ${counsel.title}`, hint: 'No partnership, no further rise, but a job' }] : []),
       { id: 'leave', label: '🚪 Leave on your own terms', hint: 'A client or a rival firm will have you' },
-    ], data: { levelId: rung.id, title: rung.title, counsel: counsel?.id ?? null } });
+    ], data: { levelId: rung.id, title: rung.title, counsel: counsel?.id ?? null, professionId: job.professionId, employer: job.employer?.name ?? null } });
 }
 
 /* ------------------------------------------------------------------ */
@@ -291,13 +296,15 @@ export const AdvancementModule = {
       const { state, rng } = ctx;
       const job = state.career.job;
       if (!job || optionId !== 'accept') return;
+      // Answered after a change of job (a trade ended, a move): the post offered was at the old one.
+      if (!sameJob(job, data)) return;
       job.acting = { levelId: data.levelId, title: data.title, styled: data.acting ?? `Acting ${data.title}`, until: state.character.age + rng.int(1, 2) };
       ctx.log(`You're ${data.acting ?? `acting ${data.title}`} while they recruit${serviceOfJob(job) ? ', wearing the rank on your shoulders' : ''}.`, '🪪', 'good');
     },
     partner(ctx, data, optionId) {
       const { state, rng } = ctx;
       const job = state.career.job;
-      if (!job) return;
+      if (!job || !sameJob(job, data)) return;
       if (optionId === 'pitch' && rng.chance(partnerOdds(state, job))) {
         job.upOrOut = 'partner';
         promote(ctx, data.levelId);
