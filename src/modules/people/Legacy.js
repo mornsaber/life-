@@ -440,6 +440,8 @@ export function buildHeirState(rng, old, childId) {
     generated: true,
   };
   for (const p of heirFamily(rng, child, old)) list.push(p);
+  // The guardian your will named, and the child's godparent (people/Guardianship.js), if the heir is young.
+  if (childAge < 18 && (old.guardianship?.named || child.godparent)) s.guardianship = { seen: {}, godparents: [], godchildren: [], named: null, inherited: { named: old.guardianship?.named ?? null, godparent: child.godparent ?? null }, orphaned: null, caring: null, raised: [], split: false };
   heirStats(s, child);
   passBusinesses(old, s, child, childAge, legacy, new Set(list.map((p) => p.id)));
   passCrownAndTitles(old, s, child, childAge);

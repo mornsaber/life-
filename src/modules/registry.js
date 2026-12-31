@@ -480,6 +480,7 @@ import { SponsoredDegreesModule } from './education/SponsoredDegrees.js';
 import { OverseasTourModule } from './world/OverseasTour.js';
 import { UnderOneRoofModule } from './people/UnderOneRoof.js';
 import { FamilySecretsModule } from './people/FamilySecrets.js';
+import { GuardianshipModule } from './people/Guardianship.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -600,4 +601,5 @@ export const MODULES = [
   OverseasTourModule,
   UnderOneRoofModule,
   FamilySecretsModule,
+  GuardianshipModule,
 ];
