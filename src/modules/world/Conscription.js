@@ -21,6 +21,7 @@ import { yearNow } from './Eras.js';
 import { statuteIn, statuteOverride } from '../politics/StatuteBook.js';
 import { emergent } from '../industry/IndustryEngine.js';
 import { recordNationalService, cityOf } from '../emergency/PaidOpportunities.js';
+import { objectionRegime, evasionOptions, resolveEvasion, resolveObjection, notCalledUp, gdrScheme } from './NationalServiceChoice.js';
 
 /** Months of service by branch (Korea, 2025). */
 export const KOREA_MONTHS = { army: 18, marines: 18, navy: 20, airforce: 21 };
@@ -134,6 +135,9 @@ const conscriptionOf = (state) => {
     if (statuteOverride(state, 'conscription', cc) === false || y < (PRESENT_FROM[cc] ?? 0)) return null;
     return FORCES[cc]?.conscription ?? null;
   }
+  // East Germany kept its own call-up (world/NationalServiceChoice.js).
+  const gdr = gdrScheme(state);
+  if (gdr !== undefined) return gdr;
   const era = ERA_CONSCRIPTION[cc]?.find((p) => y >= p.from && y < p.until);
   if (era) return era.scheme;
   if (y < (PRESENT_FROM[cc] ?? 0)) return null;
@@ -180,8 +184,9 @@ function koreaPrompt(ctx) {
           enlist('airforce', 'Air Force'),
           ...(state.stats.fitness >= 60 ? [enlist('marines', 'Marine Corps')] : []),
           ...(student ? [{ id: 'defer', label: '🎓 Defer while you study', hint: 'Until 28 at the latest' }] : []),
-          { id: 'alternative', label: '🕊️ Conscientious objection', hint: '36 months of alternative service in prisons' },
-          { id: 'refuse', label: '🙅 Refuse to serve', hint: 'A crime: about 18 months in prison', tone: 'danger' },
+          // Alternative service began in October 2020, after the Constitutional Court's ruling of June 2018.
+          ...(yearNow(state) >= 2020 ? [{ id: 'alternative', label: '🕊️ Conscientious objection', hint: '36 months of alternative service in prisons' }] : []),
+          { id: 'refuse', label: yearNow(state) >= 2020 ? '🙅 Refuse to serve' : '🙅 Refuse to serve, as a conscientious objector', hint: yearNow(state) >= 2020 ? 'A crime: about 18 months in prison' : 'No alternative service yet: about 18 months in prison, and a record', tone: 'danger' },
         ],
     data: {},
   });
@@ -231,13 +236,17 @@ function universalPrompt(ctx, scheme) {
   const student = scheme.defer && Boolean(state.education.enrolled) && state.character.age < (scheme.deferUntil ?? 25);
   const forces = FORCES[countryOf(state).id];
   const branches = (scheme.branches ?? Object.keys(forces?.branches ?? { army: 1 }).filter((b) => b !== 'guard')).filter((b) => forces?.branches?.[b] && (forces.branches[b].enlisted?.length ?? 1) > 0);
+  const objection = objectionRegime(state);
   ctx.prompt({
     type: 'conscription.universal', icon: countryOf(state).flag ?? '🪖', title: scheme.name ?? 'National Service',
     text: `${scheme.text ?? `National service is compulsory: ${Math.round(months / 12 * 10) / 10} years for you, starting now.`}${student ? ' You can defer while you study.' : ''}`,
     options: [
       ...branches.map((b) => ({ id: `serve:${b}`, label: `${forces.branches[b].icon ?? '🪖'} Serve in the ${forces.branches[b].name}`, hint: `${months} months` })),
       ...(student ? [{ id: 'defer', label: '🎓 Defer while you study' }] : []),
-      ...(scheme.alternative ? [{ id: 'alternative', label: `🕊️ ${scheme.alternative.label}`, hint: scheme.alternative.desc ?? `${scheme.alternative.months} months` }] : []),
+      // A posting rather than an objection (Singapore's Home Team) stays as the scheme has it.
+      ...(scheme.alternative && countryOf(state).id === 'SG' ? [{ id: 'alternative', label: `🕊️ ${scheme.alternative.label}`, hint: scheme.alternative.desc ?? `${scheme.alternative.months} months` }] : []),
+      { id: 'object', label: `🕊️ ${objection.body}`, hint: objection.hint, ...(objection.right ? {} : { tone: 'danger' }) },
+      ...evasionOptions(state, { scheme }),
       { id: 'refuse', label: '🙅 Refuse to serve', hint: 'A crime: prison', tone: 'danger' },
     ],
     data: { months },
@@ -274,6 +283,9 @@ export const ConscriptionModule = {
       if (c.status !== 'exempt') { c.status = 'exempt'; ctx.log('You grew up on Åland: demilitarised since 1921, its young men are exempt from Finnish conscription.', '⛵', 'info'); }
       return;
     }
+    // Some were never called (world/NationalServiceChoice.js).
+    const spared = ['pending', 'deferred'].includes(c.status) && age >= 17 ? notCalledUp(state) : null;
+    if (spared) { c.status = 'exempt'; return ctx.log(spared, '📜', 'info'); }
     // A career in the country's own forces discharges the duty; past the age limit it lapses.
     if (['pending', 'deferred'].includes(c.status) && state.military.history.some((h) => (h.nation ?? 'US') === countryOf(state).id && (h.yearsOfService ?? 0) >= 1)) {
       c.status = 'served';
@@ -348,6 +360,21 @@ export const ConscriptionModule = {
       if (optionId === 'alternative') {
         Object.assign(c, { status: 'alternative', until: state.character.age + Math.max(1, Math.round((scheme.alternative?.months ?? data.months) / 12)) });
         return ctx.log(`You began ${scheme.alternative?.label?.toLowerCase() ?? 'alternative service'}.`, '🕊️');
+      }
+      // An objection before the tribunal, committee or exam of the day; or a way out (NationalServiceChoice.js).
+      if (optionId === 'object') {
+        const r = resolveObjection(ctx);
+        if (r.outcome === 'granted') {
+          if (!r.months) { c.status = 'exempt'; return undefined; }
+          Object.assign(c, { status: 'alternative', until: state.character.age + Math.max(1, Math.round(r.months / 12)) });
+          return undefined;
+        }
+        if (r.outcome !== 'serve') { c.status = r.outcome === 'exempt' ? 'exempt' : 'evaded'; return undefined; }
+        optionId = `serve:${scheme.branches?.[0] ?? 'army'}`;
+      } else if (['medical', 'flee', 'buy', 'westBerlin'].includes(optionId)) {
+        const r = resolveEvasion(ctx, optionId);
+        if (r !== 'serve') { c.status = r === 'exempt' ? 'exempt' : 'evaded'; return undefined; }
+        optionId = `serve:${scheme.branches?.[0] ?? 'army'}`;
       }
       if (optionId === 'refuse') {
         c.status = 'evaded';
