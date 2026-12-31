@@ -275,6 +275,8 @@ export function createInitialState(rng, options = {}) {
     // Achievements unlocked this life ({ id: age }) and the challenge chosen at the start (life/Achievements).
     achievements: {},
     challenge: options.challenge ? { id: options.challenge, status: 'active' } : null,
+    // A start scenario (Paris 1840, Berlin 1938) and the family background chosen (life/StartScenarios.js).
+    ...(options.startScenario || ['low', 'middle', 'upper'].includes(options.background) ? { start: { scenario: options.startScenario ?? null, background: ['low', 'middle', 'upper'].includes(options.background) ? options.background : null } } : {}),
     difficulty: { id: DIFFICULTIES[options.difficulty] ? options.difficulty : 'normal', assisted: false },
     // Born royal (Crown.js finishes setting it up) — and a noble birth, only if you opted in (Peerage.js).
     royal: royal ? { crownId: options.countryId, level: options.royalLevel } : null,

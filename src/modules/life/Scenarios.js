@@ -24,17 +24,31 @@ export function scenarioOptions(id) {
   return s ? { countryId: s.countryId, startYear: s.startYear, ...(s.gender ? { gender: s.gender } : {}) } : {};
 }
 
+/** A poor family: no cash, the parents on a labourer's wage at most. */
+function poorFamily(state) {
+  state.finances.cash = 0;
+  for (const p of state.people?.list ?? []) if (['mother', 'father'].includes(p.relation)) { p.income = Math.min(p.income ?? 0, local(state, 9000)); p.careerIncome = p.income; p.job = p.income ? (state.character.birthYear < 1900 ? 'mill hand' : 'labourer') : null; if (p.life) p.life.netWorth = 0; }
+  state.flags.poorStart = true;
+}
+
+/** A start scenario's family background, or the custom start's (StartScenarios.js): a wealth tier. */
+function setUpStart(state) {
+  const bg = state.start?.background;
+  if (!bg || state.flags?.startSet || !state.people) return;
+  state.flags.startSet = true;
+  // The family chosen stands, even where the law held such families down (Standing.js births them lower by default).
+  state.people.wealth = bg;
+  if (bg === 'low') poorFamily(state);
+}
+
 function setUp(state) {
+  setUpStart(state);
   const s = scenarioOf(state.challenge?.id);
   if (!s || state.flags?.scenarioSet) return;
   state.flags.scenarioSet = true;
   if (s.worldSeed != null) state.world.seed = s.worldSeed;
   if (s.regionId && REGIONS[s.regionId]) state.character.regionId = s.regionId;
-  if (s.poor) {
-    state.finances.cash = 0;
-    for (const p of state.people?.list ?? []) if (['mother', 'father'].includes(p.relation)) { p.income = Math.min(p.income ?? 0, local(state, 9000)); p.careerIncome = p.income; p.job = p.income ? (state.character.birthYear < 1900 ? 'mill hand' : 'labourer') : null; if (p.life) p.life.netWorth = 0; }
-    state.flags.poorStart = true;
-  }
+  if (s.poor) poorFamily(state);
 }
 
 export const ScenariosModule = {

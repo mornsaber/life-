@@ -21,6 +21,7 @@ import { markStep, lifeStoryText } from './ui/FirstLife.js';
 import { birthOptions, eraYearOptions, eraSub, crownPicker, startYearPicked, startListYear } from './ui/Components.js';
 import { enhanceFlagSelects, syncFlagSelects } from './ui/FlagPicker.js';
 import { scenarioOptions } from './modules/life/Scenarios.js';
+import { startExtras, refreshCities } from './ui/views/StartScenariosCard.js';
 import { warmWorld, variantOf } from './modules/industry/IndustryEngine.js';
 import { surpriseOptions, storyMark, outcomeLine } from './ui/PromptCards.js';
 
@@ -83,6 +84,8 @@ function startNewLife(form) {
     skinTone: data.get('skinTone') || undefined,
     ancestry: data.get('ancestry') || undefined,
     ...birthOptions(data),
+    // A start scenario (Paris 1840...), or the custom start's city, family and history mode.
+    ...startExtras(data, birthOptions(data)),
     challenge: data.get('challenge') || null,
     sandbox: data.get('sandbox') === 'on',
     bornFree: data.get('bornFree') === 'on',
@@ -300,6 +303,7 @@ function refreshCrowns(form) {
   const note = form.querySelector('#crown-note');
   if (note) note.textContent = c.note;
   syncFlagSelects(form);
+  refreshCities(form);
   return undefined;
 }
 
@@ -323,6 +327,7 @@ document.addEventListener('change', (event) => {
   }
   // The thrones that stood in the chosen year (start screen).
   if (el.name === 'startYear' && el.form?.id === 'new-life-form') return refreshCrowns(el.form);
+  if (el.name === 'countryId' && el.form?.id === 'new-life-form') return refreshCities(el.form);
   if (el.dataset.setting) {
     settings = { ...settings, [el.dataset.setting]: el.type === 'checkbox' ? el.checked : el.value };
     saveSettings(settings);
@@ -451,5 +456,5 @@ else warmUp();
 if (engine.state && store.migratedFrom != null) renderer.toast(`Your save was upgraded from version ${store.migratedFrom}.`, 'good');
 
 // Country pickers with real flags on the start screen (native <option>s can only show emoji).
-new MutationObserver(() => { const form = document.getElementById('new-life-form'); if (form) enhanceFlagSelects(form); }).observe(document.body, { childList: true, subtree: true });
-{ const form = document.getElementById('new-life-form'); if (form) enhanceFlagSelects(form); }
+new MutationObserver(() => { const form = document.getElementById('new-life-form'); if (form) { enhanceFlagSelects(form); refreshCities(form); } }).observe(document.body, { childList: true, subtree: true });
+{ const form = document.getElementById('new-life-form'); if (form) { enhanceFlagSelects(form); refreshCities(form); } }
