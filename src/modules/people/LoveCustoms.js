@@ -18,6 +18,7 @@
  * politics/StatuteBook.js; this file only reads them.
  */
 import { yearNow } from '../world/Eras.js';
+import { groupHere } from './Ancestry.js';
 
 export const cc = (state) => state.character?.countryId ?? 'US';
 
@@ -44,6 +45,7 @@ export function faithGroup(state) {
     if (t === 'buddhist') return 'buddhist';
     if (t === 'shinto') return 'shinto';
     if (t === 'chineseFolk') return 'chinese';
+    if (t === 'africanTraditional') return 'traditional';
     if (['catholic', 'tradCatholic'].includes(t)) return 'catholic';
     if (t === 'orthodoxChristian') return 'orthodox';
     return 'protestant';
@@ -111,7 +113,29 @@ export const DOWRY_BANS = {
   NP: [1976, 'the Social Practices (Reform) Act'], GR: [1983, 'the family law reform that abolished the dowry'],
 };
 const DOWRY_LANDS = ['IN', 'PK', 'BD', 'NP', 'LK', 'GR', 'CY'];
-const BRIDE_PRICE_LANDS = { ZA: 'lobola', SZ: 'lobola', LS: 'bohali', ZW: 'roora', ZM: 'lobola', MW: 'lobola', NG: 'bride price', GH: 'the head-drink (bride price)', KE: 'bride price (ruracio among the Kikuyu)', UG: 'bride price', TZ: 'mahari (bride price)', CM: 'bride price', CN: 'caili (betrothal gifts)', TW: 'pinjin (betrothal money)', TH: 'sin sod', LA: 'khong dong (bride price)', KH: 'bride price', VN: 'betrothal gifts', PG: 'bride price', SB: 'bride price', FJ: 'tabua (whale\'s teeth) and gifts' };
+const BRIDE_PRICE_LANDS = { ZA: 'lobola', SZ: 'lobola', LS: 'bohali', ZW: 'roora', ZM: 'lobola', MW: 'lobola', BW: 'bogadi', NA: 'bride price (lobola)', SS: 'bride wealth in cattle', NG: 'bride price', GH: 'the head-drink (bride price)', KE: 'bride price (ruracio among the Kikuyu)', UG: 'bride price', TZ: 'mahari (bride price)', CM: 'bride price', CN: 'caili (betrothal gifts)', TW: 'pinjin (betrothal money)', TH: 'sin sod', LA: 'khong dong (bride price)', KH: 'bride price', VN: 'betrothal gifts', PG: 'bride price', SB: 'bride price', FJ: 'tabua (whale\'s teeth) and gifts' };
+
+const AFRICAN_BRIDEWEALTH = ['ZA', 'SZ', 'LS', 'ZW', 'ZM', 'MW', 'BW', 'NA', 'SS', 'NG', 'GH', 'KE', 'UG', 'TZ', 'CM'];
+/** Bridewealth by people, in today's dollars before class (Approximation: rough modern sums, the era handled by ctx.today). */
+const BRIDEWEALTH_BY_PEOPLE = {
+  // Largely a token: the list of gifts costs more than the price, and Yoruba fathers hand much of it back.
+  yoruba: 900, igbo: 900, akan: 900, ga: 900, ewe: 900, dagomba: 900, gbagyi: 900, ijaw: 1200, ogoni: 1200,
+  // Cattle and goats, over several visits.
+  kikuyu: 2500, luo: 2500, luhya: 2500, kalenjin: 2500, kamba: 2500, maasai: 3000, acholi: 2500, banyankole: 3000, baganda: 2000, basoga: 2000, sukuma: 2500, chagga: 2500, gogo: 2500,
+  // Lobola, bohali, bogadi, roora: counted in cattle, eleven head and more, and paid in cash today.
+  zulu: 4500, xhosa: 4000, sotho: 4000, tswana: 3500, swazi: 4500, pedi: 3500, tsonga: 3000, ndebele: 3500, shona: 3500,
+  // Matrilineal peoples: little bridewealth; the groom gives his labour to his wife's family instead.
+  chewa: 600, bemba: 800, kongo: 1200,
+};
+const CLASS_SCALE = { low: 0.6, middle: 1, upper: 2 };
+/** What the groom's family pays as bride price here, in today's dollars (for ctx.today). */
+export function bridePriceSum(state) {
+  const c = cc(state);
+  const base = BRIDEWEALTH_BY_PEOPLE[state.africanLife?.people] ?? (['ZA', 'SZ', 'LS', 'BW', 'NA', 'ZW'].includes(c) ? 3500 : 2500);
+  return Math.round(base * (CLASS_SCALE[state.people?.wealth] ?? 1));
+}
+/** Whether the bride price here is counted in cattle (Africa) or paid in money and gifts (Asia, the Pacific). */
+export const bridePriceInCattle = (state) => AFRICAN_BRIDEWEALTH.includes(cc(state));
 
 /** What money passes at a wedding here: { kind: 'dowry' | 'bridePrice' | 'mahr' | 'portion', name, banned?: [year, act] } or null. */
 export function marriageMoney(state) {
@@ -119,6 +143,8 @@ export function marriageMoney(state) {
   const y = yearNow(state);
   const f = faithGroup(state);
   if (f === 'muslim') return { kind: 'mahr', name: 'the mahr, the groom\'s gift to the bride, written into the nikah contract' };
+  // In Africa bridewealth is the custom of African families, not of the settlers or the Indian community.
+  if (BRIDE_PRICE_LANDS[c] && AFRICAN_BRIDEWEALTH.includes(c) && ['white', 'indian', 'levantine'].includes(groupHere(state))) return null;
   if (BRIDE_PRICE_LANDS[c]) {
     // China's Marriage Law of 1950 banned "the exaction of money or gifts in connection with marriage"; the custom came back in the 1980s.
     if (c === 'CN' && y >= 1950 && y < 1980) return null;
@@ -153,6 +179,7 @@ export function weddingRite(state) {
     case 'chinese':
       return c === 'CN' && y >= 1950 && y < 1980 ? 'A visit to the registry office, a portrait of Chairman Mao on the wall, and sweets and cigarettes handed round to your work unit.'
         : 'Red everywhere: the tea ceremony with both families, the bride fetched from her parents\' house, and a banquet of many courses.';
+    case 'traditional': return 'A customary marriage, with no church and no registrar: the families\' agreement sealed with drink poured for the ancestors, and a feast.';
     case 'orthodox': return 'The crowning: the priest holds crowns over your heads, you share the common cup, and walk three times round the table.';
     case 'catholic': return `A nuptial Mass after the banns were read three Sundays running; you married ${white}.`;
     default:

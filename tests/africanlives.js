@@ -18,6 +18,9 @@ import { DECKS } from '../src/modules/world/africa/AfricaDecks.js';
 import { PEOPLES, CITY_PEOPLES } from '../src/modules/world/africa/AfricaPeoples.js';
 import { groupHere } from '../src/modules/people/Ancestry.js';
 import { kinCard } from '../src/ui/views/KinCard.js';
+import { bridePriceSum } from '../src/modules/people/LoveCustoms.js';
+import { RELIGION_MIX } from '../src/modules/community/Religions.js';
+import { africanMix } from '../src/modules/community/AfricanFaiths.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 /** A native-born life in `countryId`, first seed whose character counts as native there. */
@@ -25,8 +28,8 @@ function life(countryId, startYear, regionId) {
   for (let seed = 1; seed < 60; seed++) {
     const engine = new Engine({ store: new Store(memory()), rng: new Random(seed), modules: MODULES });
     const state = engine.newLife({ countryId, startYear });
-    if (groupHere(state) !== 'native') continue;
     if (regionId) state.character.regionId = regionId;
+    if (groupHere(state) !== 'native') continue;
     state.prompts = [];
     return { engine, state };
   }
@@ -118,6 +121,45 @@ const tests = {
       engine.resolvePrompt(p.id, 'accept');
       assert.ok(state.finances.cash < before);
       assert.match(kinCard(state), /Title/);
+    } finally { setCurrentCountry('US'); }
+  },
+  'a groom pays the bride price once, priced by his people and class'() {
+    try {
+      const { engine, state } = life('ZA', 1960, 'durban');
+      state.character.gender = 'male';
+      state.community.upbringing = 'mainline'; state.community.faith = null;
+      state.africanLife = { people: 'zulu', seen: {}, spouses: [], drawn: true };
+      state.people.wealth = 'middle';
+      at(state, 28);
+      state.finances.cash = 1e6;
+      state.people.list.push({ id: 'sp2', firstName: 'Nomvula', lastName: 'Dlamini', gender: 'female', relation: 'spouse', ageOffset: -2, alive: true, relationship: 70 });
+      const n0 = state.finances.ledger.expenses.length;
+      engine.context().emit('people:married', { personId: 'sp2' });
+      const paid = state.finances.ledger.expenses.slice(n0).filter((e) => /lobola|bride/i.test(e.reason));
+      assert.equal(paid.length, 1, JSON.stringify(paid));
+      assert.equal(paid[0].amount, Math.round(engine.context().today(bridePriceSum(state))));
+      assert.equal(texts(state).filter((t) => /lobola/.test(t) && /two long afternoons/.test(t)).length, 1, 'told once');
+      // Zulu lobola outweighs a Yoruba token price, and an upper-class family pays more.
+      state.africanLife.people = 'yoruba';
+      const token = bridePriceSum(state);
+      state.africanLife.people = 'zulu'; state.people.wealth = 'upper';
+      assert.ok(bridePriceSum(state) > 2 * token);
+    } finally { setCurrentCountry('US'); }
+  },
+  'faith before the missions: most were raised in the ancestors\' religion, Islam in the north'() {
+    const lagos = africanMix('NG', 1850, 'lagos', RELIGION_MIX.NG);
+    assert.ok(lagos.africanTraditional > 60 && (lagos.anglican ?? 0) + (lagos.catholic ?? 0) + (lagos.mainline ?? 0) < 8, JSON.stringify(lagos));
+    assert.ok(africanMix('NG', 1850, 'kano', RELIGION_MIX.NG).sunni > 85);
+    assert.ok(africanMix('KE', 1880, 'mombasa', RELIGION_MIX.KE).sunni > 60);
+    assert.ok(africanMix('ET', 1880, 'bahirdar', RELIGION_MIX.ET).orthodoxChristian > 80);
+    assert.ok(!('pentecostal' in africanMix('ET', 1880, 'bahirdar', RELIGION_MIX.ET)));
+    const ke60 = africanMix('KE', 1960, 'nairobi', RELIGION_MIX.KE);
+    assert.ok(ke60.africanTraditional < 40 && ke60.catholic > 10, JSON.stringify(ke60));
+    assert.equal(africanMix('KE', 1995, 'nairobi', RELIGION_MIX.KE), null, 'the census mix from 1990');
+    assert.equal(africanMix('GB', 1850, 'london', RELIGION_MIX.GB), null);
+    try {
+      const { state } = life('NG', 1850, 'enugu');
+      assert.ok(['africanTraditional', 'sunni', 'anglican', 'catholic', 'mainline', null].includes(state.community.upbringing));
     } finally { setCurrentCountry('US'); }
   },
   'nothing for lives outside Sub-Saharan Africa, or for settlers'() {

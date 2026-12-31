@@ -156,7 +156,7 @@ function customs(ctx, rng) {
   return false;
 }
 
-/** Marriage money: the dowry the bride's family pays, or the bride price the groom's does. */
+/** Marriage money: the dowry the bride's family pays (the bride price is people/LoveAndLoss.js's). */
 export function marriageMoney(ctx) {
   const { state } = ctx;
   const c = cc(state);
@@ -167,12 +167,7 @@ export function marriageMoney(ctx) {
     ctx.log(y >= 1961 && c === 'IN' ? `The dowry was illegal since 1961, so it was called "gifts": cash, gold, a scooter, $${amount.toLocaleString()} in all. Your father took a loan.` : `Your family paid a dowry of $${amount.toLocaleString()}: jewellery, cloth, cash.`, '💰', 'warn');
     return amount;
   }
-  if (['ZA', 'ZW', 'KE', 'UG', 'TZ', 'NG', 'GH', 'ZM', 'MW', 'LS', 'SZ', 'BW', 'NA', 'CM', 'SS'].includes(c) && !woman && state.character.ancestry !== 'white') {
-    const amount = ctx.today(2500);
-    ctx.spend(amount, c === 'ZA' || c === 'ZW' || c === 'LS' || c === 'SZ' ? 'Lobola (bride price)' : 'Bride price', { allowDebt: true });
-    ctx.log(`The bride price, negotiated by your uncles over two long afternoons: cattle, or their worth in money.`, '🐄', 'info');
-    return amount;
-  }
+  // The bride price is paid, and told, once: by people/LoveAndLoss.js at the wedding (priced by people and class in LoveCustoms.bridePriceSum).
   return 0;
 }
 

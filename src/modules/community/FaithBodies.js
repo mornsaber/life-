@@ -150,6 +150,13 @@ export const FAITH_BODIES = {
     offices: [O('master', 'Taoist Master of Ceremonies', 'minister', 0.1), O('association', 'Vice-President of the Taoist Association', 'senior', 0.05, 5)],
     deck: 'folk',
   },
+  // Approximation: no one body; the shrine and its lineage of priests, with modern councils in a few places.
+  africanTraditional: {
+    body: 'the shrine and its elders', local: { GH: 'the shrine and its elders (the Afrikania Mission speaks for some since 1982)' },
+    training: 'years of apprenticeship to a diviner or shrine priest',
+    offices: [O('chiefPriest', 'Chief priest of the shrine', 'senior', 0.06), O('council', 'Spokesman of the traditional priests\' council', 'regional', 0.03, 5)],
+    deck: 'african',
+  },
   unitarian: {
     body: 'the Unitarian Universalist Association', local: { GB: 'the General Assembly of Unitarian and Free Christian Churches' },
     training: 'Starr King School for the Ministry', trainingLocal: { GB: 'Unitarian College, Manchester' },
@@ -327,6 +334,14 @@ export const DECKS = {
     ]),
     D('ghost', '👻', 'The Ghost Festival', 'The seventh month: the gates of the underworld open. Families need rites for their ancestors.', [
       { id: 'rites', label: '🔥 Perform the rites for every family', standing: 4, stress: 3, text: 'Paper offerings burned in the street all month; the hungry ghosts were fed.' },
+    ]),
+  ],
+  african: [
+    D('drought', '🌧️', 'The Rains Are Late', 'The rains are late, and the elders want the shrine to ask the ancestors why.', [
+      { id: 'rites', label: '🐐 Lead the offering at the shrine', standing: 5, stress: 3, text: 'A goat at the shrine, drink poured on the ground, and the whole village watching the sky.' },
+    ]),
+    D('consult', '🪘', 'A Family in Trouble', 'A family has had a run of deaths and wants you to find the cause.', [
+      { id: 'divine', label: '🐚 Cast the divining shells', standing: 4, stress: 2, text: 'You cast and read for a long night, and named the offering that would set things right.' },
     ]),
   ],
 };

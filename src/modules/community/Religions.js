@@ -11,6 +11,7 @@
  * Pure data and helpers (only the plain-data country packs imported) so the job tree can use them.
  */
 import { PACKS } from '../world/packs/index.js';
+import { MODERN_SSA } from './AfricanFaiths.js';
 const CHRISTIAN_TITLES = (associate, minister, senior, regional) => ({ seminarian: 'Seminarian', associate, minister, senior, regional, chaplain: 'Chaplain' });
 
 export const TRADITIONS = {
@@ -42,6 +43,8 @@ export const TRADITIONS = {
   lutheran: { name: 'Lutheran', icon: '⛪', group: 'Christian', weight: 0, house: 'Church', clergy: { housing: true, titles: CHRISTIAN_TITLES('Assistant Pastor', 'Pastor', 'Dean', 'Bishop') } },
   shinto: { name: 'Shinto', icon: '⛩️', group: 'Shinto', weight: 0, house: 'Shrine', clergy: { titles: { seminarian: 'Shrine Trainee', associate: 'Gon-negi (Junior Priest)', minister: 'Negi (Priest)', senior: 'Gūji (Chief Priest)', regional: 'Prefectural Shrine Association Director', chaplain: 'Chaplain' } } },
   chineseFolk: { name: 'Chinese folk religion & Taoism', icon: '🏮', group: 'Folk', weight: 0, house: 'Temple', clergy: { titles: { seminarian: 'Temple Apprentice', associate: 'Taoist Priest', minister: 'Temple Priest', senior: 'Temple Abbot', regional: 'Taoist Association Leader', chaplain: 'Chaplain' } } },
+  // The religions of the ancestors, shrines and diviners south of the Sahara (community/AfricanFaiths.js says where and when).
+  africanTraditional: { name: 'African traditional religion', icon: '🌳', group: 'Traditional', weight: 0, house: 'Shrine', clergy: { titles: { seminarian: 'Apprentice Diviner', associate: 'Diviner', minister: 'Shrine Priest', senior: 'Chief Priest', regional: 'High Priest', chaplain: 'Chaplain' } } },
   unitarian: { name: 'Unitarian Universalist', icon: '🕯️', group: 'Other', weight: 0.3, house: 'Fellowship', clergy: { titles: { seminarian: 'Intern Minister', associate: 'Associate Minister', minister: 'Minister', senior: 'Senior Minister', regional: 'District Executive', chaplain: 'Chaplain' } } },
 };
 
@@ -84,6 +87,8 @@ export const RELIGION_MIX = {
 };
 // Countries added as packs carry their own mix.
 for (const p of PACKS) if (p.religion) RELIGION_MIX[p.id] ??= p.religion;
+// African countries whose pack carries no mix.
+for (const [id, mix] of Object.entries(MODERN_SSA)) RELIGION_MIX[id] ??= mix;
 
 /** Religious upbringing at birth (by country): a tradition id, or null for none. */
 export function upbringing(rng, countryId = 'US') {
@@ -133,12 +138,12 @@ export function congregationName(rng, traditionId) {
   if (traditionId === 'lds') return `${rng.pick(['Maple Ridge', 'Cedar Hills', 'Oak Grove', 'Riverbend'])} ${t.house}`;
   if (traditionId === 'polygamistSect') return `The ${rng.pick(['Priesthood', 'United Order', 'Restored Covenant'])} ${t.house}`;
   if (t.group === 'Christian' || t.group === 'Other') return `${rng.pick(PLACES)} ${t.house}`;
-  const pool = { Shinto: ['Hachiman', 'Inari', 'Tenmangū', 'Hie'], Folk: ['Thian Hock Keng', 'City God', 'Mazu', 'Guan Di'], Hindu: ['Sri Ganesha', 'Sri Venkateswara', 'Shiva Vishnu', 'Hindu Community'], Buddhist: ['Lotus', 'Golden Light', 'Mountain Rain', 'Insight Meditation'], Sikh: ['Guru Nanak', 'Sikh Society', 'Khalsa'] }[t.group] ?? ['Lakeside', 'Valley', 'Peace', 'Cedar'];
+  const pool = { Shinto: ['Hachiman', 'Inari', 'Tenmangū', 'Hie'], Folk: ['Thian Hock Keng', 'City God', 'Mazu', 'Guan Di'], Hindu: ['Sri Ganesha', 'Sri Venkateswara', 'Shiva Vishnu', 'Hindu Community'], Buddhist: ['Lotus', 'Golden Light', 'Mountain Rain', 'Insight Meditation'], Sikh: ['Guru Nanak', 'Sikh Society', 'Khalsa'], Traditional: ['The Grove', 'The River', 'The Hill', 'The Ancestors\''] }[t.group] ?? ['Lakeside', 'Valley', 'Peace', 'Cedar'];
   return `${rng.pick(pool)} ${t.house}`;
 }
 
 /** Lay leadership title by tradition group. */
-export const LAY_ROLE = { Shinto: 'Shrine Parishioner Representative (Ujiko Sōdai)', Folk: 'Temple Committee Member', Christian: 'Deacon', Jewish: 'Synagogue Board Member', Muslim: 'Masjid Board Member', Hindu: 'Temple Trustee', Buddhist: 'Sangha Council Member', Sikh: 'Gurdwara Committee Member', Other: 'Board Trustee' };
+export const LAY_ROLE = { Shinto: 'Shrine Parishioner Representative (Ujiko Sōdai)', Folk: 'Temple Committee Member', Christian: 'Deacon', Jewish: 'Synagogue Board Member', Muslim: 'Masjid Board Member', Hindu: 'Temple Trustee', Buddhist: 'Sangha Council Member', Sikh: 'Gurdwara Committee Member', Traditional: 'Shrine Elder', Other: 'Board Trustee' };
 
 /** A membership record. */
 export const membership = (traditionId, congregation, age, { raised = false, attendance = 'regular' } = {}) => ({ traditionId, congregation, attendance, joinedAge: age, raised, role: null, devoutYears: 0 });
