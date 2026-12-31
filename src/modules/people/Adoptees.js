@@ -26,6 +26,7 @@ import { yearNow } from '../world/Eras.js';
 import { priceLevel } from '../world/Countries.js';
 import { parentsOf, partnerOf, spouseOf, byId, clampRel } from './People.js';
 import { INTL_SOURCES, intlSourcesOpen, RECEIVING, babyScoop, recordsOpen, dnaEra } from './AdoptionHistory.js';
+import { raiseAsSibling } from './FamilySecrets.js';
 
 const cc = (state) => state.character.countryId ?? 'US';
 const sideRng = (state) => new Random((((state.world?.seed ?? 1) * 40507) ^ (state.character.age * 733 + 0x5d1)) >>> 0);
@@ -226,6 +227,7 @@ export const AdopteesResolvers = {
       ctx.log(text, '🍂', 'bad');
     };
     if (optionId === 'sign') return giveUp(ie ? 'The nuns at the mother-and-baby home took the baby when it was a year old. You worked in the laundry for your keep until then, and left with nothing to show you had been a mother.' : 'You signed the papers. They took the baby before you could hold it, and told you to go home and forget. The records were sealed.');
+    if (optionId === 'family') return raiseAsSibling(ctx, child);
     if (optionId === 'marry') {
       const p = partnerOf(state);
       if (p) { p.relation = 'spouse'; p.since = state.character.age; child.otherParentId = p.id; }
@@ -264,6 +266,7 @@ export const AdopteesModule = {
       ctx.prompt({ type: 'adoptees.scoop', icon: '🏚️', title: ie ? 'The Mother-and-Baby Home' : 'Sign the Papers', text: ie ? 'Unmarried and pregnant in Ireland: the priest, your parents and the nuns all say the same thing. The baby should go to a good Catholic family.' : 'Unmarried, with a baby: the social worker, the matron and your own mother say the same thing. Give the baby to a married couple. Sign, and get on with your life.', data: { childId: person.id }, options: [
         { id: 'sign', label: '🖊️ Sign the consent', tone: 'danger' },
         ...(p ? [{ id: 'marry', label: `💍 Marry ${p.firstName}, quickly` }] : []),
+        ...(state.character.age <= 21 && parentsOf(state).some((m) => m.relation === 'mother' && m.alive) ? [{ id: 'family', label: '🤫 Let your mother raise it as her own' }] : []),
         ...(ie ? [{ id: 'england', label: '⛴️ Take the boat to England', hint: `≈$${local(state, 600).toLocaleString()}` }] : []),
         { id: 'keep', label: '👶 Keep the baby, whatever they say', hint: 'Your family will take it hard' },
       ] });
