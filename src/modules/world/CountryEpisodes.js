@@ -90,12 +90,6 @@ export const COUNTRY_EPISODES = [
       { id: 'leave', label: '🚄 Take the children west', effect: L('You took the children to relatives in Osaka until the radiation readings came down.', '🚄', { cost: 300 }) },
     ] },
   // ---- Russia ----
-  { id: 'ru.bloodySunday', icon: '❄️', title: 'Bloody Sunday', when: W(['RU'], 1905, 1905, 14),
-    text: 'January: Father Gapon led the workers to the Winter Palace with icons and a petition to the Tsar. The Guards fired. Now there are strikes everywhere, and soviets.',
-    options: [
-      { id: 'strike', label: '✊ Join the strike', effect: L('You struck for six weeks. The October Manifesto promised a Duma.', '✊', { stats: { stress: 6 }, risk: [0.1, 'The Cossacks broke up the meeting with whips.', { health: -8 }] }) },
-      { id: 'no', label: '🏠 Keep working', effect: L('You kept working. The foreman wrote down who didn\'t.', '🏠') },
-    ] },
   { id: 'ru.nep', icon: '🛒', title: 'NEP', when: W(['RU', 'UA'], 1922, 1927, 18),
     text: 'Lenin\'s New Economic Policy: small trade is legal again. The "Nepmen" are opening shops and cafés.',
     options: [
@@ -119,12 +113,6 @@ export const COUNTRY_EPISODES = [
     options: [
       { id: 'queue', label: '⏳ Join the queue', effect: L('Four hours. You got the last pair, two sizes too big, and traded them for coffee.', '⏳', { cost: 40 }) },
       { id: 'blat', label: '🤝 Use blat', effect: L('Your friend in the store put a pair aside for you. You owe her a favour.', '🤝', { cost: 60 }) },
-    ] },
-  { id: 'ru.1991', icon: '🛡️', title: 'August 1991', when: W(['RU'], 1991, 1991, 16),
-    text: 'The hardliners have arrested Gorbachev. Tanks in Moscow, Swan Lake on every channel. Yeltsin is on a tank outside the White House.',
-    options: [
-      { id: 'barricade', label: '🛡️ Go to the barricades', effect: L('You stood at the barricades for three nights. The tanks turned round.', '🛡️', { stats: { happiness: 6 } }) },
-      { id: 'home', label: '📺 Watch Swan Lake', effect: L('You stayed home. By Christmas there was no Soviet Union.', '📺') },
     ] },
   // ---- Mexico ----
   { id: 'mx.cristero', icon: '✝️', title: 'The Cristero War', when: W(['MX'], 1926, 1929, 15),
@@ -307,13 +295,6 @@ export const COUNTRY_EPISODES = [
     options: [
       { id: 'maidan', label: '⛺ Join the tent city on the Maidan', effect: L('You stood in the cold for seventeen days. The Supreme Court ordered the run-off held again, and Yushchenko won it.', '🍊', { stats: { happiness: 6, health: -2 } }) },
       { id: 'home', label: '🏠 Watch it on Channel 5', effect: L('You watched from home. The revolution\'s promises soured within a few years.', '📺') },
-    ] },
-  { id: 'ua.maidan', icon: '🔥', title: 'The Revolution of Dignity', when: W(['UA'], 2014, 2014, 16),
-    text: 'The President refused to sign the agreement with the EU; the students who protested were beaten, and the Maidan rose. Now the snipers are firing from the hotels on Instytutska Street.',
-    options: [
-      { id: 'maidan', label: '🛡️ Go to the barricades', effect: L('You carried tyres and paving stones. A hundred people were killed; Yanukovych fled to Russia. Then Russia took Crimea, and the war in the Donbas began.', '🛡️', { stats: { stress: 15 }, risk: [0.12, 'You were hit by a rubber bullet on Hrushevskoho Street.', { health: -15 }] }) },
-      { id: 'help', label: '🍲 Cook and carry supplies', effect: L('You brought soup, warm clothes and medicine to the Maidan every night.', '🍲', { stats: { happiness: 4 } }) },
-      { id: 'no', label: '🤐 Keep out of it', effect: L('You kept out of it. By spring the country was at war.', '🤐') },
     ] },
   { id: 'ua.invasion', icon: '🚨', title: '24 February', when: W(['UA'], 2022, 2022, 8),
     text: 'Explosions before dawn: Russia has invaded from the north, the east and the south. The air-raid sirens do not stop. The trains west are packed; the queues at the recruiting offices are longer.',
