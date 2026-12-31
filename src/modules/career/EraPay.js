@@ -39,11 +39,20 @@ export function womensRate(state, job) {
 
 /** Marriage bars by country: which work, and until when. */
 const BARS = {
-  GB: [{ sectors: ['federal'], until: 1946, what: 'the civil service' }, { ids: ['gb_foreignService'], until: 1973, what: 'the Diplomatic Service' }, { ids: ['education'], until: 1944, what: 'teaching' }],
+  // Teaching: the London County Council lifted its bar in 1935; the Education Act 1944 ended it everywhere.
+  // Approximation: every other education authority is treated as keeping a bar until 1944 (most did).
+  // The BBC: married women were let go from 1932 until 1944 (the employer's own rule).
+  GB: [{ sectors: ['federal'], until: 1946, what: 'the civil service' }, { ids: ['gb_foreignService'], until: 1973, what: 'the Diplomatic Service' },
+    { ids: ['education'], until: 1935, regions: ['london'], what: 'teaching (the London County Council\'s schools)' }, { ids: ['education'], until: 1944, notRegions: ['london'], what: 'teaching' },
+    { employer: /\bBBC\b|British Broadcasting/, from: 1932, until: 1944, what: 'the BBC' }],
   IE: [{ sectors: PUBLIC, until: 1973, what: 'the public service' }, { ids: ['education'], until: 1958, what: 'teaching' }],
   US: [{ ids: ['education'], from: 1880, until: 1950, what: 'teaching' }, { sectors: ['federal'], from: 1932, until: 1937, what: 'federal service' },
     // Stewardesses: the airlines' no-marriage rule, until the EEOC's 1968 rulings (Sprogis v. United, 1971, ended the last).
-    { ids: ['flightAttendant'], from: 1930, until: 1968, what: 'the airlines (the no-marriage rule for stewardesses)' }],
+    { ids: ['flightAttendant'], from: 1930, until: 1968, what: 'the airlines (the no-marriage rule for stewardesses)' },
+    // The firms' own bars (Goldin's surveys: about one office in eight would not hire a married woman
+    // around 1931, more in banks, insurance and the telephone companies; most gone by about 1950).
+    // Approximation: every large clerical employer is treated as having one.
+    { ids: ['typingPool', 'switchboard'], sizes: ['large', 'enterprise', 'mega'], from: 1925, until: 1950, what: 'the company (its rule against married women in the office)' }],
   AU: [{ sectors: ['federal'], until: 1966, what: 'the Commonwealth public service' }, { ids: ['education'], until: 1966, what: 'teaching' }],
   CA: [{ sectors: ['federal'], until: 1955, what: 'the federal public service' }],
   NL: [{ sectors: ['federal'], until: 1957, what: 'the civil service' }, { ids: ['education'], until: 1957, what: 'teaching' }],
@@ -54,12 +63,19 @@ const CUSTOM_UNTIL = { JP: 1986, KR: 1988 };
 
 const idOf = (p) => p?.template ?? p?.id;
 
-/** The marriage bar on this work for a woman here this year, or null. */
-export function marriageBar(state, profession) {
+/**
+ * The marriage bar on this work for a woman here in year `y` (default: this year), or null. With
+ * `job`, the employer's own bars count too (a firm's size, the BBC); without it only the public ones.
+ */
+export function marriageBar(state, profession, job = null, y = yearNow(state)) {
   if (!profession) return null;
-  const y = yearNow(state);
+  const region = state.character.regionId;
   for (const b of BARS[(state.character.countryId ?? 'US')] ?? []) {
     if (y >= b.until || (b.from && y < b.from)) continue;
+    if (b.regions && !b.regions.includes(region)) continue;
+    if (b.notRegions?.includes(region)) continue;
+    if (b.sizes && !b.sizes.includes(job?.employer?.size)) continue;
+    if (b.employer) { if (b.employer.test(job?.employer?.name ?? '')) return b; continue; }
     if (b.ids?.includes(profession.id) || b.ids?.includes(idOf(profession)) || b.sectors?.includes(profession.sector)) return b;
   }
   return null;

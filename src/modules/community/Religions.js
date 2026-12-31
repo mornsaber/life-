@@ -113,7 +113,8 @@ export function clergyEligibility(state) {
   if (t.clergy.lay) return { ok: false, reason: `${t.name} has no paid clergy (lay leadership only)` };
   if (state.character.age - faith.joinedAge < 3 && !faith.raised) return { ok: false, reason: '3 years of membership required' };
   if (t.clergy.maleOnly && state.character.gender !== 'male') return { ok: false, reason: `${t.name} ordains only men` };
-  if (t.clergy.celibate && (state.people?.list ?? []).some((p) => p.alive && p.relation === 'spouse')) return { ok: false, reason: `${t.name} priests must be celibate and unmarried` };
+  // A married convert under the Pastoral Provision or the Ordinariate (community/Celibacy.js) is the exception.
+  if (t.clergy.celibate && !state.community?.orders?.marriedConvert && (state.people?.list ?? []).some((p) => p.alive && p.relation === 'spouse')) return { ok: false, reason: `${t.name} priests must be celibate and unmarried` };
   return { ok: true };
 }
 

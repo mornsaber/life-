@@ -76,8 +76,8 @@ const tests = {
     assert.ok(b60 < w60 * 0.6, `1960: ${b60} vs ${w60}`);
     assert.ok(b05 / w05 > b60 / w60, 'mothers of small children went back sooner');
   },
-  'the marriage bar ends a teacher wife\'s post in 1935, not in 1950'() {
-    const a = married('GB', 1935, { professionId: 'education' });
+  'the marriage bar ends a teacher wife\'s post in 1934 (London lifted it in 1935), not in 1950'() {
+    const a = married('GB', 1934, { professionId: 'education' });
     spouseYear(a.ctx, new Random(2));
     assert.equal(a.p.job, null, 'she had to resign');
     assert.equal(a.p.work.status, 'barred');

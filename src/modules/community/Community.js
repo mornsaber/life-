@@ -234,7 +234,7 @@ function clergyTick(ctx) {
   const faith = state.community.faith;
   const t = faith && TRADITIONS[faith.traditionId];
   if (!faith) return ctx.emit('career:resign', { reason: 'You no longer belong to a faith' });
-  if (t.clergy.celibate && spouseOf(state)) {
+  if (t.clergy.celibate && spouseOf(state) && !state.community.orders?.marriedConvert) {
     ctx.log('Marrying broke your vow of celibacy. The bishop removed you from ministry (laicization).', '⛓️', 'bad');
     ctx.emit('career:resign', { reason: 'Laicized after marrying' });
   }

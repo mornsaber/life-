@@ -81,6 +81,9 @@ const tests = {
     job.yearsAtEmployer = 8;
     const cash = state.finances.cash;
     marry(engine, state);
+    const p = state.prompts.find((x) => x.type === 'workByEra.bar');
+    assert.ok(p, 'asked: resign, or keep it quiet');
+    engine.resolvePrompt(p.id, 'resign');
     assert.equal(state.career.job, null, 'resigned on marriage');
     assert.match(state.career.history.at(-1).reason, /marriage bar/);
     assert.ok(state.finances.cash > cash, 'a marriage gratuity');

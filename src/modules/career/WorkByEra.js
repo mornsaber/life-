@@ -37,20 +37,31 @@ addEraWorkRule((state, profession) => {
 
 PROMO_FACTORS.push((state, job, target) => ceilingFactor(state, job, target?.grade));
 
-/** A married woman's job here: forced out under a bar, or pressed to retire by custom. */
+/** Britain and Ireland paid a marriage gratuity: a month's pay per year of service, up to a year's, after six years. */
+function gratuityFor(state, job) {
+  const years = job.yearsAtEmployer ?? 0;
+  return GRATUITY.includes(state.character.countryId) && years >= 6 ? Math.round((job.salary * Math.min(12, years)) / 12) : 0;
+}
+
+/** A married woman's job here: forced out under a bar (or the marriage kept quiet), or pressed to retire by custom. */
 function onMarriage(ctx) {
   const { state } = ctx;
   const job = state.career?.job;
   if (!job || state.character.gender !== 'female') return;
-  const bar = marriageBar(state, getProfession(job.professionId));
+  const bar = marriageBar(state, getProfession(job.professionId), job);
   if (bar) {
-    const years = job.yearsAtEmployer ?? 0;
-    // Britain and Ireland paid a marriage gratuity: a month's pay per year of service, up to a year's.
-    const gratuity = GRATUITY.includes(state.character.countryId) && years >= 6 ? Math.round((job.salary * Math.min(12, years)) / 12) : 0;
-    leaveJob(ctx, `Resigned on marriage: the marriage bar in ${bar.what}`);
-    if (gratuity) ctx.earn(gratuity, 'Marriage gratuity', { wage: true });
-    ctx.stat('happiness', -6);
-    return ctx.log(`Married women can't stay in ${bar.what}, so you had to resign.${gratuity ? ` A marriage gratuity of ${money(gratuity)} for your ${years} years.` : ''} The bar lasts until ${bar.until}.`, '💍', 'bad');
+    if (state.prompts.some((p) => p.type === 'workByEra.bar')) return;
+    const gratuity = gratuityFor(state, job);
+    // Some women kept the wedding quiet and stayed on under their maiden name (career/WomenAtWork.js).
+    return ctx.prompt({
+      type: 'workByEra.bar', icon: '💍', title: 'The Marriage Bar',
+      text: `Married women can't stay in ${bar.what}: the rule stands until ${bar.until}. You are expected to hand in your notice.`,
+      options: [
+        { id: 'resign', label: `📝 Resign${gratuity ? ` (a marriage gratuity of ${money(gratuity)})` : ''}` },
+        { id: 'hide', label: '🤫 Keep the marriage quiet and stay on', hint: 'Your maiden name on the staff list, no ring at work, and dismissal if it comes out' },
+      ],
+      data: { what: bar.what, until: bar.until },
+    });
   }
   if (retireOnMarriageCustom(state, job) && !job.stayedOnMarried) {
     ctx.prompt({
@@ -90,6 +101,22 @@ export const WorkByEraModule = {
   },
   onAgeUp(ctx) { equalPayYearEnd(ctx); },
   resolvers: {
+    bar(ctx, data, optionId) {
+      const { state } = ctx;
+      const job = state.career.job;
+      if (!job || !data) return;
+      if (optionId === 'hide') {
+        job.marriageHidden = { since: state.character.age, what: data.what };
+        ctx.stat('stress', 5);
+        return ctx.log(`You said nothing at work. You are still "Miss" on the staff list at ${job.employer?.name ?? 'work'}, and the ring stays in your handbag.`, '🤫', 'warn');
+      }
+      const years = job.yearsAtEmployer ?? 0;
+      const gratuity = gratuityFor(state, job);
+      leaveJob(ctx, `Resigned on marriage: the marriage bar in ${data.what}`);
+      if (gratuity) ctx.earn(gratuity, 'Marriage gratuity', { wage: true });
+      ctx.stat('happiness', -6);
+      return ctx.log(`Married women can't stay in ${data.what}, so you resigned.${gratuity ? ` A marriage gratuity of ${money(gratuity)} for your ${years} years.` : ''} The bar lasts until ${data.until}.`, '💍', 'bad');
+    },
     custom(ctx, data, optionId) {
       const { state } = ctx;
       const job = state.career.job;

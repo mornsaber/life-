@@ -30,7 +30,9 @@ const CONTINGENCY = 0.33;
 function exposures(state) {
   const c = state.character;
   const list = [{ basis: 'hostile', w: 3 }];
-  list.push({ basis: 'sex', w: c.gender === 'female' ? 4 : 1 });
+  // Sexual harassment as sex discrimination: the courts from 1976–77 (Williams v. Saxbe, Barnes v. Costle);
+  // before that a woman had nowhere to take it (career/WomenAtWork.js).
+  if (yearNow(state) >= 1977) list.push({ basis: 'sex', w: c.gender === 'female' ? 4 : 1 });
   if (c.gender === 'female') list.push({ basis: 'gender', w: 2 });
   if (state.people?.expecting || (minorChildren(state).some((k) => state.character.age + k.ageOffset === 0))) list.push({ basis: 'pregnancy', w: 4 });
   if (c.age >= 45) list.push({ basis: 'age', w: c.age >= 55 ? 4 : 2 });
