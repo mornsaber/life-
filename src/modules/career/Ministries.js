@@ -167,7 +167,7 @@ export const MinistriesModule = {
     review(ctx, data, optionId) {
       const { state, rng } = ctx;
       const job = state.career.job;
-      if (!isMinistry(job)) return;
+      if (!isMinistry(job) || !job.ministry) return;
       const m = job.ministry;
       if (optionId === 'save') {
         m.budget = Math.round(clamp(m.budget - 10, 0, 100)); trust(job, 4); job.coworkers = Math.round(clamp((job.coworkers ?? 55) - 6, 0, 100));
@@ -192,7 +192,7 @@ export const MinistriesModule = {
     hearing(ctx, data, optionId) {
       const { state, rng } = ctx;
       const job = state.career.job;
-      if (!isMinistry(job)) return;
+      if (!isMinistry(job) || !job.ministry) return;
       if (optionId === 'blame') { trust(job, -6); return ctx.log('You blamed decisions taken before your time. The committee let it go; the minister who took some of them did not.', '👉', 'info'); }
       if (rng.chance(hearingOdds(state, job, optionId))) {
         perf(job, 6); trust(job, optionId === 'defend' ? 6 : 2); addReputation(state, job.professionId, optionId === 'candid' ? 6 : 3);
