@@ -124,12 +124,14 @@ const FOLDED_BY_DEFAULT = new Set(['Showroom', 'Disaster Response Teams', 'Execu
   'Organization', 'Your Work Gear', 'Job Market', 'Former Employers']);
 
 export function card(title, body, { icon = '', accent = '', extra = '', className = '', open = !FOLDED_BY_DEFAULT.has(String(title).replace(/^Labor in .+/, 'Labor in Texas')), summary = '', fold = true } = {}) {
+  // A body given as a function is built only when it is shown (a folded card costs only its header).
+  const built = () => (typeof body === 'function' ? body() : body);
   const heading = `<h3>${icon ? `<span class="card-icon" aria-hidden="true">${flagEmojiToImg(icon)}</span>` : ''}${flagEmojiToImg(t(title))}</h3>${summary ? `<span class="card-sum">${flagEmojiToImg(summary)}</span>` : ''}${extra}`;
-  if (OPEN_FOLD && foldKey(title) === OPEN_FOLD) return `<section class="card ${accent ? `accent-${accent}` : ''} ${className}"><div class="card-body">${body}</div></section>`;
+  if (OPEN_FOLD && foldKey(title) === OPEN_FOLD) return `<section class="card ${accent ? `accent-${accent}` : ''} ${className}"><div class="card-body">${built()}</div></section>`;
   if (!title || !fold) {
     return `<section class="card ${accent ? `accent-${accent}` : ''} ${className}">
     ${title ? `<header class="card-head">${heading}</header>` : ''}
-    <div class="card-body">${body}</div>
+    <div class="card-body">${built()}</div>
   </section>`;
   }
   // Folded on screen: the body waits until it's opened (see disclosure below).
@@ -138,7 +140,7 @@ export function card(title, body, { icon = '', accent = '', extra = '', classNam
   const shown = !FOLDS || (FOLDS[key] ?? open);
   return `<section class="card fold ${accent ? `accent-${accent}` : ''} ${className}"><details class="card-fold" data-key="${key}"${(FOLDS ? shown : open) ? ' open' : ''}${shown ? '' : ' data-lazy'}>
     <summary class="card-head">${heading}</summary>
-    <div class="card-body">${shown ? body : ''}</div>
+    <div class="card-body">${shown ? built() : ''}</div>
   </details></section>`;
 }
 

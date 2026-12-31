@@ -662,7 +662,9 @@ export function promote(ctx, levelId) {
   const { state, rng } = ctx;
   const job = state.career.job;
   const profession = getProfession(job.professionId);
-  const level = levelById(profession, levelId);
+  const level = profession && levelById(profession, levelId);
+  // A rung from another ladder (a prompt answered after a change of job) promotes to nothing.
+  if (!level) return false;
   const check = levelCheck(state, level);
   if (check.clearanceNeeded) {
     const honest = !state.publicService.clearance?.concealed;

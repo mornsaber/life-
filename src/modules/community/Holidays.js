@@ -100,7 +100,8 @@ const HOLIDAYS = {
     if (c === 'TT' && y >= 1966) return 'Divali is a public holiday in Trinidad (since 1966): deyas along the bamboo arches at Divali Nagar.';
     if (c === 'US' && y >= 2003) return 'Diwali with friends from the temple, sweets for the neighbours, and a lamp lit at the White House since 2003.';
     if (c === 'IN') return 'Diyas on every ledge, rangoli at the door, new clothes, sweets and firecrackers late into the night.';
-    return 'Diwali far from India: a temple full of lamps, boxes of sweets, and a phone call home.';
+    // Approximation: a call to India was a rare, booked trunk call until direct dialling and cheaper rates in the 1980s.
+    return `Diwali far from India: ${y >= 1900 ? 'a temple full of lamps' : 'lamps lit at home'}, boxes of sweets, and ${y >= 1985 ? 'a phone call home' : y >= 1950 ? 'a letter home, and a telegram if anything was wrong' : 'a letter home that would take weeks'}.`;
   } },
   eid: { name: 'Eid al-Fitr', icon: '🌙', gift: 120, applies: (s, g) => g === 'Muslim', note: (s, y, c) => {
     const m = eidMonth(y);

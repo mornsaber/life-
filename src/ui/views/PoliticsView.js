@@ -289,7 +289,7 @@ export function chamberView(state) {
   if (reg?.kind === 'colony') return card('No Legislature Here', `<p class="muted">${esc(reg.name ?? 'This land')}: laws are made far away, and ${esc(reg.leader ?? 'the governor')} governs by decree. There is no chamber to sit in.</p>`, { icon: '🏛️' });
   const seat = state.politics?.office;
   const note = seat ? '' : `<p class="fine" style="margin:4px 2px 10px">🏛️ You hold no seat: this is the chamber as it stands. ${state.character.age >= 18 ? 'Stand for office from the Campaign tab, or join a party from the Party tab.' : 'You can stand for office from 18.'}</p>`;
-  return `${council}${note}${chamberCard(state)}${legislatureCards(state)}${governmentCard(state)}${card('How the Country Is Governed', disclosure('gov.chart', '🗂️ Who answers to whom', orgTree(governmentChart(state))), { icon: '🏛️' })}`;
+  return `${council}${note}${chamberCard(state)}${legislatureCards(state)}${governmentCard(state)}${card('How the Country Is Governed', disclosure('gov.chart', '🗂️ Who answers to whom', () => orgTree(governmentChart(state))), { icon: '🏛️' })}`;
 }
 
 /** 🎗️ Party: your party, your platform, your votes. */
@@ -314,8 +314,11 @@ function chamberCard(state) {
   if (!national.length) return '';
   const cc = state.character.countryId ?? 'US';
   const banned = partySystem(cc).parties.filter((x) => x.status === 'banned');
-  const blocks = national.map((b, i) => `<h4 class="sub">${esc(b.name)}</h4>${hemicycle(b)}${seatBar(b)}${partyLegend(b, { banned: i === 0 ? banned : [] })}`).join('');
-  return card(national[0].name, blocks, { icon: '🏛️', summary: partyInfo(national[0], national[0].parties[0].id).short });
+  const blocks = () => national.map((b, i) => `<h4 class="sub">${esc(b.name)}</h4>${hemicycle(b)}${seatBar(b)}${partyLegend(b, { banned: i === 0 ? banned : [] })}`).join('');
+  // The seating chart is the heaviest thing on the tab (a dot per seat): open for those in politics,
+  // folded for everyone else until they open it (then it stays as they left it).
+  const concerned = Boolean(state.politics?.office || state.politics?.campaign);
+  return card(national[0].name, blocks, { icon: '🏛️', summary: partyInfo(national[0], national[0].parties[0].id).short, open: concerned });
 }
 
 /** The agency heads your office appoints, and who holds each post now. */

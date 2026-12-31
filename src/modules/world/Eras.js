@@ -1969,6 +1969,8 @@ const inCountry = (cc) => (getEraState()?.character?.countryId ?? 'US') === cc;
 const RENAMES = [
   // Words of their day, wherever the text comes from.
   // Soybeans became an American field crop in the 1920s; before, corn and wheat (or oats).
+  // Taiwan's All-out Defense Mobilization Agency dates from January 2022; before, simply the armed forces' reserve.
+  [/All-out Defense Mobilization reserve/g, 2022, () => 'Republic of China Armed Forces reserve'],
   [/Corn & soybeans/g, 1925, () => 'Corn & wheat'], [/crop insurance takes the edge off bad years/g, 1938, () => 'a good year pays the debts, a bad one adds to them'],
   // British fire and ambulance services before the 2004 reforms, and the rank names they replaced.
   // Britain's fire brigades were nationalised as the National Fire Service from August 1941 to 1948.
