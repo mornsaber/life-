@@ -20,7 +20,7 @@ import { rightToWork } from './LaborUnions.js';
 import { lawValue } from '../politics/Laws.js';
 import { unionLaw } from './BargainingUnits.js';
 import { regionsInState, regionsIn } from '../life/Regions.js';
-import { localUnionName } from '../world/CountryLaw.js';
+import { localUnionName, unionOfDay } from '../world/CountryLaw.js';
 import { unionNameIn } from './UnionLife.js';
 import { PENSION_PLANS, localPlanId } from '../retirement/PensionPlans.js';
 import { isNationalService } from '../world/LocalAgencies.js';
@@ -196,7 +196,7 @@ export function createEmployer(rng, state, profession, regionId, { agencyId = nu
   let size = profession.intl || profession.religiousOrder ? pickSize(rng, profession, regionId) : sizeForPlace(REGIONS[regionId]?.country ?? state.character?.countryId ?? 'US', pickSize(rng, profession, regionId));
   // Abroad, the country's own union for that kind of work (or none where it's barred).
   const cc = REGIONS[regionId]?.country;
-  const localName = profession.union ? localUnionName(cc, profession.union.name) : null;
+  const localName = profession.union ? unionOfDay(localUnionName(cc, profession.union.name), yearNow(state)) : null;
   const unionDef = localName ? { ...profession.union, name: localName } : null;
   // Right-to-work states have roughly half the union density.
   const rtw = rightToWork(state, REGIONS[regionId]?.state ?? 'IL');

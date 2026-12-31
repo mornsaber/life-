@@ -285,7 +285,7 @@ export const AIRLINE_FIRMS = [
   A('utair', 'RU', [[1991, 2002, 'Tyumenaviatrans'], [2002, 9999, 'UTair']]),
   A('rossiya', 'RU', [[1992, 2006, 'Pulkovo Aviation Enterprise'], [2006, 9999, 'Rossiya Airlines']], { state: [[1992, 9999]] }),
   A('pobeda', 'RU', [[2014, 9999, 'Pobeda']], { size: M }),
-  A('uia', 'UA', [[1992, 9999, 'Ukraine International Airlines']]),
+  A('uia', 'UA', [[1992, 2022, 'Ukraine International Airlines']], { end: 'Russia invaded on 24 February 2022 and Ukraine closed its airspace: Ukraine International Airlines\' aircraft were stranded abroad or grounded, its flights suspended and most of its people laid off.' }),
 
   /* ---- The Americas ---- */
   A('mexicana', 'MX', [[1921, 2010, 'Mexicana de Aviación']], { state: [[1982, 2005]], w: 3, end: 'Mexicana stopped flying on 28 August 2010, bankrupt; 8,000 people were out of work.' }),
@@ -380,6 +380,24 @@ export const AIRLINE_FIRMS = [
   A('vietnamAirlines', 'VN', [[1993, 9999, 'Vietnam Airlines']], { lh: 1997, state: [[1993, 9999]], flag: true, w: 3 }),
   A('vietjet', 'VN', [[2011, 9999, 'VietJet Air']], { w: 2 }),
 ];
+
+/**
+ * Years in which a country's civil aviation was shut and nobody was hiring flight crews:
+ * [cc, from, until, why]. Approximation: by whole years. Countries whose airlines kept flying
+ * through war (Syrian Air, Yemenia from Aden, Ariana and Kam Air under the Taliban, Aeroflot
+ * at home under sanctions) aren't listed.
+ */
+export const AIR_CLOSED = [
+  ['UA', 2022, 9999, 'Ukraine\'s airspace has been closed to civil flights since the Russian invasion of 24 February 2022: its airlines are grounded'],
+  ['DE', 1945, 1955, 'The Allies forbid German civil aviation: Lufthansa flies again only in 1955'],
+  ['AT', 1945, 1956, 'Civil aviation is forbidden under the Allied occupation: Austrian Airlines comes in 1957'],
+  ['JP', 1945, 1951, 'The occupation forbids Japanese civil aviation until 1951'],
+  ['IQ', 1991, 2004, 'UN sanctions and the no-fly zones have grounded Iraqi Airways'],
+  ['LY', 2011, 2012, 'The war and the UN no-fly zone have closed Libya\'s skies'],
+  ['KW', 1990, 1991, 'Iraq has occupied Kuwait; Kuwait Airways flies in exile from Cairo'],
+];
+/** Why no airline is hiring in a country this year (null: they are). */
+export const airClosed = (cc, y) => AIR_CLOSED.find(([c, from, until]) => c === cc && y >= from && y < until)?.[3] ?? null;
 
 const ORDER = ['micro', 'small', 'medium', 'large', 'enterprise', 'mega'];
 const within = (rows, y) => rows.some(([a, b]) => y >= a && y < b);

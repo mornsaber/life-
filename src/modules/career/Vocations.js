@@ -26,6 +26,7 @@
 import { clamp, Random } from '../../core/Random.js';
 import { addHonor, yearlyCount, bumpYearly, yearsInProfession } from '../../core/State.js';
 import { yearNow } from '../world/Eras.js';
+import { wageScale } from '../economy/EraEconomy.js';
 import { crownOf } from '../world/Crown.js';
 import { COUNTRIES } from '../world/Countries.js';
 import { postAbroad, postingOf } from '../world/Posting.js';
@@ -248,7 +249,8 @@ function complaintTick(ctx, pack) {
   const total = kinds.reduce((s, k) => s + (typeof k.weight === 'function' ? k.weight(state) : k.weight), 0);
   let roll = rng.float(0, total);
   const kind = kinds.find((k) => (roll -= typeof k.weight === 'function' ? k.weight(state) : k.weight) <= 0) ?? kinds[0];
-  const fee = Math.round((pack.lawyerFee ?? 8000) * (kind.severity + 1));
+  // A lawyer's fee follows the wages of the day and place (like CivilCourts' defence fees).
+  const fee = Math.round((pack.lawyerFee ?? 8000) * (kind.severity + 1) * Math.min(1, wageScale(state)));
   ctx.prompt({
     type: 'vocation.complaint', icon: '⚖️', title: `A Complaint to ${reg.name}`,
     text: `${typeof kind.text === "function" ? kind.text(state) : kind.text} ${reg.name.charAt(0).toUpperCase()}${reg.name.slice(1)} has opened a case.`,

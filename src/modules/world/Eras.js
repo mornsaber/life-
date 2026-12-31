@@ -1980,7 +1980,8 @@ const RENAMES = [
   // Rung for rung (the 2004–06 roles replaced Leading Fireman, Sub-Officer, Station Officer, ADO, DO and SDO in turn).
   [/\bStation Manager\b/g, 2006, () => 'Station Officer'], [/\bGroup Manager\b/g, 2006, () => 'Assistant Divisional Officer'], [/\bArea Manager\b/g, 2006, () => 'Divisional Officer'],
   // HM Prison Service before Fresh Start (1987) and the governor grades' old names.
-  [/\bSupervising Officer\b/g, 1987, () => 'Senior Officer'], [/\bCustodial Manager\b/g, 1987, () => 'Principal Officer'], [/\bGoverning Governor\b/g, 1990, () => 'Governor'],
+  // Warders became prison officers in 1919 (Britain; the dominions soon after).
+  [/\bPrison Officer\b/g, 1919, () => 'Warder'], [/\bSupervising Officer\b/g, 1987, () => 'Senior Officer'], [/\bCustodial Manager\b/g, 1987, () => 'Principal Officer'], [/\bGoverning Governor\b/g, 1990, () => 'Governor'],
   [/\bPrison Group Director\b/g, 2017, (y) => (y >= 1990 ? 'Area Manager (Prison Service)' : 'Regional Director (Prisons)')], [/\bChief Executive of the Prison Service\b/g, 1993, (y) => (y >= 1963 ? 'Director General of the Prison Service' : 'Chairman of the Prison Commission')],
   [/Ambulance Service NHS Trust/g, 1992, () => 'Ambulance Service'], [/\bEmergency Care Assistant\b/g, 2005, (y) => (y >= 1970 ? 'Ambulance Technician' : 'Ambulanceman')],
   [/\bStudent Police Constable\b/g, 2006, () => 'Probationer Constable'], [/\bPolice Scotland\b/g, 2013, (y) => (y >= 1975 ? 'the regional police' : 'the burgh police')],
@@ -2397,7 +2398,7 @@ const RENAMES = [
   [/\bGCHQ\b/g, 1946, (y) => (y >= 1919 ? 'Government Code and Cypher School' : 'Room 40')],
   [/\bForensic Science Service\b/g, 1991, (y) => (y >= 1935 ? 'Home Office Forensic Laboratory' : 'Police Surgeon')],
   [/\bNational Audit Office\b/g, 1983, () => 'Exchequer and Audit Department'],
-  [/\bHM Prison and Probation Service\b/g, 2017, (y) => (y >= 1963 ? 'Prison Department' : 'Prison Commission')],
+  [/\bHM Prison and Probation Service\b/g, 2017, (y) => (y >= 1993 ? 'HM Prison Service' : y >= 1963 ? 'Prison Department' : 'Prison Commission')],
   [/\bUK Border Force\b/g, 2012, () => 'HM Customs and Excise'],
   // The Border Force grades (Britain 2012, Australia 2015) before them: the customs service's.
   [/\bBorder Force Officer \((?:Cutter Crew|Marine Unit)\)/g, 2012, () => 'Customs Marine Officer'],
@@ -2442,6 +2443,38 @@ const RENAMES = [
   [/\bCanada Border Services Agency\b/g, 2003, () => 'Canada Customs'],
   [/\bCorrectional Service Canada\b/g, 1979, () => 'Canadian Penitentiary Service'],
   [/\bFire Rescue Victoria\b/g, 2020, (y) => (y >= 1891 ? 'Metropolitan Fire Brigade' : 'Melbourne Fire Brigades')],
+  // The Pony Club began in Britain in 1929 (the club itself is gated by country in life/Hobbies.js).
+  [/\bPony Club rider\b/g, 1929, () => 'Young rider'],
+  // Fire services under the names of their day (the modern name is the one a country's table gives).
+  // Australia's other states and territories (Sydney's and Melbourne's brigades are named above and in CityAgencies).
+  [/\bQueensland Fire Department\b/g, 2024, (y) => (y >= 2013 ? 'Queensland Fire and Emergency Services' : y >= 1990 ? 'Queensland Fire and Rescue Service' : y >= 1881 ? 'Metropolitan Fire Brigade (Brisbane)' : 'Brisbane Volunteer Fire Brigade')],
+  [/\bSA Metropolitan Fire Service\b/g, 1981, (y) => (y >= 1882 ? 'South Australian Fire Brigade' : 'Adelaide Fire Brigade')],
+  [/\bDepartment of Fire and Emergency Services \(WA\)/g, 2012, (y) => (y >= 1999 ? 'Fire and Emergency Services Authority of WA' : y >= 1909 ? 'Western Australian Fire Brigades Board' : 'Perth Volunteer Fire Brigade')],
+  [/\bTasmania Fire Service\b/g, 1979, (y) => (y >= 1883 ? 'Hobart Fire Brigade' : 'Hobart Town volunteer fire brigade')],
+  // Approximation: Darwin's career brigade from the war years; the Territory service from 1983.
+  [/\bNT Fire (?:and Rescue Service|Brigade)\b/g, 1983, (y) => (y >= 1941 ? 'Darwin Fire Brigade' : y >= 1911 ? 'Darwin volunteer fire brigade' : 'Palmerston volunteer fire brigade')],
+  [/\bACT Fire & Rescue\b/g, 2004, (y) => (y >= 1939 ? 'ACT Fire Brigade' : y >= 1913 ? 'Canberra volunteer fire brigade' : 'Queanbeyan volunteer fire brigade')],
+  [/\bFire and Rescue NSW\b/g, 2011, (y) => (y >= 1910 ? 'New South Wales Fire Brigades' : y >= 1884 ? 'Metropolitan Fire Brigade (Sydney)' : 'Sydney Insurance Fire Brigade')],
+  // The Netherlands' safety regions (Wet veiligheidsregio's, 2010) took over the municipal brigades.
+  [/\bBrandweer \(veiligheidsregio\)/g, 2010, () => 'Gemeentelijke brandweer'],
+  [/\b(Brandweer|Ambulancezorg|Meldkamer) (Amsterdam-Amstelland|Rotterdam-Rijnmond|Haaglanden|Brabant-Zuidoost|Gelderland-Zuid)\b/g, 2010, (_y, what, regio) => `${what} ${{ 'Amsterdam-Amstelland': 'Amsterdam', 'Rotterdam-Rijnmond': 'Rotterdam', Haaglanden: 'Den Haag', 'Brabant-Zuidoost': 'Eindhoven', 'Gelderland-Zuid': 'Nijmegen' }[regio]}`],
+  // Singapore's fire brigade (professional from 1888) became the Fire Service, merged into the SCDF in 1989.
+  [/\bSingapore Civil Defence Force\b/g, 1989, (y) => (y >= 1980 ? 'Singapore Fire Service' : y >= 1888 ? 'Singapore Fire Brigade' : 'Singapore Volunteer Fire Brigade')],
+  [/\bSCDF\b/g, 1989, (y) => (y >= 1980 ? 'Singapore Fire Service' : 'Singapore Fire Brigade')],
+  [/\bFire and Emergency New Zealand\b/g, 2017, (y) => (y >= 1976 ? 'New Zealand Fire Service' : 'the Fire Board')],
+  [/\bNational Fire Agency\b/g, 2017, (y) => { const cc = getEraState()?.character?.countryId ?? 'US'; if (cc === 'TW') return y >= 1995 ? 'National Fire Agency' : 'Taiwan Provincial Police fire brigade'; return y >= 2014 ? 'Ministry of Public Safety and Security (fire)' : y >= 2004 ? 'National Emergency Management Agency' : 'the municipal fire service'; }],
+  [/\bIsrael Fire and Rescue Authority\b/g, 2011, (y) => (y >= 1948 ? 'the fire and rescue services' : 'the municipal fire brigade')],
+  [/\bChina Fire and Rescue\b/g, 2018, (y) => (y >= 1949 ? 'Public Security Fire Force' : 'the fire brigade')],
+  [/\bZones de secours \/ hulpverleningszones\b/g, 2015, () => 'Service d\'incendie / brandweer'],
+  [/\bGeneral Inspectorate for Emergency Situations \(IGSU\)/g, 2004, (y) => (y >= 1949 ? 'Corpul Pompierilor Militari' : 'the fire companies (pompierii)')],
+  [/\bEMERCOM \(MChS\) fire service\b/g, 2002, (y) => (y >= 1918 ? 'Fire Protection (MVD)' : 'the city fire brigade (pozharnaya komanda)')],
+  [/\bEstonian Rescue Board \(Päästeamet\)/g, 1993, () => 'the city fire brigade'],
+  [/\bCivil Defence \(White Helmets\)/g, 2014, () => 'Civil Defence'],
+  [/\bCGDIS \(Corps grand-ducal d'incendie et de secours\)/g, 2018, () => 'the municipal fire brigade (service d\'incendie)'],
+  [/\bPelastuslaitos \(regional rescue service\)/g, 2004, () => 'Palokunta (city fire brigade)'],
+  [/\bBeredskab \(municipal fire and rescue\)/g, 2016, () => 'Brandvæsen (municipal fire brigade)'],
+  [/\bBrann og redning \(municipal fire and rescue\)/g, 2000, () => 'Brannvesen (municipal fire brigade)'],
+  [/\bBFP — /g, 1991, (y) => (y >= 1975 ? 'INP Fire Service — ' : 'Fire Department — ')],
   [/\bCorrective Services\b/g, 1970, () => 'Penal Department'],
   [/\bToronto Police Service\b/g, 1995, (y) => (y >= 1957 ? 'Metropolitan Toronto Police' : 'Toronto Police Department')],
   [/\bBundespolizei\b/g, 2005, (y) => (y >= 1951 ? 'Bundesgrenzschutz' : 'Grenzpolizei')],

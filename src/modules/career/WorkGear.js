@@ -21,6 +21,7 @@ import { clamp } from '../../core/Random.js';
 import { yearsInProfession } from '../../core/State.js';
 import { hasCredential } from '../credentials/LicensingEngine.js';
 import { credentialName } from '../credentials/CredentialRegistry.js';
+import { eraYear } from '../world/Eras.js';
 
 export const GEAR_LOAN = { rate: 0.095, years: 5, down: 0.1 };
 const PHASE = { expansion: 1.04, peak: 1.08, recession: 0.82, recovery: 0.95 };
@@ -102,9 +103,54 @@ export const GEAR = {
   },
 };
 
+/**
+ * Gear of its day: [until, overrides] — before `until` the item is what the overrides say, or
+ * null: it wasn't sold (no iPads in the cockpit before electronic flight bags, no home recording
+ * studios before the multitrack cassette, no owner-operator rigs before the tractor-trailer).
+ * The first matching row wins, so rows run oldest first.
+ */
+const GEAR_ERAS = {
+  // Leased owner-operators grew with the long-haul tractor-trailer (the 1930s).
+  ownTruck: [[1935, null]],
+  // Booth rental spread in American salons in the 1970s. Approximation: from 1975.
+  boothRental: [[1975, null]],
+  // Snap-on's tool truck from the 1920s; before that the shop owned the tools.
+  mechanicTools: [[1925, null]],
+  // Cordless drills and multimeters are post-war; before then, hand tools.
+  tradeTools: [[1975, { desc: 'Your own hand tools, levels, planes and specialty tools — faster, cleaner work.' }]],
+  workVan: [[1920, { name: 'A horse and cart for side jobs', icon: '🐎', cost: 3000, usedCost: 1200, desc: 'Weekend and evening jobs for neighbors and referrals. Longer weeks.' }]],
+  catering: [[1950, { desc: 'Chafing dishes, hampers and a hired kitchen for weekend events.' }]],
+  // The four-track cassette Portastudio (1979) made a home studio affordable.
+  homeStudio: [[1980, null]],
+  cameraGear: [[1850, null], [1925, { name: 'A plate camera and lenses', desc: 'Sharper pictures, better work.' }], [1990, { name: 'Cameras, lenses and lighting', desc: 'Better pictures, better work.' }]],
+  // Engineering workstations arrive in the 1980s; drafting instruments before.
+  workstation: [[1982, { name: 'A drafting table and instruments', icon: '📐', cost: 1500, desc: 'A parallel rule, good pens and a fine slide rule.' }]],
+  // Steam threshing sets did custom work before tractors.
+  tractor: [[1840, null], [1920, { name: 'A threshing set for custom work', icon: '🌾', cost: 40000, usedCost: 15000, desc: 'Thresh and bale for neighbors at custom-hire rates.' }]],
+  surveillanceKit: [[1900, { name: 'Field glasses and a detective camera', desc: 'Watching, following and noting: more billable cases.' }], [1995, { desc: 'Long lenses, a tape recorder and a car that blends in: more billable cases.' }]],
+  dutyGear: [[1975, { desc: 'Better boots, a good flashlight and a sturdier belt than the company issues.' }]],
+  // Personal training as a trade is a 1980s thing.
+  fitnessStudio: [[1980, null]],
+  // Leather helmets before cockpit radio; headphones from the 1930s; the iPad (2010) became the
+  // airlines' electronic flight bag from 2011.
+  pilotHeadset: [[1930, { name: 'Flying helmet, goggles and maps', icon: '🪖' }], [1950, { name: 'Headphones, flight bag and charts' }], [2011, { name: 'Headset, flight bag and charts' }]],
+};
+const RAW = {};
+for (const [id, item] of Object.entries(GEAR)) {
+  RAW[id] = { ...item };
+  const now = () => {
+    const row = GEAR_ERAS[id]?.find(([until]) => eraYear() < until);
+    return row ? row[1] : RAW[id];
+  };
+  for (const key of ['name', 'icon', 'desc', 'cost', 'usedCost']) {
+    Object.defineProperty(item, key, { get: () => { const v = now(); return v && key in v ? v[key] : RAW[id][key]; }, enumerable: true, configurable: true });
+  }
+  Object.defineProperty(item, 'absent', { get: () => now() === null, enumerable: false, configurable: true });
+}
+
 const g = (state) => state.gear;
 export const gearOf = (state, itemId) => g(state)?.owned.filter((x) => x.itemId === itemId) ?? [];
-export const gearFor = (job) => Object.entries(GEAR).filter(([, item]) => job && item.professions.includes(job.professionId));
+export const gearFor = (job) => Object.entries(GEAR).filter(([, item]) => job && !item.absent && item.professions.includes(job.professionId));
 export const activeFor = (item, job) => Boolean(job) && item.professions.includes(job.professionId) && !(item.notLevels ?? []).includes(job.levelId);
 
 export function buyEligibility(state, itemId, used = false) {
@@ -112,6 +158,7 @@ export function buyEligibility(state, itemId, used = false) {
   const job = state.career.job;
   if (!item) return { ok: false, reason: 'Unknown item' };
   if (!activeFor(item, job)) return { ok: false, reason: 'Not for your current job' };
+  if (item.absent) return { ok: false, reason: 'Not sold in this era' };
   if (gearOf(state, itemId).length) return { ok: false, reason: 'You already have one' };
   if (used && !item.usedCost) return { ok: false, reason: 'Not sold used' };
   for (const c of item.needs?.credentials ?? []) if (!hasCredential(state, c)) return { ok: false, reason: `Needs ${credentialName(c)}` };

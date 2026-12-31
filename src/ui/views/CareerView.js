@@ -505,6 +505,17 @@ export function jobDetail(state, pid) {
   };
 }
 
+/**
+ * A best bet is a step a person like you would really take: not a mill hand's rung for an airline
+ * captain. Employed (or lately so), a job that starts far below the grade you've reached isn't
+ * suggested (it is still on the board).
+ */
+export function plausibleBet(state, level) {
+  const reached = state.career.job?.grade ?? state.career.history?.at(-1)?.peakGrade ?? 0;
+  if (!level || reached < 4) return true;
+  return level.grade >= Math.floor(reached / 2);
+}
+
 /** Pay ceiling of a career: its top grade. */
 const topGrade = (p) => p.levels.reduce((a, l) => Math.max(a, l.grade), 0);
 const SORTS = { pay: ['💰 Top pay', (a, b) => topGrade(b) - topGrade(a)], entry: ['🚪 Entry level', (a, b) => a.levels[0].grade - b.levels[0].grade], name: ['🔤 A–Z', (a, b) => a.name.localeCompare(b.name)] };
@@ -561,6 +572,7 @@ export function jobBoard(state, ui = {}, scope = 'career', { pick = null } = {})
   const ruralNote = where ? `<p class="fine">🌾 ${esc(cityName(state.character.regionId))} is ${where === 'remote' ? 'a remote rural area' : 'a small town'}: fewer employers, and the list of who's hiring changes every year. ${city ? `Jobs marked 🚗 mean commuting to ${esc(city.name)} (${city.minutes} minutes each way).` : 'There\'s no city within a daily drive: most city careers mean moving.'}</p>` : '';
   // Best bets: the open jobs you're most likely to land, weighted toward the better-paid.
   const bets = open.map((p) => { const c = applicationEligibility(state, p.id); return { p, c, o: jobOdds(state, p, c) ?? 0 }; })
+    .filter((x) => plausibleBet(state, x.c.level))
     .sort((a, b) => b.o * (b.c.level?.grade ?? 1) - a.o * (a.c.level?.grade ?? 1)).slice(0, 4);
   const best = bets.length ? `<h4 class="sub">⭐ Best bets for you</h4><ul class="job-board">${bets.map((x) => row(x.p)).join('')}</ul><p class="fine">Odds assume a decent interview; your answers move them either way. A slack job market, a gap in your work history and your record all count.</p>` : '';
   const gov = scope === 'career' && state.character.age >= 16 ? professionsFor(state).filter((p) => isPublicProfession(p) && !ALSO_CAREER.has(p.id)) : [];

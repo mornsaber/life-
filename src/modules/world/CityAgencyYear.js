@@ -21,8 +21,15 @@ import { createEmployer } from '../career/Employers.js';
 import { recalcSalary } from '../career/Compensation.js';
 import { yearlyCount, bumpYearly } from '../../core/State.js';
 import { clamp } from '../../core/Random.js';
+import { PRIVATE_PRISONS_FROM } from './LocalAgencies.js';
 import { sideRng } from '../org/Organizations.js';
 
+// Private prisons only where and when a country contracted them out (none in most of the world).
+addEraWorkRule((state, profession) => {
+  if ((profession?.template ?? profession?.id) !== 'privatePrisons') return null;
+  const from = PRIVATE_PRISONS_FROM[state.character?.countryId ?? 'US'];
+  return from == null ? 'No private prisons here' : yearNow(state) < from ? `No private prisons here yet (from ${from})` : null;
+});
 addEraWorkRule((state, profession) => noneHere(state.character?.regionId, profession?.template ?? profession?.id));
 
 const templateOf = (job) => getProfession(job.professionId)?.template ?? job.professionId;

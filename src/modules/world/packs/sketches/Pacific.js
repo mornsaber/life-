@@ -29,6 +29,7 @@ export const KI = C('KI', 'Kiribati', 'I-Kiribati', 'South Tarawa', ['AUD', 'A$'
 });
 
 export const LA = C('LA', 'Laos', 'Lao', 'Vientiane', ['LAK', '₭'], 4500, 'asia', {
+  fireRanks: ['Phanakngan dap phueng (trainee)', 'Phanakngan dap phueng (firefighter)', 'Khon khap lot dap phueng (driver)', 'Phanakngan kuat ka pongkan phueng (fire prevention inspector)', 'Phanakngan suep suan phueng mai (fire investigator)', 'Hua na chu (squad leader)', 'Hua na nuai (station chief)', 'Hua na pa-naek (section chief)', 'Hong hua na kom (deputy department head)', 'Hua na kom (department head)', 'Hua na kom tamruat pongkan lae dap phueng (Director, Fire Police Department)'],
   languages: ['Lao'], pop: 7500, gdp: 7500, life: 68,
   m: 'Somphone Khamphoui Bounmy Souksavanh Phonsavanh Vilaykone Thongsavath Saysamone Kaysone Sisouk', f: 'Khamla Noy Phonsavanh Souda Vilayvanh Dara Malaythong Chanthala Bounmy Kesone', l: 'Phomvihane Siphandone Sisoulith Vongsay Keomany Phommachanh Souvannavong Inthavong Xaysomphone Chanthavong',
   cities: [['vientiane', 'Vientiane', '🛕', 'Capital region', 'medium', 950000, 0.35, 0.24], ['luangprabang', 'Luang Prabang', '🛕', 'Small town', 'small', 90000, 0.36, 0.23], ['savannakhet', 'Savannakhet', '🌾', 'Mid-size city', 'small', 125000, 0.3, 0.2], ['pakse', 'Pakse', '☕', 'Mid-size city', 'small', 90000, 0.3, 0.2]],
@@ -52,6 +53,7 @@ export const MV = C('MV', 'Maldives', 'Maldivian', 'Malé', ['MVR', 'Rf'], 8, 'a
 });
 
 export const MN = C('MN', 'Mongolia', 'Mongolian', 'Ulaanbaatar', ['MNT', '₮'], 1200, 'asia', {
+  fireRanks: ['Gal sönöögch (dadlagajigch) (trainee firefighter)', 'Gal sönöögch (firefighter)', 'Gal sönöögch jolooch (driver)', 'Galyn ayulgüin baitsaagch (fire safety inspector)', 'Galyn shaltgaan togtoogch (fire investigator)', 'Kheltsiin darga (section commander)', 'Eeljiin darga (shift commander)', 'Angiin darga (unit commander)', 'Gazryn orlogch darga (deputy chief)', 'Gazryn darga (chief)', 'Darga, Ontsgoi baidlyn yerönkhii gazar (Head of the emergency agency)'],
   languages: ['Mongolian'], pop: 3400, gdp: 12000, life: 71,
   m: 'Bat-Erdene Temuujin Ganbold Enkhbayar Batbayar Munkh-Erdene Sukhbaatar Tsogt Bold Erdene', f: 'Oyunchimeg Enkhjargal Altantsetseg Bolormaa Sarangerel Narantuya Odgerel Tsetseg Anu Khulan', l: 'Batbold Enkhbayar Elbegdorj Battulga Khurelsukh Oyun-Erdene Sukhbaatar Tsedenbal Choibalsan Ganbaatar',
   cities: [['ulaanbaatar', 'Ulaanbaatar', '🏙️', 'Capital region', 'large', 1600000, 0.42, 0.33], ['erdenet', 'Erdenet', '⛏️', 'Mid-size city', 'small', 100000, 0.38, 0.3], ['darkhan', 'Darkhan', '🏭', 'Mid-size city', 'small', 85000, 0.37, 0.29], ['olgii', 'Ölgii', '🦅', 'Rural', 'small', 30000, 0.32, 0.24]],

@@ -299,7 +299,7 @@ export const LOCAL_AGENCIES = {
     },
     corrections: { name: 'Corrective Services', employer: (c, s, sn) => `${sn} Corrective Services`, titles: { officer: 'Prison Officer', senior: 'Senior Prison Officer', investigator: 'Intelligence Officer', gang: 'Security Intelligence Officer', sergeant: 'Supervisor', lieutenant: 'Manager', captain: 'Operations Manager', deputyWarden: 'Deputy General Manager', warden: 'General Manager', director_cmd1: 'Regional General Manager', director_cmd2: 'Assistant Commissioner', director_cmd3: 'Deputy Commissioner', director: 'Commissioner of Corrective Services' } },
     fire: {
-      name: 'Fire and Rescue', employer: (city, s) => ({ 'AU-NSW': 'Fire and Rescue NSW', 'AU-VIC': 'Fire Rescue Victoria', 'AU-QLD': 'Queensland Fire Department' }[s] ?? `${city} Metropolitan Fire Service`),
+      name: 'Fire and Rescue', employer: (city, s) => ({ 'AU-NSW': 'Fire and Rescue NSW', 'AU-VIC': 'Fire Rescue Victoria', 'AU-QLD': 'Queensland Fire Department', 'AU-SA': 'SA Metropolitan Fire Service', 'AU-WA': 'Department of Fire and Emergency Services (WA)', 'AU-TAS': 'Tasmania Fire Service', 'AU-NT': 'NT Fire and Rescue Service', 'AU-ACT': 'ACT Fire & Rescue' }[s] ?? `${city} Fire Brigade`),
       titles: { recruit: 'Recruit Firefighter', firefighter: 'Qualified Firefighter', engineer: 'Senior Firefighter', inspector: 'Fire Safety Officer', investigator: 'Fire Investigator', lieutenant: 'Leading Firefighter', captain: 'Station Officer', battalion: 'Inspector', deputyChief: 'Superintendent', ...cmd('chief', ['Chief Superintendent', 'Assistant Commissioner', 'Deputy Commissioner'], 'Commissioner') },
     },
     ems: {
@@ -404,6 +404,62 @@ Object.assign(LOCAL_AGENCIES.AU, {
   policeStaff: { name: 'Police Unsworn Staff', employer: (c, s, sn) => `${sn} Police — corporate services`, titles: { clerk: 'Administration Officer', cso: 'Protective Services Officer', senior: 'Senior Administration Officer', analyst: 'Intelligence Analyst', seniorAnalyst: 'Senior Intelligence Analyst', supervisor: 'Team Leader', manager: 'Manager, Corporate Services', director: 'Executive Director, Corporate Services' } },
   crimeScene: { name: 'Forensic Services', employer: (c, s, sn) => `${sn} Police — forensic services`, titles: { evidence: 'Exhibit Officer', tech: 'Forensic Technician', csi: 'Crime Scene Examiner', latent: 'Fingerprint Expert', senior: 'Senior Crime Scene Examiner', supervisor: 'Team Leader, Crime Scene', manager: 'Director, Forensic Services' } },
 });
+/*
+ * Prison services in their own words. A country's corrections entry that names the service but
+ * not its grades would otherwise show America's (Corrections Sergeant, Lieutenant, Captain, Warden).
+ * Keyed by the corrections ladder (officer … warden, director and its command steps); a country's
+ * own titles win. Approximation: grades are given as the service's main ranks, not every pay band.
+ */
+const PRISON_RANKS = (officer, senior, investigator, gang, sergeant, lieutenant, captain, deputyWarden, warden, steps, head) => ({ officer, senior, investigator, gang, sergeant, lieutenant, captain, deputyWarden, warden, ...cmd('director', steps, head) });
+const PRISON_TITLES = {
+  CA: PRISON_RANKS('Correctional Officer', 'Correctional Officer II', 'Security Intelligence Officer', 'Security Intelligence Officer (gangs)', 'Sergeant', 'Operational Manager', 'Senior Operational Manager', 'Deputy Superintendent', 'Superintendent', ['Regional Director', 'Executive Director, Institutional Services'], 'Assistant Deputy Minister, Correctional Services'),
+  NZ: PRISON_RANKS('Corrections Officer', 'Senior Corrections Officer', 'Intelligence Officer', 'Security Intelligence Officer (gangs)', 'Principal Corrections Officer', 'Unit Manager', 'Residential Manager', 'Deputy Prison Director', 'Prison Director', ['Regional Commissioner', 'Deputy National Commissioner'], 'National Commissioner'),
+  IE: PRISON_RANKS('Prison Officer', 'Senior Prison Officer', 'Operational Support Group Officer', 'Security Intelligence Officer', 'Assistant Chief Officer', 'Chief Officer II', 'Chief Officer I', 'Deputy Governor', 'Governor', ['Operations Directorate Governor', 'Director of Operations'], 'Director General of the Irish Prison Service'),
+  SG: PRISON_RANKS('Corporal (Prison Officer)', 'Sergeant (Prison Officer)', 'Intelligence Officer', 'Gang Intelligence Officer', 'Staff Sergeant', 'Chief Warder', 'Superintendent of Prisons', 'Deputy Superintendent of the Institution', 'Superintendent of the Institution', ['Cluster Commander', 'Deputy Commissioner of Prisons'], 'Commissioner of Prisons'),
+  IL: PRISON_RANKS('Soher (Warder)', 'Rav-Soher (Senior Warder)', 'Intelligence Officer', 'Gang Intelligence Officer', 'Rav-Samal (Sergeant)', 'Mefakeach (Inspector)', 'Rav-Pakad (Chief Inspector)', 'Sgan Mefaked Kele (Deputy Prison Commander)', 'Mefaked Kele (Prison Commander)', ['District Commander', 'Deputy Commissioner'], 'Commissioner of the Israel Prison Service'),
+  ES: PRISON_RANKS('Funcionario de prisiones (Cuerpo de Ayudantes)', 'Funcionario de prisiones (veterano)', 'Funcionario de la unidad de información', 'Funcionario de control de bandas', 'Jefe de servicios', 'Jefe de área de vigilancia', 'Subdirector de seguridad', 'Subdirector del centro', 'Director del centro penitenciario', ['Subdirector general', 'Director general de ejecución penal'], 'Secretario general de Instituciones Penitenciarias'),
+  PT: PRISON_RANKS('Guarda prisional', 'Guarda principal', 'Guarda (serviço de informações)', 'Guarda (grupo de intervenção)', 'Chefe de guardas', 'Chefe principal', 'Comissário prisional', 'Adjunto do diretor', 'Diretor do estabelecimento prisional', ['Diretor de serviços', 'Subdiretor-geral'], 'Diretor-geral de Reinserção e Serviços Prisionais'),
+  BR: PRISON_RANKS('Policial penal', 'Policial penal de classe especial', 'Policial penal (inteligência)', 'Policial penal (facções)', 'Chefe de plantão', 'Chefe de segurança', 'Coordenador de segurança', 'Vice-diretor da unidade', 'Diretor da unidade prisional', ['Coordenador regional', 'Subsecretário'], 'Secretário de Administração Penitenciária'),
+  NL: PRISON_RANKS('Penitentiair inrichtingswerker (PIW)', 'Senior PIW', 'Medewerker veiligheid & informatie', 'Analist georganiseerde criminaliteit', 'Afdelingshoofd', 'Unitmanager', 'Hoofd beveiliging', 'Adjunct-vestigingsdirecteur', 'Vestigingsdirecteur', ['Locatiedirecteur', 'Sectordirecteur Gevangeniswezen'], 'Hoofddirecteur DJI'),
+  SE: PRISON_RANKS('Kriminalvårdare', 'Erfaren kriminalvårdare', 'Underrättelsehandläggare', 'Underrättelsehandläggare (gäng)', 'Kriminalvårdsinspektör', 'Avdelningschef', 'Säkerhetschef', 'Biträdande anstaltschef', 'Anstaltschef', ['Regionchef', 'Överdirektör'], 'Generaldirektör för Kriminalvården'),
+  PL: PRISON_RANKS('Strażnik (szeregowy SW)', 'Starszy strażnik (kapral SW)', 'Funkcjonariusz działu ochrony (inspektor)', 'Funkcjonariusz ds. grup przestępczych', 'Oddziałowy (sierżant SW)', 'Dowódca zmiany (chorąży SW)', 'Kierownik działu ochrony (kapitan SW)', 'Zastępca dyrektora zakładu karnego', 'Dyrektor zakładu karnego', ['Dyrektor okręgowy SW', 'Zastępca Dyrektora Generalnego SW'], 'Dyrektor Generalny Służby Więziennej'),
+  UA: PRISON_RANKS('Molodshyi inspektor (junior inspector)', 'Inspektor (inspector)', 'Operupovnovazhenyi (operational officer)', 'Operupovnovazhenyi (criminal groups)', 'Starshyi inspektor (senior inspector)', 'Nachalnyk viddilennia (section head)', 'Nachalnyk viddilu nahliadu (head of supervision)', 'Zastupnyk nachalnyka ustanovy (deputy governor)', 'Nachalnyk ustanovy (governor)', ['Head of the regional administration', 'Deputy Head of the Service'], 'Head of the State Criminal-Executive Service'),
+  GR: PRISON_RANKS('Sofronistikós ypállilos (prison guard)', 'Archifýlakas (senior guard)', 'Ypállilos asfaleías (security officer)', 'Ypállilos asfaleías (gangs)', 'Proïstámenos vardías (shift chief)', 'Proïstámenos frourás (chief of the guard)', 'Proïstámenos tmímatos asfaleías', 'Yparchigós tou katastímatos (deputy director)', 'Diefthyntís tou katastímatos (prison director)', ['Director of the Correctional Policy Directorate', 'Deputy Secretary-General'], 'Secretary-General for Crime Policy'),
+  CN: PRISON_RANKS('Jianyu renmin jingcha (prison police officer)', 'Yiji jingsi (senior prison police)', 'Zhencha ke ganbu (investigation section)', 'Zhencha ke ganbu (gang crime)', 'Fenjianqu zhang (sub-district chief)', 'Jianqu zhang (prison district chief)', 'Ke zhang (section chief)', 'Fu jianyuzhang (deputy warden)', 'Jianyuzhang (warden)', ['Deputy Director, Provincial Prison Bureau', 'Director, Provincial Prison Bureau'], 'Director, Prison Administration Bureau (Ministry of Justice)'),
+  PS: PRISON_RANKS('Shurti (constable)', 'Areef (corporal)', 'Intelligence Officer', 'Intelligence Officer (factions)', 'Raqib (sergeant)', 'Mulazim (lieutenant)', 'Naqib (captain)', 'Deputy Director of the Centre', 'Director of the Centre', ['Deputy Director-General', 'Director-General of Correction and Rehabilitation'], 'Director-General of Correction and Rehabilitation Centres'),
+  CO: PRISON_RANKS('Dragoneante (INPEC)', 'Distinguido', 'Investigador penitenciario', 'Investigador (estructuras criminales)', 'Inspector', 'Inspector jefe', 'Teniente de prisiones', 'Subdirector del establecimiento', 'Director del establecimiento', ['Director regional', 'Subdirector general del INPEC'], 'Director general del INPEC'),
+  PE: PRISON_RANKS('Agente penitenciario', 'Técnico de seguridad penitenciaria', 'Agente de inteligencia penitenciaria', 'Agente de inteligencia (bandas)', 'Jefe de grupo', 'Jefe de seguridad', 'Jefe de la división de seguridad', 'Subdirector del establecimiento', 'Director del establecimiento penitenciario', ['Director de la oficina regional', 'Vicepresidente del INPE'], 'Presidente del INPE'),
+  CL: PRISON_RANKS('Gendarme', 'Cabo', 'Detective de la unidad de inteligencia', 'Inteligencia penitenciaria (bandas)', 'Sargento', 'Suboficial mayor', 'Capitán', 'Mayor (subalcaide)', 'Alcaide (Teniente coronel)', ['Director regional (Coronel)', 'Subdirector operativo (General)'], 'Director nacional de Gendarmería'),
+  AR: PRISON_RANKS('Agente penitenciario', 'Cabo', 'Agente de inteligencia penitenciaria', 'Agente de inteligencia (bandas)', 'Sargento', 'Ayudante de 1ra', 'Alcaide', 'Subdirector de la unidad (Subprefecto)', 'Director de la unidad (Prefecto)', ['Inspector general', 'Subdirector general'], 'Director general del Servicio Penitenciario'),
+};
+/** Local jails (where a country has them as their own service): the jail ladder in its words. */
+const JAIL_TITLES = {
+  BR: { trainee: 'Agente de segurança penitenciária (em estágio)', officer: 'Agente de segurança penitenciária', senior: 'Agente de segurança penitenciária (classe especial)', classification: 'Analista de classificação', reentry: 'Assistente social penitenciário', sergeant: 'Chefe de plantão', lieutenant: 'Chefe de disciplina', commander: 'Diretor de segurança', administrator: 'Diretor do CDP' },
+  AR: { trainee: 'Agente (en formación)', officer: 'Agente de la alcaidía', senior: 'Cabo', classification: 'Agente de clasificación', reentry: 'Asistente social', sergeant: 'Sargento', lieutenant: 'Ayudante', commander: 'Subalcaide', administrator: 'Alcaide' },
+  MX: { classification: 'Técnico de clasificación', reentry: 'Trabajador social penitenciario' },
+  PH: { classification: 'Jail Classification Officer', reentry: 'Welfare and Development Officer' },
+};
+/**
+ * Private prisons outside America: Britain's contracted-out prisons from HMP Wolds (1992), Australia's
+ * from Borallon (1990), New Zealand's from Auckland Central Remand (2000; Mount Eden and Wiri under Serco).
+ * A contracted prison is run by its Director, its officers Prison Custody Officers.
+ */
+const PRIVATE_PRISON_LOCAL = {
+  GB: { name: 'Contracted-out Prisons', titles: { trainee: 'Prison Custody Officer (in training)', officer: 'Prison Custody Officer', senior: 'Senior Prison Custody Officer', caseManager: 'Offender Manager', contracts: 'Contract Manager', sergeant: 'Supervising Custody Officer', chiefOfSecurity: 'Head of Security', warden: 'Prison Director', vpOps: 'Managing Director, Custodial Services' } },
+  AU: { name: 'Private Prisons', titles: { trainee: 'Trainee Custodial Officer', officer: 'Custodial Officer', senior: 'Senior Custodial Officer', caseManager: 'Case Manager', contracts: 'Contract Compliance Manager', sergeant: 'Supervisor', chiefOfSecurity: 'Operations Manager', warden: 'General Manager', vpOps: 'Managing Director, Custodial Services' } },
+  NZ: { name: 'Private Prisons', titles: { trainee: 'Trainee Custodial Officer', officer: 'Custodial Officer', senior: 'Senior Custodial Officer', caseManager: 'Case Manager', contracts: 'Contract Compliance Manager', sergeant: 'Principal Custodial Officer', chiefOfSecurity: 'Operations Manager', warden: 'Prison Director', vpOps: 'Managing Director, Custodial Services' } },
+};
+/** The first year a private prison ran in each country (none elsewhere abroad). */
+export const PRIVATE_PRISONS_FROM = { US: 1983, GB: 1992, AU: 1990, NZ: 2000 };
+for (const [cc, titles] of Object.entries(PRISON_TITLES)) {
+  const a = LOCAL_AGENCIES[cc]?.corrections;
+  if (a) LOCAL_AGENCIES[cc].corrections = { ...a, titles: { ...titles, ...(a.titles ?? {}) } };
+}
+for (const [cc, titles] of Object.entries(JAIL_TITLES)) {
+  const a = LOCAL_AGENCIES[cc]?.jail;
+  if (a) LOCAL_AGENCIES[cc].jail = { ...a, titles: { ...titles, ...(a.titles ?? {}) } };
+}
+for (const [cc, a] of Object.entries(PRIVATE_PRISON_LOCAL)) if (LOCAL_AGENCIES[cc] && LOCAL_AGENCIES[cc].privatePrisons === undefined) LOCAL_AGENCIES[cc].privatePrisons = a;
 /** airportFire rung -> the fire service's rung of the same rank. */
 // Not the brigade's command ranks: an airport's fire chief answers to the airport, not to a city or provincial fire commander.
 const AIRPORT_FIRE_AS = { recruit: 'recruit', firefighter: 'firefighter', driver: 'engineer', lieutenant: 'lieutenant', captain: 'captain', battalion: 'battalion', chief: 'chief' };

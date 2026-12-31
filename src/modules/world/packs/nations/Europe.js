@@ -185,6 +185,7 @@ export const EE = nation({
 
 export const CY = nation({
   id: 'CY', name: 'Cyprus', flag: '🇨🇾', demonym: 'Cypriot', capital: 'Nicosia', cur: ['EUR', '€'], ppp: 0.6, languages: ['Greek', 'Turkish'], emergency: '112 / 199', retire: 65, informality: 0.15,
+  fireRanks: ['Dokimos Pyrosvestis (recruit)', 'Pyrosvestis (firefighter)', 'Pyrosvestis (driver)', 'Epitheoritis pyroprostasias (fire safety inspector)', 'Pragmatognomonas pyrkagion (fire investigator)', 'Archipyrosvestis (leading firefighter)', 'Ypopyragos (station officer)', 'Pyragos (divisional officer)', 'Antipyrarchos (assistant chief fire officer)', 'Pyrarchos (deputy chief fire officer)', 'Archigos Pyrosvestikis Ypiresias (Chief Fire Officer)'],
   tax: { allowance: 19500, brackets: [[8500, 0.2], [8300, 0.25], [23700, 0.3], [Infinity, 0.35]], contributions: [['Social insurance', 0.088, 62868], ['GeSY (General Healthcare System)', 0.0265, null]], label: 'Tax Department', vat: 0.19, corporate: 0.125 },
   pension: { name: 'Social Insurance pension', short: 'Social Insurance Services', rate: 0.176, cap: 62868 }, health: { name: 'the General Healthcare System (GeSY)', short: 'GeSY', coinsurance: 0.05, oopMax: 150, wait: 4 },
   childBenefit: [700, 'Child benefit'], unemployment: ['Unemployment benefit', 0.6, 20000, 0.5],
