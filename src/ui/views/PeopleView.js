@@ -78,6 +78,7 @@ import { flagImg } from '../Flags.js';
 import { familyLawCard } from './FamilyLawView.js';
 import { familySecretsCard } from './FamilySecretsView.js';
 import { customsCard } from './CustomsCard.js';
+import { courtshipRow } from './CourtshipRow.js';
 import { grandchildrenOf, grandparentRights } from '../../modules/people/LateLife.js';
 import { familyTreeRow } from './FamilyTreeView.js';
 import { circlesNow } from '../../modules/life/Reputation.js';
@@ -353,7 +354,7 @@ function romance(state) {
   let body = '';
   if (!partner) {
     body = `<p class="muted">${age < 16 ? 'Dating starts at 16.' : 'You are single.'}</p>
-      <div class="toggle-row">${button('💘 Go on some dates', 'people.date', { variant: 'small', disabled: age < 16 || Boolean(state.yearly['people.date']) })}</div>`;
+      ${courtshipRow(state)}`;
   } else if (partner.relation === 'fiance') {
     body = `<p>💍 Engaged to <b>${esc(partner.firstName)}</b>.</p>
       <div class="toggle-row">${Object.entries(WEDDINGS).map(([id, w]) => button(`${w.icon} ${w.label}`, 'people.wed', { arg: id, variant: 'small', hint: money(w.cost) })).join('')}
