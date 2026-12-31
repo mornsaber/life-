@@ -41,6 +41,10 @@ export function paroleBar(state, inc = state.legal?.incarceration) {
   if (regime === 'gulag') return 'No parole board in the camps: you serve the term, or an amnesty comes';
   if (regime === 'robben' || (inc.robben && inc.political)) return 'Political prisoners on Robben Island served every day of their sentences';
   if (cc(state) === 'US' && inc.kind === 'federal' && (inc.since ?? 0) >= 1988) return 'No federal parole for crimes after 1 November 1987: good-conduct time instead (release at about 85% of the term)';
+  // A political prisoner of a regime (legal/PrisonDays.js) waits for an amnesty, not a board.
+  if (inc.polKey) return 'No parole for political prisoners: an amnesty, a pardon, or the regime\'s fall';
+  // Britain and Ireland: no parole board before the Criminal Justice Act 1967 (legal/PrisonDays.js has the remission).
+  if (['GB', 'IE'].includes(cc(state)) && yearNow(state) < 1968) return 'No parole board until 1967: remission for good conduct, or a licence, instead';
   // Approximation: state parole boards spread from Elmira (1876) to most states by the 1910s.
   if (cc(state) === 'US' && yearNow(state) < 1900) return 'No parole board here yet: only a governor\'s pardon lets you out early';
   return null;
