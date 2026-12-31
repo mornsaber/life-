@@ -6,7 +6,9 @@
  *   courtship.meet(wayId)   once a year, shared with "go on some dates" (people.date): a way of
  *                           your time and place; an arranged way brings one match (accept it and,
  *                           at 18 and over, you're engaged), the others two people, or nobody.
- *   Engagement              the first year you're engaged: how it was done, and the ring.
+ *   courtship.propose(id:ring)  a man proposing to a woman chooses the ring (none, modest or fine,
+ *                           in the terms of the day); it is bought only if she says yes.
+ *   Engagement              the first year you're engaged: how it was done.
  *   Breach of promise       a man who broke it off may be sued; a woman jilted may sue.
  *
  * state.courtship = { pending: [candidate] | null, fianceId, arranged, how }
@@ -15,12 +17,12 @@ import { Random } from '../../core/Random.js';
 import { yearlyCount, bumpYearly, isIncarcerated } from '../../core/State.js';
 import { yearNow } from '../world/Eras.js';
 import { partnerOf, byId, ageOf } from './People.js';
-import { makePerson } from './PeopleEngine.js';
+import { makePerson, PeopleEngine } from './PeopleEngine.js';
 import { marriageBlock } from '../legal/Rights.js';
 import { skinToneOf } from './SkinTone.js';
 import { ancestryOf, jewish } from './Ancestry.js';
 import { COUNTRIES } from '../world/Countries.js';
-import { WAY, meetWays, facts, wantGender, ownGroupOnly, proposalCustom, ringFor, breachSuitOpen } from './CourtshipWays.js';
+import { WAY, meetWays, facts, wantGender, ownGroupOnly, proposalCustom, ringOptions, proposesWithRing, breachSuitOpen } from './CourtshipWays.js';
 
 const cs = (state) => (state.courtship ??= { pending: null, fianceId: null, arranged: false, how: null });
 const sideRng = (state, salt) => new Random((((state.world?.seed ?? 1) * 6007 + state.character.age * 977 + salt) >>> 0));
@@ -86,11 +88,6 @@ function engagementYear(ctx) {
   if (p && p.relation === 'fiance' && c.fianceId !== p.id) {
     c.fianceId = p.id;
     ctx.log(proposalCustom(state, c.arranged), '💍', 'info');
-    const ring = ringFor(state, c.arranged);
-    if (ring) {
-      if (state.character.gender === 'male' && p.gender === 'female' && ring.cost) ctx.spend(Math.round(ctx.today(ring.cost)), 'Engagement ring', { allowDebt: true });
-      ctx.log(ring.text, '💎', 'info');
-    }
     return;
   }
   if (!c.fianceId) return;
@@ -126,6 +123,17 @@ export const CourtshipModule = {
     engagementYear(ctx);
   },
   actions: {
+    /** arg: 'personId:ring' (ring: none | modest | fine, from ringOptions). Proposes, and buys the ring on a yes. */
+    propose(ctx, arg) {
+      const { state } = ctx;
+      const [id, pick] = String(arg).split(':');
+      const p = byId(state, id);
+      const ring = p && proposesWithRing(state, p) ? ringOptions(state)?.find((r) => r.id === pick) : null;
+      PeopleEngine.actions.propose(ctx, id);
+      if (!ring || p.relation !== 'fiance') return;
+      if (ring.cost) ctx.spend(Math.round(ctx.today(ring.cost)), 'Engagement ring', { allowDebt: true });
+      ctx.log(ring.text, ring.id === 'none' ? '🤞' : '💎', 'info');
+    },
     /** arg: a way's id (people/CourtshipWays.js). */
     meet(ctx, wayId) {
       const { state } = ctx;

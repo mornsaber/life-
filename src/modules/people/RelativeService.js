@@ -15,6 +15,7 @@ import { branchOf, rankOf } from '../military/MilitaryEngine.js';
 import { nationalBranchIds, combatTempo } from '../world/NationalForces.js';
 import { warIn } from '../world/War.js';
 import { priceLevel } from '../world/Countries.js';
+import { womenMayJoin } from '../military/WomensServices.js';
 
 const FAMILY = ['child', 'sibling', 'spouse', 'partner', 'fiance'];
 const BRANCH_POOL = ['army', 'army', 'army', 'navy', 'airforce', 'marines'];
@@ -33,10 +34,24 @@ export const rankCodeOf = (svc) => rankOf(svc).code;
 const pay = (state, svc) => Math.round((svc.track === 'officer' ? 55000 + svc.grade * 11000 : 32000 + svc.grade * 5000) * priceLevel(state));
 
 export function enlist(state, p, rng) {
-  const branch = branchHere(state, rng);
+  let branch = branchHere(state, rng);
   if (!branch) return null;
   const officer = ['bachelor', 'master', 'professional', 'doctorate'].includes(p.life?.edu) || Boolean(p.degree);
-  p.service = { branch, nation: homeCc(state), track: officer ? 'officer' : 'enlisted', grade: officer ? 0 : 1, years: 0, term: rng.pick([4, 4, 6, 8, 20]), deployed: false, tours: 0 };
+  // A woman joins only where women then served: a women's corps (the Yeomen (F) of 1917, the WAAC
+  // of 1942), after integration, or before that a nurse commissioned into the nurse corps.
+  const female = p.gender === 'female';
+  if (female) {
+    const cc = homeCc(state) ?? 'US'; const y = yearNow(state);
+    const nurse = /nurs/i.test(`${p.job ?? ''} ${p.career?.professionId ?? ''}`);
+    const ok = (b, track) => womenMayJoin(cc, b, track, y, { nurse });
+    const track = officer ? 'officer' : 'enlisted';
+    if (!ok(branch, track)) {
+      const open = BRANCH_POOL.filter((b) => (!homeCc(state) || nationalBranchIds(cc).includes(b)) && ok(b, track));
+      if (!open.length) return null;
+      branch = rng.pick(open);
+    }
+  }
+  p.service = { branch, nation: homeCc(state), ...(female ? { female: true } : {}), track: officer ? 'officer' : 'enlisted', grade: officer ? 0 : 1, years: 0, term: rng.pick([4, 4, 6, 8, 20]), deployed: false, tours: 0 };
   p.job = serviceLabel(p.service);
   p.income = pay(state, p.service);
   return p.service;

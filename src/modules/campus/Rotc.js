@@ -17,6 +17,8 @@ import { moveIntoDorm } from './HousingDorms.js';
 import { isAbroad, countryOf } from '../world/Countries.js';
 import { nationalBranch } from '../world/NationalForces.js';
 import { campusCadets, campusObligation, academyName } from '../world/MilitaryLocal.js';
+import { womenMayJoin } from '../military/WomensServices.js';
+import { yearNow } from '../world/Eras.js';
 
 export const ROTC_BRANCHES = ['army', 'navy', 'airforce'];
 export const ACADEMIES = {
@@ -31,6 +33,21 @@ export const rotcName = (state, branch) => campusCadets(state.character.countryI
 /** The academy for a branch, as your country names it. */
 export const academyFor = (state, branch) => academyName(state.character.countryId, branch) ?? ACADEMIES[branch]?.name;
 
+/**
+ * When women could train as officers: in the US, Air Force ROTC from 1969 (after a 1956-60 trial),
+ * Army and Navy ROTC from 1972, and the service academies from the class entering in 1976.
+ * Elsewhere, wherever the force then commissioned women (military/WomensServices.js).
+ */
+const US_WOMEN_ROTC = { airforce: 1969, army: 1972, navy: 1972 };
+const WOMEN_ACADEMY = 1976;
+function womenBarred(state, branch, academy) {
+  if (state.character.gender !== 'female') return null;
+  const y = yearNow(state);
+  if (isAbroad(state)) return womenMayJoin(countryOf(state).id, branch, 'officer', y) ? null : 'Not open to women yet';
+  const from = academy ? WOMEN_ACADEMY : US_WOMEN_ROTC[branch] ?? WOMEN_ACADEMY;
+  return y < from ? `Open to women from ${from}` : null;
+}
+
 export function rotcEligibility(state, branch) {
   const e = state.education.enrolled;
   if (!ROTC_BRANCHES.includes(branch)) return { ok: false, reason: 'Unknown branch' };
@@ -40,6 +57,8 @@ export function rotcEligibility(state, branch) {
   if (state.campus.academy) return { ok: false, reason: 'Academy cadets are already in uniform' };
   if (state.campus.rotc) return { ok: false, reason: 'Already in an officer programme' };
   if (state.military.service) return { ok: false, reason: 'Already serving' };
+  const barred = womenBarred(state, branch, false);
+  if (barred) return { ok: false, reason: barred };
   if (state.character.age > 26) return { ok: false, reason: 'Must commission by 30' };
   if (hasFelony(state)) return { ok: false, reason: 'Felony record' };
   if (state.stats.fitness < 45 || state.stats.health < 45) return { ok: false, reason: 'Fails the physical' };
@@ -104,6 +123,7 @@ export function seekNomination(ctx) {
   if (state.campus.nomination) return ctx.toast('You already have a nomination.', 'warn');
   if (state.character.age < 16 || state.character.age > 23) return ctx.toast('Nominations are for ages 16–23.', 'warn');
   if (yearlyCount(state, 'campus.nomination')) return ctx.toast('You already applied this year.', 'warn');
+  if (Object.keys(ACADEMIES).every((b) => womenBarred(state, b, true))) return ctx.toast(isAbroad(state) ? 'The officer academies take no women yet.' : `The service academies take women from ${WOMEN_ACADEMY}.`, 'warn');
   bumpYearly(state, 'campus.nomination');
   const chance = clamp(0.15 + (state.stats.smarts - 70) / 60 + (state.stats.fitness - 60) / 120 + state.campus.resume * 0.02 + nominationBonus(state) - (criminalRecord(state).length ? 0.3 : 0), 0.02, 0.8);
   if (rng.chance(chance)) {
@@ -120,7 +140,7 @@ export function academyPrompt(ctx) {
     text: 'You received an appointment. Which academy will you attend?',
     // Abroad: your country's academy, for the branches it has.
     options: Object.entries(ACADEMIES)
-      .filter(([id]) => !isAbroad(ctx.state) || nationalBranch(countryOf(ctx.state).id, id))
+      .filter(([id]) => (!isAbroad(ctx.state) || nationalBranch(countryOf(ctx.state).id, id)) && !womenBarred(ctx.state, id, true))
       .map(([id, a]) => ({ id, label: isAbroad(ctx.state) ? `${a.icon} ${academyFor(ctx.state, id)} (${nationalBranch(countryOf(ctx.state).id, id).name})` : `${a.icon} ${a.name}` })),
   });
 }

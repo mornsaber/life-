@@ -10,7 +10,7 @@ import { Store } from '../src/core/State.js';
 import { Random } from '../src/core/Random.js';
 import { MODULES } from '../src/modules/registry.js';
 import { setCurrentCountry } from '../src/core/Locale.js';
-import { meetWays, ringFor, breachSuitOpen, proposalCustom } from '../src/modules/people/CourtshipWays.js';
+import { meetWays, ringOptions, breachSuitOpen, proposalCustom } from '../src/modules/people/CourtshipWays.js';
 import { courtshipRow } from '../src/ui/views/CourtshipRow.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
@@ -62,8 +62,8 @@ const tests = {
     assert.ok(ids(st('US', 2010, { gender: 'male', orientation: 'men', age: 25 })).includes('apps'), 'Grindr from 2009');
   },
   'rings and proposals; breach of promise ends in Britain in 1971'() {
-    assert.match(ringFor(st('US', 1955, { gender: 'male' })).text, /Diamond Is Forever/);
-    assert.equal(ringFor(st('IN', 1990, { faith: 'hindu' })), null);
+    assert.match(ringOptions(st('US', 1955, { gender: 'male' })).find((r) => r.id === 'fine').text, /Diamond Is Forever/);
+    assert.equal(ringOptions(st('IN', 1990, { faith: 'hindu' })), null);
     assert.match(proposalCustom(st('IN', 1990, { faith: 'hindu' })), /roka/);
     assert.ok(breachSuitOpen(st('GB', 1950)));
     assert.ok(!breachSuitOpen(st('GB', 1975)));

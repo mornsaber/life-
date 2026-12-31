@@ -375,20 +375,56 @@ export function proposalCustom(state, arranged) {
 }
 
 /**
- * The ring: { text, cost } (cost in today's dollars, paid by the man; 0: none). The De Beers
- * campaign ("A Diamond Is Forever", 1947) made the diamond solitaire the American norm; in
- * Japan its 1970s campaign set "three months' salary" (kyūryō sanbun), and in America
- * "two months'" in the 1980s.
+ * The ring you can offer when you propose: three choices, [none, modest, fine], each { id, label,
+ * text, cost } (cost in today's dollars, the man's to pay), or null where a ring isn't the custom
+ * (an arranged match, the faiths with betrothal customs of their own, most of the world).
+ *
+ * The diamond was a rich family's ring until De Beers and N. W. Ayer's American campaign of 1938
+ * ("A Diamond Is Forever", 1947) made the solitaire every bride's; it became the norm in Britain
+ * and western Europe after the war, and in Japan with the 1968 campaign that set "three months'
+ * salary" (America's was "two months'" in the 1980s). Before it: a plain gold ring, a lover's
+ * knot or a regard ring, a man's own signet, or a love token for those with no money for gold.
+ * Across the Germanic north a couple wore a pair of plain gold bands, moved to the other hand
+ * at the wedding.
  */
-export function ringFor(state, arranged) {
+const BANDS = ['DE', 'AT', 'CH', 'NL', 'NO', 'DK', 'SE', 'FI', 'IS'];
+export function ringOptions(state, arranged = false) {
   const x = facts(state);
   if (['hindu', 'sikh', 'muslim', 'orthodoxJewish'].includes(x.f) || arranged) return null;
-  if (x.c === 'JP') return x.y >= 1968 ? { text: 'A diamond ring, "three months\' salary" as the advertisements say.', cost: 6000 } : null;
+  const rich = x.wealth === 'upper';
+  const poor = x.wealth === 'low';
+  const t = (id, label, text, cost) => ({ id, label, text, cost });
+  if (x.c === 'JP') {
+    if (x.y < 1968) return null;
+    return [t('none', 'No ring', 'No ring: the yuinō gifts are enough.', 0), t('modest', 'A small diamond', 'A small diamond ring, what you could manage.', 2500),
+      t('fine', 'Three months\' salary', 'A diamond ring, "three months\' salary" as the advertisements say.', rich ? 12000 : 6000)];
+  }
   if (!WESTERN.includes(x.c)) return null;
-  if (x.y >= 1947) return { text: x.y < 1980 ? 'A diamond solitaire. A Diamond Is Forever, says the advertising, since 1947.' : 'A diamond ring; the advertisements say it should cost two months\' salary.', cost: x.wealth === 'upper' ? 15000 : x.wealth === 'low' ? 2500 : 5500 };
-  if (x.y >= 1880 && x.wealth === 'upper') return { text: 'A diamond ring, the stones from the new mines at Kimberley.', cost: 8000 };
-  return { text: x.y < 1900 ? 'A ring of gold, perhaps a garnet or a lover\'s knot, or a serpent ring like the Queen\'s.' : 'A plain ring, or a small stone; diamonds are for the rich.', cost: x.wealth === 'low' ? 300 : 1200 };
+  const diamonds = x.y >= (x.c === 'US' ? 1938 : 1947);
+  if (BANDS.includes(x.c) && (!diamonds || x.y < 1990)) {
+    return [t('none', 'No rings yet', 'No rings yet: your word, and the families\' handshake.', 0),
+      t('modest', 'A pair of gold bands', 'A pair of plain gold bands, one for each of you, worn on the engagement hand until the wedding.', poor ? 500 : 900),
+      t('fine', diamonds ? 'Gold bands and a diamond' : 'Heavy gold bands', diamonds ? 'Gold bands for you both, and for her a diamond as well.' : 'Heavy gold bands, engraved inside with your names and the date.', diamonds ? (rich ? 9000 : 4000) : (rich ? 4000 : 1800))];
+  }
+  if (diamonds) {
+    const pitch = x.y < 1947 ? 'as the jewellers\' new advertising says every engagement needs' : x.y < 1980 ? 'A Diamond Is Forever, says the advertising' : 'the advertisements say two months\' salary';
+    return [t('none', 'No ring for now', 'No ring for now: your word, and a ring when you can afford one.', 0),
+      t('modest', poor ? 'A chip of a diamond' : 'A small diamond', poor ? 'A thin band with a chip of a diamond, bought on the jeweller\'s instalment plan.' : 'A small diamond on a gold band.', poor ? 1200 : 2500),
+      t('fine', 'A diamond solitaire', `A diamond solitaire: ${pitch}.`, rich ? 15000 : poor ? 4000 : 6500)];
+  }
+  const victorian = x.y < 1900;
+  const none = poor ? t('none', 'A love token', 'A love token instead of a ring: a coin worn smooth and engraved with your initials.', 0)
+    : t('none', 'A keepsake', victorian ? 'A keepsake, not a ring: a locket with a lock of your hair.' : 'No ring: a keepsake, and your word.', 0);
+  const modest = rich ? t('modest', 'Your signet', 'Your own signet ring, off your finger and onto hers, until a proper one is made.', 0)
+    : t('modest', victorian ? 'A gold ring' : 'A plain gold ring', victorian ? 'A gold ring: a lover\'s knot, or a regard ring, its stones spelling REGARD.' : 'A plain gold ring, or one with a small stone.', poor ? 300 : 800);
+  const fine = rich && x.y >= 1880 ? t('fine', 'A diamond ring', 'A diamond ring, the stones from the new mines at Kimberley.', 8000)
+    : rich ? t('fine', 'Pearls and gold', x.y >= 1840 ? 'A gold ring set with pearls, or a serpent ring like the one Prince Albert gave the Queen.' : 'A gold ring set with pearls.', 4000)
+      : t('fine', 'A ring with a stone', victorian ? 'A ring with a stone: a garnet, a turquoise or a seed pearl.' : 'A ring with a sapphire or a small diamond; big diamonds are for the rich.', poor ? 900 : 2000);
+  return [none, modest, fine];
 }
+
+/** Whether a proposal to this partner comes with the ring choice: a man asking a woman, where a ring is the custom. */
+export const proposesWithRing = (state, p) => state.character.gender === 'male' && p?.gender === 'female' && Boolean(ringOptions(state));
 
 /**
  * The year a suit for breach of promise to marry ended here. UK: the Law Reform (Miscellaneous

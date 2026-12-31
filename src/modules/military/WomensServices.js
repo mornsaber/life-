@@ -7,7 +7,8 @@
  *
  * Windows: [from, until, corps name, enlisted titles | null, officer titles | null]. Titles line up
  * with the branch's ladder by grade (the last one repeats for any grade above it). null: the
- * service's own ranks, under the corps' name.
+ * service's own ranks, under the corps' name. A sixth element { enlistedOnly: true } marks a corps
+ * that commissioned no women (outside the nurse corps).
  */
 import { eraYear } from '../world/Eras.js';
 
@@ -31,9 +32,12 @@ export const WOMENS_SERVICES = {
   },
   US: {
     army: [[1942, 1943, "Women's Army Auxiliary Corps", WAAC_E, WAAC_O], [1943, 1978, "Women's Army Corps", null, null]],
-    navy: [[1942, 1948, 'WAVES (Women Accepted for Volunteer Emergency Service)', null, null]],
+    // The Yeomen (F) of 1917-19: some 11,000 women enrolled in the Naval Reserve Force as yeomen
+    // (clerks), electricians and radiomen, all enlisted; most released in 1919. The Army took no women but
+    // nurses (and the Signal Corps' telephone operators, civilians under contract).
+    navy: [[1917, 1919, 'Naval Reserve Force (Yeoman (F))', null, null, { enlistedOnly: true }], [1942, 1948, 'WAVES (Women Accepted for Volunteer Emergency Service)', null, null]],
     // The 305 "Marinettes" of 1918: enrolled for clerical duty in Washington, disenrolled in 1919.
-    marines: [[1918, 1919, 'Marine Corps Reserve (Female)', null, null], [1943, 1948, "Marine Corps Women's Reserve", null, null], [1948, 1977, 'Women Marines', null, null]],
+    marines: [[1918, 1919, 'Marine Corps Reserve (Female)', null, null, { enlistedOnly: true }], [1943, 1948, "Marine Corps Women's Reserve", null, null], [1948, 1977, 'Women Marines', null, null]],
     airforce: [[1948, 1976, 'Women in the Air Force (WAF)', null, null]],
     coastguard: [[1942, 1946, 'SPARS (Coast Guard Women\'s Reserve)', null, null]],
   },
@@ -68,6 +72,18 @@ export function womenMayServe(cc, branch, year = eraYear()) {
   if (w) return w.some(([from, until]) => year >= from && year < until) || year >= Math.max(...w.map((x) => x[1]));
   if (WOMENS_SERVICES[cc ?? 'US']) return year >= 1975; // a branch with no corps: open late
   return year >= (WOMEN_FROM[cc] ?? 1945);
+}
+/**
+ * Could a woman join this branch, on this track, in this year? A corps that commissioned no women
+ * (the Yeomen (F), the Marinettes) took her only in the ranks; before any corps, only the nurse
+ * corps, and there only as a nursing officer (a registered nurse: `nurse`).
+ */
+export function womenMayJoin(cc, branch, track, year = eraYear(), { nurse = false } = {}) {
+  const w = windowsOf(cc, branch)?.find(([from, until]) => year >= from && year < until);
+  if (w?.[5]?.enlistedOnly && track !== 'enlisted') return nurse && track === 'officer' && year >= (nurseCorpsFrom(cc, branch) ?? Infinity);
+  if (womenMayServe(cc, branch, year)) return true;
+  const from = nurseCorpsFrom(cc, branch);
+  return nurse && track === 'officer' && from != null && year >= from;
 }
 /** A woman's title in the corps' own words, or null to use the service's rank. */
 export function womensTitle(cc, branch, track, grade, year = eraYear()) {

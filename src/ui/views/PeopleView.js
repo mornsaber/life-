@@ -78,7 +78,7 @@ import { flagImg } from '../Flags.js';
 import { familyLawCard } from './FamilyLawView.js';
 import { familySecretsCard } from './FamilySecretsView.js';
 import { customsCard } from './CustomsCard.js';
-import { courtshipRow } from './CourtshipRow.js';
+import { courtshipRow, quickDate, proposeButtons } from './CourtshipRow.js';
 import { grandchildrenOf, grandparentRights } from '../../modules/people/LateLife.js';
 import { familyTreeRow } from './FamilyTreeView.js';
 import { circlesNow } from '../../modules/life/Reputation.js';
@@ -156,7 +156,7 @@ function personPanel(state, p) {
     age < 18 && ['ex', 'joint'].includes(p.custody) ? button('⚖️ Petition for custody', 'familyCourt.petition', { arg: p.id, variant: 'small', disabled: Boolean(state.yearly[`familyCourt.${p.id}`]), hint: 'Mediation or a judge' }) : '',
   ].join('') : '';
   const us = [
-    p.relation === 'partner' ? button('💍 Propose', 'people.propose', { arg: p.id, variant: 'small' }) : '',
+    p.relation === 'partner' ? proposeButtons(state, p) : '',
     ['partner', 'fiance'].includes(p.relation) ? button('💔 Break up', 'people.breakUp', { arg: p.id, variant: 'small danger' }) : '',
     button('😤 Argue', 'people.argue', { arg: p.id, variant: 'small ghost' }),
   ].join('');
@@ -581,7 +581,7 @@ function peopleQuick(state) {
   const dating = state.character.age >= 16;
   const p = state.people;
   const moves = [
-    dating && !partner ? button('💘 Go on some dates', 'people.date', { variant: 'small', disabled: Boolean(state.yearly['people.date']) }) : '',
+    dating && !partner ? quickDate(state) : '',
     partner && isRomantic(partner) ? button('💞 Date night', 'bonds.dateNight', { arg: partner.id, variant: 'small', disabled: (state.yearly[`romance.date.${partner.id}`] ?? 0) >= 2 }) : '',
     partner && ['spouse', 'fiance', 'partner'].includes(partner.relation) ? button(p.expecting ? '🤰 Baby on the way' : '👶 Try for a baby', 'people.tryForBaby', { variant: 'small', disabled: Boolean(p.expecting) || Boolean(state.yearly['people.baby']) }) : '',
     // Single and old enough: adopting (or fostering to adopt) is the way to a child, one tap here too.

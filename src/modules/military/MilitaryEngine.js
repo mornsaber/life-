@@ -44,7 +44,7 @@ import { nationalBranch, nationalExposure, armyReserveIsGuard } from '../world/N
 import { localMos, milPensionPlan, joinAges } from '../world/MilitaryLocal.js';
 import { topOfficerGrade, forceSizeOf, SIZE_PROMOTION } from '../world/NationalForces.js';
 import { periodRank, periodBranch, branchExists, branchFrom } from '../world/Eras.js';
-import { womensService, womensTitle, womenMayServe, nurseCorpsFrom } from './WomensServices.js';
+import { womensService, womensTitle, womenMayServe, womenMayJoin, nurseCorpsFrom } from './WomensServices.js';
 import { hasCredential } from '../credentials/LicensingEngine.js';
 import { roleClosedToWomen } from './WomenRoles.js';
 import { PURCHASE_MIN_AGE, REGIMENTS, firstCommissionPrice, purchaseEra, purchaseMeans, purchaseYear, sellOut } from './Purchase.js';
@@ -452,6 +452,9 @@ export function enlistmentEligibility(state, branchId, track, component = 'reser
     if (from == null || yearNow(state) < from) return { ok: false, reason: from == null ? `Women can't join the ${b.name} yet, and it has no nursing service of its own` : `Women can't join yet: the nursing service begins in ${from}` };
     if (track !== 'officer') return { ok: false, reason: 'Women serve only in the nursing service so far: as a nursing officer' };
     if (!hasCredential(state, 'rn')) return { ok: false, reason: 'Women serve only in the nursing service so far: qualify as a registered nurse first' };
+  } else if (state.character.gender === 'female' && !womenMayJoin(isAbroad(state) ? countryOf(state).id : 'US', branchId, track, yearNow(state), { nurse: hasCredential(state, 'rn') })) {
+    // The Yeomen (F) and the Marinettes of 1917-19 were all enlisted: no woman was commissioned but a nurse.
+    return { ok: false, reason: `Women serve only in the ranks of the ${womensService(isAbroad(state) ? countryOf(state).id : 'US', branchId, yearNow(state))?.name ?? b.name} so far` };
   }
   // A retiree isn't a recruit: they come back only by recall (see military.recall).
   if (retiredFrom(state)) return { ok: false, reason: 'Retired: only a recall brings you back' };
@@ -587,6 +590,9 @@ export function clearanceDenied(ctx, track, level) {
  */
 export function enlist(ctx, { branch, track, component, specialty: wanted, mos: wantedMos = null, cleared = false, conscript = false, regiment = null }) {
   const { state } = ctx;
+  // Every road in (a call-up, a recall, a war role) stops here for a woman where women couldn't
+  // serve: before the women's corps, only a registered nurse, commissioned into the nurse corps.
+  if (state.character.gender === 'female' && !womenMayJoin(isAbroad(state) ? countryOf(state).id : 'US', branch, track, yearNow(state), { nurse: hasCredential(state, 'rn') })) return false;
   // A recruit can't join a corps with no enlisted ranks: they go to the navy (survey) or the army.
   if (colonialBranchBlock(state, branch)) branch = 'army';
   if (track === 'enlisted' && !((branchFor(state, branch) ?? BRANCHES[branch])?.enlisted?.length)) branch = branch === 'noaa' && branchFor(state, 'navy') ? 'navy' : 'army';

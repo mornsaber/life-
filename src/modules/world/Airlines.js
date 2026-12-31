@@ -27,6 +27,9 @@ const M = 'medium';
 
 export const AIRLINE_FIRMS = [
   /* ---- The United States: the trunk lines, the local-service carriers (1945–78), deregulation's entrants and failures, the regionals ---- */
+  // Before the air-mail contracts (1926) the pilots flew the Post Office's own Air Mail Service; the airlines were a few flying-boat lines.
+  A('aeromarine', 'US', [[1920, 1921, 'Aeromarine West Indies Airways'], [1921, 1925, 'Aeromarine Airways']], { size: S, end: 'Aeromarine Airways, the first American airline to fly a steady schedule (flying boats from Key West to Havana), stopped flying in 1924.' }),
+  A('ryanAirlines', 'US', [[1925, 1927, 'Ryan Airlines (Los Angeles–San Diego Air Line)']], { size: S, end: 'Ryan gave up its Los Angeles–San Diego air line in 1927 to build aeroplanes, among them the Spirit of St. Louis.' }),
   A('panam', 'US', [[1927, 1991, 'Pan American World Airways (Pan Am)']], { lh: 1935, flag: true, w: 2, end: 'Pan Am stopped flying on 4 December 1991, broke after Lockerbie, the Gulf War and the fare wars. Its people lost their jobs, and many their pensions.' }),
   A('twa', 'US', [[1930, 1950, 'Transcontinental & Western Air (TWA)'], [1950, 2001, 'Trans World Airlines (TWA)']], { lh: 1946, w: 2, into: 'american', layoff: 0.3 }),
   A('eastern', 'US', [[1930, 1934, 'Eastern Air Transport'], [1934, 1991, 'Eastern Air Lines']], { w: 2, end: 'Eastern Air Lines shut down in January 1991 after two years of strikes and bankruptcy under Frank Lorenzo.' }),
@@ -86,6 +89,12 @@ export const AIRLINE_FIRMS = [
   A('atlasAir', 'US', [[1992, 9999, 'Atlas Air']], { cargo: true, size: M, lh: 1993 }),
 
   /* ---- Britain: Imperial, the state corporations (BOAC, BEA, 1940/46–74), British Airways, the independents and charter lines ---- */
+  // Before Imperial Airways (31 March 1924) the small companies flew the Channel on a subsidy; four of them merged into it.
+  A('att', 'GB', [[1919, 1921, 'Aircraft Transport and Travel']], { size: S, end: 'Aircraft Transport and Travel, which flew the first daily international air service (London to Paris, August 1919), stopped flying in December 1920.' }),
+  A('handleyPage', 'GB', [[1919, 1924, 'Handley Page Transport']], { size: S, into: 'imperial', layoff: 0.1 }),
+  A('instone', 'GB', [[1919, 1924, 'Instone Air Line']], { size: S, into: 'imperial', layoff: 0.1 }),
+  A('daimlerAirway', 'GB', [[1922, 1924, 'Daimler Airway']], { size: S, into: 'imperial', layoff: 0.1 }),
+  A('britishMarine', 'GB', [[1923, 1924, 'British Marine Air Navigation']], { size: S, into: 'imperial', layoff: 0.1 }),
   A('imperial', 'GB', [[1924, 1940, 'Imperial Airways']], { lh: 1927, flag: true, w: 2, into: 'boac', layoff: 0.1 }),
   A('baLtd', 'GB', [[1935, 1940, 'British Airways Ltd']], { size: M, into: 'boac', layoff: 0.1 }),
   A('boac', 'GB', [[1940, 1974, 'British Overseas Airways Corporation (BOAC)']], { lh: 1940, state: [[1940, 1974]], flag: true, w: 3, into: 'ba', layoff: 0.1 }),
@@ -134,6 +143,8 @@ export const AIRLINE_FIRMS = [
   { ...A('qantasPrivate', 'AU', [[1995, 9999, 'Qantas Airways']], { lh: 1935 }), hidden: true },
 
   /* ---- Canada ---- */
+  A('laurentide', 'CA', [[1922, 1926, 'Laurentide Air Service']], { size: S, end: 'Laurentide Air Service, Canada\'s first scheduled air line (to the Rouyn gold fields), wound up in 1925.' }),
+  A('westernCanada', 'CA', [[1926, 1930, 'Western Canada Airways']], { size: S, into: 'canadianAirways', layoff: 0.05 }),
   A('canadianAirways', 'CA', [[1930, 1942, 'Canadian Airways']], { size: M, into: 'cpAir' }),
   A('airCanada', 'CA', [[1937, 1965, 'Trans-Canada Air Lines (TCA)'], [1965, 9999, 'Air Canada']], { lh: 1947, state: [[1937, 1989]], flag: true, w: 3 }),
   A('cpAir', 'CA', [[1942, 1968, 'Canadian Pacific Air Lines'], [1968, 1986, 'CP Air'], [1986, 1987, 'Canadian Pacific Air Lines']], { lh: 1949, w: 2, into: 'canadian' }),
@@ -188,6 +199,10 @@ export const AIRLINE_FIRMS = [
   A('peach', 'JP', [[2012, 9999, 'Peach Aviation']], { size: M }),
 
   /* ---- Germany (West, and united; the GDR's Interflug comes from the planned economy) ---- */
+  // Deutsche Luft Hansa (6 January 1926) was made from Junkers Luftverkehr and Deutscher Aero Lloyd.
+  A('dlr', 'DE', [[1919, 1923, 'Deutsche Luft-Reederei']], { size: S, into: 'aeroLloyd', layoff: 0.05 }),
+  A('junkersLv', 'DE', [[1921, 1926, 'Junkers Luftverkehr']], { size: M, into: 'lufthansa', layoff: 0.05 }),
+  A('aeroLloyd', 'DE', [[1923, 1926, 'Deutscher Aero Lloyd']], { size: M, into: 'lufthansa', layoff: 0.05 }),
   A('lufthansa', 'DE', [[1926, 1933, 'Deutsche Luft Hansa'], [1933, 1945, 'Deutsche Lufthansa'], [1955, 9999, 'Lufthansa']], { lh: [[1934, 1945], [1956, 9999]], state: [[1953, 1997]], flag: true, w: 3, end: 'The Allied occupation ended German civil flying in 1945 and Deutsche Lufthansa was wound up. A new Lufthansa flew again only in 1955.' }),
   A('condor', 'DE', [[1956, 1961, 'Deutsche Flugdienst'], [1961, 9999, 'Condor']], { lh: 1971 }),
   // Approximation: LTU's long-haul charters from about 1988.
@@ -201,6 +216,9 @@ export const AIRLINE_FIRMS = [
   /* ---- France ---- */
   A('latecoere', 'FR', [[1919, 1927, 'Lignes Aériennes Latécoère']], { size: S, into: 'aeropostale' }),
   A('aeropostale', 'FR', [[1927, 1933, 'Compagnie générale aéropostale']], { size: M, lh: 1930, into: 'airFrance', layoff: 0.1 }),
+  A('cma', 'FR', [[1919, 1923, 'Compagnie des Messageries Aériennes']], { size: S, into: 'airUnion', layoff: 0.05 }),
+  A('cgea', 'FR', [[1919, 1923, 'Compagnie des Grands Express Aériens']], { size: S, into: 'airUnion', layoff: 0.05 }),
+  A('cidna', 'FR', [[1920, 1925, 'Compagnie franco-roumaine de navigation aérienne'], [1925, 1933, 'CIDNA (Compagnie internationale de navigation aérienne)']], { size: S, into: 'airFrance', layoff: 0.1 }),
   A('airUnion', 'FR', [[1923, 1933, 'Air Union']], { size: M, into: 'airFrance', layoff: 0.1 }),
   A('airFrance', 'FR', [[1933, 9999, 'Air France']], { lh: 1933, state: [[1945, 2004]], flag: true, w: 3 }),
   A('tai', 'FR', [[1946, 1963, 'Transports aériens intercontinentaux (TAI)']], { lh: 1946, into: 'uta' }),
@@ -215,6 +233,12 @@ export const AIRLINE_FIRMS = [
   A('transaviaFr', 'FR', [[2007, 9999, 'Transavia France']], { size: M }),
 
   /* ---- Italy and Spain ---- */
+  // Italy's first airlines (1926) were merged by the regime into the state's Ala Littoria in 1934.
+  A('sisa', 'IT', [[1926, 1934, 'SISA (Società Italiana Servizi Aerei)']], { size: S, into: 'alaLittoria', layoff: 0.05 }),
+  A('sana', 'IT', [[1926, 1934, 'SANA (Società Anonima Navigazione Aerea)']], { size: S, into: 'alaLittoria', layoff: 0.05 }),
+  A('transadriatica', 'IT', [[1926, 1934, 'Transadriatica']], { size: S, into: 'alaLittoria', layoff: 0.05 }),
+  // Approximation: Ala Littoria's civil flying ended as its aircraft and crews went to military transport in the war (1940-43).
+  A('alaLittoria', 'IT', [[1934, 1943, 'Ala Littoria']], { size: M, state: [[1934, 1943]], end: 'Ala Littoria\'s aircraft and crews were taken for the war\'s military transport, and Italian civil flying ended with the armistice of 1943.' }),
   A('lai', 'IT', [[1946, 1957, 'Linee Aeree Italiane (LAI)']], { size: M, state: [[1946, 1957]], into: 'alitalia' }),
   A('alitalia', 'IT', [[1946, 2021, 'Alitalia']], { lh: 1948, state: [[1946, 2008]], flag: true, w: 3, end: 'Alitalia made its last flight on 14 October 2021. ITA Airways took over with fewer than half its people.' }),
   A('ati', 'IT', [[1963, 1994, 'ATI (Aero Trasporti Italiani)']], { size: M, state: [[1963, 1994]], into: 'alitalia' }),
@@ -222,6 +246,8 @@ export const AIRLINE_FIRMS = [
   A('airOne', 'IT', [[1995, 2009, 'Air One']], { into: 'alitalia' }),
   A('windjet', 'IT', [[2003, 2012, 'Wind Jet']], { size: M, end: 'Wind Jet stopped flying in August 2012.' }),
   A('ita', 'IT', [[2021, 9999, 'ITA Airways']], { lh: 2021, state: [[2021, 9999]], flag: true, w: 2 }),
+  A('iberia1927', 'ES', [[1927, 1929, 'Iberia, Compañía Aérea de Transportes']], { size: S, into: 'classa', layoff: 0.05 }),
+  A('classa', 'ES', [[1929, 1932, 'CLASSA (Concesionaria de Líneas Aéreas Subvencionadas)']], { size: S, state: [[1929, 1932]], into: 'lape', layoff: 0.05 }),
   A('lape', 'ES', [[1932, 1939, 'LAPE (Líneas Aéreas Postales Españolas)']], { size: M, state: [[1932, 1939]], end: 'LAPE, the Republic\'s airline, ended with the Republic in 1939.' }),
   // Approximation: Iberia as refounded (1937–40); the first Iberia of 1927 had merged into CLASSA in 1929.
   A('iberia', 'ES', [[1940, 9999, 'Iberia']], { lh: 1946, state: [[1944, 2001]], flag: true, w: 3 }),
@@ -238,6 +264,7 @@ export const AIRLINE_FIRMS = [
   A('martinair', 'NL', [[1958, 1968, 'Martin\'s Air Charter'], [1968, 9999, 'Martinair']], { lh: 1971 }),
   A('transavia', 'NL', [[1966, 1986, 'Transavia Holland'], [1986, 9999, 'Transavia']]),
   A('klmCityhopper', 'NL', [[1966, 1991, 'NLM CityHopper'], [1991, 9999, 'KLM Cityhopper']], { size: M }),
+  A('sneta', 'BE', [[1919, 1923, 'SNETA (Syndicat national pour l\'étude des transports aériens)']], { size: S, into: 'sabena', layoff: 0.05 }),
   A('sabena', 'BE', [[1923, 2001, 'Sabena']], { lh: 1935, state: [[1923, 2001]], flag: true, w: 3, end: 'Sabena went bankrupt on 7 November 2001; its people lost their jobs and a new, smaller airline rose from its regional arm.' }),
   A('sobelair', 'BE', [[1946, 2004, 'Sobelair']], { size: M, end: 'Sobelair, Sabena\'s old charter arm, went bankrupt in 2004.' }),
   A('brussels', 'BE', [[2002, 2007, 'SN Brussels Airlines'], [2007, 9999, 'Brussels Airlines']], { lh: 2002 }),
@@ -279,6 +306,8 @@ export const AIRLINE_FIRMS = [
   A('thy', 'TR', [[1933, 1956, 'Devlet Hava Yolları (State Airways)'], [1956, 9999, 'Turkish Airlines (THY)']], { lh: 1988, state: [[1933, 2006]], flag: true, w: 3 }),
   A('pegasus', 'TR', [[1990, 9999, 'Pegasus Airlines']], { w: 2 }),
   A('sunexpress', 'TR', [[1989, 9999, 'SunExpress']]),
+  A('dobrolyot', 'RU', [[1923, 1932, 'Dobrolyot']], { size: M, state: [[1923, 1932]], into: 'aeroflot', layoff: 0 }),
+  A('deruluft', 'RU', [[1921, 1937, 'Deruluft (Deutsch-Russische Luftverkehrs)']], { size: S, end: 'Deruluft, the German-Soviet airline from Moscow to Königsberg and Berlin, was wound up in 1937.' }),
   A('aeroflot', 'RU', [[1932, 9999, 'Aeroflot']], { lh: 1962, state: [[1932, 9999]], flag: true, w: 3 }),
   A('transaero', 'RU', [[1990, 2015, 'Transaero']], { lh: 1997, end: 'Transaero, Russia\'s second airline, stopped flying in October 2015 under its debts.' }),
   A('s7', 'RU', [[1992, 2005, 'Sibir Airlines'], [2005, 9999, 'S7 Airlines']], { w: 2 }),
