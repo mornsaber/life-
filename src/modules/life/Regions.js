@@ -161,6 +161,9 @@ export const regionsInState = (stateId) => regionsIn(STATES[stateId]?.country ??
 /** Years you've been a resident of your current state (in-state tuition, candidacy). */
 export const residencyYears = (state) => state.character.age - (state.character.residencySince ?? 0);
 
+/** Internal permits (hukou, propiska, influx control): life/migration/InternalMigration.js sets block(state, from, to). */
+export const moveRules = { block: null };
+
 /** The one place a relocation happens. */
 export function changeRegion(ctx, regionId, reason, { voluntary = false, crossBorder = false } = {}) {
   const { state } = ctx;
@@ -217,6 +220,8 @@ export const Relocation = {
       if (state.character.age < 18) return ctx.toast('You can move out at 18.', 'warn');
       const border = innerBorder(state, state.character.regionId, regionId);
       if (border) return ctx.toast(`${border}.`, 'warn');
+      const permit = moveRules.block?.(state, state.character.regionId, regionId);
+      if (permit) return ctx.toast(`${permit}.`, 'warn');
       if (state.military.service?.component === 'active') return ctx.toast('The military decides where you live (PCS orders).', 'warn');
       const home = state.housing.properties.find((p) => p.use === 'primary');
       if (home) {

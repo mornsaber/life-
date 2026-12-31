@@ -26,6 +26,7 @@ import { cityStateOfDay, innerBorder, getEraState, hasTech, yearNow, periodCount
 import { shortStateName } from '../../modules/world/StartCountries.js';
 import { CONTINENT, TRIPS, travelBlock, bestEntry, tripCost, advisory } from '../../modules/world/Travel.js';
 import { flagImg, flagFrom } from '../Flags.js';
+import { internalMigrationCard } from './InternalMigrationCard.js';
 
 function licenseImpact(state, toState) {
   const out = [];
@@ -85,7 +86,7 @@ export function moveView(state, ui = {}) {
   const body = `<p class="muted">You've lived in ${STATES[here.state].name} for ${residencyYears(state)} year${residencyYears(state) === 1 ? '' : 's'}. Moving between ${isAbroad(state) ? 'provinces and regions' : 'states'} changes your taxes, which licenses you can use, your tuition and your union protections.</p>
     <ul class="move-list">${row(here)}${pick ? row(pick) : ''}</ul>${picker}${pick ? '' : `<p class="fine">Good value for what you'd earn:</p>${quick}`}`;
   // Abroad first (it's what most people come here for), then home: moving within the country, your city, the map.
-  return regimeCard(state) + passportCard(state) + worldCard(state, ui) + expatLifeCard(state) + card(`Move within ${esc(COUNTRIES[state.character.countryId ?? 'US']?.name ?? 'the country')}`, body, { icon: '🗺️', accent: 'cyan', open: Boolean(pick), summary: pick ? `vs ${esc(pick.name)}` : `${places.length} places` }) + cityCard(state) + gapYearCard(state) + lifeMap(state);
+  return regimeCard(state) + passportCard(state) + worldCard(state, ui) + expatLifeCard(state) + internalMigrationCard(state) + card(`Move within ${esc(COUNTRIES[state.character.countryId ?? 'US']?.name ?? 'the country')}`, body, { icon: '🗺️', accent: 'cyan', open: Boolean(pick), summary: pick ? `vs ${esc(pick.name)}` : `${places.length} places` }) + cityCard(state) + gapYearCard(state) + lifeMap(state);
 }
 
 
