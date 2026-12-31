@@ -15,6 +15,7 @@ import { activityHere, teenJobHere } from '../../modules/education/K12.js';
 import { yearNow, majorInEra } from '../../modules/world/Eras.js';
 import { nightSchoolOpen } from '../../modules/education/SchoolingOfTheDay.js';
 import { EDUCATION } from '../../modules/world/Education.js';
+import { schoolRecordCard } from './SchoolRecordView.js';
 
 const PAYER = { free: 'Free', parents: 'Your parents pay', aid: 'Need-based scholarship', self: 'You pay' };
 
@@ -128,7 +129,7 @@ export function k12View(state) {
   if (!k) return '';
   if (age < 5) return card('School', '<p class="muted">School starts at age 5.</p>', { icon: '🧸' });
   if (inK12(state) || (k.dropout && age < 18)) {
-    return [schoolCard(state), k.dropout ? '' : activitiesCard(state), teenJobsCard(state), k.dropout ? '' : transferCard(state)].join('');
+    return [schoolCard(state), schoolRecordCard(state), k.dropout ? '' : activitiesCard(state), teenJobsCard(state), k.dropout ? '' : transferCard(state)].join('');
   }
   // Before the 1940s few finished school, and nobody asked to see a diploma (world/Eras.js diplomaExpected).
   if (!hasDiploma(state) && age >= 16 && !state.legal.incarceration && diplomaExpected(state)) {
