@@ -10,6 +10,7 @@
  *   Birthright   free trips from 1999. A Holy Land tour: Thomas Cook's from 1869.
  *   Vipassana    the ten-day courses taught from 1969. Short-term mission trips: from the 1960s.
  *   UU General Assembly: the Unitarian Universalist Association was formed in 1961.
+ *   Bat mitzvah  the first, Judith Kaplan's, in 1922.
  */
 import { yearNow } from '../world/Eras.js';
 
@@ -25,6 +26,10 @@ export const RITE_ERAS = {
   missionTrip: [1960, null, 'Not yet done (from the 1960s)'],
   ga: [1961, null, 'The UUA was formed in 1961'],
   templeMarriage: [1846, null, 'No temple yet'],
+  // Coming of age (FaithInstitutions.comingOfAge): Judith Kaplan's bat mitzvah, New York, 1922, the first;
+  // Approximation: Orthodox girls' bat mitzvah celebrations from the mid-1970s.
+  batMitzvah: [1922, null, 'No bat mitzvah for girls yet (the first was in 1922)'],
+  batMitzvahOrth: [1975, null, 'No bat mitzvah for Orthodox girls yet'],
 };
 
 /** Why a rite can't be made in this year (null: it can). */

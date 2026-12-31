@@ -10,6 +10,7 @@ import { PLACES } from '../../modules/life/WorldLegacies.js';
 import { secretSocietiesCard } from './SecretSocietiesView.js';
 import { schismIssue } from '../../modules/community/Religions.js';
 import { faithDayCard } from './FaithDayCard.js';
+import { faithLifeCard } from './FaithLifeCard.js';
 import { villageCard } from './VillageCard.js';
 import { protestCard } from './ProtestCards.js';
 import { greenCard } from './GreenCard.js';
@@ -180,7 +181,7 @@ function communityQuick(state) {
 
 export function communityView(state) {
   if (!state.community) return '';
-  return `${communityQuick(state)}${faithCard(state)}${civicView(state)}${serviceCard(state)}${institutionsCard(state)}${religiousCard(state)}${joinCard(state)}${secretSocietiesCard(state)}${faithDayCard(state)}${everydayCards(state)}`;
+  return `${communityQuick(state)}${faithCard(state)}${faithLifeCard(state)}${civicView(state)}${serviceCard(state)}${institutionsCard(state)}${religiousCard(state)}${joinCard(state)}${secretSocietiesCard(state)}${faithDayCard(state)}${everydayCards(state)}`;
 }
 
 /** Party membership and how you've voted. */
