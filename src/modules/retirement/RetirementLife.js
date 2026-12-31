@@ -70,7 +70,13 @@ function rhythmYear(ctx) {
   }
   if (r.rhythm === 'volunteer' && state.community) state.community.volunteerYears = (state.community.volunteerYears ?? 0) + 1;
   if (r.rhythm === 'family') for (const c of living(state).filter((p) => p.relation === 'child' && p.kids?.length)) c.relationship = clamp((c.relationship ?? 60) + 3, 0, 100);
-  if (r.rhythm === 'travel' && rng.chance(0.5)) ctx.log(rng.pick(['A river cruise down the Danube.', 'Three weeks in Japan in cherry-blossom season.', 'A road trip through the national parks.', 'A month somewhere warm in January.']), '🧳', 'good');
+  if (r.rhythm === 'travel' && rng.chance(0.5)) {
+    const y = (state.character.birthYear ?? 0) + state.character.age;
+    const trips = y < 1920 ? ['A month at a spa town, taking the waters.', 'A week at the seaside in a boarding house, with a deckchair.', 'A visit to your sister\'s by train, three days each way.']
+      : y < 1960 ? ['A coach tour of the lakes and mountains.', 'A fortnight at the seaside, in the same hotel as every year.', 'A boat trip down the river and a night in a grand old hotel.']
+        : ['A river cruise down the Danube.', 'Three weeks in Japan in cherry-blossom season.', 'A road trip through the national parks.', 'A month somewhere warm in January.', 'A coach tour of the old cities, with forty other pensioners and a guide called Kevin.', 'A week visiting old friends, one sofa bed at a time.'];
+    ctx.log(rng.pick(trips), '🧳', 'good');
+  }
 }
 
 function communityYear(ctx) {
@@ -84,25 +90,31 @@ function communityYear(ctx) {
 }
 
 const EVENTS = [
-  { id: 'scam', from: 1995, icon: '📞', title: 'A Call from "Your Bank"', text: 'A polite caller says your account is compromised and you must move your savings to a "safe account" today.', options: [
+  { id: 'scam', from: 1995, every: 5, icon: '📞', title: 'A Call from "Your Bank"', text: 'A polite caller says your account is compromised and you must move your savings to a "safe account" today.', options: [
     { id: 'hangup', label: '📵 Hang up and call the bank yourself', text: 'It was a scam. The bank thanked you; your neighbour wasn\'t so lucky.', happiness: 1 },
     { id: 'move', label: '💸 Do as they say', tone: 'danger', lose: 0.3, text: 'The money was gone by the evening. The police said it happens every day.' },
+    { id: 'ignore', label: '🔇 Put the phone down without a word', text: ['You put the phone down. They rang twice more that week.', 'You put the phone down, and then unplugged it for the afternoon.'] },
   ] },
-  { id: 'reunion', icon: '🎉', title: 'A Class Reunion', text: 'Fifty years since you finished school. The invitation is on the fridge.', options: [
-    { id: 'go', label: '🎉 Go', text: 'Everyone had gone grey, and nobody had changed at all.', happiness: 5, friend: true },
-    { id: 'skip', label: '🏠 Skip it', text: 'You looked at the photographs afterwards instead.' },
+  { id: 'reunion', from: 1900, once: true, icon: '🎉', title: 'A Class Reunion', text: 'Fifty years since you finished school. The invitation is on the fridge.', options: [
+    { id: 'go', label: '🎉 Go', text: ['Everyone had gone grey, and nobody had changed at all.', 'Name badges, because nobody recognised anybody. The class clown was still the class clown.', 'Half the names on the list had a little cross beside them. The rest of you danced anyway.'], happiness: 5, friend: true },
+    { id: 'write', label: '✉️ Send a letter to be read out', text: 'They read your letter out after the dinner, and three old classmates wrote to you afterwards.', happiness: 3 },
+    { id: 'skip', label: '🏠 Skip it', text: ['You looked at the photographs afterwards instead.', 'You stayed home, and found your old school photograph in a drawer.'] },
   ] },
-  { id: 'scare', icon: '🩺', title: 'A Health Scare', text: 'A routine check-up found something the doctor wants to look at more closely.', options: [
-    { id: 'tests', label: '🔬 Have every test', text: 'It was caught early, and treated. You eat better now.', health: 3, stress: 4 },
-    { id: 'wait', label: '🤞 Wait and see', tone: 'danger', text: 'It went away on its own — this time.', risk: { chance: 0.3, health: -15, text: 'It didn\'t go away. By the time you went back it was serious.' } },
+  { id: 'scare', every: 4, icon: '🩺', title: 'A Health Scare', text: (y) => (y < 1950 ? 'A lump the doctor didn\'t like the feel of. He wants you to see a man at the hospital in town.' : 'A routine check-up found something the doctor wants to look at more closely.'), options: [
+    { id: 'tests', label: '🔬 Have every test', text: ['It was caught early, and treated. You eat better now.', 'It was nothing, in the end, after three weeks of not sleeping.', 'A small operation, a week in hospital, and a scar you show the grandchildren.'], health: 3, stress: 4 },
+    { id: 'second', label: '🧑‍⚕️ Ask for a second opinion first', text: ['The second doctor thought it could wait a few months and be watched. It was watched, and it shrank.', 'The second doctor agreed with the first. You had the treatment, a month later than you might have.'], stress: 2 },
+    { id: 'wait', label: '🤞 Wait and see', tone: 'danger', text: ['It went away on its own — this time.', 'You put it out of your mind, and it stayed out, for now.'], risk: { chance: 0.3, health: -15, text: 'It didn\'t go away. By the time you went back it was serious.' } },
   ] },
-  { id: 'senior', icon: '♟️', title: 'The Club for the Over-Sixties', text: 'The church hall down the road has a club for the retired: chess, a tea dance and a walking group.', options: [
-    { id: 'join', label: '♟️ Join something', text: 'Tuesday chess became the highlight of your week.', happiness: 4, friend: true },
-    { id: 'no', label: '🙅 Not for you', text: 'You kept your own company.' },
+  // Approximation: clubs for the old spread after the Second World War (Britain's first Darby and Joan club 1942, New York's first senior centre 1943).
+  { id: 'senior', from: 1945, once: true, icon: '♟️', title: 'The Club for the Over-Sixties', text: 'The church hall down the road has a club for the retired: chess, a tea dance and a walking group.', options: [
+    { id: 'join', label: '♟️ Join something', text: ['Tuesday chess became the highlight of your week.', 'The tea dance: you hadn\'t waltzed in thirty years, and your feet remembered.', 'The walking group, which walks a mile and talks for five.'], happiness: 4, friend: true },
+    { id: 'help', label: '🫖 Help run it instead', text: 'You ended up on the committee, making the tea and the decisions.', happiness: 3, friend: true },
+    { id: 'no', label: '🙅 Not for you', text: ['You kept your own company.', 'Not your sort of thing, you said, and meant it.'] },
   ] },
-  { id: 'grandkid', icon: '🎓', title: 'A Grandchild\'s Milestone', needsGrandkids: true, text: 'Your grandchild is graduating and money is tight for the family.', options: [
+  { id: 'grandkid', from: 1900, every: 5, icon: '🎓', title: 'A Grandchild\'s Milestone', needsGrandkids: true, text: 'Your grandchild is graduating and money is tight for the family.', options: [
     { id: 'gift', label: '💝 Give $5,000 towards their future', cost: 5000, text: 'They hugged you for a long time.', happiness: 5, family: 6 },
-    { id: 'card', label: '💌 A card and your love', text: 'They kept the card.', happiness: 2 },
+    { id: 'card', label: '💌 A card and your love', text: ['They kept the card.', 'They pinned your card above their desk.'], happiness: 2 },
+    { id: 'pass', label: '🙂 Let their parents see to it', text: 'You stayed out of it and sent your love by their mother.' },
   ] },
 ];
 
@@ -110,9 +122,14 @@ function eventYear(ctx) {
   const { state, rng } = ctx;
   if (state.prompts.some((p) => p.type === 'retirementLife.event') || !rng.chance(0.45)) return;
   const y = (state.character.birthYear ?? 0) + state.character.age;
-  const pool = EVENTS.filter((e) => (!e.needsGrandkids || grandkids(state)) && !(e.from > y));
+  const r = rl(state);
+  const last = (r.events ??= {});
+  const age = state.character.age;
+  const pool = EVENTS.filter((e) => (!e.needsGrandkids || grandkids(state)) && !(e.from > y) && !(last[e.id] != null && (e.once || age - last[e.id] < (e.every ?? 3))));
+  if (!pool.length) return;
   const e = rng.pick(pool);
-  ctx.prompt({ type: 'retirementLife.event', icon: e.icon, title: e.title, text: e.text, options: e.options.map(({ id, label, tone }) => ({ id, label, tone })), data: { id: e.id } });
+  last[e.id] = age;
+  ctx.prompt({ type: 'retirementLife.event', icon: e.icon, title: e.title, text: typeof e.text === 'function' ? e.text(y) : e.text, options: e.options.map(({ id, label, tone }) => ({ id, label, tone })), data: { id: e.id } });
 }
 
 export const RetirementLifeModule = {
@@ -188,13 +205,13 @@ export const RetirementLifeModule = {
         state.finances.cash -= lost;
         ctx.stat('happiness', -8);
         ctx.stat('stress', 10);
-        ctx.log(`${o.text} You lost $${lost.toLocaleString()}.`, '📞', 'bad');
+        ctx.log(`${Array.isArray(o.text) ? rng.pick(o.text) : o.text} You lost $${lost.toLocaleString()}.`, '📞', 'bad');
         return undefined;
       }
       for (const k of ['happiness', 'stress', 'health']) if (o[k]) ctx.stat(k, o[k]);
       if (o.friend) addFriend(ctx, 'neighborhood', { ageSpread: 6 });
       if (o.family) for (const c of living(state).filter((p) => p.relation === 'child')) c.relationship = clamp((c.relationship ?? 60) + o.family, 0, 100);
-      ctx.log(o.text, e.icon, 'info');
+      ctx.log(Array.isArray(o.text) ? rng.pick(o.text) : o.text, e.icon, 'info');
       if (o.risk && rng.chance(o.risk.chance)) { ctx.stat('health', o.risk.health); ctx.log(o.risk.text, '🩺', 'bad'); }
       return undefined;
     },
