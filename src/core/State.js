@@ -744,7 +744,7 @@ export function dependant(state) {
 }
 export function familyCovers(state, shortfall) {
   if (!dependant(state) || shortfall <= 0) return shortfall <= 0 && dependant(state);
-  const parents = (state.people?.list ?? []).some((p) => p.alive !== false && ['mother', 'father', 'guardian'].includes(p.relation));
+  const parents = (state.people?.list ?? []).some((p) => p.alive !== false && (['mother', 'father', 'guardian'].includes(p.relation) || p.guardian));
   if (!parents && !state.royal) return false;
   return shortfall <= (state.royal ? Infinity : FAMILY_CAP[state.people?.wealth] ?? FAMILY_CAP.middle);
 }

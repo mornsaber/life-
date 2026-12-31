@@ -425,7 +425,7 @@ export class Engine {
           const own = Math.max(0, Math.min(state.finances.cash, value));
           const shortfall = value - own;
           if (shortfall > 0 && (allowDebt || familyCovers(state, shortfall))) {
-            const parents = (state.people?.list ?? []).some((p) => p.alive !== false && ['mother', 'father', 'guardian'].includes(p.relation)) || state.royal;
+            const parents = (state.people?.list ?? []).some((p) => p.alive !== false && (['mother', 'father', 'guardian'].includes(p.relation) || p.guardian)) || state.royal;
             if (parents) {
               state.finances.cash -= own;
               state.finances.ledger.expenses.push({ reason: `${reason} (paid by your family)`, amount: own, family: shortfall });

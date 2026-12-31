@@ -178,7 +178,7 @@ function theirLives(ctx, rng, sib) {
   if (L.wed && !L.divorced && a >= 20 && a <= 42 && L.kids < 4 && rng.chance(0.12)) {
     L.kids += 1;
     ctx.log(`${sib.firstName} and ${L.spouseName ?? 'their partner'} had a baby. That's ${nieceWord(L.kids)} on that side.`, '🍼', 'good');
-    if (state.character.age >= 18 && rng.chance(0.3)) ctx.log(`They asked you to be a godparent.`, '🕯️', 'good');
+    if (state.character.age >= 18 && rng.chance(0.3)) ctx.emit('people:godparentAsked', { parent: sib });
     return true;
   }
   // Divorce, where and when the law allows it (LawOfTheDay.divorceBarred); rarer before the 1970s reforms.

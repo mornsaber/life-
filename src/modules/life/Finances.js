@@ -9,7 +9,7 @@ import { calculateIncomeTax } from '../career/CareerEngine.js';
 import { isOnActiveDuty, dependant } from '../../core/State.js';
 
 /** Parents (or a guardian) alive to keep a dependant. */
-const familySupports = (state) => (state.people?.list ?? []).some((p) => p.alive !== false && ['mother', 'father', 'guardian'].includes(p.relation)) || Boolean(state.royal);
+const familySupports = (state) => (state.people?.list ?? []).some((p) => p.alive !== false && (['mother', 'father', 'guardian'].includes(p.relation) || p.guardian)) || Boolean(state.royal);
 import { regionOf, stateIdOf, REGIONS } from './Regions.js';
 import { postedHousing, postingOf } from '../world/Posting.js';
 import { stateIncomeTax, STATES } from './States.js';
