@@ -336,7 +336,8 @@ export const DECKS = {
 /* ------------------------------------------------------------------ */
 
 const R = (id, o) => ({ id, ...o });
-const CHRISTIAN_CONFIRM = ['catholic', 'tradCatholic', 'anglican', 'lutheran', 'mainline', 'orthodoxChristian'];
+// The Orthodox are chrismated (and take communion) as babies, at their baptism: no confirmation at fourteen.
+const CHRISTIAN_CONFIRM = ['catholic', 'tradCatholic', 'anglican', 'lutheran', 'mainline'];
 
 /** Coming-of-age rites, kept automatically when you're raised in the faith. */
 export const COMING_OF_AGE = [

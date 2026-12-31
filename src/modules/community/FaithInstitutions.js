@@ -74,6 +74,7 @@ function comingOfAge(ctx) {
   for (const r of comingOfAgeFor(faith.traditionId)) {
     if (c.rites[r.id] != null || state.character.age !== r.age || (r.gender && r.gender !== state.character.gender)) continue;
     if (faith.attendance === 'occasional' && r.id !== 'barMitzvah' && r.id !== 'batMitzvah') continue;
+    if (riteEraBlock(state, r.id)) continue;
     c.rites[r.id] = state.character.age;
     ctx.log(r.text, r.icon, 'milestone');
     ctx.stat('happiness', 3);
