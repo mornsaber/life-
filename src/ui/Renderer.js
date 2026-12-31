@@ -601,6 +601,7 @@ export class Renderer {
     const view = state?.character?.alive && state.prompts.length ? `${state.lifeId}|${state.character.age}|${this.tab}|${this.ui.menu ?? ''}|${this.ui.sub ?? ''}` : null;
     if (view && view === this.viewUnderPrompt && this.patchAroundPrompt(state)) {
       this.restoreFocus(focusKey, state);
+      this.afterRender?.();
       return;
     }
     // Nothing changes while the page is drawn: lists asked for many times (the job board's careers) are worked out once.
