@@ -76,6 +76,7 @@ import { familyPrestige, prestigeTier } from '../../modules/people/FamilyLegacy.
 import { TEMPERAMENTS, epithetOf, standing, memoirEligibility } from '../../modules/people/Remembered.js';
 import { flagImg } from '../Flags.js';
 import { familyLawCard } from './FamilyLawView.js';
+import { familySecretsCard } from './FamilySecretsView.js';
 import { customsCard } from './CustomsCard.js';
 import { grandchildrenOf, grandparentRights } from '../../modules/people/LateLife.js';
 import { circlesNow } from '../../modules/life/Reputation.js';
@@ -564,7 +565,7 @@ export function peopleView(state, ui = {}) {
   const after = friendsCard(state, by('friend').filter((p) => p.alive));
   const rows = (...fns) => fns.map((f) => ({ html: () => f() }));
   return menuScreen(state, ui, { tab: 'people', top, after, label: 'People', groups: [
-    { head: 'Your life with them', rows: rows(() => romance(state), () => familyLawCard(state), () => parentingCard(state), () => elderCareCard(state), () => laterLifeCard(state), () => petsCard(state), () => familyDepthCards(state), () => lettersCard(state), () => customsCard(state), () => group('Exes', '💔', by('ex'), state), () => rivalsCard(state)) },
+    { head: 'Your life with them', rows: rows(() => romance(state), () => familyLawCard(state), () => familySecretsCard(state), () => parentingCard(state), () => elderCareCard(state), () => laterLifeCard(state), () => petsCard(state), () => familyDepthCards(state), () => lettersCard(state), () => customsCard(state), () => group('Exes', '💔', by('ex'), state), () => rivalsCard(state)) },
     { head: 'Family story', rows: rows(() => familyHistoryCard(state), () => dynastyCard(state), () => legacyCard(state), () => familyCard(state), () => familyLegacyCard(state), () => grandchildrenCard(state), () => rememberedCard(state), () => lineage(state), () => nameCard(state)) },
   ] });
 }
