@@ -156,27 +156,15 @@ function customs(ctx, rng) {
   return false;
 }
 
-/** Marriage money: the dowry the bride's family pays (the bride price is people/LoveAndLoss.js's). */
-export function marriageMoney(ctx) {
-  const { state } = ctx;
-  const c = cc(state);
-  const y = yearNow(state);
-  const woman = state.character.gender === 'female';
-  if (['IN', 'PK', 'BD', 'NP', 'LK'].includes(c) && woman && state.character.age < 30) {
-    const amount = ctx.today(c === 'IN' && y >= 1961 ? 6000 : 4000);
-    ctx.log(y >= 1961 && c === 'IN' ? `The dowry was illegal since 1961, so it was called "gifts": cash, gold, a scooter, $${amount.toLocaleString()} in all. Your father took a loan.` : `Your family paid a dowry of $${amount.toLocaleString()}: jewellery, cloth, cash.`, '💰', 'warn');
-    return amount;
-  }
-  // The bride price is paid, and told, once: by people/LoveAndLoss.js at the wedding (priced by people and class in LoveCustoms.bridePriceSum).
+/** Marriage money: both the dowry and the bride price now belong to people/LoveAndLoss.js; kept for callers. */
+export function marriageMoney() {
+  // The dowry and the bride price are each paid and told once, by people/LoveAndLoss.js at the wedding.
   return 0;
 }
 
 export const PrivateLivesModule = {
   id: 'privateLives',
   order: 31,
-  setup(engine) {
-    engine.bus.on('people:married', ({ ctx }) => { try { marriageMoney(ctx); } catch { /* */ } });
-  },
   onAgeUp(ctx) {
     const { state } = ctx;
     if (!state.character.alive || !state.era || pending(state)) return;

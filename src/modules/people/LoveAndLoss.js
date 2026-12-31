@@ -209,7 +209,9 @@ function onMarried(ctx, personId) {
   if (m.kind === 'dowry') {
     const banned = m.banned ? ` It has been against the law since ${m.banned[1]} of ${m.banned[0]}; nobody calls it a dowry, only "gifts".` : '';
     if (!groom) ctx.stat('stress', 3);
-    return void ctx.log(groom ? `${p.firstName}'s family brought the ${m.name}: gold, furniture, a sum of money.${banned}` : `Your father went into debt for your ${m.name}: gold, furniture, a scooter for your husband.${banned}`, '💰', m.banned ? 'warn' : 'info');
+    // The one place the dowry is told (people/PrivateLives.js no longer repeats it). Paid by the bride's family, not from your purse.
+    const sum = SOUTH_ASIA.includes(cc(state)) ? ` $${Math.round(ctx.today(cc(state) === 'IN' && y >= 1961 ? 6000 : 4000)).toLocaleString()} in all: jewellery, cloth, cash` : ': gold, furniture, a sum of money';
+    return void ctx.log(groom ? `${p.firstName}'s family brought the ${m.name}${sum}.${banned}` : `Your father took a loan for your ${m.name}${sum}, and a scooter for your husband.${banned}`, '💰', m.banned ? 'warn' : 'info');
   }
   if (m.kind === 'portion' && y < 1914 && (state.people?.wealth === 'upper')) {
     return void ctx.log(groom ? `${p.firstName} brought a marriage portion, settled on her by the lawyers.` : 'Your father settled a marriage portion on you; the lawyers drew up the settlement.', '📜', 'info');
