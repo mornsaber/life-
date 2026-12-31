@@ -26,6 +26,7 @@
 import { clamp, Random } from '../../core/Random.js';
 import { addHonor, yearlyCount, bumpYearly, yearsInProfession } from '../../core/State.js';
 import { yearNow } from '../world/Eras.js';
+import { wageScale } from '../economy/EraEconomy.js';
 import { crownOf } from '../world/Crown.js';
 import { COUNTRIES } from '../world/Countries.js';
 import { postAbroad, postingOf } from '../world/Posting.js';

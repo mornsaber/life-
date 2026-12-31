@@ -7,6 +7,7 @@ import { nation } from '../Nation.js';
 
 export const TW = nation({
   id: 'TW', name: 'Taiwan', flag: '🇹🇼', demonym: 'Taiwanese', capital: 'Taipei', cur: ['TWD', 'NT$'], ppp: 13.5, languages: ['Mandarin', 'Taiwanese Hokkien'], emergency: '110 / 119', retire: 65, informality: 0.1,
+  fireRanks: ['Xiaofang yuan (trainee firefighter)', 'Duiyuan (firefighter)', 'Duiyuan (driver)', 'Fanghuo guanli yuan (fire prevention officer)', 'Huozai diaocha yuan (fire investigator)', 'Xiaoduizhang (squad leader)', 'Fenduizhang (station chief)', 'Daduizhang (battalion chief)', 'Fu juzhang (deputy fire bureau director)', 'Juzhang (fire bureau director)', 'Shuzhang (Director-General, National Fire Agency)'],
   tax: { allowance: 446000, brackets: [[590000, 0.05], [740000, 0.12], [1310000, 0.2], [2290000, 0.3], [Infinity, 0.4]], contributions: [['Labour Insurance', 0.025, 547200], ['National Health Insurance', 0.0155, null], ['Labour pension (voluntary 6%)', 0, null]], label: 'National Taxation Bureau', vat: 0.05, corporate: 0.2 },
   pension: { name: 'Labour Pension (Bureau of Labor Insurance)', short: 'the Bureau of Labor Insurance', rate: 0.06 }, health: { name: 'National Health Insurance (NHI)', short: 'the NHI', coinsurance: 0.1, oopMax: 52000, wait: 1 },
   childBenefit: [60000, 'Childcare allowance'], unemployment: ['Unemployment benefit (Labour Insurance)', 0.6, 550000, 0.5], longTermCare: 'Long-Term Care 2.0',
@@ -68,6 +69,7 @@ export const BN = nation({
 
 export const MM = nation({
   id: 'MM', name: 'Myanmar', flag: '🇲🇲', demonym: 'Burmese', capital: 'Naypyidaw', cur: ['MMK', 'K'], ppp: 500, languages: ['Burmese'], emergency: '199', retire: 60, informality: 0.85, cityFare: 2, death: 'hanging',
+  fireRanks: ['Mi-that-tha a-lok-thin (trainee firefighter)', 'Mi-that-tha (firefighter)', 'Mi-that yin-maung (driver)', 'Mi-ba-ye sit-hsay-ye-hmu (fire prevention inspector)', 'Mi-lauk sone-san-ye-hmu (fire investigator)', 'Ah-pwe-hmu (section leader)', 'Sakhan-hmu (station officer)', 'Myo-ne mi-that-hmu (township fire officer)', 'Kha-yaing mi-that-hmu (district fire officer)', 'Du-ta-ya hnyun-kya-ye-hmu-gyok (deputy director general)', 'Hnyun-kya-ye-hmu-gyok, Mi-that-dana (Director General, Fire Services Department)'],
   tax: { allowance: 4800000, brackets: [[2000000, 0], [3000000, 0.05], [5000000, 0.1], [10000000, 0.15], [10000000, 0.2], [Infinity, 0.25]], contributions: [['Social Security Board', 0.02, null]], label: 'Internal Revenue Department', vat: 0.05, corporate: 0.22 },
   pension: { name: 'state pension (civil servants)', short: 'the Social Security Board', rate: 0.05 }, health: { name: 'public hospitals', short: 'public hospitals', coinsurance: 0.7, oopMax: 500 * 1500, wait: 10 },
   names: { male: ['Aung', 'Kyaw', 'Min', 'Zaw', 'Htet', 'Thant', 'Naing', 'Ko Ko', 'Myo', 'Win', 'Soe', 'Tun'], female: ['Aye', 'Su', 'Thandar', 'Nilar', 'Hnin', 'Khin', 'May', 'Phyu', 'Thida', 'Yin', 'Zin', 'Ei'], last: ['Aung', 'Kyaw', 'Min', 'Zaw', 'Htun', 'Win', 'Oo', 'Myint', 'Lwin', 'Naing', 'Soe', 'Thein'] },
@@ -87,6 +89,7 @@ export const MM = nation({
 
 export const KH = nation({
   id: 'KH', name: 'Cambodia', flag: '🇰🇭', demonym: 'Cambodian', capital: 'Phnom Penh', cur: ['KHR', '៛'], ppp: 1450, languages: ['Khmer'], emergency: '117 / 118 / 119', retire: 60, informality: 0.9, cityFare: 2,
+  fireRanks: ['Neak ponlot akkipheay (trainee)', 'Neak ponlot akkipheay (firefighter)', 'Neak bok bor lan ponlot (driver)', 'Neak trot pinit sovotthephap akkipheay (fire safety inspector)', 'Neak seub angket akkipheay (fire investigator)', 'Pratheăn krom (squad chief)', 'Pratheăn ploh (station chief)', 'Pratheăn kariyalay (bureau chief)', 'Anu-pratheăn nayokdthan (deputy director)', 'Pratheăn nayokdthan ponlot akkipheay (Director, Fire Department)', 'Pratheăn nayokdthan ponlot akkipheay, National Police'],
   tax: { allowance: 1500000 * 12, brackets: [[6000000, 0.05], [72000000, 0.1], [60000000, 0.15], [Infinity, 0.2]], contributions: [['NSSF', 0.02, null]], label: 'General Department of Taxation', vat: 0.1, corporate: 0.2 },
   pension: { name: 'NSSF pension', short: 'the NSSF', rate: 0.04 }, health: { name: 'public health centres (Health Equity Fund)', short: 'the health equity fund', coinsurance: 0.6, oopMax: 1450 * 1200, wait: 8 },
   names: { male: ['Sokha', 'Dara', 'Vannak', 'Rithy', 'Sophal', 'Chann', 'Vibol', 'Pisey', 'Samnang', 'Visal', 'Bunthoeun', 'Kosal'], female: ['Sreymom', 'Chanthy', 'Sophea', 'Bopha', 'Kanha', 'Sokunthea', 'Channary', 'Leakena', 'Sreyneang', 'Theary', 'Phalla', 'Malis'], last: ['Sok', 'Chan', 'Kim', 'Heng', 'Ly', 'Nguon', 'Chea', 'Hun', 'Sam', 'Keo', 'Prak', 'Ouk'] },
@@ -106,6 +109,7 @@ export const KH = nation({
 
 export const KP = nation({
   id: 'KP', name: 'North Korea', flag: '🇰🇵', demonym: 'North Korean', capital: 'Pyongyang', cur: ['KPW', '₩'], ppp: 100, languages: ['Korean'], emergency: '119', retire: 60, informality: 0.6, cityFare: 1, death: 'public execution',
+  fireRanks: ['Sobang chŏnsa (recruit)', 'Sobangwŏn (firefighter)', 'Sobangcha unjŏnsu (driver)', 'Sobang kamdogwŏn (fire inspector)', 'Hwajae chosawŏn (fire investigator)', 'Pundaejang (squad leader)', 'Sodaejang (station commander)', 'Taedaejang (district fire commander)', 'Pu kukchang (deputy bureau director)', 'Sobang kukchang (fire bureau director)', 'Sobang kukchang, Ministry of Social Security'],
   tax: { allowance: 0, brackets: [[Infinity, 0]], contributions: [['state social insurance', 0.01, null]], label: 'State Planning Commission (no income tax)', vat: 0, corporate: 0 },
   pension: { name: 'state pension', short: 'the state', kind: 'flat', flat: 100 * 300 }, health: { name: 'free state medical care (in name)', short: 'state clinics', coinsurance: 0.6, oopMax: 100 * 500, wait: 10 },
   names: { male: ['Kim Chol', 'Ri Myong', 'Pak Song', 'Choe Ryong', 'Jang Il', 'Kang Chol', 'Han Song', 'O Jin', 'Ri Kwang', 'Kim Hyok', 'Ryu Chol', 'Jon Nam'], female: ['Kim Ok', 'Ri Sol', 'Pak Jong', 'Choe Son', 'Kang Mi', 'Han Ok', 'Ri Hyang', 'Kim Kum', 'O Hye', 'Jon Hui', 'Ryu Mi', 'So Yong'], last: ['Kim', 'Ri', 'Pak', 'Choe', 'Jong', 'Kang', 'Jo', 'Yun', 'Jang', 'Han', 'O', 'Ryu'] },

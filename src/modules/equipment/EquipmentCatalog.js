@@ -650,6 +650,8 @@ const ERA_CATEGORIES = [
 const NAME_OLD = [
   [/^Radios & body cameras$/, 2014, 'Radios'], [/^Radios & GPS$/, 1995, 'Radios'], [/^Sound, video & livestream$/, 2010, 'Sound system'], [/^Nets, pots & electronics$/, 1950, 'Nets & pots'],
   [/^Bicycles & carts$/, 1960, 'Bicycles'], [/^Body armor & comms$/, 1975, 'Radios & kit'],
+  // NWCG engine typing dates from the 1970s.
+  [/^Wildland engines \(Type 3\)$/, 1975, 'Wildland engines'], [/^Type 6 engines$/, 1975, 'Brush engines'],
 ];
 /** Models known by an older name before a year: [pattern, until, older name] (the unit keeps its id). */
 const MODEL_OLD = [
@@ -679,6 +681,9 @@ const MODEL_OLD = [
   [/^Type III ambulance$/, 1975, 'Ambulance'], [/^Pro camera \/ console package$/, 1980, 'Film camera & lights'], [/^Crew-cab pickup$/, 1960, 'Flatbed truck'], [/^15-passenger van$/, 1960, 'Station wagon'],
   [/^Sound & livestream system$/, 2010, 'Sound system'], [/^Handheld radio \+ GPS$/, 1995, 'Handheld radio'], [/^Cessna 182/, 1956, 'Piper Cub with search equipment'],
   [/^Surplus SUV \/ van$/, 1990, 'Surplus truck / van'], [/^Point-of-distribution kit$/, 2000, 'Relief supply cache'],
+  [/^Type 6 brush truck$/, 1975, 'Brush truck'], [/^Type 3 wildland engine$/, 1975, 'Wildland engine'], [/^Type 6 engine$/, 1975, 'Brush engine'], [/^Turboprop \(charter\)$/, 1953, 'Piston airliner'], [/^Roof, HVAC & sanctuary repairs$/, 1950, 'Roof, heating & sanctuary repairs'],
+  // The LLV was new in 1987, not yet "aging"; before it, plain mail trucks.
+  [/^Long Life Vehicle \(aging\)$/, 1987, 'Mail truck'], [/^Long Life Vehicle \(aging\)$/, 2010, 'Long Life Vehicle'],
 ];
 const MODEL_FROM = [
   [/Bonded cellular/, 2008], [/K-9 SUV/, 1990],
@@ -687,7 +692,7 @@ const MODEL_FROM = [
   [/hybrid/i, 2000], [/electric (bus|school bus|patrol cart|terminal patrol cart)|battery-electric|\(electric\)|\bEV\b/i, 2012], [/SUV|Interceptor/i, 1990], [/P25/i, 1995], [/Next Generation/i, 2023], [/Long Life Vehicle/i, 1987], [/Tier 4/i, 2014],
   [/Full-body scanner/i, 2008], [/IP /, 1998], [/LED/i, 2005], [/laptop|tablet|smart/i, 1995], [/jet/i, 1955], [/container/i, 1960], [/solar/i, 1980], [/MRI/i, 1980], [/\bCT\b/, 1975],
   [/ultrasound/i, 1965], [/Abrams/, 1980], [/Bradley/, 1981], [/Stryker/, 2002], [/HMMWV/, 1985], [/JLTV/, 2019], [/LAV-25/, 1983], [/AAV-7/, 1972], [/Amphibious Combat Vehicle/, 2020],
-  [/F-35/, 2015], [/F-16/, 1978], [/Super Hornet/, 1999], [/C-130J/, 1999], [/C-130/, 1956], [/Osprey/, 2007], [/Seahawk|Jayhawk/, 1990], [/Gulfstream/, 1987], [/WP-3D/, 1975], [/RHIB/, 1965],
+  [/F-35/, 2015], [/F-16/, 1978], [/Super Hornet/, 1999], [/C-130J/, 1999], [/C-130/, 1956], [/Osprey/, 2007], [/Seahawk|Jayhawk/, 1990], [/MH-60R/, 2006], [/Regional jet/, 1992], [/Police Interceptor SUV/, 2012], [/Hybrid Interceptor/, 2019], [/Gulfstream/, 1987], [/WP-3D/, 1975], [/RHIB/, 1965],
   [/Response Boat/, 2008], [/Fast Response Cutter/, 2012], [/Night-vision/, 1960], [/phased-array/i, 1975], [/cyber/i, 2005], [/defibrillator|\bAED\b/i, 1965], [/digital/i, 1990], [/autonomous/i, 2015], [/drone/i, 2005],
 ];
 /** The older type when every listed model is too new: a jeep before the Humvee, a Sherman before the Abrams. */
@@ -702,7 +707,7 @@ const OLDER_TYPE = {
   'Tactical vehicles': (y) => (y < 1941 ? 'Liberty truck' : y < 1960 ? 'Willys jeep' : 'M151 MUTT'),
   'Combat vehicles': (y) => (y < 1930 ? 'Renault FT light tank' : y < 1950 ? 'M4 Sherman' : y < 1960 ? 'M48 Patton' : 'M60 tank'),
   'Amphibious & light armored vehicles': (y) => (y < 1960 ? 'LVT amphibian tractor' : 'LVTP-5'),
-  Aircraft: (y) => (y < 1925 ? 'Biplane' : y < 1945 ? 'Piston fighter' : y < 1960 ? 'F-86 Sabre' : 'F-4 Phantom'),
+  Aircraft: (y) => (y < 1925 ? 'Biplane' : y < 1945 ? 'Piston fighter' : y < 1960 ? 'F-86 Sabre' : y < 1983 ? 'F-4 Phantom' : 'F/A-18 Hornet'),
   'Embarked aircraft': (y) => (y < 1945 ? 'Carrier biplane / Wildcat' : y < 1956 ? 'F9F Panther' : y < 1974 ? 'A-4 Skyhawk' : 'F-14 Tomcat'),
   Helicopters: (y) => (y < 1965 ? 'H-34 Choctaw' : 'UH-1 Huey'),
   'Hurricane-hunter aircraft': (y) => (y < 1960 ? 'B-29 weather recon' : 'WC-130'),

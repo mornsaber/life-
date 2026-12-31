@@ -9,6 +9,10 @@
 const OLD = { sector: 'private', sizes: { small: 2, medium: 3, large: 3, enterprise: 2 }, minAge: 14, union: { chance: 0.6, name: 'the union', strike: true }, entry: {} };
 const SUP = (reports, extra = {}) => ({ abilities: ['supervise'], reports, ...extra });
 const MGMT = (reports, extra = {}) => ({ track: 'mgmt', abilities: ['supervise', 'budget', 'delegate'], reports, ...extra });
+/** A boy's (or girl's) rung: only children are taken on there (CareerEngine.bestEntryLevel). */
+const CHILD = { maxAge: 17 };
+/** Where a grown-up starts instead: an entry rung, but not for a child. */
+const ADULT = { entry: true, adultEntry: true };
 
 const careers = {
   coalMining: {
@@ -16,8 +20,9 @@ const careers = {
     employers: ['the Colliery Company', 'Valley Pit No. 3', 'Deep Navigation Colliery'],
     union: { chance: 0.95, name: 'the Mineworkers\' Union', strike: true },
     ladder: [
-      ['pitBoy', 'Pit Boy (Trapper)', 1, { years: 2 }],
-      ['haulier', 'Haulier', 2, { years: 2 }],
+      // Trappers were children; a grown man taken on at the pit started hauling (CHILD/ADULT below).
+      ['pitBoy', 'Pit Boy (Trapper)', 1, { years: 2, ...CHILD }],
+      ['haulier', 'Haulier', 2, { years: 2, ...ADULT }],
       ['filler', 'Filler', 2, { years: 2 }],
       ['collier', 'Collier (Face Worker)', 3, { years: 3 }],
       ['shotfirer', 'Shotfirer', 4, { years: 2, req: { credentials: ['shotfirer'] } }],
@@ -32,9 +37,9 @@ const careers = {
     ...OLD, id: 'millWork', name: 'Mill & Factory Work', icon: '🏭', payMultiplier: 0.75, untilYear: 1985, cyclical: 1.2,
     employers: ['Riverside Cotton Mill', 'the Steelworks', 'Albion Spinning Company', 'the Brass Foundry'],
     ladder: [
-      ['halfTimer', 'Half-Timer (Apprentice)', 1, { years: 2 }],
+      ['halfTimer', 'Half-Timer (Apprentice)', 1, { years: 2, ...CHILD }],
       ['piecer', 'Piecer', 1, { years: 2 }],
-      ['operative', 'Mill Operative', 2, { years: 2 }],
+      ['operative', 'Mill Operative', 2, { years: 2, ...ADULT }],
       ['skilled', 'Skilled Hand (Weaver / Moulder)', 3, { years: 3 }],
       ['tackler', 'Tackler (Loom Fixer)', 4, { years: 3 }],
       ['overlooker', 'Overlooker', 4, SUP(25, { years: 3 })],
@@ -109,8 +114,8 @@ const careers = {
     ...OLD, id: 'milkRound', name: 'The Milk Round', icon: '🥛', payMultiplier: 0.65, untilYear: 1985, minAge: 14, union: null,
     employers: ['the Co-operative Dairy', 'United Dairies', 'Meadowbrook Farm Dairy'],
     ladder: [
-      ['boy', 'Milk Boy', 1, { years: 1 }],
-      ['roundsman', 'Roundsman', 2, { years: 2 }],
+      ['boy', 'Milk Boy', 1, { years: 1, ...CHILD }],
+      ['roundsman', 'Roundsman', 2, { years: 2, ...ADULT }],
       ['relief', 'Relief Roundsman', 2],
       ['senior', 'Senior Roundsman', 2, { years: 3 }],
       ['inspector', 'Rounds Inspector', 3, SUP(12, { years: 3 })],
@@ -170,8 +175,8 @@ const careers = {
     ...OLD, id: 'telegraph', name: 'The Telegraph Office', icon: '📠', payMultiplier: 0.8, fromYear: 1845, untilYear: 1970, minAge: 14,
     employers: ['Western Union', 'the General Post Office telegraphs', 'the Railway Telegraph'],
     ladder: [
-      ['messenger', 'Telegraph Messenger Boy', 1, { years: 2 }],
-      ['learner', 'Learner Operator', 1, { years: 1 }],
+      ['messenger', 'Telegraph Messenger Boy', 1, { years: 2, ...CHILD }],
+      ['learner', 'Learner Operator', 1, { years: 1, ...ADULT }],
       ['operator', 'Telegraph Operator', 2, { years: 2, req: { credentials: ['telegraphist'] } }],
       ['first', 'First-Class Operator', 3, { years: 3 }],
       ['chief', 'Chief Operator', 4, SUP(20, { years: 3 })],
@@ -184,8 +189,8 @@ const careers = {
     ...OLD, id: 'coachman', name: 'Coaching & Carriage', icon: '🐎', payMultiplier: 0.6, untilYear: 1915, minAge: 13, union: null,
     employers: ['the Royal Mail coaches', 'the coaching inn', 'a great house\'s stables'],
     ladder: [
-      ['stableboy', 'Stable Boy', 1, { years: 2 }],
-      ['ostler', 'Ostler', 1, { years: 2 }],
+      ['stableboy', 'Stable Boy', 1, { years: 2, ...CHILD }],
+      ['ostler', 'Ostler', 1, { years: 2, ...ADULT }],
       ['groom', 'Groom', 2, { years: 2 }],
       ['postilion', 'Postilion', 2, { years: 2 }],
       ['coachman', 'Coachman', 3, { years: 3 }],

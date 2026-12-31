@@ -30,7 +30,8 @@ import { STATES } from '../life/States.js';
 import { REGIONS } from '../life/Regions.js';
 import { BUSINESS_TYPES } from '../business/BusinessTypes.js';
 import { lawValue } from '../politics/Laws.js';
-import { localUnionName } from '../world/CountryLaw.js';
+import { localUnionName, unionOfDay } from '../world/CountryLaw.js';
+import { eraYear } from '../world/Eras.js';
 import { currentCountry } from '../../core/Locale.js';
 import { memberUnion } from './BargainingUnits.js';
 
@@ -549,8 +550,8 @@ const GENERIC_UNION = { name: 'Workers United (SEIU)', strike: true };
 export function driveUnion(job, countryId = currentCountry()) {
   const def = getProfession(job.professionId)?.union;
   // Abroad, the country's own union for that work (AFSCME and the IAFF are American).
-  const name = def ? localUnionName(countryId, def.name) : null;
-  return name ? { name, strike: def.strike } : countryId && countryId !== 'US' ? { ...GENERIC_UNION, name: localUnionName(countryId, GENERIC_UNION.name) ?? 'a public-service union' } : def ? { name: def.name, strike: def.strike } : GENERIC_UNION;
+  const name = def ? unionOfDay(localUnionName(countryId, def.name), eraYear()) : null;
+  return name ? { name, strike: def.strike } : countryId && countryId !== 'US' ? { ...GENERIC_UNION, name: localUnionName(countryId, GENERIC_UNION.name) ?? 'a public-service union' } : def ? { name: unionOfDay(def.name, eraYear()) ?? 'a new union of your own', strike: def.strike } : GENERIC_UNION;
 }
 
 export function organizeEligibility(state) {

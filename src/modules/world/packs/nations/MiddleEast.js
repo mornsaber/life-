@@ -207,6 +207,7 @@ export const YE = nation({
 
 export const AF = nation({
   id: 'AF', name: 'Afghanistan', flag: '🇦🇫', demonym: 'Afghan', capital: 'Kabul', cur: ['AFN', '؋'], ppp: 20, languages: ['Pashto', 'Dari'], emergency: '119', retire: 65, informality: 0.9, cityFare: 2, redCrescent: true, death: 'public execution',
+  fireRanks: ['Atash-neshan (karamoz) (trainee firefighter)', 'Atash-neshan (firefighter)', 'Darewar-e etfaiya (driver)', 'Mofatesh-e etfaiya (fire inspector)', 'Mohaqeq-e atash-sozi (fire investigator)', 'Amer-e grup (squad leader)', 'Amer-e postah (station chief)', 'Amer-e nahiya (district fire chief)', 'Moawen-e riasat-e etfaiya (deputy director)', 'Rais-e etfaiya (fire director)', 'Rais-e umumi-e etfaiya (Director-General of Fire Services)'],
   tax: { allowance: 60000, brackets: [[90000, 0.02], [1050000, 0.1], [Infinity, 0.2]], contributions: [], label: 'Afghanistan Revenue Department', vat: 0.1, corporate: 0.2 },
   pension: { name: 'state pension (civil servants)', short: 'the pension department', rate: 0.08 }, health: { name: 'public clinics', short: 'public clinics', coinsurance: 0.8, oopMax: 20 * 1500, wait: 12 },
   names: { male: ['Ahmad', 'Mohammad', 'Abdul', 'Najib', 'Hamid', 'Farid', 'Zalmai', 'Gul', 'Wahid', 'Rahim', 'Sharif', 'Hekmat'], female: ['Fatima', 'Zahra', 'Mariam', 'Malalai', 'Shabnam', 'Freshta', 'Roya', 'Laila', 'Nargis', 'Homa', 'Parwana', 'Soraya'], last: ['Ahmadzai', 'Popalzai', 'Karimi', 'Rahimi', 'Hakimi', 'Sultani', 'Noori', 'Wardak', 'Stanikzai', 'Durrani', 'Safi', 'Haidari'] },

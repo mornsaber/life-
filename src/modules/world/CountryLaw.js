@@ -373,6 +373,30 @@ export function localUnionName(countryId, usName) {
   return kind ? UNIONS[countryId][kind] ?? null : null;
 }
 
+/**
+ * Unions by the name of their day: [until, name | null (none yet)], oldest first. SAG-AFTRA is
+ * 2012's merger of the Screen Actors Guild (1933) and AFTRA (1952; AFRA from 1937); Actors'
+ * Equity (1913) organised the stage before the Guild; British Equity dates from 1930.
+ */
+const UNION_OF_DAY = {
+  'SAG-AFTRA': [[1913, null], [1933, 'Actors\' Equity Association'], [2012, 'Screen Actors Guild']],
+  Equity: [[1891, null], [1930, 'the Actors\' Association']],
+  ACTRA: [[1943, null], [1963, 'ACRA (Association of Canadian Radio Artists)']],
+  'MEAA Equity': [[1939, null], [1992, 'Actors\' Equity of Australia']],
+  'Irish Equity': [[1949, null]],
+  'Scen & Film': [[1894, null], [2019, 'Teaterförbundet']],
+  // The Nazis folded the stage union into the Reich Theatre Chamber.
+  GDBA: [[1871, null], [1933, 'GDBA'], [1945, 'Reichstheaterkammer']],
+  'Japan Actors Union': [[1963, null]], FWICE: [[1956, null]], ANDA: [[1934, null]], 'Asociación Argentina de Actores': [[1919, null]],
+  // Approximation: SPATiF, the stage artists' association, from about 1950.
+  ZASP: [[1950, null], [1991, 'SPATiF']],
+};
+/** A union's name in year y (null: not founded yet). */
+export function unionOfDay(name, y) {
+  const row = name && UNION_OF_DAY[name]?.find(([until]) => y < until);
+  return row ? row[1] : name;
+}
+
 /* ------------------------------------------------------------------ */
 /* Cadets, foreign-service exams, prosecutors                          */
 /* ------------------------------------------------------------------ */

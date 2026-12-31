@@ -172,7 +172,9 @@ export function bestEntryLevel(state, profession, size) {
   // The ordained come back to ministry at their order, not as seminarians (HolyOrders.js).
   const ordained = ordainedEntryLevel(state, profession);
   if (ordained) return ordained;
-  const candidates = entryLevels(profession, size).filter((l) => levelCheck(state, l).ok);
+  // A child's rung (a pit boy, a half-timer) takes only children; a child doesn't start on the grown-ups' rung.
+  const age = state.character.age;
+  const candidates = entryLevels(profession, size).filter((l) => !(l.maxAge != null && age > l.maxAge) && !(l.adultEntry && age < 18) && levelCheck(state, l).ok);
   const base = candidates.sort((a, b) => b.grade - a.grade)[0] ?? null;
   // Related military service (or senior leadership) can start you higher.
   const vet = base && veteranLevel(state, profession, size, base, (l) => levelCheck(state, l).ok);

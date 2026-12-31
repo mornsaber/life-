@@ -28,8 +28,19 @@ import { getProfession } from '../career/JobTrees.js';
 import { createEmployer } from '../career/Employers.js';
 import { hire } from '../career/CareerEngine.js';
 import { sportBarred } from '../sport/SportGates.js';
+import { ponyClubFrom } from './animals/AnimalData.js';
 import { PURSUITS, tierIndex, tierName, pursuitBlock, womenCap, eventsFor, bodyFor, olympicYear, needsClub, amateurDays } from './pursuits/registry.js';
 
+/**
+ * A club's names as they could be in the year and country: no Pony Club before it reached the
+ * country (Britain 1929), no Little League before 1939. At least one name is always left.
+ */
+const CLUB_FROM = [[/Pony Club/, (state) => ponyClubFrom(state) ?? 9999], [/Little League/, () => 1939]];
+export function clubNamesNow(state, def) {
+  const y = yearNow(state);
+  const ok = def.club.names.filter((n) => !CLUB_FROM.some(([re, from]) => re.test(n) && y < from(state)));
+  return ok.length ? ok : [def.club.names.find((n) => !CLUB_FROM.some(([re]) => re.test(n))) ?? 'the {town} club'];
+}
 export const HOBBIES = PURSUITS;
 export const MAX_HOBBIES = 3;
 /** The career an elite pursuit can become, and the rung you'd start on. */
@@ -173,7 +184,7 @@ export const HobbyActions = {
     if (h.club) { ctx.log(`You left ${h.club.name}.`, def.icon, 'muted'); h.club = null; return; }
     const fee = local(state, def.club.fee);
     if (!ctx.spend(fee, `${def.label}: club subscription`)) return ctx.toast(`The sub is $${fee.toLocaleString()} a year`, 'warn');
-    const name = rng.pick(def.club.names).replace('{town}', town(state));
+    const name = rng.pick(clubNamesNow(state, def)).replace('{town}', town(state));
     h.club = { name, since: state.character.age, role: null };
     const body = bodyFor(state, def);
     ctx.log(`You joined ${name}${body && def.kind === 'sport' ? `, affiliated to ${body}` : ''}.`, def.icon, 'good');

@@ -101,8 +101,8 @@ const careers = {
     ...OLD, id: 'pastoralism', keepNames: true, name: 'Herding & the Nomad\'s Life', icon: '🐐', payMultiplier: 0.4, minAge: 8, countries: HERDING, cyclical: 1.5, informal: true,
     employers: ['the family herd', 'a clan\'s herds', 'a ranch', 'the collective farm\'s herd'],
     ladder: [
-      ['herdboy', 'Herd Boy / Herd Girl', 1, { years: 3 }],
-      ['herder', 'Herder', 1, { years: 3 }],
+      ['herdboy', 'Herd Boy / Herd Girl', 1, { years: 3, maxAge: 17 }],
+      ['herder', 'Herder', 1, { years: 3, entry: true, adultEntry: true }],
       ['drover', 'Drover (the long moves)', 2, { years: 3 }],
       ['owner', 'Herd Owner', 3, { years: 5 }],
       ['head', 'Head Herder of a Clan', 4, SUP(20, { years: 5 })],

@@ -96,6 +96,11 @@ function regimeVoice(cc, y) {
   if (r.democracy) return 'democracy';
   return ['monolig', 'semimon', 'parl', 'pres'].includes(r.cat) ? 'limited' : 'autocracy';
 }
+/**
+ * Countries whose politics ran against state ownership whoever governed (Approximation: America
+ * never nationalised its railways or banks in peacetime; Switzerland and Japan seldom).
+ */
+const STATE_SKEPTIC = { US: 0.15, CH: 0.4, JP: 0.6, CA: 0.7 };
 const UNORGANISED = new Set(['farming', 'plantation', 'construction', 'retail', 'tourism', 'banking']);
 
 /* ---- Deciding ---- */
@@ -234,15 +239,30 @@ function decide(sim, cc, y, rng, gov) {
   // Order and safety: the services themselves, made by governments when their reasons pile up.
   out.push(...orderAndSafety(sim, cc, y, c, { roll, set, labor, mass, crisis, unions, unionYears, rich, gov, organised }));
 
-  // Nationalisation and privatisation.
+  // Nationalisation and privatisation. Banks are taken over in a banking crisis (by either side: a
+  // rescue) and sold again once it has passed; other industries when they fail or are natural
+  // monopolies, and sold off the longer they stay in public hands (by a business government, or a
+  // labour one short of money). Peacetime nationalisation was rare before the 1930s.
+  c.ownedSince ??= {};
   if (mass) for (const sector of OWN_SECTORS) {
     const id = `ownership_${sector}`;
     const owned = current(sim, cc, id);
+    if (!owned) delete c.ownedSince[id]; else c.ownedSince[id] ??= y;
     const { h, w } = sectorHealth(c, sector);
     if (w < 0.005) continue;
+    const years = owned ? y - c.ownedSince[id] : 0;
+    const era = y < 1930 ? 0.3 : 1;
+    const statist = STATE_SKEPTIC[cc] ?? 1;
+    if (sector === 'banking') {
+      const panic = fresh && crisis.cause === 'financial';
+      if (!owned && panic && roll((labor ? 0.2 : 0.08) * statist)) set(id, true, 'a rescue of the failing banks');
+      else if (owned && !crisis && years >= 4 && roll(clamp(0.08 + 0.02 * (years - 4), 0, 0.5) * (gov === 'business' ? 1.5 : 1))) set(id, false, 'selling the rescued banks back to private owners');
+      continue;
+    }
     const monopoly = ['rail', 'power', 'telecom'].includes(sector) && income(cc, y) > 0.15;
-    if (!owned && labor && (h < -0.2 || monopoly || (crisis && sector === 'banking' && crisis.cause === 'financial')) && roll(0.08)) set(id, true, h < -0.2 ? 'an industry in trouble' : 'the case for running a monopoly in public hands');
-    else if (owned && gov === 'business' && (h < -0.15 || c.growth < 0 || (c.calm ?? 0) > 8) && roll(0.07)) set(id, false, 'the call to sell it to private owners');
+    if (!owned && labor && (h < -0.2 || monopoly) && roll(0.08 * era * statist)) set(id, true, h < -0.2 ? 'an industry in trouble' : 'the case for running a monopoly in public hands');
+    else if (owned && gov === 'business' && (h < -0.15 || c.growth < 0 || (c.calm ?? 0) > 8) && roll(clamp(0.04 + 0.002 * years, 0, 0.15) / statist ** 0.5)) set(id, false, 'the call to sell it to private owners');
+    else if (owned && labor && years > 25 && c.growth < 0 && roll(0.01)) set(id, false, 'a treasury short of money');
   }
   return out;
 }

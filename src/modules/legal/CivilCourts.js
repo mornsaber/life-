@@ -288,7 +288,7 @@ export const CivilCourts = {
         return ctx.log(`You didn't respond, so the court entered a default judgment: $${amount.toLocaleString()}.`, '⚖️', 'bad');
       }
       // A lawyer's fee follows the wages of the day (a 1930s attorney charged a few hundred dollars, not a year's pay).
-      const fees = Math.round((s.kind === 'debt' ? 3000 : clamp(Math.round(s.amount * 0.1), 15000, 150000)) * Math.min(1, wageScale(state)));
+      const fees = Math.round((s.kind === 'debt' ? 3000 : clamp(Math.round(s.amount * 0.1), 8000, 150000)) * Math.min(1, wageScale(state)));
       ctx.spend(fees, 'Defense attorney', { allowDebt: true });
       // Debt buyers often can't prove they own the debt.
       state.civil.suits.push({ ...s, lawyer: true, defense: (DEFENSE[s.kind].defense ?? 0.4) + (s.kind === 'debt' ? 0.15 : 0) });

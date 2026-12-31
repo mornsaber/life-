@@ -26,6 +26,7 @@
  * nationals out of other countries, and freeze the foreign assets of the regime's
  * senior people.
  */
+import { airClosed } from './Airlines.js';
 import { eraSum, wageScale } from '../economy/EraEconomy.js';
 import { clamp } from '../../core/Random.js';
 import { yearlyCount, bumpYearly, criminalRecord, isEmployed } from '../../core/State.js';
@@ -209,12 +210,15 @@ const NATIONAL_FROM = { DE: 1949, AT: 1955, IT: 1946, JP: 1947, KR: 1948, KP: 19
 /** Agencies founded later than their state: China's People's Armed Police (1982), Germany's BaFin (2002). */
 const AGENCY_FROM = { cn_gendarmerie: 1982, de_regulatory: 2002, de_tsa: 1992, de_intelligence: 1956, de_caseOfficer: 1956, de_sigint: 1956 };
 const CLERGY_IDS = ['clergy', 'catholicClergy', 'anglicanClergy', 'jesuits', 'moc', 'romanCuria', 'holySeeDiplomacy'];
+const AIR_WORK = ['aviation', 'flightAttendant', 'charterAviation'];
 export function workBlock(state, profession) {
   const r = regimeHere(state);
   if (r.women === 'barred' && state.character.gender === 'female' && !WOMEN_OK.includes(profession.id)) return 'Women are barred from this work here';
   const base = profession.template ?? profession.id;
   if (r.business === 'state' && (MARKET_ONLY.includes(base) || MARKET_ONLY.includes(profession.id))) return 'There\'s no such private trade in a planned economy: the state runs everything';
   if (r.religion === 'banned' && CLERGY_IDS.includes(base)) return 'The state has closed the churches and seminaries';
+  // Airspace shut (Ukraine since 2022, occupied Germany and Japan): no airline, charter or flying school is hiring.
+  if (AIR_WORK.includes(base)) { const shut = airClosed(state.character.countryId ?? 'US', yearNow(state)); if (shut) return shut; }
   // An autonomous region has no diplomats or spies of its own: Beijing's.
   const auto = autonomyHere(state);
   if (auto && /foreignService|diplomac|intelligence|caseOfficer|sigint/i.test(`${base} ${profession.id}`)) return `Foreign affairs and defence belong to ${RULER_NAME[auto.of] ?? COUNTRIES[auto.of]?.name ?? 'the sovereign state'}: there is no diplomatic service of ${auto.short}'s own`;
