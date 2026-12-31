@@ -20,12 +20,15 @@
  * Its own random stream: the rest of the year rolls as it always did.
  */
 import { Random } from '../../core/Random.js';
-import { yearNow, PRESENT } from '../world/Eras.js';
+import { yearNow, PRESENT, colonialHere } from '../world/Eras.js';
 import { TRADITIONS, RELIGION_MIX, congregationName, newCommunity } from './Religions.js';
 import { ADMISSION_HOOKS } from '../education/EducationEngine.js';
 import { arrive } from '../world/Migration.js';
 import { COUNTRIES } from '../world/Countries.js';
 import { MORE_CLUBS, SCOUTS_BANNED } from './MoreClubs.js';
+import { africanMix } from './AfricanFaiths.js';
+import { SSA } from '../world/africa/AfricaPeoples.js';
+import { groupHere, birthCountry } from '../people/Ancestry.js';
 
 const cc = (state) => state.character?.countryId ?? 'US';
 const WEST = ['GB', 'IE', 'US', 'CA', 'AU', 'NZ', 'FR', 'DE', 'NL', 'BE', 'LU', 'CH', 'AT', 'SE', 'NO', 'DK', 'FI', 'IS', 'IT', 'ES', 'PT'];
@@ -54,6 +57,7 @@ export function faithExists(state, id) {
   const y = yearNow(state);
   if (TRADITION_FROM[id] > y) return false;
   const c = cc(state);
+  if (id === 'africanTraditional') return SSA.includes(c) || SSA.includes(birthCountry(state));
   if (MIGRANT_WEST.includes(c) && MIGRANT_FAITHS.includes(id)) return y >= (ARRIVED[c]?.[id] ?? 1950);
   return true;
 }
@@ -222,8 +226,17 @@ export const FaithOfTheDayModule = {
         const mix = Object.entries(RELIGION_MIX[cc(state)] ?? { mainline: 1 }).filter(([id]) => id !== 'none' && TRADITIONS[id] && faithExists(state, id));
         if (mix.length) { const t = rng.weighted(mix, ([, w]) => w)[0]; Object.assign(state.community, newCommunity(t, congregationName(rng, t), 0), { mentorYears: state.community.mentorYears ?? 0 }); }
       }
+      // An African child is raised in what was here then: the ancestors' religion, Islam, or a mission church.
+      const af = birthCountry(state) === cc(state) && groupHere(state) === 'native' ? africanMix(cc(state), yearNow(state), state.character.regionId, RELIGION_MIX[cc(state)], colonialHere(state)?.ruler) : null;
+      if (af) {
+        const rng = frng(state);
+        const mix = Object.entries(af).filter(([id, w]) => w > 0 && (id === 'none' || (TRADITIONS[id] && faithExists(state, id))));
+        const t = mix.length ? rng.weighted(mix, ([, w]) => w)[0] : null;
+        if (t !== 'none' && t !== state.community.upbringing) Object.assign(state.community, newCommunity(t, congregationName(rng, t), 0), { mentorYears: state.community.mentorYears ?? 0 });
+        else if (t === 'none') Object.assign(state.community, newCommunity(null, null, 0), { mentorYears: state.community.mentorYears ?? 0 });
+      }
       const scale = unbeliefScale(state);
-      if (state.community.upbringing == null && scale < 1) {
+      if (!af && state.community.upbringing == null && scale < 1) {
         const rng = frng(state);
         if (!rng.chance(scale)) {
           const mix = Object.entries(RELIGION_MIX[cc(state)] ?? { mainline: 1 }).filter(([id]) => id !== 'none' && TRADITIONS[id] && faithExists(state, id));

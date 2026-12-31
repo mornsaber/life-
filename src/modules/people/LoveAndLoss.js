@@ -27,7 +27,7 @@ import { mixedMarriageBlock } from '../legal/Rights.js';
 import { statuteIn, SAME_SEX_MARRIAGE } from '../politics/StatuteBook.js';
 import { randomName } from '../../core/State.js';
 import {
-  cc, ANGLO, WESTERN, SOUTH_ASIA, faithGroup, appsFrom, weddingRite, civilMarriageNote, marriageMoney, mourningFor, funeralOptions, cremationAllowed,
+  cc, ANGLO, WESTERN, SOUTH_ASIA, faithGroup, appsFrom, weddingRite, civilMarriageNote, marriageMoney, bridePriceSum, bridePriceInCattle, mourningFor, funeralOptions, cremationAllowed,
 } from './LoveCustoms.js';
 
 const ll = (state) => (state.loveLoss ??= { seen: {}, mourning: null, banned: null });
@@ -200,13 +200,18 @@ function onMarried(ctx, personId) {
     return void ctx.log(groom ? `You gave ${p.firstName} ${m.name}.` : `${p.firstName} gave you ${m.name}. It is yours alone.`, '🪙', 'info');
   }
   if (m.kind === 'bridePrice') {
-    if (groom) ctx.spend(Math.round(ctx.today(2500)), `The ${m.name.split(' (')[0]}`, { allowDebt: true });
-    return void ctx.log(groom ? `Your family and ${p.firstName}'s haggled over the ${m.name} for weeks; you paid it${m.banned ? `, though ${m.banned[1]} of ${m.banned[0]} forbids it` : ''}.` : `${p.firstName}'s family paid the ${m.name} to yours${m.banned ? `, though ${m.banned[1]} of ${m.banned[0]} forbids it` : ''}.`, '🐄', 'info');
+    // The one place the bride price is paid (people/PrivateLives.js only tells of the dowry).
+    const goods = bridePriceInCattle(state) ? 'cattle, or their worth in money' : 'money and gifts';
+    const banned = m.banned ? `, though ${m.banned[1]} of ${m.banned[0]} forbids it` : '';
+    if (groom) ctx.spend(Math.round(ctx.today(bridePriceSum(state))), `The ${m.name.split(' (')[0]}`, { allowDebt: true });
+    return void ctx.log(groom ? `Your uncles negotiated the ${m.name} with ${p.firstName}'s family over two long afternoons: ${goods}. You paid it${banned}.` : `${p.firstName}'s uncles negotiated the ${m.name} with yours over two long afternoons, and his family paid it: ${goods}${banned}.`, '🐄', 'info');
   }
   if (m.kind === 'dowry') {
     const banned = m.banned ? ` It has been against the law since ${m.banned[1]} of ${m.banned[0]}; nobody calls it a dowry, only "gifts".` : '';
     if (!groom) ctx.stat('stress', 3);
-    return void ctx.log(groom ? `${p.firstName}'s family brought the ${m.name}: gold, furniture, a sum of money.${banned}` : `Your father went into debt for your ${m.name}: gold, furniture, a scooter for your husband.${banned}`, '💰', m.banned ? 'warn' : 'info');
+    // The one place the dowry is told (people/PrivateLives.js no longer repeats it). Paid by the bride's family, not from your purse.
+    const sum = SOUTH_ASIA.includes(cc(state)) ? ` $${Math.round(ctx.today(cc(state) === 'IN' && y >= 1961 ? 6000 : 4000)).toLocaleString()} in all: jewellery, cloth, cash` : ': gold, furniture, a sum of money';
+    return void ctx.log(groom ? `${p.firstName}'s family brought the ${m.name}${sum}.${banned}` : `Your father took a loan for your ${m.name}${sum}, and a scooter for your husband.${banned}`, '💰', m.banned ? 'warn' : 'info');
   }
   if (m.kind === 'portion' && y < 1914 && (state.people?.wealth === 'upper')) {
     return void ctx.log(groom ? `${p.firstName} brought a marriage portion, settled on her by the lawyers.` : 'Your father settled a marriage portion on you; the lawyers drew up the settlement.', '📜', 'info');

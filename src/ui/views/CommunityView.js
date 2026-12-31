@@ -12,6 +12,7 @@ import { schismIssue } from '../../modules/community/Religions.js';
 import { faithDayCard } from './FaithDayCard.js';
 import { faithLifeCard } from './FaithLifeCard.js';
 import { villageCard } from './VillageCard.js';
+import { kinCard } from './KinCard.js';
 import { protestCard } from './ProtestCards.js';
 import { greenCard } from './GreenCard.js';
 import { everydayCards } from './EverydayCards.js';
@@ -337,5 +338,5 @@ function localCard(state) {
 }
 
 export function civicView(state) {
-  return `${classCard(state)}${marksCard(state)}${worldLegaciesCard(state)}${neighborsCard(state)}${hoaCard(state)}${schoolCard(state)}${activismCard(state)}${protestCard(state)}${greenCard(state)}${sectCard(state)}${localCard(state)}${villageCard(state)}`;
+  return `${classCard(state)}${marksCard(state)}${worldLegaciesCard(state)}${neighborsCard(state)}${hoaCard(state)}${schoolCard(state)}${activismCard(state)}${protestCard(state)}${greenCard(state)}${sectCard(state)}${localCard(state)}${villageCard(state)}${kinCard(state)}`;
 }
