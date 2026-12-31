@@ -16,8 +16,11 @@
  *               the parish, the workhouse, the friendly society and the burial club, apprenticeship,
  *               the French worker's livret and the German journeyman's wander years, indenture.
  *
- * Lines with a date fire in their year; the rest of the year's texture is one line, by chance.
- * Each line comes once a life. History.js already gives the headlines (cholera's arrival, 1848,
+ * Lines with a date fire in their year; the rest of the year's texture comes from the topic pools in
+ * OldDaysPools*.js (1800–1919, the timeless ones to 1939): two lines a year (one in a year with two dated lines), rotating work, home, town, faith, money,
+ * health, travel and news. Each line comes once a life.
+ *
+ * History.js already gives the headlines (cholera's arrival, 1848,
  * the Civil War, the Tsar's emancipation of the serfs); world/Bondage.js tells slavery from the
  * inside, so an enslaved life gets none of this. Victorian London has its own year-by-year
  * account (life/historiccity), so London is left out of the city lines here.
@@ -31,6 +34,12 @@ import { Random } from '../../core/Random.js';
 import { yearNow } from '../world/Eras.js';
 import { stateIdOf } from './Regions.js';
 import { isEnslaved } from '../world/Bondage.js';
+import { POOL_LINES, admits, settler } from './OldDaysPools.js';
+import { MORE_LINES } from './OldDaysPoolsMore.js';
+import { WIDE_LINES } from './OldDaysPoolsWide.js';
+import { ADULT_LINES } from './OldDaysPoolsAdult.js';
+
+const ALL_POOL = [...POOL_LINES, ...MORE_LINES, ...WIDE_LINES, ...ADULT_LINES];
 
 const cc = (s) => s.character.countryId ?? 'US';
 const rid = (s) => s.character.regionId;
@@ -297,7 +306,7 @@ export const LINES = [
   { id: 'rinderpest', d: 1, w: (s, y, c, a) => c === 'KE' && y === 1891 && a >= 4, t: 'The cattle plague: the herds are dying in their thousands, and with them the people who live on them. Smallpox and hunger have come after it.', i: '🐄', k: 'bad', st: { health: -3, happiness: -3 } },
   { id: 'tsavo', d: 1, w: (s, y, c, a) => c === 'KE' && y === 1898 && a >= 8, t: 'Two lions at the Tsavo river have been taking the railway labourers from their tents at night. The work stopped until an engineer shot them.', i: '🦁' },
   { id: 'capeFree', d: 1, w: (s, y, c, a) => c === 'ZA' && y === 1834 && a >= 10, t: 'Slavery ended at the Cape on the first of December, with "apprenticeship" to the old masters for four years more.', i: '⛓️' },
-  { id: 'trek', w: (s, y, c, a) => c === 'ZA' && y >= 1836 && y <= 1845 && a >= 8, t: 'Boer families are leaving the Cape colony in ox wagons for the interior, to be free of British law. Their neighbours sold up to go with them.', i: '🐂' },
+  { id: 'trek', w: (s, y, c, a) => c === 'ZA' && settler(s) && y >= 1836 && y <= 1845 && a >= 8, t: 'Boer families are leaving the Cape colony in ox wagons for the interior, to be free of British law. Their neighbours sold up to go with them.', i: '🐂' },
   // South Asia
   { id: 'sati1829', d: 1, w: (s, y, c, a) => ['IN', 'BD'].includes(c) && y === 1829 && a >= 12, t: 'The Governor-General has banned sati in Bengal: a widow burning on her husband\'s pyre is a crime now. Raja Rammohan Roy has campaigned for it for years.', i: '📜' },
   { id: 'widow1856', d: 1, w: (s, y, c, a) => ['IN', 'BD', 'PK'].includes(c) && y === 1856 && a >= 14, t: 'The Widow Remarriage Act: Hindu widows may marry again under the law. In your street, nobody expects to see one do it.', i: '📜' },
@@ -434,18 +443,28 @@ export const NineteenthCenturyModule = {
   onAgeUp(ctx) {
     const { state } = ctx;
     const y = yearNow(state);
-    if (!state.era || y > 1899 || !state.character.alive || isEnslaved(state)) return;
+    if (!state.era || y > 1939 || !state.character.alive || isEnslaved(state)) return;
     const rng = rngOf(state);
     const c19 = (state.c19 ??= { seen: {}, club: null });
-    const fits = c19Lines(state, y);
-    const dated = fits.filter((l) => l.d).slice(0, 2);
-    const ambient = fits.filter((l) => !l.d);
-    const picks = [...dated];
-    if (ambient.length && rng.chance(dated.length ? 0.35 : 0.65)) picks.push(rng.pick(ambient));
+    const c = cc(state);
+    const picks = [];
+    if (y <= 1899) {
+      const fits = c19Lines(state, y);
+      const dated = fits.filter((l) => l.d).slice(0, 2);
+      const ambient = fits.filter((l) => !l.d);
+      picks.push(...dated);
+      if (ambient.length && rng.chance(dated.length ? 0.2 : 0.35)) picks.push(rng.pick(ambient));
+    }
     for (const l of picks) {
       c19.seen[l.every ? `${l.id}${y}` : l.id] = y;
-      ctx.log(typeof l.t === 'function' ? l.t(state, y, cc(state)) : l.t, l.i, l.k ?? 'info');
+      ctx.log(typeof l.t === 'function' ? l.t(state, y, c) : l.t, l.i, l.k ?? 'info');
       for (const [k, v] of Object.entries(l.st ?? {})) ctx.stat(k, v);
+    }
+    // The everyday, by topic: two lines a year, the topic rotating (OldDaysPools*.js).
+    for (const line of poolLines(state, y, picks.length >= 2 ? 1 : 2, rng)) {
+      const [, id, , , , text, icon] = line;
+      c19.seen[`p.${id}`] = y;
+      ctx.log(typeof text === 'function' ? text(state, y, c) : text, icon, 'info');
     }
     // The cholera can touch you, too (a small chance; the headline epidemic is History.js's).
     if (picks.some((l) => l.id.startsWith('cholera')) && rng.chance(0.06)) {
@@ -473,6 +492,28 @@ export const NineteenthCenturyModule = {
     },
   },
 };
+
+const TOPICS = ['work', 'home', 'town', 'church', 'money', 'health', 'travel', 'news'];
+/**
+ * Up to n everyday lines for this year, from different topics, rotating where the last year left
+ * off. A pool line spanning three years or fewer (a dated piece of news) comes first, whatever the topic.
+ */
+export function poolLines(state, y, n, rng) {
+  const c = cc(state);
+  const a = state.character.age;
+  const c19 = (state.c19 ??= { seen: {}, club: null });
+  const open = ALL_POOL.filter((l) => !c19.seen[`p.${l[1]}`] && admits(l, state, y, c, a));
+  const out = [];
+  const datedNews = open.find((l) => l[3] - l[2] <= 2);
+  if (datedNews) out.push(datedNews);
+  let i = c19.topic ?? Math.floor(rng.next() * TOPICS.length);
+  for (let tries = 0; out.length < n && tries < TOPICS.length; tries++, i = (i + 1) % TOPICS.length) {
+    const here = open.filter((l) => l[0] === TOPICS[i] && !out.includes(l));
+    if (here.length) out.push(rng.pick(here));
+  }
+  c19.topic = i % TOPICS.length;
+  return out;
+}
 
 const CLUB_LANDS = ['GB', 'IE', 'US', 'CA', 'AU', 'NZ'];
 function clubs(ctx, state, y, rng) {
