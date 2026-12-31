@@ -110,8 +110,14 @@ export function governmentTier(state, employer, profession) {
   if (!n) return null;
   // A force of 1,500 (Boston, Toronto, Greater Manchester) has its full command structure: deputy
   // superintendents, bureau chiefs, a chief of department; 10,000 is a great city force (Chicago, the Met).
-  if (UNIFORMED_TIERS.test(profession.template ?? profession.id)) return n < 25 ? 'micro' : n < 150 ? 'small' : n < 600 ? 'medium' : n < 1500 ? 'large' : n < 10000 ? 'enterprise' : 'mega';
-  return n < 40 ? 'micro' : n < 300 ? 'small' : n < 2500 ? 'medium' : n < 8000 ? 'large' : n < 15000 ? 'enterprise' : 'mega';
+  const floors = UNIFORMED_TIERS.test(profession.template ?? profession.id) ? [25, 150, 600, 1500, 10000] : [40, 300, 2500, 8000, 15000];
+  const tiers = ['micro', 'small', 'medium', 'large', 'enterprise', 'mega'];
+  const k = floors.filter((x) => n >= x).length;
+  // Hysteresis: an agency that has grown into a band keeps it until it falls a tenth below the
+  // band's floor, so a force hovering at 600 officers doesn't lose and regain its ranks every year.
+  const held = tiers.indexOf(employer.size);
+  if (held === k + 1 && n >= floors[k] * 0.9) return employer.size;
+  return tiers[k];
 }
 
 export { NATIONAL_POLICE };

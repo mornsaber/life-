@@ -595,7 +595,9 @@ export const FirmsModule = {
       if (!job) return undefined;
       if (optionId === 'stay' && ctx.rng.chance(0.5)) return ctx.log(`You found a place elsewhere in ${job.employer.name}. Your old team went with the sale.`, '🔁', 'good');
       const was = job.employer.name;
-      job.employer = { ...job.employer, name: data.newco ?? `${was.replace(/^The /, '')} (division sold to ${data.buyer})`, owner: data.newco ? data.buyer : job.employer.owner, firmId: null };
+      // No `owner: undefined` key when the employer had no owner: a save drops it, and the reloaded life must equal this one.
+      const owner = data.newco ? data.buyer : job.employer.owner;
+      job.employer = { ...job.employer, name: data.newco ?? `${was.replace(/^The /, '')} (division sold to ${data.buyer})`, ...(owner != null ? { owner } : {}), firmId: null };
       return ctx.log(`Your division went to ${data.buyer}${data.newco ? ` and became ${data.newco}` : ''}${optionId === 'stay' ? ' — there was no place for you inside the old company' : ''}. The same work, a new owner, and a new set of numbers to hit.`, '🏷️', 'info');
     },
     divisionClosed(ctx, data, optionId) {

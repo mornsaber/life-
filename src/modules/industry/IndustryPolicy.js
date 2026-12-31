@@ -23,7 +23,7 @@
  * repeal them yourself from a seat in the legislature; while you lead the government the
  * cabinet only advises you. Elsewhere the world keeps its own book.
  */
-import { clamp } from '../../core/Random.js';
+import { clamp, Random } from '../../core/Random.js';
 import { setLawReader, setPolicyStep, rulerAt, INDUSTRIES, INDUSTRY_IDS, IX, worldTension } from './IndustryEngine.js';
 import { SECTORS } from '../world/OwnershipHistory.js';
 import { plannedEconomy } from '../world/OwnershipHistory.js';
@@ -244,8 +244,13 @@ function decide(sim, cc, y, rng, gov) {
   // monopolies, and sold off the longer they stay in public hands (by a business government, or a
   // labour one short of money). Peacetime nationalisation was rare before the 1930s.
   c.ownedSince ??= {};
+  // Its own stream, keyed by world, country, year and sector: who owns the railways never reshuffles
+  // the world's crashes, elections and other laws (the shared roll above stays untouched).
+  const seed = sim.world ? (sim.variant ?? 0) + 1 : (STATES.get(sim)?.world?.seed ?? 7);
+  const ownRoll = (sector) => { const r = new Random(((seed * 2654435761) ^ (y * 7919) ^ (cc.charCodeAt(0) * 131 + cc.charCodeAt(1)) ^ (sector.length * 104729 + sector.charCodeAt(0))) >>> 0); return (p) => r.next() < p; };
   if (mass) for (const sector of OWN_SECTORS) {
     const id = `ownership_${sector}`;
+    const roll = ownRoll(sector);
     const owned = current(sim, cc, id);
     if (!owned) delete c.ownedSince[id]; else c.ownedSince[id] ??= y;
     const { h, w } = sectorHealth(c, sector);
