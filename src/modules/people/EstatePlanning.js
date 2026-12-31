@@ -23,7 +23,7 @@ export const exclusionFor = (state) => ANNUAL_EXCLUSION * (isMarried(state) ? 2 
 export const giftRecipients = (state) => living(state).filter((p) => ['child', 'sibling', 'mother', 'father'].includes(p.relation));
 
 export const EstatePlanning = {
-  id: 'estate',
+  id: 'estatePlanning',
   order: 16,
 
   init(state) {
