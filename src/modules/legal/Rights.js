@@ -106,9 +106,12 @@ export function sameSexUnion(state) {
   if (statuteIn(state, 'sameSexMarriage')) return 'marriage';
   return statuteIn(state, 'civilPartnerships') ? 'partnership' : null;
 }
+/** Other reasons you can't marry (a vow of celibacy: community/Celibacy.js): (state, person) => reason | null. */
+export const MARRIAGE_RULES = [];
 /** Why you can't marry this partner, or null. */
 export function marriageBlock(state, person) {
   if (sameSex(state, person) && !sameSexUnion(state)) return 'Two men or two women can\'t marry here, nor register a partnership';
+  for (const rule of MARRIAGE_RULES) { const why = rule(state, person); if (why) return why; }
   return mixedMarriageBlock(state, person);
 }
 export const isCivilPartnership = (state, person) => sameSex(state, person) && sameSexUnion(state) === 'partnership';

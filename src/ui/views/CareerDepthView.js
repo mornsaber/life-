@@ -55,8 +55,8 @@ export function advancementCard(state) {
   if (job.acting) rows.push(['Acting', `🪪 ${esc(job.acting.styled ?? job.acting.title)} until age ${job.acting.until} · ${Math.round(confirmOdds(job) * 100)}% to be confirmed`]);
   if (job.scheme && !job.scheme.done) rows.push(['Graduate scheme', `🚀 ${esc(job.scheme.name)} until age ${job.scheme.until}`]);
   if (job.womensRate) rows.push(['Women\'s rate', `💷 ${Math.round(job.womensRate * 100)}% of a man's pay for the job${equalPayYear(state, job) > yearNow(state) ? '' : ' (equal pay is closing it)'}`]);
-  const bar = state.character.gender === 'female' ? marriageBar(state, getProfession(job.professionId)) : null;
-  if (bar) rows.push(['Marriage bar', `💍 Married women must leave ${esc(bar.what)} (until ${bar.until})`]);
+  const bar = state.character.gender === 'female' ? marriageBar(state, getProfession(job.professionId), job) : null;
+  if (bar) rows.push(['Marriage bar', job.marriageHidden ? `🤫 Your marriage is a secret at work (the bar lasts until ${bar.until})` : `💍 Married women must leave ${esc(bar.what)} (until ${bar.until})`]);
   if (job.stayedOnMarried) rows.push(['Stayed on', '💼 Married and still here: the firm holds it against you']);
   const uo = upOrOutIn(state, job);
   if (uo != null) rows.push(['Up or out', `🏛️ ${uo ? `Decision in ${uo} yr` : 'Decided this year'} · ${Math.round(partnerOdds(state, job) * 100)}% on today's record`]);
