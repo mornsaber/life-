@@ -489,6 +489,7 @@ import { CelibacyModule } from './community/Celibacy.js';
 import { YoungOffendersModule } from './legal/YoungOffenders.js';
 import { PrisonDaysModule } from './legal/PrisonDays.js';
 import { OccupationModule } from './world/Occupation.js';
+import { NationalServiceModule } from './world/NationalServiceChoice.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -618,4 +619,5 @@ export const MODULES = [
   YoungOffendersModule,
   PrisonDaysModule,
   OccupationModule,
+  NationalServiceModule,
 ];

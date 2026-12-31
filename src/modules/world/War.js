@@ -25,6 +25,7 @@ import { yearNow, tensionFactor, fitsEra } from './Eras.js';
 import { wageScale } from '../economy/EraEconomy.js';
 import { statuteIn } from '../politics/StatuteBook.js';
 import { emergent, worldTension } from '../industry/IndustryEngine.js';
+import { objectionRegime, evasionOptions, resolveEvasion, usDraftText, usStudentDeferment } from './NationalServiceChoice.js';
 
 /* ------------------------------------------------------------------ */
 /* Theaters: the wars each country could plausibly fight              */
@@ -336,17 +337,20 @@ function draftCheck(ctx, war, rng) {
   if (state.military.service || state.legal.incarceration || state.prompts.some((p) => p.type === 'world.draft')) return;
   if (state.world.deferredAge === age) return;
   if (!rng.chance(odds(age))) return;
-  const enrolled = Boolean(state.education.enrolled);
   const us = here(state) === 'US';
+  // America's 2-S ran 1951–71; elsewhere a student could ask.
+  const enrolled = Boolean(state.education.enrolled) && (!us || usStudentDeferment(yearNow(state)));
+  const objection = objectionRegime(state, { wartime: true });
   ctx.prompt({
     type: 'world.draft', icon: '📨', title: us ? 'Order to Report for Induction' : 'Mobilization Order',
     text: us
-      ? `Your number came up in the Selective Service lottery. You are ordered to report for induction into the U.S. Army for the duration of ${war.operation}.`
+      ? usDraftText(yearNow(state), war.operation)
       : `You've been called up for ${war.operation}. Report to the recruitment office within ten days.`,
     options: [
       { id: 'report', label: us ? '🪖 Report for induction' : '🪖 Report for duty' },
       enrolled && !war.mobilized ? { id: 'defer', label: '🎓 Request a student deferment', hint: 'One school year at a time' } : null,
-      { id: 'objector', label: '🕊️ File as a conscientious objector', hint: 'If approved: alternative civilian service' },
+      { id: 'objector', label: `🕊️ ${objection.body}`, hint: objection.hint },
+      ...evasionOptions(state, { mobilized: war.mobilized }),
       { id: 'evade', label: '🏃 Don\'t show up', hint: 'A serious crime', tone: 'danger' },
     ].filter(Boolean),
   });
@@ -464,13 +468,16 @@ export const WarModule = {
         const objected = (state.world.objected = { year: yearNow(state), cc, war: war?.id ?? null, outcome: 'rejected' });
         // No right of conscientious objection here yet (politics/StatuteBook.js).
         if (!statuteIn(state, 'conscientiousObjection', cc)) { objected.outcome = 'noRight'; ctx.log('There is no right of conscientious objection here: the tribunal had no power to excuse you.', '📭', 'warn'); }
-        else if (rng.chance(war?.mobilized ? 0.25 : 0.55)) {
+        else if (rng.chance((objectionRegime(state, { wartime: true }).odds ?? 0.55) * (war?.mobilized ? 0.5 : 1))) {
           objected.outcome = 'granted';
           ctx.stat('stress', 6);
-          return ctx.log(us ? 'The draft board classified you 1-O: two years of alternative civilian service at a VA hospital instead of military service.' : 'Your objection was accepted: two years of alternative civilian service in hospitals and civil defence.', '🕊️', 'good');
+          // The world wars' stories are told by world/HomeFront.js; other years say what the body of the day granted.
+          if (['ww1', 'ww2'].includes(objected.war) && ['GB', 'US', 'CA'].includes(cc)) return undefined;
+          return ctx.log(objectionRegime(state, { wartime: true }).alt?.text ?? 'Your objection was accepted: alternative civilian service in hospitals and civil defence.', '🕊️', 'good');
         }
         ctx.log(us ? 'The draft board rejected your conscientious-objector claim.' : 'The recruitment office rejected your objection.', '📭', 'warn');
       }
+      if (['medical', 'flee', 'buy', 'westBerlin'].includes(optionId) && resolveEvasion(ctx, optionId, { wartime: true }) !== 'serve') return;
       if (optionId === 'evade') {
         ctx.log(us ? 'You didn\'t report for induction. The FBI opened a file.' : 'You didn\'t report. The military police put your name on a wanted list.', '🏃', 'bad');
         ctx.emit('legal:offense', { offenseId: 'draftEvasion', context: 'failing to report for induction', caught: rng.chance(war?.mobilized ? 0.6 : 0.4), evidence: 0.8 });
