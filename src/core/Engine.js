@@ -56,6 +56,9 @@ function markIllegal(o) {
 }
 
 /** Prompt families that are everyday life rather than a system's machinery: an era check may skip them. */
+/** How long the browser waits after a change before writing the life (a burst of taps saves once). */
+const SAVE_COALESCE_MS = 1500;
+
 const ERA_CHECKED = new Set(['rivals', 'rural', 'shocks', 'civic', 'neighbourhood', 'bonds', 'friends', 'friendGroups', 'lifeEvents', 'crime', 'hobbies', 'pets', 'routine',
   'relationships', 'people', 'parenting', 'aspirations', 'community', 'volunteering', 'travel', 'laterLife', 'retirementLife', 'familyFeuds', 'news', 'fame', 'celebrity',
   'region', 'time', 'office', 'shiftWork', 'desk', 'jobMarket', 'secondCareer', 'elderCare', 'childEducation', 'campus', 'familyAbroad', 'expatLife', 'immigrantFamily', 'showbiz']);
@@ -71,6 +74,8 @@ export class Engine {
     /** Snapshots taken before each age-up (debug "undo last year"). In memory only. */
     this.undoStack = [];
     this.undoDepth = 5;
+    /** false: take no snapshots (the browser sets this from the debug-undo setting). */
+    this.keepUndo = true;
     /** Optional (prompt) => optionId | null, applied to prompts raised during an age-up. */
     this.autoResolver = null;
     /** Decisions per year before low-stakes ones are answered quietly (Infinity: ask every one). */
@@ -212,7 +217,8 @@ export class Engine {
     if (!this.canAgeUp()) return false;
     const state = this.state;
     // Test runs that never reload a life (LIFE_SKIP_SAVES) skip the undo snapshot too: it is a whole save.
-    if (!skipSaves()) {
+    // So does a player who hasn't turned on the debug undo (keepUndo false): a long life's snapshot is big.
+    if (!skipSaves() && this.keepUndo !== false) {
       this.undoStack.push(JSON.stringify(state));
       if (this.undoStack.length > this.undoDepth) this.undoStack.shift();
     }
@@ -467,15 +473,28 @@ export class Engine {
     // life once, a moment later, instead of serializing it after every click. index.js flushes
     // on pagehide. Elsewhere (tests, tools) the save is immediate.
     if (this.deferSaves) {
-      // In an idle moment (within two seconds), not on the heels of a tap: a save of a long life takes a while.
-      if (!this.saveTimer) this.saveTimer = globalThis.requestIdleCallback ? { idle: requestIdleCallback(() => this.flushSave(), { timeout: 2000 }) } : setTimeout(() => this.flushSave(), 400);
+      // A moment after the burst, in an idle moment, not on the heels of a tap: a save of a long life takes a while,
+      // and a quick run of decisions and age-ups writes it once rather than after each.
+      if (!this.saveTimer) {
+        const timer = { wait: null, idle: null };
+        timer.wait = setTimeout(() => {
+          timer.wait = null;
+          if (globalThis.requestIdleCallback) timer.idle = requestIdleCallback(() => this.flushSave(), { timeout: 2000 });
+          else this.flushSave();
+        }, SAVE_COALESCE_MS);
+        this.saveTimer = timer;
+      }
     } else this.flushSave();
     this.bus.emit('change', this.state);
   }
 
   /** Write the life now (and cancel a pending coalesced save). */
   flushSave() {
-    if (this.saveTimer) { if (this.saveTimer.idle != null) cancelIdleCallback(this.saveTimer.idle); else clearTimeout(this.saveTimer); this.saveTimer = null; }
+    if (this.saveTimer) {
+      if (this.saveTimer.wait != null) clearTimeout(this.saveTimer.wait);
+      if (this.saveTimer.idle != null) cancelIdleCallback(this.saveTimer.idle);
+      this.saveTimer = null;
+    }
     // A refused save (storage full) mustn't fail silently: warn once, until a save works again.
     const saved = this.store.save() !== false;
     if (!saved && !this.saveWarned) this.toast('Your browser\'s storage is full, so this life isn\'t being saved. Export it (Menu → Saved Lives → Export this life) or delete an old save.', 'bad');
