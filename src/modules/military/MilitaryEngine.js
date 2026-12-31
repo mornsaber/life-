@@ -873,6 +873,8 @@ export function discharge(ctx, type, reason) {
     grade: svc.grade,
     yearsOfService: svc.yearsOfService,
     deployments: svc.deployments,
+    ...(svc.zoneMonths ? { zoneMonths: svc.zoneMonths } : {}),
+    ...(svc.wounds ? { wounds: svc.wounds } : {}),
     ...(svc.campaigns?.length ? { campaigns: svc.campaigns } : {}),
     combatTours: svc.combatTours,
     startAge: svc.joinedAge,

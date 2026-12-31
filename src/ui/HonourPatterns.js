@@ -173,7 +173,9 @@ export const FAMILIES = [
   {
     // The Iron Cross by its year of institution. The 1939 cross bore the swastika; wearing it was banned
     // from 1945 until the Ordensgesetz of 1957 allowed a version with the oak-leaf spray in its place.
+    // The Knight's Cross (1939) is worn at the neck, its Oak Leaves (1940) clasped above it.
     id: 'ironCross', label: 'Iron Cross', until: 1945, test: (h) => /Iron Cross|Eisernes Kreuz/.test(h.name ?? ''),
+    neck: (h) => /Knight's Cross|Ritterkreuz/.test(h.name ?? ''), top: (h) => (/Oak Leaves|Eichenlaub/.test(h.name ?? '') ? 'oak' : null),
     eras: [
       { from: 1813, ribbon: IRON_OLD_R, badge: { shape: 'pattee', metal: 'silver', fill: BLACK, centre: { fill: BLACK, glyph: 'FW' }, mark: '1813' }, design: 'black iron cross in silver: crown, "FW" and 1813' },
       { from: 1870, ribbon: IRON_OLD_R, badge: { shape: 'pattee', metal: 'silver', fill: BLACK, centre: { fill: BLACK, glyph: 'W' }, mark: '1870' }, design: 'crown, "W" and 1870' },
@@ -182,6 +184,16 @@ export const FAMILIES = [
       { from: 1945, of: [3], ban: true, ribbon: IRON_1939_R, badge: { shape: 'pattee', metal: 'silver', fill: BLACK, centre: { fill: BLACK, swastika: true }, mark: '1939' }, design: 'not to be worn (1945–57)', note: 'not worn 1945–57' },
       { from: 1957, of: [3], holders: true, ribbon: IRON_1939_R, badge: { shape: 'pattee', metal: 'silver', fill: BLACK, centre: { fill: BLACK, oak: true }, mark: '1939' }, design: 'the 1957 version: an oak-leaf spray in place of the swastika', note: 'worn in the 1957 version since 1957', only: (c, h) => (h.country ?? 'DE') === 'DE' },
     ],
+  },
+  {
+    // Prussia's Pour le Mérite: the blue Maltese cross with gold eagles at the neck, on a black ribbon edged in silver; the military class ended with the monarchy in 1918.
+    id: 'pourLeMerite', label: 'Pour le Mérite', until: 1919, test: (h) => /Pour le Mérite/.test(h.name ?? '') && !/Wissenschaften|Sciences/.test(h.name ?? ''),
+    eras: [{ from: 1740, ribbon: () => S([BLACK, 4], [WHITE, 1], [BLACK, 4]), badge: { shape: 'maltese', metal: 'gold', fill: '#1f4fa8', neck: true }, design: 'a blue enamelled Maltese cross, gold eagles between the arms, "Pour le Mérite"' }],
+  },
+  {
+    // The Gold Star of a Hero of the Soviet Union (1939) and the Hammer and Sickle of a Hero of Socialist Labour (1940): worn above every other award, on a red ribbon pad.
+    id: 'goldStar', label: 'Gold Star', test: (h) => /^Hero of (the Soviet Union|Socialist Labour|the Russian Federation|Labour)/.test(h.name ?? ''),
+    eras: [{ from: 1939, ribbon: () => S(SCARLET), badge: { shape: 'goldStar', metal: 'gold' }, design: 'a gold five-pointed star on a red ribbon pad' }],
   },
   {
     // Soviet orders: screw-back until 1943 (no ribbon), then on the pentagonal mount with its ribbon.
@@ -301,6 +313,8 @@ const eraIndex = (fam, y, ctx, h) => {
 };
 function render(fam, e, h, ctx, y) {
   const badge = { ...(typeof e.badge === 'function' ? e.badge(h) : e.badge) };
+  if (fam.neck?.(h)) badge.neck = true;
+  if (fam.top?.(h)) badge.top = fam.top(h);
   if (badge.cypher) badge.cypherText = cypherOf(y);
   return { family: fam.id, label: fam.label, from: e.from, ribbon: e.ribbon(ctx, y, h), stars: Boolean(e.stars), dots: e.dots ?? null, badge, design: (ctx.military && e.militaryDesign) || e.design };
 }
@@ -367,6 +381,7 @@ function topPiece(kind, cx, cy, m) {
     case 'bar': return `<rect x="${f(cx - 3.2)}" y="${f(cy - 0.9)}" width="6.4" height="1.8" rx=".5" fill="${m}" stroke="rgba(0,0,0,.35)" stroke-width=".25"/>`;
     case 'anchor': return `<path d="M${cx} ${f(cy - 1.8)} V${f(cy + 1.6)} M${f(cx - 1.6)} ${f(cy + 0.6)} Q${cx} ${f(cy + 2.4)} ${f(cx + 1.6)} ${f(cy + 0.6)} M${f(cx - 1)} ${f(cy - 1)} H${f(cx + 1)}" stroke="${m}" stroke-width=".8" fill="none"/>`;
     case 'eagle': return `<path d="M${f(cx - 3.4)} ${f(cy - 0.4)} Q${f(cx - 1.4)} ${f(cy - 1.8)} ${cx} ${f(cy + 0.6)} Q${f(cx + 1.4)} ${f(cy - 1.8)} ${f(cx + 3.4)} ${f(cy - 0.4)} L${cx} ${f(cy + 1.8)} Z" fill="${m}" stroke="rgba(0,0,0,.35)" stroke-width=".25"/>`;
+    case 'oak': return `<path d="M${f(cx - 2.8)} ${f(cy + 0.6)} Q${f(cx - 1.4)} ${f(cy - 2.2)} ${cx} ${f(cy + 0.8)} Q${f(cx + 1.4)} ${f(cy - 2.2)} ${f(cx + 2.8)} ${f(cy + 0.6)}" fill="${SILVER}" stroke="rgba(0,0,0,.4)" stroke-width=".25"/>`;
     case 'wings': return `<path d="M${f(cx - 3.4)} ${f(cy)} L${cx} ${f(cy + 1.4)} L${f(cx + 3.4)} ${f(cy)} L${cx} ${f(cy - 0.8)} Z" fill="${m}" stroke="rgba(0,0,0,.35)" stroke-width=".25"/>`;
     default: return '';
   }
@@ -400,6 +415,8 @@ function badgeArt(b, cx, cy, r) {
     case 'plain': s += arms([[-0.22, -0.22], [-0.22, -1], [0.22, -1], [0.22, -0.22]], 4, cx, cy, r, SILVER, edge, 0.35); break;
     case 'forked5': s += arms([[0, -0.2], [-0.4, -1], [0, -0.78], [0.4, -1]], 5, cx, cy, r, '#f6f4ee', m, 0.45); break;
     case 'star5': s += `<polygon points="${rot(starPts(5, 0.45), cx, cy, r, 180)}" fill="${m}" stroke="${edge}" stroke-width=".35"/>`; break;
+    case 'maltese': s += arms([[0, -0.15], [-0.62, -1], [0, -0.72], [0.62, -1]], 4, cx, cy, r, fill, m, 0.45); break;
+    case 'goldStar': s += `<polygon points="${rot(starPts(5, 0.42), cx, cy, r, 0)}" fill="${GOLD}" stroke="#7a5a10" stroke-width=".4"/>`; break;
     case 'star8': s += `<polygon points="${rot(starPts(8, 0.55), cx, cy, r, 0)}" fill="${m}" stroke="${edge}" stroke-width=".35"/>`; break;
     case 'redStar': s += `<polygon points="${rot(starPts(5, 0.45), cx, cy, r, 0)}" fill="#b3122a" stroke="${SILVER}" stroke-width=".6"/><circle cx="${cx}" cy="${cy}" r="${f(r * 0.32)}" fill="${SILVER}"/>`; break;
     case 'snowflake': s += [0, 60, 120].map((d) => `<rect x="${f(cx - r * 0.2)}" y="${f(cy - r)}" width="${f(r * 0.4)}" height="${f(r * 2)}" rx="${f(r * 0.08)}" fill="#f6f4ee" stroke="${GOLD}" stroke-width=".35" transform="rotate(${d} ${cx} ${cy})"/>`).join(''); break;
@@ -408,7 +425,7 @@ function badgeArt(b, cx, cy, r) {
     default: s += `<circle cx="${cx}" cy="${cy}" r="${f(r * 0.88)}" fill="${m}" stroke="${b.ring ?? edge}" stroke-width="${b.ring ? f(r * 0.22) : 0.4}"/>`;
   }
   const centreR = b.shape === 'disc' ? r * 0.5 : r * 0.32;
-  if (b.shape !== 'redStar' && b.shape !== 'heart' && b.shape !== 'chevron') s += centrePiece(b.centre, cx, cy, centreR, m, b.cypherText);
+  if (!['redStar', 'heart', 'chevron', 'goldStar', 'maltese'].includes(b.shape)) s += centrePiece(b.centre, cx, cy, centreR, m, b.cypherText);
   if (b.mark) s += `<text x="${cx}" y="${f(cy + r * 0.86)}" font-size="${f(r * 0.34)}" text-anchor="middle" font-family="sans-serif" fill="${SILVER}">${b.mark}</text>`;
   return s;
 }
@@ -422,6 +439,8 @@ function ribbonArt(p, x, y, w, h) {
   if (spots) s += [0.25, 0.5, 0.75].map((k) => `<circle cx="${f(x + w * k)}" cy="${f(y + h / 2)}" r="${f(Math.min(w, h) * 0.09)}" fill="${spots}"/>`).join('');
   return `${s}<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="rgba(0,0,0,.3)" stroke-width=".3"/>`;
 }
+/** A badge alone (for a neck badge, a sash's badge or a breast star drawn on the uniform). */
+export const badgeOnly = (b, cx, cy, r) => badgeArt(b ?? {}, cx, cy, r);
 /** One medal: its ribbon (or neck ribbon), the badge below. viewBox 20×34. */
 export function medalArt(p, x = 0, y = 0) {
   if (!p) return '';
