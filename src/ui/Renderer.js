@@ -601,6 +601,7 @@ export class Renderer {
     if (win && scrollY && Math.abs((win.scrollY ?? 0) - scrollY) > 1) win.scrollTo(0, scrollY);
     this.applyLogFilter();
     this.applyJobFilter();
+    this.afterRender?.();
   }
 
   /**

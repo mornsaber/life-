@@ -24,6 +24,7 @@ import { scenarioOptions } from './modules/life/Scenarios.js';
 import { startExtras, refreshCities } from './ui/views/StartScenariosCard.js';
 import { warmWorld, variantOf } from './modules/industry/IndustryEngine.js';
 import { surpriseOptions, storyMark, outcomeLine } from './ui/PromptCards.js';
+import { installNavHistory } from './ui/NavHistory.js';
 
 const store = new Store();
 const engine = new Engine({ store, rng: new Random(), modules: MODULES });
@@ -453,6 +454,7 @@ engine.bus.on('change', warmUp);
 
 if (!engine.boot()) renderer.render(null);
 else warmUp();
+renderer.afterRender = installNavHistory(renderer)?.sync;
 if (engine.state && store.migratedFrom != null) renderer.toast(`Your save was upgraded from version ${store.migratedFrom}.`, 'good');
 
 // Country pickers with real flags on the start screen (native <option>s can only show emoji).

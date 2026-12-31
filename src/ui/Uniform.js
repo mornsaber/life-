@@ -28,7 +28,9 @@ import { womensService } from '../modules/military/WomensServices.js';
 import { emergent, techKnown, namedWars } from '../modules/industry/IndustryEngine.js';
 import { COMMONWEALTH_FORCES } from './Insignia.js';
 import { skinToneOf } from '../modules/people/SkinTone.js';
-import { paradeBelt, paradeSword, ribbonsOnDuty, wearOrder, stripesOf, ribbonLayout, medalLayout } from './DressRules.js';
+import { paradeBelt, paradeSword, ribbonsOnDuty, stripesOf, ribbonLayout, medalLayout } from './DressRules.js';
+import { wornHonours } from './WornHonours.js';
+import { medalArt } from './HonourPatterns.js';
 import { rankDressOf, rankCloth, rankFinish } from './RankDress.js';
 import { militaryDress } from './MilitaryRankDress.js';
 import { militaryWings, jumpBadge, civilWings, JUMP_FROM } from './Wings.js';
@@ -364,10 +366,13 @@ function dressExtras(state, officer, c, civil, { cc = state.character.countryId 
   // Full-size medals replace the ribbon bar: four to a row across the left breast (inside x 62–79),
   // each on its own ribbon with the disc below; further rows hang below the first (ui/DressRules.js
   // medalLayout). In their order of wear, the senior nearest the centre of the chest.
-  const order = wearOrder(state.honors, cc);
+  // As worn this year (ui/WornHonours.js): a period pattern's own ribbon and badge, drawn small.
+  const order = wornHonours(state, cc);
   const mounted = medalLayout(order.length);
   const medals = mounted.at.map(({ x, y: yy }, i) => {
     const h = order[i];
+    // medalArt draws in a 20×34 box with a 12-wide ribbon from x 4: scaled so the ribbon is 3.6 wide; a neck badge hangs on the bar like the rest.
+    if (h.pattern) return `<g data-medal="${i}"><title>${esc(h.name ?? '')}</title><g data-pattern="${esc(h.pattern.family ?? '')}" transform="translate(${(x - 1.2).toFixed(2)} ${yy}) scale(.3)">${medalArt({ ...h.pattern, badge: { ...h.pattern.badge, neck: false } })}</g></g>`;
     const ribbon = stripeRects(stripesOf(h), x, yy, 3.6, 3.4);
     return `<g data-medal="${i}"><title>${esc(h.name ?? '')}</title>${ribbon}<circle cx="${(x + 1.8).toFixed(2)}" cy="${(yy + 5.2).toFixed(2)}" r="1.65" fill="${/gold|Cross|Star/i.test(h.name ?? '') ? GOLD : SILVER}" stroke="rgba(0,0,0,.35)" stroke-width=".3"/></g>`;
   }).join('') + moreMark(mounted);
@@ -853,7 +858,7 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   // Ribbons on the left breast, three to a row (four beyond nine: ui/DressRules.js ribbonLayout).
   // (Not on a stab vest or fire kit: ribbons go on the tunic.)
   // (On parade, full-size medals are worn instead: dressExtras.)
-  const worn = wearOrder(state.honors, cc);
+  const worn = wornHonours(state, cc);
   const rack = ribbonLayout(worn.length);
   // Kept on the chest (inside x 62–79) and below the shoulder strap; the senior ribbon at the top,
   // nearest the centre of the chest; a part-filled top row centred over the one below, as racks are worn.

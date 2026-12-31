@@ -255,8 +255,10 @@ const tests = {
     // Careers of another era (the trades of the past, colonial and future work) are not on it today.
     const usState = born('US').state;
     const us = professionsFor(usState);
-    // (Work found only in other countries, the rickshaw and the sheep station, isn't on it either.)
-    const today = PROFESSION_LIST.filter((p) => !eraHidden(usState, p) && (!p.countries || p.countries.includes('US')));
+    // (Work found only in other countries, the rickshaw and the sheep station, isn't on it either;
+    // nor work found only in some cities or states, like the Texas constable's precinct.)
+    const where = REGIONS[usState.character.regionId];
+    const today = PROFESSION_LIST.filter((p) => !eraHidden(usState, p) && (!p.countries || p.countries.includes('US')) && (!p.cities || p.cities.includes(usState.character.regionId)) && (!p.provinces || p.provinces.includes(where?.state)));
     assert.deepEqual(us.map((p) => p.id), today.filter((p) => !['clergy', 'catholicClergy', 'anglicanClergy'].includes(p.id) || us.includes(p)).map((p) => p.id));
     assert.ok(today.length - us.length <= 2);
     assert.equal(PROFESSIONS.ca_fbi.levels.find((l) => l.id === 'agent').title, 'Constable');
