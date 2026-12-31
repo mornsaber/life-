@@ -16,6 +16,10 @@
  *                     (1958, 2004); Algeria's Family Code (1984); Iraq's Personal Status Law (1959).
  *   Kin abroad        KinAbroad.js: the Gulf, Germany, France.
  *   The Hajj          Pilgrimage.js: the road by era, the quotas and lists (from 1988).
+ *   Everyday texture  texture/*.js: one or two lines most years from rotating pools (work, the
+ *                     market, home, the street, faith, school, the news, food and seasons), gated by
+ *                     country, decade, age, sex, faith and class, none twice in a life; and the
+ *                     year's headline at home.
  *
  * state.livedDays = { seen: { [id]: year }, spouses: [ids], hajj, kin, thr }
  */
@@ -25,6 +29,7 @@ import { eidMonth } from '../../community/Holidays.js';
 import { LIVED_LINES } from './LivedLines.js';
 import { kinTick } from './KinAbroad.js';
 import { isMuslim, hajjDraw, registerHajj } from './Pilgrimage.js';
+import { TEXTURE, NEWS } from './texture/index.js';
 
 const cc = (state) => state.character.countryId ?? 'US';
 // A present-day life has no alternate history: what happened, happened.
@@ -124,6 +129,51 @@ function yearLine(ctx, rng) {
   return undefined;
 }
 
+const ICON = { work: '🛠️', market: '🧺', home: '🏠', street: '🏘️', faith: '🕌', school: '🏫', news: '📰', season: '🍂' };
+/** Whether a texture or news line fits this life now. */
+export function textureFits(state, x, y) {
+  const a = state.character.age;
+  const age = x.age ?? [4, 99];
+  if (y < x.y[0] || y > x.y[1] || a < age[0] || a > age[1]) return false;
+  if (x.who && x.who !== state.character.gender) return false;
+  if (x.city && !x.city.includes(state.character.regionId)) return false;
+  const muslim = isMuslim(state);
+  if ((x.muslim && !muslim) || (x.notMuslim && muslim)) return false;
+  const w = state.people?.wealth;
+  if ((x.cls === 'low' && w === 'upper') || (x.cls === 'upper' && w !== 'upper') || (x.cls === 'notLow' && w === 'low')) return false;
+  if (x.rev && !(hap(state, 'iranRevolution') && y >= 1979)) return false;
+  if (x.shah && hap(state, 'iranRevolution') && y >= 1979) return false;
+  if (x.rep && !hap(state, 'ottomanEnd')) return false;
+  return true;
+}
+
+function textureLines(ctx, rng) {
+  const { state } = ctx;
+  const l = ensure(state);
+  const y = yearNow(state);
+  const c = cc(state);
+  const say = (x) => {
+    l.seen[x.id] = y;
+    l.topic = x.topic;
+    for (const [k, v] of Object.entries(x.stats ?? {})) ctx.stat(k, v);
+    ctx.log(typeof x.text === 'function' ? x.text(state, y) : x.text, ICON[x.topic] ?? '•', 'info');
+  };
+  const news = (NEWS[c] ?? []).find((x) => !l.seen[x.id] && textureFits(state, x, y));
+  if (news && rng.chance(0.8)) say(news);
+  const a = state.character.age;
+  // What will soon be out of reach (its years, or your age for it) comes first; the timeless lines wait.
+  const left = (x) => Math.min(x.y[1] - y, (x.age?.[1] ?? 99) - a) + rng.next() * 6;
+  const open = (TEXTURE[c] ?? []).filter((x) => !l.seen[x.id] && textureFits(state, x, y) && rng.chance(x.odds ?? 1))
+    .map((x) => [left(x), x]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
+  // Rotate the topics: not the same one twice running.
+  const order = [...open.filter((x) => x.topic !== l.topic), ...open.filter((x) => x.topic === l.topic)];
+  if (order[0] && rng.chance(0.95)) say(order[0]);
+  const next = order.slice(1).find((x) => x.topic !== l.topic);
+  if (next && rng.chance(0.7)) say(next);
+  const third = order.slice(1).find((x) => x !== next && x.topic !== l.topic);
+  if (third && rng.chance(0.25)) say(third);
+}
+
 function tick(ctx) {
   const { state } = ctx;
   const l = ensure(state);
@@ -132,6 +182,7 @@ function tick(ctx) {
   const a = state.character.age;
   const rng = rngOf(state);
   yearLine(ctx, rng);
+  textureLines(ctx, rngOf(state, 6));
   const muslim = isMuslim(state);
   // Ramadan: some years, not all.
   if (muslim && a >= 7 && rngOf(state, 1).chance(0.25)) {

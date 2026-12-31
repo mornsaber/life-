@@ -16,6 +16,7 @@ import { riteEraBlock } from '../src/modules/community/RiteEras.js';
 import { journey, hajjBlock } from '../src/modules/world/lived/Pilgrimage.js';
 import { ramadanNote, marriageNote } from '../src/modules/world/lived/Lived.js';
 import { LIVED_LINES } from '../src/modules/world/lived/LivedLines.js';
+import { TEXTURE, NEWS } from '../src/modules/world/lived/texture/index.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 function at(countryId, year, age = 30, seed = 4) {
@@ -112,9 +113,20 @@ const tests = {
       }
     } finally { setCurrentCountry('US'); }
   },
+  'everyday texture: most years bring a line or two, none twice'() {
+    try {
+      const { engine, state } = at('TR', 1960, 8, 9);
+      const before = state.log.length;
+      year(engine, state, 10);
+      const seen = Object.keys(state.livedDays.seen);
+      assert.ok(seen.length >= 10, String(seen.length));
+      const texts = state.log.slice(before).flatMap((b) => b.entries.map((e) => e.text)).filter((t) => /Andımız|simit|marbles|misket|Karagöz|dolmuş/.test(t));
+      assert.equal(new Set(texts).size, texts.length, 'no repeats');
+    } finally { setCurrentCountry('US'); }
+  },
   'every line is well formed and in its window'() {
     const ids = new Set();
-    for (const l of LIVED_LINES) {
+    for (const l of [...LIVED_LINES, ...Object.values(TEXTURE).flat(), ...Object.values(NEWS).flat()]) {
       assert.ok(!ids.has(l.id), `duplicate ${l.id}`); ids.add(l.id);
       assert.ok(l.y[0] <= l.y[1] && l.y[0] >= 1800 && l.y[1] <= 2026, l.id);
       assert.ok(typeof l.text === 'string' || typeof l.text === 'function', l.id);
