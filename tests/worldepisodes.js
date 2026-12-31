@@ -29,11 +29,9 @@ const offered = (state) => state.prompts.filter((p) => p.type === 'livingHistory
 const only = (state, id) => { state.lived = ALL_EPISODES.filter((e) => e.id !== id).map((e) => ({ id: e.id })); };
 
 const CASES = [
-  ['redOrWhite', 1918, 'RU', { events: { russianRevolution: 1917 } }],
   ['farmFamine', 1932, 'UA', { events: { russianRevolution: 1917 } }],
   ['leningrad', 1942, 'RU', { region: 'stpetersburg', war: 'ww2' }],
   ['vouchers', 1992, 'RU', { events: { russianRevolution: 1917, sovietCollapse: 1991 } }],
-  ['commune', 1871, 'FR', { region: 'paris', events: { francoPrussianWar: 1870 } }],
   ['sto', 1943, 'FR', { war: 'ww2' }, 21],
   ['mai68', 1968, 'FR', {}],
   ['rubble', 1946, 'DE', { events: { ww2: 1939 } }],

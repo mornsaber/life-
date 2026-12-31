@@ -14,6 +14,14 @@
  *   1979   Iran: Black Friday, the strikes, the Shah's flight, and the purge of the revolution's
  *          other factions (the Mojahedin from 1981, the Tudeh in 1983).
  *   1989   in civic/ProtestMovements.js (East Germany, Czechoslovakia, Romania, Solidarity).
+ *   and in RevolutionArcsMore.js: the Commune (1871), Russia 1905, Mexico (1910–15), the Xinhai
+ *          revolution (1911–12), Germany and Hungary 1918–19, Bolivia 1952, Hungary 1956, the
+ *          Prague Spring, August 1991, the Arab Spring (Tunisia, Egypt, Libya, Syria), the Maidan;
+ *          and Russia's civil war and requisitioning after 1917.
+ *
+ * In each beat the choice is yours: join a side, help a neighbour (the neighbourhood remembers,
+ * and may speak for you when the reckoning comes), stay home, inform (paid now, perhaps exposed
+ * later), or flee (world/Exile.js). Options may carry an arrest, a cost, a dismissal or fame.
  *
  * Each waits for this world's timeline (state.era.events: the year can move) except Cuba, held to
  * its own dates. While one is under way, the generic unrest of world/Revolution.js stands aside.
@@ -23,6 +31,10 @@ import { Random } from '../../core/Random.js';
 import { yearNow } from './Eras.js';
 import { flee } from './Exile.js';
 import { netWorth } from '../../core/State.js';
+import { commitOffense } from '../legal/JusticeSystem.js';
+import { rep } from '../life/Reputation.js';
+import { priceLevel } from './Countries.js';
+import { MORE_ARCS, RU_CIVIL_WAR, EXTRA_1848 } from './RevolutionArcsMore.js';
 
 const cc = (s) => s.character.countryId ?? 'US';
 const rngOf = (s, salt = 0) => new Random((((s.world?.seed ?? 11) * 3571) ^ (s.character.age * 271 + 0x1f48 + salt)) >>> 0);
@@ -118,8 +130,24 @@ export const ARCS = {
   },
 };
 
+Object.assign(ARCS, MORE_ARCS);
+ARCS.ru1917.phases.push(...RU_CIVIL_WAR.phases);
+Object.assign(ARCS.ru1917.reckon, RU_CIVIL_WAR.reckon);
+for (const [id, [i, opts]] of Object.entries(EXTRA_1848)) ARCS[id].phases[i].options.splice(-1, 0, ...opts);
+
+const P = (state, n) => Math.round(n * priceLevel(state));
 const eventYear = (state, arc) => (arc.year ?? state.era?.events?.[arc.event]?.year ?? null);
-const arcsHere = (state) => Object.entries(ARCS).filter(([, a]) => a.where.includes(cc(state)) && eventYear(state, a) != null);
+const arcsHere = (state) => Object.entries(ARCS).filter(([, a]) => a.where.includes(cc(state)) && eventYear(state, a) != null && (!a.needs || a.needs(state)));
+/** The next phase of this year still to live, from index `from`: a phase for elsewhere (Munich, Odessa) is passed over. */
+function nextPhase(state, arc, r, rel, from = 0) {
+  for (let i = from; i < arc.phases.length; i++) {
+    const ph = arc.phases[i];
+    if (r.done[i] || ph.at !== rel) continue;
+    if (ph.if && !ph.if(state, r)) { r.done[i] = -1; continue; }
+    return i;
+  }
+  return -1;
+}
 /** A named revolution under way here (two years either side): world/Revolution.js stands aside. */
 export function historicRevolutionHere(state) {
   if (!state.era) return false;
@@ -129,17 +157,34 @@ export function historicRevolutionHere(state) {
 const ensure = (state) => (state.revolutionArcs ??= {});
 
 function askPhase(ctx, arcId, idx, ph) {
-  ctx.prompt({ type: 'revolutionArcs.phase', icon: '🔥', title: ph.title, text: ph.text, data: { arc: arcId, idx }, options: ph.options.map((o) => ({ id: o.id, label: o.label, ...(o.hint ? { hint: o.hint } : {}), ...(o.danger >= 0.15 ? { tone: 'danger' } : {}) })) });
+  const s = ctx.state;
+  const r = s.revolutionArcs?.[arcId];
+  const text = typeof ph.text === 'function' ? ph.text(s) : ph.text;
+  ctx.prompt({ type: 'revolutionArcs.phase', icon: ph.icon ?? ARCS[arcId].icon ?? '🔥', title: ph.title, text, data: { arc: arcId, idx }, options: ph.options.filter((o) => !o.if || o.if(s, r)).map((o) => ({ id: o.id, label: o.label, ...(o.hint ? { hint: o.hint } : {}), ...(o.danger >= 0.15 ? { tone: 'danger' } : {}) })) });
 }
 
-function choose(ctx, o) {
+function choose(ctx, o, r) {
   const { state, rng } = ctx;
+  const y = yearNow(state);
   if (o.danger && rng.chance(o.danger)) {
     ctx.stat('health', -rng.int(10, 30));
     ctx.emit('health:trauma', { amount: 6, source: 'revolution' });
     ctx.log('You were wounded, and carried the scar for life.', '🩸', 'bad');
   }
-  if (o.log) ctx.log(o.log, '🔥', o.side === 'none' ? 'info' : 'milestone');
+  if (o.log) ctx.log(o.log, o.icon ?? '🔥', o.side === 'none' && !o.kind ? 'info' : o.kind === 'inform' ? 'warn' : 'milestone');
+  if (o.kind === 'help') { r.helped = y; rep(ctx, 'neighbourhood', 8, 'helping a neighbour in the revolution'); ctx.stat('happiness', 3); }
+  if (o.kind === 'inform') { r.informed = y; ctx.stat('stress', 6); ctx.earn(P(state, o.pay ?? 150), 'Paid by the police'); }
+  if (o.cost) ctx.spend(P(state, o.cost), o.costLabel ?? 'Taken in the revolution', { allowDebt: false });
+  if (o.earn) ctx.earn(P(state, o.earn), o.earnLabel ?? 'The revolution');
+  for (const [k, v] of Object.entries(o.stats ?? {})) ctx.stat(k, v);
+  if (o.fame) ctx.emit('fame:buzz', { amount: o.fame });
+  if (o.fired && state.career?.job) ctx.emit('career:resign', { reason: o.fired, fired: true });
+  if (o.persecuted) { state.legal.flags ??= {}; state.legal.flags.persecuted = cc(state); }
+  if (o.arrest && state.character.alive && rng.chance(o.arrest)) {
+    if (o.arrestLog) ctx.log(o.arrestLog, '🚨', 'bad');
+    commitOffense(ctx, { offenseId: 'antiState', caught: true, evidence: 0.8, context: o.arrestContext ?? 'the revolution' });
+    return;
+  }
   if (o.fleeTo && state.character.alive) flee(ctx, o.fleeTo, { why: 'revolution', reason: o.log });
 }
 
@@ -151,15 +196,15 @@ export const RevolutionArcsResolvers = {
     const ph = data.idx === 'reckon' ? arc.reckon[r.side] : arc.phases[data.idx];
     const o = ph?.options?.find((x) => x.id === optionId);
     if (!o) return;
-    if (data.idx !== 'reckon' && o.side !== 'none') r.side = o.side;
+    if (data.idx !== 'reckon' && o.side && o.side !== 'none') r.side = o.side;
     const here = cc(state);
-    choose(ctx, o);
+    choose(ctx, o, r);
     // Another moment of the same year (February, then October).
-    const next = data.idx === 'reckon' ? -1 : data.idx + 1;
-    const nx = arc.phases[next];
-    if (nx && nx.at === ph.at && !r.done[next] && state.character.alive && !state.legal?.incarceration && cc(state) === here) {
+    if (data.idx === 'reckon' || !state.character.alive || state.legal?.incarceration || cc(state) !== here) return;
+    const next = nextPhase(state, arc, r, ph.at, data.idx + 1);
+    if (next >= 0) {
       r.done[next] = yearNow(state);
-      askPhase(ctx, data.arc, next, nx);
+      askPhase(ctx, data.arc, next, arc.phases[next]);
     }
   },
 };
@@ -178,7 +223,7 @@ export const RevolutionArcsModule = {
       const rel = y - eventYear(state, arc);
       const r = ensure(state)[id] ??= { side: 'none', done: {} };
       // The first phase of this year not yet lived (the year's later ones follow in turn).
-      const pick = arc.phases.findIndex((ph, i) => !r.done[i] && ph.at === rel);
+      const pick = nextPhase(state, arc, r, rel);
       if (pick >= 0) {
         r.done[pick] = y;
         return askPhase(ctx, id, pick, arc.phases[pick]);
@@ -186,12 +231,26 @@ export const RevolutionArcsModule = {
       const rk = arc.reckon?.[r.side];
       if (rk && !r.reckoned && rel >= rk.at && rel <= rk.at + 3) {
         r.reckoned = y;
+        // A neighbour you once helped may speak for you.
+        if (rk.persecuted && r.helped && rngOf(state, 0x51).chance(0.5)) {
+          ctx.log('When they came asking about you, the neighbour you had helped swore you were never there. Your name was crossed off.', '🤲', 'good');
+          return;
+        }
         if (rk.persecuted) { state.legal.flags ??= {}; state.legal.flags.persecuted = cc(state); }
         if (rk.options) return askPhase(ctx, id, 'reckon', rk);
         if (rk.log) {
           ctx.log(rk.log, rk.persecuted ? '🚨' : '⭐', rk.persecuted ? 'bad' : 'good');
           if (!rk.persecuted && state.politics) state.politics.recognition = Math.min(100, (state.politics.recognition ?? 0) + 10);
         }
+        return;
+      }
+      // The informer's day: paid in the revolution, remembered after it.
+      const inf = arc.informers;
+      if (inf && r.informed && !r.informerReckoned && rel >= inf.at && rel <= inf.at + 3) {
+        r.informerReckoned = y;
+        ctx.log(inf.log, inf.persecuted ? '👁️' : '🤐', inf.persecuted ? 'bad' : 'warn');
+        ctx.stat('stress', 8);
+        if (inf.persecuted) rep(ctx, 'neighbourhood', -15, 'exposed as an informer');
         return;
       }
       // Land reform: the landlord's reckoning, whatever side you took.

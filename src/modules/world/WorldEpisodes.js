@@ -3,10 +3,10 @@
  * story, as personal choices. Each waits for the event to have happened in this world
  * (state.era.events — the timeline can run differently) and for the right year, place and age.
  *
- *   Russia     the Emancipation (1861), the Revolution (1917–18), the famine on the farms
- *              (1932–33), the siege of Leningrad, the vouchers of 1992.
- *   France     the Commune (1871), forced labour in Germany (1943), the Liberation (1944),
- *              May 1968.
+ *   Russia     the Emancipation (1861), the famine on the farms (1932–33), the siege of
+ *              Leningrad, the vouchers of 1992.
+ *   France     forced labour in Germany (1943), the Liberation (1944), May 1968.
+ *   (1917, the Civil War and the Commune are lived as arcs in RevolutionArcs.js.)
  *   Germany    the hunger winter and the rubble women (1945–47), the Wall (1961).
  *   Japan      the end of the samurai (1871–77), the black markets of 1946.
  *   China      the Great Leap famine (1959–61), the Cultural Revolution and the countryside
@@ -35,13 +35,6 @@ export const WORLD_EPISODES = [
       { id: 'commune', label: '🌾 Stay on the commune', effect: { log: 'You stayed on the land, free in name, paying for it every year.', icon: '🌾', stats: { happiness: 3 } } },
       { id: 'city', label: '🏭 Go to the city factories', effect: { log: 'You took a passport from the commune and went to the factories in the city.', icon: '🏭', earn: 300, stats: { health: -3, happiness: 2 } } },
     ] },
-  { id: 'redOrWhite', icon: '⭐', title: 'Red or White', when: (s, y) => cc(s) === 'RU' && hap(s, 'russianRevolution') && y >= at(s, 'russianRevolution') && y <= at(s, 'russianRevolution') + 2 && age(s) >= 17,
-    text: 'The Bolsheviks hold the cities; the Whites gather in the south. Neighbours are choosing sides.',
-    options: [
-      { id: 'red', label: '⭐ Side with the Reds', effect: { log: 'You joined the Bolsheviks. The future, they said, belonged to you.', icon: '⭐', stats: { stress: 6 }, risk: [0.08, 'You were wounded in the civil war.', { health: -15 }] } },
-      { id: 'white', label: '🦅 Go south to the Whites — and then abroad', effect: { log: 'You went south with the Whites, and when they lost, you left on a ship from the Crimea.', icon: '🚢', emigrate: 'FR' } },
-      { id: 'quiet', label: '🤐 Keep your head down', effect: { log: 'You kept your head down and your opinions to yourself.', icon: '🤐', stats: { stress: 4 } } },
-    ] },
   { id: 'farmFamine', icon: '🌾', title: 'Grain for the State', when: (s, y) => ['UA', 'RU', 'KZ'].includes(cc(s)) && hap(s, 'russianRevolution') && y >= 1932 && y <= 1933 && age(s) >= 14,
     text: 'The brigades take the grain, the seed corn, the beans in the jar. The village is starving.',
     options: [
@@ -63,13 +56,6 @@ export const WORLD_EPISODES = [
       { id: 'factory', label: '🏭 Buy shares in your own factory', effect: { log: 'You bought shares in the factory where you worked. The director bought more.', icon: '🏭', stats: { happiness: 2 } } },
     ] },
   // ---------------- France ----------------
-  { id: 'commune', icon: '🚩', title: 'The Commune', when: (s, y) => cc(s) === 'FR' && hap(s, 'francoPrussianWar') && y === 1871 && s.character.regionId === 'paris' && age(s) >= 16,
-    text: 'Paris has risen against the government at Versailles. The barricades are going up and the army is coming.',
-    options: [
-      { id: 'barricade', label: '🚩 Man the barricades', effect: { log: 'You fought for the Commune in the Bloody Week.', icon: '🚩', stats: { stress: 10 }, risk: [0.3, 'You were taken prisoner and transported to New Caledonia.', { happiness: -20, health: -10 }] } },
-      { id: 'leave', label: '🚶 Leave Paris', effect: { log: 'You left Paris for the provinces until it was over.', icon: '🚶' } },
-      { id: 'home', label: '🏠 Stay indoors', effect: { log: 'You stayed indoors while Paris burned around you.', icon: '🏠', stats: { stress: 8 } } },
-    ] },
   { id: 'sto', icon: '🏭', title: 'Forced Labour in Germany', when: (s, y) => cc(s) === 'FR' && s.world?.wars?.FR?.id === 'ww2' && y >= 1943 && y <= 1944 && male(s) && age(s) >= 20 && age(s) <= 23 && !inServices(s),
     text: 'Your year is called for the Service du travail obligatoire: work in German factories.',
     options: [

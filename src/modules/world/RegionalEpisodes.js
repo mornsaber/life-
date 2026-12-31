@@ -50,13 +50,6 @@ const NORDIC_LOW = ['NO', 'DK', 'NL', 'BE', 'LU'];
 export const REGIONAL_EPISODES = [
   /* =============================== Wave A =============================== */
   // ---- Mexico ----
-  { id: 'mx.revolution', icon: '🐎', title: 'The Revolution', when: W(['MX'], 1910, 1917, 15),
-    text: 'Madero has called the country to arms against Díaz. Villa rides in the north, Zapata in the south: "land and liberty".',
-    options: [
-      { id: 'zapata', label: '🌽 Ride with Zapata', effect: L('You rode with the Zapatistas for the land the haciendas had taken.', '🌽', { stats: { stress: 8 }, risk: [0.12, 'You were badly wounded in a skirmish with the federales.', { health: -18 }] }) },
-      { id: 'north', label: '🚂 Go north, across the border', effect: L('You crossed into Texas with thousands of others to wait out the war.', '🚂', { emigrate: 'US' }) },
-      { id: 'endure', label: '🏠 Keep the family safe', effect: L('Armies came and went through the village, each taking the horses. You kept the family alive.', '🏠', { stats: { stress: 6, happiness: -4 } }) },
-    ] },
   { id: 'mx.bracero', icon: '🧺', title: 'The Bracero Programme', when: W(['MX'], 1942, 1964, 18, 40),
     text: 'The Americans want farmworkers: contracts for the harvest, a ride north, a wage in dollars.',
     options: [
@@ -241,12 +234,6 @@ export const REGIONAL_EPISODES = [
     options: [
       { id: 'rally', label: '📻 Listen to Nasser on the radio', effect: L('You listened to Nasser\'s speeches with the whole street gathered round one radio.', '📻', { stats: { happiness: 5 } }) },
     ] },
-  { id: 'eg.tahrir', icon: '✊', title: 'Tahrir Square', when: W(['EG'], 2011, 2011, 16),
-    text: 'Hundreds of thousands are in Tahrir Square demanding Mubarak go.',
-    options: [
-      { id: 'square', label: '✊ Camp in the square', effect: L('You slept in Tahrir Square for eighteen days. Mubarak resigned.', '✊', { stats: { happiness: 7, stress: 6 }, risk: [0.1, 'You were hurt when men on camels charged the square.', { health: -12 }] }) },
-      { id: 'home', label: '🏠 Watch it on television', effect: L('You watched it on television, and cried when he went.', '🏠') },
-    ] },
   // ---- Indonesia ----
   { id: 'id.merdeka', icon: '🇮🇩', title: 'Merdeka!', when: W(['ID'], 1945, 1949, 15),
     text: 'Sukarno has proclaimed independence, and the Dutch want their colony back.',
@@ -294,18 +281,6 @@ export const REGIONAL_EPISODES = [
 
   /* =============================== Wave B =============================== */
   // ---- The Eastern bloc ----
-  { id: 'eb.hungary56', icon: '🇭🇺', title: 'Budapest, 1956', when: W(['HU'], 1956, 1956, 15),
-    text: 'The students have toppled Stalin\'s statue. The Soviet tanks have pulled back, and now they\'re coming again.',
-    options: [
-      { id: 'fight', label: '🔥 Fight with the students', effect: L('You threw petrol bombs at the tanks from the alleys of Pest.', '🔥', { stats: { stress: 15 }, risk: [0.2, 'You were wounded in the street fighting.', { health: -20 }] }) },
-      { id: 'west', label: '🚶 Walk to Austria', effect: L('You walked across the marshes to Austria at night, with two hundred thousand others.', '🚶', { emigrate: 'AT' }) },
-    ] },
-  { id: 'eb.prague68', icon: '🇨🇿', title: 'The Prague Spring', when: W(['CZ', 'SK'], 1968, 1968, 15),
-    text: 'Socialism with a human face, and then, in August, the tanks of five countries.',
-    options: [
-      { id: 'signs', label: '🪧 Take down the road signs', effect: L('You took down the road signs so the tanks got lost, and argued with Russian boys in the square.', '🪧', { stats: { stress: 6 } }) },
-      { id: 'leave', label: '🚂 Leave while the border is open', effect: L('You left for Vienna while the border was still open.', '🚂', { emigrate: 'AT' }) },
-    ] },
   { id: 'eb.wall', icon: '🧱', title: 'The Wall Comes Down', when: WA('sovietCollapse', EASTERN_BLOC, 0, 1, 10),
     text: 'The borders are opening. In Berlin people are dancing on the Wall; in Prague they\'re jangling keys in Wenceslas Square.',
     options: [
@@ -350,7 +325,7 @@ export const REGIONAL_EPISODES = [
       { id: 'resist', label: '🤫 Stay and help the resistance', effect: L('You stayed, hiding people and passing messages until liberation.', '🤫', { stats: { stress: 15 }, risk: [0.12, 'You were detained by the occupiers.', { health: -15 }] }) },
     ] },
   // ---- Arab Spring ----
-  { id: 'as.spring', icon: '✊', title: 'The Arab Spring', when: W(ARAB_SPRING.filter((c) => c !== 'EG'), 2011, 2011, 16),
+  { id: 'as.spring', icon: '✊', title: 'The Arab Spring', when: W(ARAB_SPRING.filter((c) => !['EG', 'TN', 'LY', 'SY'].includes(c)), 2011, 2011, 16),
     text: 'From Tunisia it has spread: crowds in the squares, the old rulers shaken. Your city is out tonight.',
     options: [
       { id: 'square', label: '✊ Go to the square', effect: L('You chanted in the square until your voice went. What came after was not what anyone hoped.', '✊', { stats: { happiness: 4, stress: 8 }, risk: [0.1, 'You were caught when the security forces cleared the square.', { health: -15 }] }) },
