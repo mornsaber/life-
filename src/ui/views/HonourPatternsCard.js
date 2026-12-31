@@ -3,23 +3,16 @@
  * ribbon, the badge, the sovereign or regime that gave it), a note wherever the pattern has changed
  * since (the VC's naval blue turning crimson in 1920, the OBE's purple turning rose-pink in 1937, the
  * 1957 Iron Cross), and the full-dress medal group as worn in the current year, in order of wear.
- * The patterns themselves are in ui/HonourPatterns.js.
+ * The patterns themselves are in ui/HonourPatterns.js; what is worn now, in ui/WornHonours.js (shared
+ * with the uniform figure).
  */
 import { esc, card } from '../Components.js';
-import { wearOrder, wearable, ribbonFor } from '../DressRules.js';
+import { wearable, ribbonFor } from '../DressRules.js';
 import { wornAt, regimeOf, medalArt, medalSvg, familyOf } from '../HonourPatterns.js';
+import { ctxFor, periodRibbons, wornHonours } from '../WornHonours.js';
 import { yearNow } from '../../modules/world/Eras.js';
 
-/** The service an honour was won in: recorded on it, else the tour it fell in, else the latest. */
-function branchFor(state, h) {
-  if (h.branch) return h.branch;
-  if (h.source !== 'military') return null;
-  const svc = state.military?.service;
-  if (svc && (svc.joinedAge ?? 0) <= (h.age ?? 0)) return svc.branch;
-  const tours = (state.military?.history ?? []).filter((t) => (t.startAge ?? 0) <= (h.age ?? 0));
-  return (tours.at(-1) ?? state.military?.history?.at(-1) ?? svc)?.branch ?? null;
-}
-export const ctxFor = (state, h) => ({ branch: branchFor(state, h), military: h.source === 'military' || /\(Military\)/.test(h.baseName ?? h.name ?? '') });
+export { ctxFor, periodRibbons };
 
 /** An honour with no period pattern of its own: its ribbon as recorded, and a plain badge. */
 function plainPattern(h) {
@@ -36,21 +29,6 @@ export function honourLooks(state, h, y = yearNow(state)) {
   const w = familyOf(h, ctx) ? wornAt(h, y, ctx) : null;
   if (!w) { const p = plainPattern(h); return { awarded: p, worn: p, changed: false, newer: false, banned: false, notes: [] }; }
   return { awarded: w.awarded, worn: w, changed: w.changed, newer: w.newer, banned: w.banned, notes: w.notes, issuedNow: w.issuedNow };
-}
-
-/**
- * The honours with their ribbons as worn in the current year (`'worn'`) or as awarded (`'awarded'`),
- * for the ribbon rack and the medal case. An honour without a period pattern is unchanged.
- */
-export function periodRibbons(state, honors, when = 'worn') {
-  const y = yearNow(state);
-  return honors.map((h) => {
-    const ctx = ctxFor(state, h);
-    if (!familyOf(h, ctx)) return h;
-    const w = wornAt(h, y, ctx);
-    const r = when === 'awarded' ? w?.awarded?.ribbon : w?.ribbon;
-    return r ? { ...h, ribbon: r } : h;
-  });
 }
 
 const shortName = (h) => {
@@ -80,7 +58,8 @@ export function honourPatternsCard(state) {
     return `<li style="display:flex;gap:6px;align-items:flex-start;margin:0 0 4px">${medalSvg(r.worn, { width: 14, title: r.h.name })}<span><b>${esc(shortName(r.h))}</b> ${r.h.year}: ${esc([was, now, issued].filter(Boolean).join(' · '))}</span></li>`;
   }).join('');
   // The full-dress group as worn this year: neck badges at the collar, the rest court-mounted on one bar.
-  const worn = wearOrder(state.honors, cc).map((h) => ({ h, ...honourLooks(state, h, y) })).filter((r) => !r.banned);
+  // The same group the uniform figure wears on parade (ui/WornHonours.js).
+  const worn = wornHonours(state, cc).map((h) => ({ h, worn: h.pattern ?? plainPattern(h) }));
   const neck = worn.filter((r) => r.worn.badge?.neck);
   const bar = worn.filter((r) => !r.worn.badge?.neck).slice(0, 12);
   const more = worn.length - neck.length - bar.length;

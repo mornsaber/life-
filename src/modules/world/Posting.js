@@ -54,6 +54,11 @@ const ALIASES = [
   [/Sahel/, 'Mali'], [/Horn of Africa/, 'Djibouti'], [/Baltic/, 'Lithuania'], [/Kurd|Peshmerga/, 'Iraq'], [/West Africa/, 'Niger'], [/Okinawa|Yokosuka|Iwakuni|Zama|Kadena|Yokota/, 'Japan'],
   [/Turkey/, 'Türkiye'], [/Ramstein|Grafenwöhr|Stuttgart|Bavaria/, 'Germany'], [/Humphreys|Osan|Mujuk/, 'South Korea'], [/Lyon/, 'France'], [/The Hague/, 'Netherlands'], [/Golan/, 'Syria'],
   [/Kabul/, 'Afghanistan'], [/Lakenheath|Fylingdales/, 'United Kingdom'], [/Pituffik/, 'Greenland'], [/Rota/, 'Spain'], [/Naples|Aviano|Vicenza/, 'Italy'],
+  // Approximation: the Abyei Area (UNISFA) is claimed by both Sudans; it is lived as Sudan's, the sovereign under the 2005 peace agreement until its unheld referendum.
+  [/Abyei|UNISFA/, 'Sudan'],
+  // Approximation: the Spratlys are disputed by six claimants; only Vietnam's navy posts there here, to the islands it holds
+  // (Trường Sa district of Khánh Hòa), so they count as Vietnam's: for a Vietnamese sailor, a posting at home.
+  [/Spratly|Trường Sa/, 'Vietnam'],
 ];
 /** Territories, and the country they belong to. */
 // Approximation: Guantánamo Bay is leased from Cuba but run as an American base (dollars, US law): it counts as the US's.
