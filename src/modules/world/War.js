@@ -159,6 +159,9 @@ function startWar(ctx, cc, rng, theater = null) {
     intensity: t.intensity, front: rng.int(-10, 15), support: rng.int(55, 80), casualties: 0, years: 0,
     phase: 'active', homeFront: t.home ?? 0, draft: false, mobilized: false, startAge: state.character.age,
     ...(t.scripted ? { scripted: true } : {}),
+    // A war of the record: its real toll for this country, spread over the years it was fought, and the year it joined.
+    ...(t.toll != null ? { toll: t.toll, tollYears: Math.max(1, t.tollYears ?? 1) } : {}),
+    ...(t.since != null ? { since: t.since } : {}),
   };
   state.world.wars[cc] = war;
   if (cc === here(state)) {
@@ -168,16 +171,23 @@ function startWar(ctx, cc, rng, theater = null) {
   return war;
 }
 
-function endWar(ctx, cc, outcome) {
+function endWar(ctx, cc, outcome, { quiet = false } = {}) {
   const { state } = ctx;
   const war = state.world.wars[cc];
   delete state.world.wars[cc];
-  state.world.history.push({ country: cc, name: war.name, operation: war.operation, startAge: war.startAge, endAge: state.character.age, outcome, casualties: war.casualties });
+  // A war of the record ends with its whole toll, whenever this life picked it up (one cut short by a world war keeps what it had).
+  if (war.toll != null && !quiet) war.casualties = war.toll;
+  const y = yearNow(state);
+  // (A war of the record counts its years from the year this country joined: the Great War, 1914-18, is four.)
+  const years = war.since != null ? Math.max(1, y - war.since) : war.years;
+  state.world.history.push({ id: war.id, country: cc, name: war.name, operation: war.operation, startAge: war.startAge, endAge: state.character.age, from: war.since ?? y - war.years, until: y, outcome, casualties: war.casualties });
+  if (quiet) return;
   if (cc !== here(state)) {
     if (isCitizen(state, cc)) ctx.log(`📰 The war back home in ${COUNTRIES[cc]?.name ?? cc} is over: it ${outcome}.`, '🕊️', 'good');
     return;
   }
-  ctx.log(`📰 ${war.operation} ${outcome} after ${war.years} year${war.years === 1 ? '' : 's'} and ${(war.casualties ?? 0).toLocaleString()} military dead.${war.draft ? ' The draft ended with it.' : ''}${war.mobilized ? ' Mobilization was lifted.' : ''}`, '🕊️', 'milestone');
+  const toll = war.casualties ? `and ${war.casualties.toLocaleString()} military dead` : 'with almost no military dead';
+  ctx.log(`📰 ${war.operation} ${outcome} after ${years} year${years === 1 ? '' : 's'} ${toll}.${war.draft ? ' The draft ended with it.' : ''}${war.mobilized ? ' Mobilization was lifted.' : ''}`, '🕊️', 'milestone');
   ctx.stat('happiness', outcome.includes('defeat') ? -4 : 4);
   ctx.emit('world:peace', { war, outcome });
 }
@@ -225,8 +235,8 @@ function warYear(ctx, cc, war, rng) {
   }
 
   // Casualties and the mood at home.
-  const dead = Math.round(war.intensity ** 2 * rng.int(150, 900) * (war.kind === 'internal' ? 0.6 : 1));
-  war.casualties += dead;
+  const dead = war.toll != null ? Math.round(war.toll / war.tollYears) : Math.round(war.intensity ** 2 * rng.int(150, 900) * (war.kind === 'internal' ? 0.6 : 1));
+  war.casualties = war.toll != null ? Math.min(war.toll, war.casualties + dead) : war.casualties + dead;
   const rally = war.years <= 1 ? 6 : 0;
   war.support = clamp(Math.round(war.support + rally - war.intensity * 3 - war.years * 1.5 - (war.front < -25 ? 6 : 0) + (war.front > 25 ? 4 : 0) + rng.int(-4, 4) + (war.homeFront >= 0.4 ? 8 : 0)), 0, 100);
 
@@ -451,6 +461,8 @@ export const WarModule = {
       if (war.draft && state.character.age >= 18) draftCheck(ctx, war, ctx.rng);
     }
     refugeeArrivals(ctx, rng);
+    // Wars history closes this year (the Armistice of November 1918, the surrenders of 1945): fought through the year, ended in it.
+    for (const [cc, x] of Object.entries(w.wars)) if (x.closing) endWar(ctx, cc, x.closing);
   },
 
   resolvers: {
@@ -553,8 +565,13 @@ export function declareWarWith(ctx, countryId, theater) {
   return startWar(ctx, countryId, worldRng(ctx.state), theater);
 }
 /** End a country's war now with an outcome (History ends its wars together). */
-export function endWarNow(ctx, countryId, outcome) {
-  if (ctx.state.world?.wars?.[countryId]) endWar(ctx, countryId, outcome);
+export function endWarNow(ctx, countryId, outcome, opts) {
+  if (ctx.state.world?.wars?.[countryId]) endWar(ctx, countryId, outcome, opts);
+}
+/** End a country's war at the close of this year, after its last year of fighting (History's world wars). */
+export function closeWarThisYear(ctx, countryId, outcome) {
+  const w = ctx.state.world?.wars?.[countryId];
+  if (w) w.closing = outcome;
 }
 
 /** Start a war in a country now (tests and scripted scenarios). */
