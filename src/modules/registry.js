@@ -486,6 +486,8 @@ import { ChallengeLivesModule } from './life/achievements/ChallengeLives.js';
 import { CourtshipModule } from './people/Courtship.js';
 import { WomenAtWorkModule } from './career/WomenAtWork.js';
 import { CelibacyModule } from './community/Celibacy.js';
+import { YoungOffendersModule } from './legal/YoungOffenders.js';
+import { PrisonDaysModule } from './legal/PrisonDays.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -612,4 +614,6 @@ export const MODULES = [
   CourtshipModule,
   WomenAtWorkModule,
   CelibacyModule,
+  YoungOffendersModule,
+  PrisonDaysModule,
 ];
