@@ -25,6 +25,7 @@ import { FAITH_BODIES, DECKS, bodyName, trainingName, hasBody, ritesFor, comingO
 import { travelBlock } from '../world/Travel.js';
 import { COUNTRIES } from '../world/Countries.js';
 import { riteEraBlock } from './RiteEras.js';
+import { hajjJourney } from '../world/lived/Pilgrimage.js';
 
 const LEVEL_RANK = { seminarian: 0, associate: 1, minister: 2, chaplain: 2, senior: 3, regional: 4 };
 const cc = (state) => state.character.countryId ?? 'US';
@@ -198,6 +199,7 @@ export const FaithInstitutionsModule = {
       for (const k of ['happiness', 'stress', 'fitness']) if (rite[k]) ctx.stat(k, rite[k]);
       if (c.faith) c.faith.devoutYears += 1;
       const where = rite.abroad && rite.abroad !== cc(state) ? ` (${COUNTRIES[rite.abroad]?.name ?? rite.abroad})` : '';
+      if (rite.id === 'hajj') { ctx.log(`${rite.name}${where}: ${rite.text}`, rite.icon, 'milestone'); return hajjJourney(ctx); }
       return ctx.log(`${rite.name}${where}: ${rite.years ? `${rite.text.split('.')[0]}. You were called to serve in ${c.mission.place}.` : rite.text}`, rite.icon, rite.once ? 'milestone' : 'good');
     },
     /** Step down from an office in your faith's body. */

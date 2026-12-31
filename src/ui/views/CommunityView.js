@@ -14,6 +14,7 @@ import { villageCard } from './VillageCard.js';
 import { protestCard } from './ProtestCards.js';
 import { greenCard } from './GreenCard.js';
 import { everydayCards } from './EverydayCards.js';
+import { livedCard } from './LivedCard.js';
 import { esc, money, button, card, kv, chip, meter } from '../Components.js';
 import { TRADITIONS, ATTENDANCE, GIVING_LEVELS, VOLUNTEER_ORGS, volunteerInEra } from '../../modules/community/Community.js';
 import { clergyEligibility, traditionName } from '../../modules/community/Religions.js';
@@ -180,7 +181,7 @@ function communityQuick(state) {
 
 export function communityView(state) {
   if (!state.community) return '';
-  return `${communityQuick(state)}${faithCard(state)}${civicView(state)}${serviceCard(state)}${institutionsCard(state)}${religiousCard(state)}${joinCard(state)}${secretSocietiesCard(state)}${faithDayCard(state)}${everydayCards(state)}`;
+  return `${communityQuick(state)}${faithCard(state)}${civicView(state)}${serviceCard(state)}${institutionsCard(state)}${religiousCard(state)}${joinCard(state)}${secretSocietiesCard(state)}${faithDayCard(state)}${everydayCards(state)}${livedCard(state)}`;
 }
 
 /** Party membership and how you've voted. */
