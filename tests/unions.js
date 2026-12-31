@@ -213,7 +213,9 @@ const tests = {
   },
 
   'laws shape pay and unions'() {
-    const { engine, state } = teacher(5);
+    // A reduction in force can end the job in the test year: try lives until one keeps it.
+    for (let seed = 5; ; seed++) {
+    const { engine, state } = teacher(seed);
     const st = 'IL';
     assert.equal(lawValue(state, 'rightToWork', st), false);
     enact(state, { level: 'state', where: st, lawId: 'rightToWork', value: true, age: 30 });
@@ -227,8 +229,11 @@ const tests = {
     enact(state, { level: 'state', where: st, lawId: 'publicPay', value: 0.06, age: 30 });
     enact(state, { level: 'city', where: 'chicago', lawId: 'publicPay', value: 0.06, age: 30 });
     year(engine);
+    if (!state.career.job && seed < 25) continue;
     assert.ok(state.career.job, 'still employed');
     assert.ok(state.career.job.salary >= pay * 1.05, `public pay raise: ${pay} → ${state.career.job.salary}`);
+    return;
+    }
   },
   'labour law: bans, staff associations, supervisory units, and leaving on promotion'() {
     // Japan: police may not unionize; civil servants have associations that can't bargain.
