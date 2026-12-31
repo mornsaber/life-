@@ -265,7 +265,7 @@ const tests = {
     assert.equal(call('SG', 'female'), undefined, 'Singapore: men only');
     const il = call('IL', 'female');
     assert.equal(il?.type, 'conscription.universal');
-    assert.ok(il.options.some((o) => o.id === 'alternative'), 'Sherut Leumi as the alternative');
+    assert.ok(il.options.some((o) => ['alternative', 'object'].includes(o.id) && /Sherut Leumi/.test(`${o.label} ${o.hint}`)), 'Sherut Leumi as the alternative');
     const ng = call('NG', 'female', (st) => { st.character.age = 23; st.education.degrees.push({ type: 'bachelor', programId: 'bachelor', major: 'business', year: 22 }); });
     assert.equal(ng?.type, 'conscription.graduate');
   },

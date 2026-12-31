@@ -16,6 +16,7 @@ import { PACK_PROBLEMS, CONTENT_PACKS } from '../src/modules/content/index.js';
 import { eligible } from '../src/core/Pools.js';
 import { setEraYear } from '../src/modules/world/Eras.js';
 import { ALL_EPISODES } from '../src/modules/world/LivingHistory.js';
+import { ARCS } from '../src/modules/world/RevolutionArcs.js';
 import { COUNTRIES } from '../src/modules/world/Countries.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
@@ -68,6 +69,8 @@ const tests = {
           if (ALL_EPISODES.some((e) => { try { return e.when(s, y); } catch { return false; } })) { found = true; break; }
         }
       }
+      // A revolution lived day by day (Libya's 2011 arc) is that country's moment too.
+      if (!found && Object.values(ARCS).some((a) => [a.where].flat().includes(cc))) found = true;
       if (!found) missing.push(cc);
     }
     assert.deepEqual(missing, []);
