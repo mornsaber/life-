@@ -20,7 +20,8 @@ import { Random, clamp } from '../../core/Random.js';
 import { BREAKUPS, setBreakups, setMembershipShift, SATELLITES } from './NewStates.js';
 import { addHonor } from '../../core/State.js';
 import { COUNTRIES } from './Countries.js';
-import { declareWarWith, endWarNow, warIn } from './War.js';
+import { declareWarWith, endWarNow, closeWarThisYear, warIn } from './War.js';
+import { worldWarToll, worldWarName, WORLD_WAR_NAMES } from './data/worldWarDead.js';
 import { setEraLayer, setReformLayer } from './Regimes.js';
 import { leaveJob, hire, promote } from '../career/CareerEngine.js';
 import { createEmployer } from '../career/Employers.js';
@@ -86,6 +87,27 @@ function joinWar(ctx, cc, t) {
 }
 function endAll(ctx, id, outcomeOf) {
   for (const [cc, w] of Object.entries(ctx.state.world?.wars ?? {})) if (w.id === id) endWarNow(ctx, cc, outcomeOf(cc));
+}
+/** A world war's fronts close at the end of its last year, after that year's fighting (War.js). */
+function closeAll(ctx, id, outcomeOf) {
+  for (const [cc, w] of Object.entries(ctx.state.world?.wars ?? {})) if (w.id === id) closeWarThisYear(ctx, cc, outcomeOf(cc));
+}
+/**
+ * The world wars' names move with the years (world/data/worldWarDead.js): the Great War becomes the
+ * First World War when the second one comes, and America's World War becomes World War I in 1941.
+ */
+function renameWorldWars(state) {
+  const y = yearNow(state);
+  const era = state.era;
+  const step = y >= 1941 ? 2 : y >= 1939 ? 1 : 0;
+  if ((era.wwNamed ?? 0) >= step) return;
+  era.wwNamed = step;
+  const rename = (x, id, cc) => {
+    const st = colonyStage(state, cc);
+    const now = worldWarName(id, st?.ruler ?? cc, y);
+    for (const k of ['name', 'operation']) { const old = WORLD_WAR_NAMES.find((n) => x[k]?.startsWith(n)); if (old) x[k] = now + x[k].slice(old.length); }
+  };
+  for (const h of state.world?.history ?? []) if (h.id === 'ww1' || (h.id == null && /^the Great War|^the World War/.test(h.name ?? ''))) rename(h, 'ww1', h.country);
 }
 
 function recession(ctx, causeId, years, text) {
@@ -208,7 +230,9 @@ function supersede(ctx, cc) {
   const w = warIn(ctx.state, cc);
   if (!w || !String(w.id).startsWith('cow.')) return;
   const rec = recordedWar(w.id.slice(4));
-  endWarNow(ctx, cc, rec && rec.to < yearNow(ctx.state) ? 'ended' : 'gave way to the world war');
+  // One the record still has going ends quietly: the world war's own news says what came next, and the lesser war is not carried into it.
+  const done = rec && rec.to < yearNow(ctx.state);
+  endWarNow(ctx, cc, done ? 'ended' : 'gave way to the world war', { quiet: !done });
 }
 /**
  * The world war a country is in by year y, and those its colonies follow: everyone on a side
@@ -222,7 +246,9 @@ function enlist(ctx, rec, id) {
   const shift = rec.year - EVENTS[id].at;
   // Japan's war in China, where it came in 1937, is already its part of the world war.
   const yearOf = (cc) => (id === 'ww2' && ['JP', 'CN'].includes(cc) ? (hap(state, 'sinoJapaneseWar') ? 1937 : 1941) : (joins[cc] ?? EVENTS[id].at) + shift);
-  const base = id === 'ww1' ? { name: 'the Great War', operation: 'the Great War' } : { name: 'the Second World War', operation: 'the Second World War' };
+  // When this world war ends: its fronts are fought through the year and close in it (1918, 1945).
+  const lastYear = rec.year + (rec.lasts ?? EVENTS[id].lasts[0]) - 1;
+  const popOf = (cc) => (demographyAt(cc, y)?.pop ?? 0);
   const homes = id === 'ww1' ? { FR: 0.4, BE: 0.6, RU: 0.3, DE: 0.1, AT: 0.25, HU: 0.15, IT: 0.2, RO: 0.35, TR: 0.15, GR: 0.1, RS: 0.6, ME: 0.5, BG: 0.1 }
     : { PL: 0.8, RU: 0.5, CN: 0.6, FR: 0.5, NL: 0.6, BE: 0.6, LU: 0.5, NO: 0.4, GR: 0.5, DK: 0.3, RS: 0.6, DE: 0.4, AT: 0.3, JP: 0.3, IT: 0.35, HU: 0.4, RO: 0.2, FI: 0.2, GB: 0.2, PH: 0.5, ID: 0.4, MY: 0.4, SG: 0.5, MM: 0.4 };
   const sides = [[rec.allies ?? [], id === 'ww1' ? 'the Central Powers' : 'the Axis'], [rec.central ?? rec.axis ?? [], 'the Allies']];
@@ -231,9 +257,31 @@ function enlist(ctx, rec, id) {
     for (const cc of withEmpires(state, due)) {
       if (warIn(state, cc)?.id === id) continue;
       supersede(ctx, cc);
-      joinWar(ctx, cc, { id, ...base, adversary, intensity: WW_INTENSITY[id][cc] ?? 4, homes, ...(id === 'ww1' && cc === 'US' ? { operation: 'the American Expeditionary Forces' } : {}), ...(id === 'ww2' && cc === 'US' ? { homes: { PH: 0.5 } } : {}) });
+      const ruler = colonyStage(state, cc)?.ruler ?? null;
+      // A colony goes to war when its ruler does; it is named as its ruler named it.
+      const since = ruler ? Math.max(yearOf(cc), yearOf(ruler)) : yearOf(cc);
+      const name = worldWarName(id, ruler ?? cc, y);
+      const toll = worldWarToll(id, cc, ruler, popOf);
+      joinWar(ctx, cc, { id, name, operation: name, adversary, intensity: WW_INTENSITY[id][cc] ?? 4, homes, toll, tollYears: lastYear - Math.min(since, y) + 1, since, ...(id === 'ww2' && cc === 'US' ? { homes: { PH: 0.5 } } : {}) });
       if (id === 'ww2' && cc === 'US' && hereIs(ctx, 'US')) news(ctx, 'America enters the war', '🇺🇸', 'world', 8);
     }
+  }
+}
+
+/**
+ * Japan's war in China becomes part of the world war in December 1941 (Pearl Harbor, Malaya and
+ * Hong Kong, 7-8 December): one war for both, under the world war's name, from then on.
+ */
+function pacificWar(ctx, announce) {
+  const s = ctx.state;
+  for (const cc of ['CN', 'JP']) {
+    const w = warIn(s, cc);
+    if (w?.id !== 'ww2' || w.pacific) continue;
+    w.pacific = true;
+    w.name = w.operation = worldWarName('ww2', cc, 1941);
+    w.adversary = cc === 'CN' ? 'Japan and the Axis' : 'the United States, Britain and their allies';
+    // Its toll is the whole war's, 1937-45 (world/data/worldWarDead.js).
+    if (announce && hereIs(ctx, cc)) ctx.log(cc === 'JP' ? '📰 Japan has attacked the American fleet at Pearl Harbor, and British Malaya and Hong Kong: the war in China is a war with America and Britain now.' : '📰 Japan has attacked America and Britain: China\'s war of resistance is part of the world war now, with allies at last.', '⚔️', 'milestone');
   }
 }
 
@@ -373,7 +421,9 @@ export const EVENTS = {
       const won = (cc) => (central.includes(cc) ? rec.outcome === 'central' : rec.outcome === 'allies');
       // Russia's revolution took it out of the war: the separate peace of Brest-Litovsk.
       const separate = (cc) => cc === 'RU' && hap(ctx.state, 'russianRevolution') && rec.outcome === 'allies';
-      endAll(ctx, 'ww1', (cc) => (separate(cc) ? 'ended in a separate peace at Brest-Litovsk' : won(cc) ? 'ended in victory and an armistice' : 'ended in defeat and a harsh peace'));
+      // The wars are fought on history's dates in every world: an Allied victory comes with the Armistice of 11 November 1918 (Bulgaria's, Turkey's and Austria-Hungary's came in the six weeks before).
+      const armistice = rec.outcome === 'allies' ? ' with the Armistice of 11 November 1918' : ' and an armistice';
+      closeAll(ctx, 'ww1', (cc) => (separate(cc) ? 'ended in a separate peace at Brest-Litovsk' : won(cc) ? `ended in victory${armistice}` : 'ended in defeat and a harsh peace'));
       if (rec.outcome === 'allies') { if (central.includes('DE')) fallThrone(ctx, 'DE', 'The Kaiser abdicates; Germany is a republic'); if (central.includes('AT')) fallThrone(ctx, 'AT', 'The Habsburg Emperor gives up the throne'); }
       news(ctx, rec.outcome === 'allies' ? 'Armistice: the guns fall silent on the Western Front' : 'The Central Powers dictate the peace', '🕊️', 'world', 9);
     },
@@ -411,7 +461,7 @@ export const EVENTS = {
   sinoJapaneseWar: {
     dated: true, at: 1937, window: [1937, 1937], needs: (s) => hap(s, 'militarismJP'),
     start(ctx) {
-      for (const [cc, adversary] of [['CN', 'Japan'], ['JP', 'China']]) supersede(ctx, cc), joinWar(ctx, cc, { id: 'ww2', name: 'the Second Sino-Japanese War', adversary, operation: cc === 'JP' ? 'the China Incident' : 'the War of Resistance against Japan', intensity: 4, homes: { CN: 0.6 }, own: true });
+      for (const [cc, adversary] of [['CN', 'Japan'], ['JP', 'China']]) supersede(ctx, cc), joinWar(ctx, cc, { id: 'ww2', name: 'the Second Sino-Japanese War', adversary, operation: cc === 'JP' ? 'the China Incident' : 'the War of Resistance against Japan', intensity: 4, homes: { CN: 0.6 }, own: true, toll: worldWarToll('ww2', cc, null, () => 0), tollYears: 9, since: 1937 });
       news(ctx, 'Fighting at the Marco Polo Bridge: Japan and China at war', '⚔️', 'world', 8);
     },
   },
@@ -428,19 +478,26 @@ export const EVENTS = {
       rec.allies = WW2_ALLIES.filter((cc) => !axis.includes(cc));
       enlist(ctx, rec, 'ww2');
       // The war in China, already two years old, is part of it now.
-      for (const cc of ['CN', 'JP']) { const w = warIn(s, cc); if (w?.id === 'ww2' && yearNow(s) >= 1941) { w.name = 'the Second World War'; w.adversary = cc === 'CN' ? 'Japan and the Axis' : 'the Allies'; } }
+      if (yearNow(s) >= 1941) pacificWar(ctx, false);
       if (yearNow(s) === rec.year) news(ctx, 'The world is at war again', '⚔️', 'world', 10);
     },
     tick(ctx, rec) {
       if (!rec.allies) return;
       enlist(ctx, rec, 'ww2');
-      if (yearNow(ctx.state) === 1941) for (const cc of ['CN', 'JP']) { const w = warIn(ctx.state, cc); if (w?.id === 'ww2') { w.name = 'the Second World War'; w.adversary = cc === 'CN' ? 'Japan and the Axis' : 'the Allies'; } }
+      if (yearNow(ctx.state) >= 1941) pacificWar(ctx, yearNow(ctx.state) === 1941);
     },
     end(ctx, rec, rng) {
       const model = emergent(ctx.state) ? namedWars(ctx.state).ww2 : null;
       rec.axisWon = !emergent(ctx.state) ? false : model?.winner ? model.winner === 'aggressor' : rng.chance(0.12);
-      endAll(ctx, 'ww2', (cc) => ((rec.axis ?? []).includes(cc) === rec.axisWon ? 'ended in victory' : 'ended in defeat and occupation'));
-      news(ctx, rec.axisWon ? 'The Allies sue for peace; the Axis redraws the map' : 'Victory: the war is over', '🕊️', 'world', 10);
+      // An Allied victory on history's dates: Germany surrendered on 8 May 1945 (VE Day), Japan on 15 August (VJ Day), signed on 2 September.
+      const dated = !rec.axisWon;
+      const pacific = (cc) => ['JP', 'US', 'CN', 'AU', 'NZ', 'IN', 'PH', 'KR', 'TW', 'TH', 'GB', 'CA', 'FR', 'NL'].includes(cc) || ['JP', 'US', 'GB'].includes(colonyStage(ctx.state, cc)?.ruler);
+      // The Axis's lesser partners left before the end: Italy's armistice of September 1943, Romania's, Finland's and Bulgaria's of 1944.
+      const LEFT = { IT: 'the armistice of September 1943', RO: 'the armistice of September 1944', FI: 'the armistice of September 1944', BG: 'the armistice of October 1944' };
+      const lost = (cc) => (!dated ? 'ended in defeat and occupation' : LEFT[cc] ? `ended in defeat with ${LEFT[cc]}` : cc === 'JP' ? 'ended in defeat and occupation with the surrender of August 1945' : pacific(cc) ? 'ended in defeat with Japan\'s surrender in August 1945' : ['DE', 'AT'].includes(cc) ? 'ended in defeat and occupation with the surrender of 8 May 1945' : 'ended in defeat and occupation');
+      const won = (cc) => (!dated ? 'ended in victory' : pacific(cc) ? 'ended in victory with Japan\'s surrender in August 1945' : 'ended in victory on VE Day, 8 May 1945');
+      closeAll(ctx, 'ww2', (cc) => ((rec.axis ?? []).includes(cc) === rec.axisWon ? won(cc) : lost(cc)));
+      news(ctx, rec.axisWon ? 'The Allies sue for peace; the Axis redraws the map' : dated ? 'Victory: Germany surrenders in May, Japan in August; the war is over' : 'Victory: the war is over', '🕊️', 'world', 10);
       if (rec.axisWon) ctx.log('The war ended the other way. Europe and Asia are ruled from Berlin and Tokyo now.', '⚫', 'bad');
     },
   },
@@ -982,7 +1039,9 @@ function dataWars(ctx) {
       // into someone else's (India in Sri Lanka, 1987) fights it abroad. How close it comes scales with the dead.
       const ownCivil = civil && cc === civilHost(w);
       const home = ownCivil ? (dead >= 100000 ? 0.5 : dead >= 10000 ? 0.35 : 0.2) : civil ? 0 : 0.08;
-      joinWar(ctx, cc, { id: `cow.${w.id}`, name: title, adversary: foes, operation: title, intensity: warIntensity(w, cc), homes: { [cc]: home }, internal: ownCivil, own: true, scripted: true });
+      // Its toll for this country is the record's (the dataset's battle deaths), spread over the years it was fought.
+      const toll = Number.isFinite(w.deaths?.[cc]) ? { toll: w.deaths[cc], tollYears: w.to - w.from + 1, since: w.from } : {};
+      joinWar(ctx, cc, { id: `cow.${w.id}`, name: title, adversary: foes, operation: title, intensity: warIntensity(w, cc), homes: { [cc]: home }, internal: ownCivil, own: true, scripted: true, ...toll });
     }
   }
 }
@@ -1389,7 +1448,8 @@ export const HistoryModule = {
         if (rec.resume) { delete rec.resume; ev.start?.(ctx, rec, rng); }
         if (ev.war && rec.emergent) { const m = namedWars(state)[id]; if (m?.until != null) rec.lasts = Math.max(1, m.until - rec.year); }
         ev.tick?.(ctx, rec, rng);
-        if (rec.lasts != null && y >= rec.year + rec.lasts) { rec.ended = ev.dated && ev.war ? endedIn(ev, rec.year, rec.lasts) : y; ev.end?.(ctx, rec, rng); }
+        // A world war ends in its last year (1918, 1945), its fronts closing after that year's fighting (War.js).
+        if (rec.lasts != null && y >= (ev.dated && ev.war ? endedIn(ev, rec.year, rec.lasts) : rec.year + rec.lasts)) { rec.ended = ev.dated && ev.war ? endedIn(ev, rec.year, rec.lasts) : y; ev.end?.(ctx, rec, rng); }
         continue;
       }
       // The economy's crashes, where the economy runs itself: they come when the world model has them.
@@ -1437,6 +1497,7 @@ export const HistoryModule = {
       era.events[id] = r;
       ev.start?.(ctx, r, rng);
     }
+    renameWorldWars(state);
     setEraYear(yearNow(state));
     if (presentLife) return void setReformLayer(state.world?.reforms ?? {});
     leaveSchoolPrompt(ctx);

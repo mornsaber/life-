@@ -18,6 +18,10 @@ export const WAR_FIXES = {
   227: { name: 'the invasion of Iraq', won: ['AU', 'GB', 'US'] },
   // India's part in Sri Lanka's war: the Peace Keeping Force, 1987–90, not the whole war.
   835: { drop: ['IN'] },
+  // America's part in Mexico's revolution: the Pancho Villa Expedition, March 1916 to February 1917
+  // (the dataset's 15 American dead), not the whole civil war to 1920, and over before America
+  // entered the Great War in April 1917. (The occupation of Veracruz, April-November 1914, is left out.)
+  673: { drop: ['US'] },
   // Names.
   160: { name: 'the Sino-Indian War' },
   121: { name: 'the Japanese invasion of Manchuria' },
@@ -70,6 +74,7 @@ export const WAR_FIXES = {
 };
 /** Wars the record folds into longer ones. */
 export const WAR_ADDITIONS = [
+  { id: 9673, name: 'the Pancho Villa Expedition', kind: 'civil', from: 1916, to: 1916, a: ['MX', 'US'], b: [], deaths: { US: 15, MX: 0 }, rebels: 'Villistas', host: 'MX', known: true },
   { id: 9835, name: 'the Indian Peace Keeping Force in Sri Lanka', kind: 'civil', from: 1987, to: 1990, a: ['LK', 'IN'], b: [], deaths: { IN: 1165, LK: 0 }, rebels: 'Tamil Tigers', host: 'LK', known: true },
 ];
 
