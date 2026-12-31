@@ -344,7 +344,10 @@ export function ancestorRecord(old, heirId) {
     honours: [...(old.honors ?? [])].sort((a, b) => (b.prestige ?? 0) - (a.prestige ?? 0)).slice(0, 3).map((h) => h.name),
     education: degree ? degreeLabel(degree) : null,
     spouse,
-    children: kids.map((k) => ({ name: k.firstName, heir: k.id === heirId, alive: k.alive !== false })),
+    children: kids.map((k) => ({ name: k.firstName, heir: k.id === heirId, alive: k.alive !== false, ...(k.adopted ? { adopted: true } : {}) })),
+    // For the family tree (people/FamilyTree.js): every marriage, and whether they bore arms.
+    spouses: (old.people?.list ?? []).filter((p) => p.relation === 'spouse' || (p.relation === 'ex' && p.since != null)).map((p) => ({ name: `${p.firstName} ${p.lastName ?? ''}`.trim(), ended: p.relation === 'ex' ? 'divorced' : p.alive === false ? 'widowed' : null })),
+    arms: Boolean(old.arms?.granted || old.royal || old.noble || old.character.peerage) || undefined,
     country: old.character.countryId ?? 'US',
     ...rememberedRecord(old),
   };
@@ -423,7 +426,9 @@ export function buildHeirState(rng, old, childId) {
   const spouse = spouseOf(old);
   const otherParent = spouse && (child.otherParentId ? child.otherParentId === spouse.id : true) ? spouse : old.people.list.find((p) => p.id === child.otherParentId);
   if (otherParent) list.push(rebase(otherParent, otherParent.gender === 'female' ? 'mother' : 'father', { relationship: clampRel((child.relationship + otherParent.relationship) / 2) }));
-  for (const sib of old.people.list.filter((p) => p.relation === 'child' && p.id !== child.id)) list.push(rebase(sib, 'sibling', { relationship: clampRel(55 + rng.int(-15, 20)) }));
+  // A brother or sister by another of the parent's marriages is a half-sibling (people/FamilyTree.js).
+  const halfOf = (sib) => (child.otherParentId && sib.otherParentId && sib.otherParentId !== child.otherParentId ? { half: true } : {});
+  for (const sib of old.people.list.filter((p) => p.relation === 'child' && p.id !== child.id)) list.push(rebase(sib, 'sibling', { relationship: clampRel(55 + rng.int(-15, 20)), ...halfOf(sib) }));
   s.people = {
     list,
     wealth: legacy.net + inheritance > 1000000 ? 'upper' : legacy.net > 150000 ? 'middle' : 'low',

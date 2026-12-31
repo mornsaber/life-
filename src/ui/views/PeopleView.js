@@ -78,6 +78,7 @@ import { flagImg } from '../Flags.js';
 import { familyLawCard } from './FamilyLawView.js';
 import { customsCard } from './CustomsCard.js';
 import { grandchildrenOf, grandparentRights } from '../../modules/people/LateLife.js';
+import { familyTreeRow } from './FamilyTreeView.js';
 import { circlesNow } from '../../modules/life/Reputation.js';
 import { hasTech, eraYear, yearNow, dcExists } from '../../modules/world/Eras.js';
 
@@ -508,7 +509,7 @@ function lineage(state) {
       <small class="muted">Generation ${a.generation} · ${a.born}–${a.died} (${a.age}) · ${esc(a.cause ?? '')} · left ${money(a.netWorth)}</small>
       ${facts.length ? `<div class="tree-facts"><small>${facts.join('<br>')}</small></div>` : ''}${kids}</li>`;
   }).join('');
-  return card(`Family Tree · Generation ${l.generation}`, `<ol class="family-tree">${gens}<li class="tree-gen tree-you"><div class="tree-head"><b>${esc(state.character.firstName)} ${esc(state.character.lastName)}</b> <small>(you)</small></div></ol><p class="fine">The ${esc(state.character.lastName)} family since ${l.founderYear ?? '—'}. ⬇️ marks the child who carried the line on.</p>`, { icon: '🌳' });
+  return card(`Family Chronicle · Generation ${l.generation}`, `<ol class="family-tree">${gens}<li class="tree-gen tree-you"><div class="tree-head"><b>${esc(state.character.firstName)} ${esc(state.character.lastName)}</b> <small>(you)</small></div></ol><p class="fine">The ${esc(state.character.lastName)} family since ${l.founderYear ?? '—'}. ⬇️ marks the child who carried the line on.</p>`, { icon: '🌳' });
 }
 
 /** How you'll be remembered: temperament, epithet so far, memoirs, things named after you. */
@@ -565,7 +566,7 @@ export function peopleView(state, ui = {}) {
   const rows = (...fns) => fns.map((f) => ({ html: () => f() }));
   return menuScreen(state, ui, { tab: 'people', top, after, label: 'People', groups: [
     { head: 'Your life with them', rows: rows(() => romance(state), () => familyLawCard(state), () => parentingCard(state), () => elderCareCard(state), () => laterLifeCard(state), () => petsCard(state), () => familyDepthCards(state), () => lettersCard(state), () => customsCard(state), () => group('Exes', '💔', by('ex'), state), () => rivalsCard(state)) },
-    { head: 'Family story', rows: rows(() => familyHistoryCard(state), () => dynastyCard(state), () => legacyCard(state), () => familyCard(state), () => familyLegacyCard(state), () => grandchildrenCard(state), () => rememberedCard(state), () => lineage(state), () => nameCard(state)) },
+    { head: 'Family story', rows: [familyTreeRow(state), ...rows(() => familyHistoryCard(state), () => dynastyCard(state), () => legacyCard(state), () => familyCard(state), () => familyLegacyCard(state), () => grandchildrenCard(state), () => rememberedCard(state), () => lineage(state), () => nameCard(state))] },
   ] });
 }
 

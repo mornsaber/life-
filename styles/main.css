@@ -945,6 +945,25 @@ select:focus { border-color: var(--cyan); }
 .family-tree .tree-facts { margin-top: 2px; line-height: 1.35; }
 .family-tree .tree-kids { margin-top: 3px; font-size: 0.85em; }
 .family-tree .tree-heir { font-weight: 600; }
+/* The family tree screen (ui/views/FamilyTreeView.js): one scrolling strip per generation. */
+.ftree .ft-row { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 6px; align-items: flex-start; -webkit-overflow-scrolling: touch; }
+.ftree .ft-link { width: 2px; height: 10px; margin: 0 0 0 18px; background: var(--line); }
+.ftree .ft-node { flex: 0 0 auto; display: flex; flex-direction: column; gap: 1px; min-width: 104px; max-width: 150px; padding: 6px 8px; text-align: left; font: inherit; color: var(--ink); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.ftree .ft-node:hover, .ftree .ft-node:focus-visible { border-color: var(--blue); }
+.ftree .ft-node.played { border-color: var(--yellow); }
+.ftree .ft-node.you { border-width: 2px; border-color: var(--green); }
+.ftree .ft-node.gone { opacity: 0.85; }
+.ftree .ft-name { font-weight: 600; font-size: 0.9em; overflow-wrap: anywhere; }
+.ftree .ft-rel, .ftree .ft-years, .ftree .ft-job, .ftree .ft-with { color: var(--muted); font-size: 0.75em; line-height: 1.2; }
+.ftree .ft-job { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ftree .ft-marks { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 2px; font-size: 0.72em; }
+.ftree .ft-tag { padding: 0 4px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); }
+.ftree .ft-played { color: var(--yellow); }
+.ftree .ft-arrow { align-self: center; color: var(--muted); }
+.ftree .ft-branch { flex: 0 0 auto; display: flex; flex-direction: column; gap: 4px; }
+.ftree .ft-sub { display: flex; flex-direction: column; gap: 4px; padding-left: 10px; border-left: 2px solid var(--line); }
+.ftree .ft-more { flex: 0 0 auto; align-self: center; }
+.ft-arms { float: right; margin: 0 0 6px 8px; }
 
 /* Insignia: each honour in its own colour, shaped by kind. */
 .insignia { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; font-size: 18px; background: var(--ins, #8a6d3b); box-shadow: inset 0 0 0 2px rgba(255,255,255,.55), 0 1px 2px rgba(0,0,0,.35); }
