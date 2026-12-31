@@ -36,7 +36,8 @@ export const caneHere = (state) => statuteIn(state, 'schoolCane') && !usPaddleBa
 export function leavingExam(state) {
   const y = yearNow(state);
   const c = cc(state);
-  if (c === 'GB') return y >= 1988 ? 'GCSEs' : y >= 1951 ? 'O-levels' : y >= 1918 ? 'the School Certificate' : null;
+  // The CSE (1965–87) was the secondary-modern pupil's exam; the grammar schools sat O-levels.
+  if (c === 'GB') return y >= 1988 ? 'GCSEs' : y >= 1965 && state.schooling?.track === 'general' ? 'CSEs' : y >= 1951 ? 'O-levels' : y >= 1918 ? 'the School Certificate' : null;
   if (c === 'IE') return y >= 1925 ? 'the Intermediate Certificate' : null;
   if (c === 'FR') return y >= 1808 ? 'the baccalauréat' : null;
   if (['DE', 'AT'].includes(c)) return 'the Abitur';
