@@ -32,7 +32,7 @@ import {
 } from './Components.js';
 import { periodIcons } from './PeriodIcons.js';
 import { savesPanel, settingsPanel, helpPanel, menuPanel } from './views/SystemViews.js';
-import { getProfession, PROFESSIONS } from '../modules/career/JobTrees.js';
+import { getProfession, PROFESSIONS, tickCache } from '../modules/career/JobTrees.js';
 import { rankOf } from '../modules/military/MilitaryEngine.js';
 import { pensionMultiplier, militaryHonors } from '../modules/military/MedalEngine.js';
 import { SERVICE_LIST, rankOfMember } from '../modules/emergency/EmergencyEngine.js';
@@ -327,7 +327,7 @@ export const VIEWS = {
   life: (state, ui = {}) => {
     const limit = ui.logLimit ?? 30;
     const more = state.log.length > limit ? `<div class="row-end">${button(`Show ${Math.min(40, state.log.length - limit)} older years`, 'ui.logMore', { variant: 'small ghost' })}</div>` : '';
-    return tipsCard(state, ui.tips !== false) + yearReviewCard(state) + whatNowCard(state) + thisYearCard(state) + aspirationsCard(state) + eraCard(state) + frontPageCard(state) + card('Life Story', `${logControls(ui.logFilter)}<div id="life-log">${logView(state.log, { limit })}</div>${more}`, { icon: '📜' }) + reputationCard(state);
+    return tipsCard(state, ui.tips !== false) + yearReviewCard(state) + whatNowCard(state) + thisYearCard(state) + aspirationsCard(state) + eraCard(state) + frontPageCard(state) + card('Life Story', `${logControls(ui.logFilter)}<div id="life-log">${logView(state.log, { limit, full: Boolean(ui.logFilter?.query) || (ui.logFilter?.kind ?? 'all') !== 'all' })}</div>${more}`, { icon: '📜' }) + reputationCard(state);
   },
   career: careerView,
   sidework: (state) => sideWorkView(state),
@@ -595,12 +595,46 @@ export class Renderer {
     // Pressing a button re-renders the page: keep the reader where they were (age-up and tab changes scroll to the top themselves).
     const win = this.root.ownerDocument?.defaultView;
     const scrollY = win?.scrollY ?? 0;
-    this.root.innerHTML = flagEmojiInPage(localizeHtml(fixMoneySigns(this.html(state)), state ? countryOf(state) : null, state && postedMoneyCountry(state) ? COUNTRIES[postedMoneyCountry(state)] : undefined));
+    // While the year's decisions are being answered, the page waits behind the decision card: only the card and the
+    // bars around it are redrawn, and the page itself once the last one is answered (a long life's page takes a while).
+    const view = state?.character?.alive && state.prompts.length ? `${state.lifeId}|${state.character.age}|${this.tab}|${this.ui.menu ?? ''}|${this.ui.sub ?? ''}` : null;
+    if (view && view === this.viewUnderPrompt && this.patchAroundPrompt(state)) {
+      this.restoreFocus(focusKey, state);
+      return;
+    }
+    // Nothing changes while the page is drawn: lists asked for many times (the job board's careers) are worked out once.
+    let html;
+    tickCache(true);
+    try { html = this.html(state); } finally { tickCache(false); }
+    this.root.innerHTML = this.finish(html, state);
+    this.viewUnderPrompt = view;
     for (const d of this.root.querySelectorAll('details[data-key]')) if (d.dataset.key in this.disclosures) d.open = this.disclosures[d.dataset.key];
     this.restoreFocus(focusKey, state);
     if (win && scrollY && Math.abs((win.scrollY ?? 0) - scrollY) > 1) win.scrollTo(0, scrollY);
     this.applyLogFilter();
     this.applyJobFilter();
+  }
+
+  /** Wording, money and flags for this life's country, applied to drawn HTML. */
+  finish(html, state) {
+    return flagEmojiInPage(localizeHtml(fixMoneySigns(html), state ? countryOf(state) : null, state && postedMoneyCountry(state) ? COUNTRIES[postedMoneyCountry(state)] : undefined));
+  }
+
+  /** Redraw the bar at the top, the stats and dock, and the decision card, leaving the page under them. False: draw it all. */
+  patchAroundPrompt(state) {
+    const doc = this.root.ownerDocument;
+    const prompt = state.prompts[0];
+    const old = [':scope > header.appbar', ':scope > .bottom-chrome', ':scope > .overlay'].map((q) => this.root.querySelector(q));
+    if (!doc?.createElement || old.some((el) => !el)) return false;
+    const tpl = doc.createElement('template');
+    tickCache(true);
+    try {
+      tpl.innerHTML = this.finish(`${this.appBar(state)}<div class="bottom-chrome">${this.statBars(state)}${this.dock(state, prompt)}</div>${periodText(promptModal(prompt, state.prompts.length, { expanded: this.ui.promptMore === prompt.id }))}`, state);
+    } finally { tickCache(false); }
+    const fresh = [...tpl.content.children];
+    if (fresh.length !== 3) return false;
+    old.forEach((el, i) => el.replaceWith(fresh[i]));
+    return true;
   }
 
   /**
@@ -672,7 +706,8 @@ export class Renderer {
     const top = bondageCard(state) + (firstLife ? firstLifeCard(state, this.settings ?? {}) : '') + whatNowCard(state);
     const folds = `<div class="home-folds">${review ? disclosure('home.review', `🗓️ Age ${state.character.age}: the year in review`, review, { open: false }) : ''}${ideas ? disclosure('home.ideas', '🧭 Ideas for this year', ideas, { open: false }) : ''}</div>`;
     const below = yourTimesCard(state) + (firstLife ? '' : tipsCard(state, ui.tips !== false));
-    return `<div class="tab-panel home" id="tabpanel" tabindex="-1">${yours}${periodText(top + folds + `<section class="feed story">${search}<div id="life-log">${logView(state.log, { limit })}</div>${more}</section>` + below)}</div>`;
+    // The story's lines are worded for their day as they're drawn (tidyText): only the cards around them need it here.
+    return `<div class="tab-panel home" id="tabpanel" tabindex="-1">${yours}${periodText(top + folds)}<section class="feed story">${periodText(search)}<div id="life-log">${logView(state.log, { limit, full: filtering })}</div>${more}</section>${periodText(below)}</div>`;
   }
 
   /** A dock menu: one row per screen, with a line saying where you stand. */
@@ -811,6 +846,18 @@ export class Renderer {
     if (!log) return;
     const { query, kind } = this.ui.logFilter;
     const q = query.trim().toLowerCase();
+    // Nothing to filter: every line is already shown (a fresh render hides none).
+    if (!q && kind === 'all' && !this.logFiltered) return;
+    this.logFiltered = Boolean(q) || kind !== 'all';
+    // A search reaches into years drawn as headlines only: draw them in full first (once), keeping your place in the box.
+    if (this.logFiltered && log.querySelector('details[data-lazy]') && this.lastState) {
+      const box = this.root.ownerDocument?.activeElement?.id === 'log-search' ? this.root.ownerDocument.activeElement : null;
+      const caret = box?.selectionStart;
+      this.render(this.lastState);
+      const again = box && this.root.querySelector('#log-search');
+      if (again && caret != null) try { again.setSelectionRange(caret, caret); } catch { /* not a text box */ }
+      return;
+    }
     let shown = 0;
     for (const year of log.querySelectorAll('.log-year')) {
       let any = false;

@@ -16,7 +16,7 @@ import { titleInsignia, militaryInsignia, jobInsignia, serviceBadge } from './In
 import { getProfession } from '../modules/career/JobTrees.js';
 import { keepsakeJob, finalBadge } from '../modules/career/Keepsakes.js';
 import { uniformSvg } from './Uniform.js';
-import { getEraState, periodDollars, yearNow } from '../modules/world/Eras.js';
+import { getEraState, periodDollars, yearNow, eraYear } from '../modules/world/Eras.js';
 import { toned, TONE_LABELS } from '../modules/people/SkinTone.js';
 import { START_ERAS, eraById } from '../modules/world/Eras.js';
 import { startCountries, sortName } from '../modules/world/StartCountries.js';
@@ -311,20 +311,42 @@ export const LOG_FILTERS = {
 export const LOG_OPEN_YEARS = 3;
 const HEADLINE_KINDS = ['death', 'milestone', 'honor', 'bad', 'good'];
 
+/**
+ * A year's lines, drawn once and remembered: a long life's story is mostly years that no longer change.
+ * Kept against the year's list of lines (a new list when a year is compacted) and redrawn when a line is
+ * added or the wording would differ (another year, country or place: periodText).
+ */
+const LOG_DRAWN = new WeakMap();
+const wordingSig = () => { const c = getEraState()?.character; return `${eraYear()}|${c?.countryId ?? ''}|${c?.regionId ?? ''}`; };
+function drawnYear(y, part, draw) {
+  const sig = `${wordingSig()}|${y.entries.length}`;
+  let memo = LOG_DRAWN.get(y.entries);
+  if (memo?.sig !== sig) LOG_DRAWN.set(y.entries, memo = { sig });
+  return (memo[part] ??= draw());
+}
 function logEntries(y) {
+  return drawnYear(y, 'lines', () => logEntriesUncached(y));
+}
+function logEntriesUncached(y) {
   return `<ul>${y.entries.map((e) => `<li class="log-${e.kind ?? 'info'}" data-kind="${e.kind ?? 'info'}"><span class="log-icon" aria-hidden="true">${flagEmojiToImg(e.icon ?? '•')}</span><span class="log-text">${flagEmojiToImg(esc(tidyText(e.text, e.icon)))}</span></li>`).join('')}</ul>`;
 }
 
-export function logView(log, { limit = Infinity, openYears = LOG_OPEN_YEARS } = {}) {
-  const years = [...log].reverse().slice(0, limit);
+/**
+ * `full`: build every folded year's lines (a search filters them in place). Otherwise, on a live
+ * screen, a folded year you haven't opened is drawn as its headline only, marked data-lazy like any
+ * other fold: opening it draws its lines (Renderer.watchFolds). A long life's story stays light.
+ */
+export function logView(log, { limit = Infinity, openYears = LOG_OPEN_YEARS, full = false } = {}) {
+  const years = log.slice(Math.max(0, log.length - limit)).reverse();
   return `<div class="log">${years
     .map((y, i) => {
       const head = `<span class="log-age">Age ${y.age}</span><span class="log-yr">${y.year}</span>${y.compacted ? '<span class="log-compact" title="Older years keep only their headline moments">highlights</span>' : ''}`;
       if (i < openYears) {
         return `<article class="log-year ${i === 0 ? 'latest' : ''}" aria-label="Age ${y.age}, ${y.year}"><header>${head}</header>${logEntries(y)}</article>`;
       }
-      const lead = HEADLINE_KINDS.map((k) => y.entries.find((e) => e.kind === k)).find(Boolean) ?? y.entries[0];
-      return `<details class="log-year folded" data-key="log.${y.age}" aria-label="Age ${y.age}, ${y.year}"><summary><header>${head}<span class="log-n">${y.entries.length} event${y.entries.length === 1 ? '' : 's'}</span></header>${lead ? `<span class="log-lead">${flagEmojiToImg(lead.icon ?? '')} ${flagEmojiToImg(esc(tidyText(lead.text, lead.icon)))}</span>` : ''}</summary>${logEntries(y)}</details>`;
+      const lead = drawnYear(y, 'lead', () => { const e = HEADLINE_KINDS.map((k) => y.entries.find((x) => x.kind === k)).find(Boolean) ?? y.entries[0]; return e ? `<span class="log-lead">${flagEmojiToImg(e.icon ?? '')} ${flagEmojiToImg(esc(tidyText(e.text, e.icon)))}</span>` : ''; });
+      const lazy = !full && FOLDS && FOLDS[`log.${y.age}`] !== true;
+      return `<details class="log-year folded" data-key="log.${y.age}"${lazy ? ' data-lazy' : ''} aria-label="Age ${y.age}, ${y.year}"><summary><header>${head}<span class="log-n">${y.entries.length} event${y.entries.length === 1 ? '' : 's'}</span></header>${lead}</summary>${lazy ? '' : logEntries(y)}</details>`;
     })
     .join('')}</div>`;
 }

@@ -554,8 +554,20 @@ const ABROAD_TERMS = {
 const EMERGENCY_NUMBER = { GB: '999', IE: '112', AU: '000', NZ: '111', DE: '112', FR: '112', IT: '112', ES: '112', JP: '119', KR: '119', IN: '112' };
 
 /** Swap US institution names in display text for the country's own. */
+const TERMS_MEMO = new WeakMap();
 export function localizeTerms(text, country) {
   if (!country?.terms) return text;
+  // A page asks for the same lines render after render: remember each country's answers (a pure lookup).
+  let memo = TERMS_MEMO.get(country);
+  if (!memo) TERMS_MEMO.set(country, memo = new Map());
+  const hit = memo.get(text);
+  if (hit !== undefined) return hit;
+  const out = localizeTermsUncached(text, country);
+  if (memo.size > 6000) memo.clear();
+  memo.set(text, out);
+  return out;
+}
+function localizeTermsUncached(text, country) {
   let out = text;
   // Longest phrases first, so "high-school diploma" wins over "high school".
   // Police, fire and veterans' words (world/ServiceTerms.js), under the country's own swaps.

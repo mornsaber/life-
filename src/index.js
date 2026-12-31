@@ -42,6 +42,9 @@ function applySettings() {
   applyLook(settings.look);
   setLanguage(settings.lang ?? 'en');
   engine.autoResolver = settings.autoResolve ? routineChoice : null;
+  // Undo snapshots (a whole save each) only while the debug undo is on.
+  engine.keepUndo = Boolean(settings.debugUndo);
+  if (!engine.keepUndo) engine.undoStack = [];
   engine.promptBudget = (DECISION_LEVELS[settings.decisions] ?? DECISION_LEVELS.focused).budget;
   renderer.settings = settings;
 }
