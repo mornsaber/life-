@@ -114,10 +114,15 @@ export function runDeployment(ctx, svc, { mobilized = false } = {}) {
   const campaign = campaigns.length && rng.chance(0.85) ? rng.pick(campaigns) : null;
   const theaterName = campaign ? `${war.operation} — ${campaign.name}` : war && rng.chance(0.85) ? `${war.operation} — ${war.name}` : rng.pick(svc.sof ? pipelineFor(svc, svc.sof.pipeline)?.deployments ?? peacetime : peacetime);
   if (campaign) joinCampaign(ctx, svc, war, campaign);
-  const months = mobilized ? rng.int(9, 12) : rng.int(6, 9);
+  const drawn = mobilized ? rng.int(9, 12) : rng.int(6, 9);
+  const inWar = Boolean(war && theaterName.startsWith(war.operation));
+  // America's one-year tour in Vietnam (thirteen months for Marines); the world wars overseas for the duration (approximation: a year at a time).
+  const months = inWar && !svc.nation && /Vietnam/.test(war.name ?? '') ? (svc.branch === 'marines' ? 13 : 12) : inWar && ['ww1', 'ww2'].includes(war.id) ? 12 : drawn;
   svc.deployedThisYear = true;
   svc.deploymentRequested = false;
   svc.deployments += 1;
+  // Months in a war zone: the overseas service bars (one for each six months) count them.
+  if (inWar) svc.zoneMonths = (svc.zoneMonths ?? 0) + months;
 
   // You live in the theater for the deployment (aboard ship, at sea).
   const posted = postAbroad(ctx, { place: theaterName, kind: 'deployment', years: 1 });

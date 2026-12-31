@@ -31,6 +31,9 @@ import { skinToneOf } from '../modules/people/SkinTone.js';
 import { paradeBelt, paradeSword, ribbonsOnDuty, stripesOf, ribbonLayout, medalLayout } from './DressRules.js';
 import { wornHonours } from './WornHonours.js';
 import { medalArt } from './HonourPatterns.js';
+import { arrange, neckSvg, sashSvg, starsSvg, heroSvg } from './NeckHonours.js';
+import { shading, pockets } from './Tailoring.js';
+import { overseasBars, serviceStripes, zoneMonths } from './ServiceStripes.js';
 import { rankDressOf, rankCloth, rankFinish } from './RankDress.js';
 import { militaryDress } from './MilitaryRankDress.js';
 import { militaryWings, jumpBadge, civilWings, JUMP_FROM } from './Wings.js';
@@ -170,15 +173,19 @@ export function serviceMarks(state) {
         const n = Math.min(3, Math.floor(yos / 4));
         out.push({ label: `Good-conduct chevrons (${n})`, svg: markSvg(30, Array.from({ length: n }, (_, i) => `<path d="M4 ${8 + i * 5} L15 ${16 + i * 5} L26 ${8 + i * 5}" fill="none" stroke="${GOLD}" stroke-width="2.6"/>`).join('')) });
       } else if (!cw) {
-        const n = Math.min(10, Math.floor(yos / 3));
-        out.push({ label: `Service stripes: ${n * 3} years`, svg: markSvg(16 + Math.min(5, n) * 5, Array.from({ length: Math.min(5, n) }, (_, i) => `<path d="M${4 + i * 5} 22 L${10 + i * 5} 4" stroke="${GOLD}" stroke-width="2.4"/>`).join('')) });
+        // The American services count three years a stripe in the Army, four at sea (ui/ServiceStripes.js).
+        const us = !svc.nation ? serviceStripes(svc, yearNow(state)) : null;
+        const per = us?.n ? us.years / us.n : 3;
+        const n = Math.min(10, us ? us.n : Math.floor(yos / 3));
+        if (n) out.push({ label: `Service stripes: ${n * per} years`, svg: markSvg(16 + Math.min(5, n) * 5, Array.from({ length: Math.min(5, n) }, (_, i) => `<path d="M${4 + i * 5} 22 L${10 + i * 5} 4" stroke="${GOLD}" stroke-width="2.4"/>`).join('')) });
       }
     }
     const wounds = svc.wounds ?? 0;
     const woundsHonoured = live(state) ? Object.values(namedWars(state)).some((w) => w.from <= yearNow(state)) : yearNow(state) >= 1916;
     if (wounds > 0 && woundsHonoured) out.push({ label: `Wound stripe${wounds > 1 ? 's' : ''} (${wounds})`, svg: markSvg(8 + Math.min(4, wounds) * 6, Array.from({ length: Math.min(4, wounds) }, (_, i) => `<rect x="${4 + i * 6}" y="4" width="3" height="18" fill="${GOLD}"/>`).join('')) });
-    const tours = svc.deployments ?? 0;
-    if (tours > 0) out.push({ label: `Overseas bars (${tours})`, svg: markSvg(30, Array.from({ length: Math.min(4, tours) }, (_, i) => `<rect x="3" y="${4 + i * 5}" width="24" height="3" fill="${GOLD}"/>`).join('')) });
+    // One overseas bar for each six months in a war zone (the US Army's; the gold chevrons of 1918).
+    const ob = overseasBars(svc, yearNow(state));
+    if (ob.n) out.push({ label: `Overseas ${ob.style === 'chevron' ? 'chevrons' : 'bars'} (${ob.n}): ${zoneMonths(svc)} months in a war zone`, svg: markSvg(30, Array.from({ length: Math.min(4, ob.n) }, (_, i) => (ob.style === 'chevron' ? `<path d="M5 ${9 + i * 5} L15 ${4 + i * 5} L25 ${9 + i * 5}" fill="none" stroke="${GOLD}" stroke-width="2.4"/>` : `<rect x="3" y="${4 + i * 5}" width="24" height="3" fill="${GOLD}"/>`)).join('')) });
     if (yos >= 15) out.push({ label: 'Long-service badge', svg: markSvg(26, `<circle cx="13" cy="13" r="10" fill="none" stroke="${SILVER}" stroke-width="2"/><text x="13" y="17" font-size="10" text-anchor="middle" fill="${SILVER}">${Math.floor(yos / 5) * 5}</text>`) });
   }
   const job = dutyJob(state);
@@ -367,7 +374,9 @@ function dressExtras(state, officer, c, civil, { cc = state.character.countryId 
   // each on its own ribbon with the disc below; further rows hang below the first (ui/DressRules.js
   // medalLayout). In their order of wear, the senior nearest the centre of the chest.
   // As worn this year (ui/WornHonours.js): a period pattern's own ribbon and badge, drawn small.
-  const order = wornHonours(state, cc);
+  // Neck badges, a grand cross's sash and breast stars, and the Gold Stars, each where it is worn (ui/NeckHonours.js).
+  const placed = arrange(wornHonours(state, cc));
+  const order = placed.breast;
   const mounted = medalLayout(order.length);
   const medals = mounted.at.map(({ x, y: yy }, i) => {
     const h = order[i];
@@ -392,7 +401,8 @@ function dressExtras(state, officer, c, civil, { cc = state.character.countryId 
   const belt = kind === 'samBrowne' ? strap('#6b3e1e')
     : kind === 'policeSam' ? strap(['US', 'CA'].includes(cc) ? '#141414' : '#6b3e1e')
       : kind === 'white' ? '<rect x="40" y="94" width="40" height="3" fill="#f4f4f4"/>' : '';
-  return `${belt}<g transform="translate(0 ${drop.toFixed(2)})">${medals}</g>${sword}${stripe}`;
+  const medalsEnd = 53.5 + drop + Math.ceil(Math.max(1, mounted.at.length) / (order.length > 8 ? 5 : 4)) * 8.6 + 1.6;
+  return `${sashSvg(placed.sash)}${belt}<g transform="translate(0 ${drop.toFixed(2)})">${medals}</g>${starsSvg(placed.stars, order.length ? medalsEnd : 66)}${sword}${stripe}`;
 }
 /** A white-gloved hand (outlined, so it shows on a white page). */
 const GLOVE = (cx) => `<circle cx="${cx}" cy="96.6" r="4.7" fill="#fafafa" stroke="rgba(0,0,0,.28)" stroke-width=".5"/>`;
@@ -823,13 +833,22 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   let sb = null;
   try { sb = !last && job ? serviceBadge(job, getProfession(job.professionId), state.character.countryId ?? 'US') : null; } catch { sb = null; }
   const sbSvg = sb && !work?.noBadge ? (work?.badgeAt === 'belt' ? `<rect x="40" y="88" width="42" height="3.5" fill="#1d1d1d"/>${fitInto(sb.svg, 46, 84, 8, 10)}` : CAP_BADGE.test(sb.label) ? (work && !work.hat ? '' : fitInto(sb.svg, 51, 20, 18, 5)) : /badge-svg/.test(sb.svg) ? fitInto(sb.svg, 42.5, 51, 11, 13) : fitInto(sb.svg, 44, 53, 9, 10)) : '';
-  // Long-service stripes on the left cuff: one for every five years in a police or fire department
-  // (gold from sergeant up), and the US enlisted services' hash marks, one for every three years.
-  const usEnlisted = last && last === svc && cc === 'US' && svc.track === 'enlisted';
-  const yearsIn = (civil || ranger) && job ? job.yearsAtEmployer ?? 0 : usEnlisted ? svc.yearsOfService ?? 0 : 0;
-  const stripeN = ((civil || ranger) && (!work || work.rank)) || (usEnlisted && !field) ? Math.min(6, Math.floor(yearsIn / (civil || ranger ? 5 : 3))) : 0;
-  const stripeCol = usEnlisted ? GOLD : /gold/i.test(sb?.label ?? '') ? GOLD : SILVER;
-  const stripes = stripeN ? Array.from({ length: stripeN }, (_, i) => `<path d="M29.5 ${91 - i * 2.4} L39 ${86.5 - i * 2.4}" stroke="${stripeCol}" stroke-width="1.3"/>`).join('') : '';
+  // Long-service stripes on the left cuff (the viewer's right): one for every five years in a police or
+  // fire department (gold from sergeant up), and the US enlisted services' hash marks (ui/ServiceStripes.js:
+  // three years in the Army, four in the sea services). Overseas service bars, one for each six months in a
+  // war zone, on the right cuff (the left before 1951; the gold chevrons of 1918). Not on combat dress.
+  const usMil = last && !field && !work ? serviceStripes(last === svc ? svc : last, y) : { n: 0 };
+  // (An American and Canadian custom: not on turnout gear or a stab vest.)
+  const civilN = (civil || ranger) && job && (!work || work.rank) && ['US', 'CA'].includes(cc) && (dress || !(c.turnout || c.vest)) ? Math.min(6, Math.floor((job.yearsAtEmployer ?? 0) / 5)) : 0;
+  const stripeN = usMil.n ? Math.min(8, usMil.n) : civilN;
+  const stripeCol = usMil.n ? usMil.colour : /gold/i.test(sb?.label ?? '') ? GOLD : SILVER;
+  const hash = (i) => `<path d="M90.4 ${(89.6 - i * 2.3).toFixed(2)} L81 ${(85.2 - i * 2.3).toFixed(2)}" stroke="${stripeCol}" stroke-width="1.3" stroke-linecap="square"/>`;
+  const osb = last && !field && !work ? overseasBars(last === svc ? svc : last, y) : { n: 0 };
+  const osbAbove = 84.4 - (stripeN ? stripeN * 2.3 + 1.6 : 0);
+  const osbBars = !osb.n ? '' : osb.style === 'chevron'
+    ? Array.from({ length: Math.min(6, osb.n) }, (_, i) => `<path d="M82.4 ${(osbAbove + 1.8 - i * 2.2).toFixed(2)} L85.8 ${(osbAbove - i * 2.2).toFixed(2)} L89.2 ${(osbAbove + 1.8 - i * 2.2).toFixed(2)}" stroke="${osb.colour}" stroke-width="1.1" fill="none"/>`).join('')
+    : Array.from({ length: Math.min(8, osb.n) }, (_, i) => { const x = osb.sleeve === 'right' ? 31.2 : 82.8; const yy = (osb.sleeve === 'right' ? 83.4 : osbAbove + 1) - i * 1.9; return `<rect x="${x}" y="${yy.toFixed(2)}" width="6" height="1.05" rx=".2" fill="${osb.colour}" stroke="rgba(0,0,0,.35)" stroke-width=".15"/>`; }).join('');
+  const stripes = `${stripeN ? `<g data-service-stripes="${stripeN}">${Array.from({ length: stripeN }, (_, i) => hash(i)).join('')}</g>` : ''}${osb.n ? `<g data-overseas-bars="${osb.n}" data-osb-style="${osb.style}" data-osb-sleeve="${osb.sleeve}">${osbBars}</g>` : ''}`;
   // Patrol dress: the duty belt and holster (police, from 1900; not on parade).
   // Inside the walls a corrections officer carries no gun: radio, cuffs and keys. Law-enforcement rangers armed from 1976.
   const holster = '<rect x="74" y="88" width="5.5" height="10" rx="1" fill="#141414"/>';
@@ -850,15 +869,19 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   const wingSvg = work?.wings && !field ? civilWings(work.wings, { initial: job?.employer?.name ?? '' }) : flown?.svg ?? (jumpQ && !sleeveJump ? jumpQ.svg : '');
   const wingAt = !wingSvg ? (sleeveJump ? 'sleeve' : null) : flown?.at === 'cuff' && md?.rankAt === 'cuff' ? 'cuff' : 'breast';
   const kindOf = (w) => /data-wing-kind="([^"]*)"/.exec(w)?.[1] ?? 'badge';
-  const wings = wingAt === 'breast' ? `<g data-wings="${kindOf(wingSvg)}">${fitInto(wingSvg, 62.4, 52.2, 16.6, 4.8)}</g>`
+  // The honours as worn; a Hero's Gold Star above everything on the left breast (not on combat dress).
+  const wornAll = wornHonours(state, cc);
+  const placed = arrange(wornAll);
+  const hero = !field && (!work || dress) ? heroSvg(placed.heroes) : { svg: '', h: 0 };
+  const wings = wingAt === 'breast' ? `<g data-wings="${kindOf(wingSvg)}">${fitInto(wingSvg, 62.4, 52.2 + hero.h, 16.6, 4.8)}</g>`
     : wingAt === 'cuff' ? `<g data-wings="${kindOf(wingSvg)}">${fitInto(wingSvg, 80.6, 75.2, 10.6, 3.6)}</g>`
       : wingAt === 'sleeve' ? `<g data-wings="${kindOf(jumpQ.svg)}">${fitInto(jumpQ.svg, 28.8, 49.2, 10.6, 4)}</g>` : '';
   // With wings on the breast, the ribbons (or medals) start below them.
-  const wingDrop = (top) => (wingAt === 'breast' ? Math.max(0, 57.8 - top) : 0);
+  const wingDrop = (top) => (wingAt === 'breast' ? Math.max(0, 57.8 + hero.h - top) : hero.h ? Math.max(0, 52.6 + hero.h - top) : 0);
   // Ribbons on the left breast, three to a row (four beyond nine: ui/DressRules.js ribbonLayout).
   // (Not on a stab vest or fire kit: ribbons go on the tunic.)
   // (On parade, full-size medals are worn instead: dressExtras.)
-  const worn = wornHonours(state, cc);
+  const worn = wornAll.filter((h) => !placed.heroes.includes(h));
   const rack = ribbonLayout(worn.length);
   // Kept on the chest (inside x 62–79) and below the shoulder strap; the senior ribbon at the top,
   // nearest the centre of the chest; a part-filled top row centred over the one below, as racks are worn.
@@ -870,19 +893,24 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   const camo = pat ? spots.map(([x, yy, r], i) => { const f = pat.spots[i % pat.spots.length]; return pat.shape === 'pixel' ? `<rect x="${x - r * 0.7}" y="${yy - r * 0.5}" width="${r * 1.4}" height="${r}" fill="${f}" opacity=".8"/><rect x="${x - r * 0.2}" y="${yy + r * 0.3}" width="${r * 0.8}" height="${r * 0.6}" fill="${f}" opacity=".8"/>` : pat.shape === 'fleck' ? `<circle cx="${x}" cy="${yy}" r="${r * 0.45}" fill="${f}" opacity=".85"/><circle cx="${x + 3}" cy="${yy + 2}" r="${r * 0.3}" fill="${f}" opacity=".85"/>` : `<ellipse cx="${x}" cy="${yy}" rx="${r}" ry="${r * 0.7}" fill="${f}" opacity=".75"/>`; }).join('') : '';
   // Bare hands at work; white gloves on parade.
   const hand = dress && !work ? '#fafafa' : skin;
+  // Pockets on a service-dress tunic: four on an army's or air force's, the skirt pair on a naval officer's reefer and a dress tunic.
+  const pocketKind = field || c.camo || (work && !dress) ? null
+    : md ? (md.spec.collar === 'square' || md.spec.battledress ? null : ['navy', 'coastguard'].includes(branch) ? 'lower' : 'four')
+      : dress && !work && civil ? (civil === 'police' ? 'four' : 'lower') : null;
+  const tailored = `${shading({ skirt, female: female && !work })}${pockets(pocketKind, { button: md || civil !== 'police' ? GOLD : SILVER })}`;
   const legs = skirt ? `<path d="M44 104 L76 104 L80 134 L40 134 Z" fill="${c.coat}"/><rect x="47" y="134" width="8" height="18" fill="#d9c2a3"/><rect x="65" y="134" width="8" height="18" fill="#d9c2a3"/>` : `<rect x="45" y="104" width="13" height="48" fill="${c.legs}"/><rect x="62" y="104" width="13" height="48" fill="${c.legs}"/>`;
   return rankFinish(rd, `<svg class="uniform-svg" viewBox="0 0 120 160" width="${small ? 75 : 150}" height="${small ? 100 : 200}" role="img" aria-label="Uniform">
     ${legs}<rect x="44" y="152" width="14" height="6" rx="2" fill="#1d1d1d"/><rect x="62" y="152" width="14" height="6" rx="2" fill="#1d1d1d"/>
-    <path d="M40 46 Q60 38 80 46 L82 106 L38 106 Z" fill="${c.coat}"/>${work?.long ? `<path d="M38 104 L82 104 L${skirt ? 84 : 86} 140 L${skirt ? 36 : 34} 140 Z" fill="${c.coat}"/>` : ''}${camo}
+    <path d="M40 46 Q60 38 80 46 L82 106 L38 106 Z" fill="${c.coat}" stroke="rgba(0,0,0,.3)" stroke-width=".5" stroke-linejoin="round"/>${work?.long ? `<path d="M38 104 L82 104 L${skirt ? 84 : 86} 140 L${skirt ? 36 : 34} 140 Z" fill="${c.coat}" stroke="rgba(0,0,0,.3)" stroke-width=".5"/>` : ''}${camo}
     ${hand === skin ? `<circle cx="34" cy="96.6" r="4.7" fill="${skin}"/><circle cx="86" cy="96.6" r="4.7" fill="${skin}"/>` : `${GLOVE(34)}${GLOVE(86)}`}
-    <path d="M40.6 45.8 Q31.4 46 29 52.6 L28.6 93 L39.6 93 L40.4 52 Z" fill="${c.coat}"/><path d="M79.4 45.8 Q88.6 46 91 52.6 L91.4 93 L80.4 93 L79.6 52 Z" fill="${c.coat}"/><path d="M40.4 52 L39.6 93 M79.6 52 L80.4 93" stroke="rgba(0,0,0,.25)" stroke-width=".6"/>
+    <path d="M40.6 45.8 Q31.4 46 29 52.6 L28.6 93 L39.6 93 L40.4 52 Z" fill="${c.coat}" stroke="rgba(0,0,0,.3)" stroke-width=".5" stroke-linejoin="round"/><path d="M79.4 45.8 Q88.6 46 91 52.6 L91.4 93 L80.4 93 L79.6 52 Z" fill="${c.coat}" stroke="rgba(0,0,0,.3)" stroke-width=".5" stroke-linejoin="round"/>${tailored}<path d="M40.4 52 L39.6 93 M79.6 52 L80.4 93" stroke="rgba(0,0,0,.25)" stroke-width=".6"/>
     ${(work && !work.buttons) || field || md ? md?.under ?? '' : [60, 70, 80, 90].map((yy) => `<circle cx="60" cy="${yy}" r="1.4" fill="${work?.buttons ?? GOLD}"/>`).join('')}${dress && !work ? dressExtras(state, officer, c, civil, { cc, branch, drop: wingDrop(53.5) }) : ''}
     <rect x="54" y="36" width="12" height="8" fill="${skin}"/>${work ? (dress && work.gala ? work.gala.over : work.over) : ''}${hairBack(female, y, hc)}<circle cx="60" cy="30" r="11" fill="${skin}"/>${hairFront(female, hc)}<circle cx="56" cy="31" r="1.1" fill="#2a1d14"/><circle cx="64" cy="31" r="1.1" fill="#2a1d14"/><path d="M57 35.5 Q60 37.3 63 35.5" stroke="#7a3f2c" stroke-width=".9" fill="none" stroke-linecap="round"/>
     <g transform="translate(0 -9)">${work ? (dress && work.gala ? work.gala.hat : work.hat) : (bareheaded ? '' : field ? fieldCap(cc, branch, y) : `${(md?.hat ?? String)(seniorCap(headdress(cc, branch, y, civil === 'fire' && ['GB', 'IE', 'AU', 'NZ'].includes(cc) && /^(lieutenant|captain)$/.test(job?.acting?.levelId ?? job?.levelId ?? '') ? false : officer, whiteShirt ? 'fireDress' : stationChief ? 'fireDressDark' : look, female), senior, false))}${last ? `<g transform="translate(0 9)">${capBadge(md?.capCc ?? cc, branch, y, officer, corps)}</g>` : ''}`)}</g>
     ${ribbons}${wings}
     ${armHex && !field && PIPED.includes(cc) && y >= 1902 ? `<path d="M41 47 L53 44" stroke="${armHex}" stroke-width="1.9"/><path d="M79 47 L67 44" stroke="${armHex}" stroke-width="1.9"/>` : ''}
     ${armHex && !field && cc === 'US' && !officer && !work && y >= 1942 && y < 2001 ? `<g transform="translate(0 -9)"><path d="M48.6 22 H71.4" stroke="${armHex}" stroke-width="1.6"/><path d="M48.6 22 L48 35" stroke="${armHex}" stroke-width="1"/></g>` : ''}
-    ${!work && !dress && c.tie ? '<path d="M58.6 45 L61.4 45 L62 62 L60 65 L58 62 Z" fill="#141414"/>' : ''}${!work && !dress && c.vest ? '<path d="M43 50 Q60 45 77 50 L77 90 L43 90 Z" fill="#0c0c0e"/><rect x="46" y="58" width="28" height="5" fill="#2a2a2a"/><text x="60" y="62.2" font-size="4" text-anchor="middle" fill="#d8d8d8" font-family="sans-serif">POLICE</text><rect x="43" y="84" width="34" height="2" fill="#d8e03a" opacity=".85"/>' : ''}${!work && !dress && c.turnout ? `<g fill="${c.coat === '#b59a5a' ? '#d8e03a' : '#e8d21a'}" opacity=".9"><rect x="40" y="92" width="42" height="2.6"/><rect x="40" y="98" width="42" height="1.4" fill="#c9ced6"/><rect x="28" y="82" width="12" height="2.4"/><rect x="80" y="82" width="12" height="2.4"/><rect x="45" y="136" width="13" height="2.4"/><rect x="62" y="136" width="13" height="2.4"/></g>` : ''}${dutyBelt}${stripes}${straps}${badge ? rankOn(badge) : ''}${sbSvg}${patches}${!last && !vol && !patch ? unitFlashes(state).slice(0, 1).map((f) => fitInto(f.svg, 28.8, 48.5, 10.4, 7)).join('') : ''}${md?.over ?? ''}
+    ${!work && !dress && c.tie ? '<path d="M58.6 45 L61.4 45 L62 62 L60 65 L58 62 Z" fill="#141414"/>' : ''}${!work && !dress && c.vest ? '<path d="M43 50 Q60 45 77 50 L77 90 L43 90 Z" fill="#0c0c0e"/><rect x="46" y="58" width="28" height="5" fill="#2a2a2a"/><text x="60" y="62.2" font-size="4" text-anchor="middle" fill="#d8d8d8" font-family="sans-serif">POLICE</text><rect x="43" y="84" width="34" height="2" fill="#d8e03a" opacity=".85"/>' : ''}${!work && !dress && c.turnout ? `<g fill="${c.coat === '#b59a5a' ? '#d8e03a' : '#e8d21a'}" opacity=".9"><rect x="40" y="92" width="42" height="2.6"/><rect x="40" y="98" width="42" height="1.4" fill="#c9ced6"/><rect x="28" y="82" width="12" height="2.4"/><rect x="80" y="82" width="12" height="2.4"/><rect x="45" y="136" width="13" height="2.4"/><rect x="62" y="136" width="13" height="2.4"/></g>` : ''}${dutyBelt}${stripes}${straps}${badge ? rankOn(badge) : ''}${sbSvg}${patches}${!last && !vol && !patch ? unitFlashes(state).slice(0, 1).map((f) => fitInto(f.svg, 28.8, 48.5, 10.4, 7)).join('') : ''}${md?.over ?? ''}${hero.svg}${dress && !work && !field ? neckSvg(placed.neck) : ''}
   </svg>`);
 }
 
@@ -968,7 +996,7 @@ export function uniformCard(state) {
   let address = null;
   try { address = job ? addressOf(state, job) : null; } catch { address = null; }
   const patchShown = civilC && job && (!work || work.rank) && (['US', 'CA'].includes(state.character.countryId ?? 'US') ? yearNow(state) >= 1955 : yearNow(state) >= 1995);
-  const extra = job ? `${address ? `<p class="fine"><b>On the radio and at roll call:</b> “${esc(address)}”</p>` : ''}${patchShown ? `<p class="fine"><b>Shoulder patch:</b> ${departmentPatch(job.employer?.name, pidC === 'sheriff' ? 'sheriff' : civilC)} ${esc(job.employer?.name ?? '')}</p>` : ''}${civilC && (job.yearsAtEmployer ?? 0) >= 5 ? `<p class="fine"><b>Service stripes:</b> ${Math.min(6, Math.floor((job.yearsAtEmployer ?? 0) / 5))} on the cuff, one for every five years.</p>` : ''}` : '';
+  const extra = job ? `${address ? `<p class="fine"><b>On the radio and at roll call:</b> “${esc(address)}”</p>` : ''}${patchShown ? `<p class="fine"><b>Shoulder patch:</b> ${departmentPatch(job.employer?.name, pidC === 'sheriff' ? 'sheriff' : civilC)} ${esc(job.employer?.name ?? '')}</p>` : ''}${civilC && ['US', 'CA'].includes(state.character.countryId ?? 'US') && (job.yearsAtEmployer ?? 0) >= 5 ? `<p class="fine"><b>Service stripes:</b> ${Math.min(6, Math.floor((job.yearsAtEmployer ?? 0) / 5))} on the cuff, one for every five years.</p>` : ''}` : '';
   const parts = job ? `${extra}<p class="fine"><b>Rank insignia:</b> ${rank || '<span class="muted">none at this grade</span>'}${sb ? ` · <b>Service badge:</b> ${sb.svg} ${esc(sb.label)}${sb.note ? ` <span class="muted">(${esc(sb.note.replace(/\.$/, ''))})</span>` : ''}` : ''}</p><p class="fine muted">Rank changes with each promotion; the service badge says who you serve with and stays the same.</p>` : '';
   const pair = svg ? `<figure style="margin:0;text-align:center">${svg}<figcaption class="fine">${work ? (work.gala ? 'On duty' : work.kind === 'vestments' ? 'As worn' : 'At work') : 'Service dress'}</figcaption></figure>${parade ? `<figure style="margin:0;text-align:center">${parade}<figcaption class="fine">${work ? 'Gala dress' : 'Parade dress'}</figcaption></figure>` : ''}` : '';
   const main = svg ? `<div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap">${pair}<div><b>${esc(caption)}</b>${parts}<p class="fine">${work ? `${esc(work.note)} ` : ''}${svcNow || job ? 'As you wear it now' : 'As you last wore it'}, in ${esc((!svc && job && liveryFor(job, yearNow(state))) || patternOf(svc?.nation ?? state.character.countryId ?? 'US', svc ? svc.branch : pidC ?? 'civil', yearNow(state)))}${corps ? ` (${esc(corps.name)})` : ''}.</p>${arm ? `<p class="fine"><span style="display:inline-block;width:.9em;height:.9em;border-radius:2px;background:${arm.colour};vertical-align:middle"></span> ${esc(arm.name)}: your arm's colour, ${arm.where}.</p>` : ''}${serviceMarks(state).length ? `<p class="fine">${serviceMarks(state).map((m) => m.svg).join(' ')}</p>` : ''}</div></div>` : '';
