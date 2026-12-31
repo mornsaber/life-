@@ -2,32 +2,18 @@
  * Achievements tab: this life's unlocks and challenge, the all-time trophy
  * cabinet and the Hall of Fame of past lives.
  */
-import { esc, card, chip, kv, money } from '../Components.js';
-import { ACHIEVEMENTS, CHALLENGES, hallOfFame, trophies, achievementPoints, lifeScore, countryFlag } from '../../modules/life/Achievements.js';
+import { esc, card, chip, money } from '../Components.js';
+import { CHALLENGES, hallOfFame, countryFlag } from '../../modules/life/Achievements.js';
 import { DIFFICULTIES, DIFFICULTY_ORDER, difficultyId, difficultyOf, scoreMultiplier } from '../../core/Difficulty.js';
 import { button } from '../Components.js';
-
-const TIER = { bronze: '🥉', silver: '🥈', gold: '🥇' };
+import { galleryCard } from './AchievementGallery.js';
 
 function challengeCard(state) {
   const ch = state.challenge;
   const def = ch && CHALLENGES[ch.id];
   if (!def) return card('Challenge', '<p class="muted">No challenge this life. Pick one when you start a new life.</p>', { icon: '🎯' });
   const status = ch.status === 'won' ? chip(`🏆 Won at ${ch.at}`, 'green') : ch.status === 'failed' ? chip(`💔 Failed${ch.reason ? ` — ${esc(ch.reason)}` : ''}`, 'bad') : chip('In progress', 'warn');
-  return card(`Challenge: ${esc(def.name)}`, `<p>${def.icon} ${esc(def.desc)}</p><p>${status}</p>`, { icon: '🎯', accent: ch.status === 'won' ? 'green' : 'yellow' });
-}
-
-function achievementsCard(state) {
-  const mine = state.achievements ?? {};
-  const all = trophies();
-  const rows = Object.entries(ACHIEVEMENTS).map(([id, a]) => {
-    const got = mine[id] != null;
-    const ever = all[id];
-    return `<li class="${got ? '' : 'muted'}">${got ? a.icon : '🔒'} <b>${esc(a.name)}</b> ${TIER[a.tier]} <small>${esc(a.desc)}${got ? ` · age ${mine[id]}` : ever ? ` · earned in ${ever.count} past life${ever.count === 1 ? '' : 'ves'}` : ''}</small></li>`;
-  });
-  const count = Object.keys(mine).length;
-  return card(`Achievements · ${count}/${Object.keys(ACHIEVEMENTS).length}`, `${kv([['This life', `${count} unlocked · ${achievementPoints(state)} points`], ['All-time', `${Object.keys(all).length} of ${Object.keys(ACHIEVEMENTS).length} ever unlocked`], ['Life score so far', String(lifeScore(state))]])}
-    <ul class="history">${rows.join('')}</ul>`, { icon: '🏆', accent: 'yellow' });
+  return card(`Challenge: ${esc(def.name)}`, `<p>${def.icon} ${esc(ch.spec?.text ?? def.desc)}</p><p>${status}</p>`, { icon: '🎯', accent: ch.status === 'won' ? 'green' : 'yellow' });
 }
 
 function hallCard() {
@@ -45,5 +31,5 @@ function difficultyCard(state) {
 }
 
 export function achievementsView(state) {
-  return `${difficultyCard(state)}${challengeCard(state)}${achievementsCard(state)}${hallCard()}`;
+  return `${difficultyCard(state)}${challengeCard(state)}${galleryCard(state)}${hallCard()}`;
 }

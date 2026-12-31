@@ -43,7 +43,8 @@ function setUpStart(state) {
 
 function setUp(state) {
   setUpStart(state);
-  const s = scenarioOf(state.challenge?.id);
+  // A dated challenge keeps the start it was given (achievements/DatedChallenges.js).
+  const s = state.challenge?.spec?.scenario ?? scenarioOf(state.challenge?.id);
   if (!s || state.flags?.scenarioSet) return;
   state.flags.scenarioSet = true;
   if (s.worldSeed != null) state.world.seed = s.worldSeed;

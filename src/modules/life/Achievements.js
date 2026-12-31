@@ -19,6 +19,8 @@ import { scoreMultiplier, difficultyId, easeDifficulty, DIFFICULTIES } from '../
 import { aspirationPoints } from './Aspirations.js';
 import { priceLevel } from '../world/Countries.js';
 import { ERA_ACHIEVEMENTS } from './EraAchievements.js';
+import { MORE_ACHIEVEMENTS } from './achievements/MoreAchievements.js';
+import { DATED_CHALLENGES } from './achievements/DatedChallenges.js';
 
 const GOV = ['municipal', 'state', 'federal', 'public'];
 const POINTS = { bronze: 10, silver: 25, gold: 50 };
@@ -108,6 +110,8 @@ export const ACHIEVEMENTS = {
   pardoned: { name: 'Clean Slate', icon: '🕊️', tier: 'silver', desc: 'Have a conviction sealed or pardoned.', test: (s) => (s.legal?.record ?? []).some((r) => (r.sealed && !r.spent) || r.pardoned) },
   // Living through history: era firsts and milestones (EraAchievements.js).
   ...ERA_ACHIEVEMENTS,
+  // Survival, history, places, careers, family, rare and lifetime (achievements/MoreAchievements.js).
+  ...MORE_ACHIEVEMENTS,
 };
 
 /* ------------------------------------------------------------------ */
@@ -150,6 +154,8 @@ export const CHALLENGES = {
     won: (s) => s.character.birthYear <= 1955 && currentYear(s) >= 1990, lost: () => null },
   miracle: { name: 'Miracle on the Han', icon: '🏙️', desc: 'Born poor in Seoul in 1945: be a millionaire (today\'s money) by 2000.', scenario: { countryId: 'KR', startYear: 1945, regionId: 'seoul', poor: true, worldSeed: 1953 },
     won: (s) => s.character.birthYear <= 1960 && netWorth(s) / Math.max(0.01, priceLevel(s)) >= 1e6, lost: (s) => (currentYear(s) > 2000 ? 'The century turned' : null) },
+  // Daily and weekly challenge lives: a start and a goal fixed by the date (achievements/DatedChallenges.js).
+  ...DATED_CHALLENGES,
 };
 
 /* ------------------------------------------------------------------ */
@@ -199,21 +205,25 @@ function check(ctx) {
   const { state } = ctx;
   state.achievements ??= {};
   const unlocked = [];
+  const all = trophies();
+  const fresh = [];
   for (const [id, a] of Object.entries(ACHIEVEMENTS)) {
     if (state.achievements[id] != null) continue;
+    // A lifetime achievement is earned once, ever: it isn't won again in every life after.
+    if ((a.once || a.cat === 'legacy') && all[id]) continue;
     let ok = false;
     try { ok = a.test(state); } catch { ok = false; }
     if (!ok) continue;
     state.achievements[id] = state.character.age;
     unlocked.push(a);
-    const all = trophies();
+    if (!all[id]) fresh.push(a);
     all[id] = { first: all[id]?.first ?? fullName(state), count: (all[id]?.count ?? 0) + 1 };
-    write(TROPHY_KEY, all);
   }
-  for (const a of unlocked) {
-    ctx.log(`Achievement unlocked: ${a.icon} ${a.name} — ${a.desc}`, '🏆', 'milestone');
-    ctx.toast(`🏆 ${a.name}`, 'honor');
-  }
+  if (unlocked.length) write(TROPHY_KEY, all);
+  for (const a of unlocked) ctx.log(`Achievement unlocked: ${a.icon} ${a.name} — ${a.desc}`, '🏆', 'milestone');
+  // One small toast a year, and only for what's new to the cabinet (no nagging for the hundredth Homeowner).
+  if (fresh.length === 1) ctx.toast(`🏆 ${fresh[0].name}`, 'honor');
+  else if (fresh.length > 1) ctx.toast(`🏆 ${fresh.length} new achievements: ${fresh.slice(0, 2).map((a) => a.name).join(', ')}${fresh.length > 2 ? '…' : ''}`, 'honor');
   const ch = state.challenge;
   const def = ch && CHALLENGES[ch.id];
   if (def && ch.status === 'active') {
