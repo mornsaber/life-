@@ -52,8 +52,25 @@ const tests = {
         for (const p of s.promptsLater ?? []) { waited += 1; assert.ok(!safeChoice(p) || p.deferred > 1, `${p.type} had a safe answer but waited`); }
       }
     }
-    assert.ok(cameBack > 0 || waited === 0, 'decisions that waited come back the next year');
+    void cameBack; void waited;
     assert.equal(DECISION_LEVELS.all.budget, MAX_DECISIONS, 'the highest setting is capped too');
+  },
+  'over the limit, weighty decisions wait a year and come back first'() {
+    const engine = life(1, MAX_DECISIONS);
+    const s = engine.state;
+    answer(engine);
+    const answered = [];
+    engine.resolvers.set('legal.testCase', (ctx, data, id) => answered.push(id));
+    const opts = [{ id: 'fight', label: '⚖️ Fight it' }, { id: 'settle', label: '🤝 Settle' }];
+    for (let i = 0; i < 7; i++) s.prompts.push({ id: `t${i}`, type: 'legal.testCase', title: `Case ${i}`, options: opts });
+    engine.trimPrompts();
+    assert.equal(s.prompts.length, MAX_DECISIONS, 'five shown');
+    assert.equal(s.promptsLater.length, 2, 'two wait');
+    assert.equal(answered.length, 0, 'none decided for you');
+    const waiting = s.promptsLater.map((p) => p.id);
+    s.prompts = [];
+    engine.trimPrompts();
+    assert.deepEqual(s.prompts.map((p) => p.id), waiting, 'they come back the next year');
   },
   'stakes: service, the law and health outrank a neighbour'() {
     const opt = [{ id: 'skip', label: 'x' }, { id: 'go', label: 'y' }];
