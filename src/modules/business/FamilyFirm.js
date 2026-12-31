@@ -29,7 +29,7 @@ import { yearNow, businessInEra, periodBusinessName } from '../world/Eras.js';
 import { BUSINESS_TYPES } from './BusinessTypes.js';
 import { newBusiness, yearFinancials, valuation } from './Business.js';
 import { makeOffers, OPERATIONS } from './Operations.js';
-import { seedCompetitors } from '../org/Businesses.js';
+import { seedCompetitors, ensureBusinessOrg } from '../org/Businesses.js';
 import { privateBusinessBlock } from '../world/Ownership.js';
 import { living, ageOf, byId, clampRel, parentsOf } from '../people/People.js';
 import { rememberOn } from '../people/Grudges.js';
@@ -188,6 +188,7 @@ function takeOver(ctx, f, ownerPct) {
     biz.role = 'absentee';
     state.business.holdings.push(biz);
   } else state.business.current = biz;
+  ensureBusinessOrg(state, biz); // (a firm in your hands is an organization like any other)
   if (OPERATIONS[biz.typeId] && biz.ops) biz.ops.offers = makeOffers(rng, biz);
   seedCompetitors(state, biz);
   return ctx.log(`${f.name} is yours: the ${ordinal(f.gens + 1)} generation behind the counter. See the Business tab.`, BUSINESS_TYPES[f.typeId].icon, 'milestone');

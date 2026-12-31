@@ -5,7 +5,7 @@
  */
 import { esc, button, disclosure } from '../Components.js';
 import { yearNow } from '../../modules/world/Eras.js';
-import { usVol, losapYears, LOSAP_MONTHLY, juniorEligibility, auxiliaryEligibility } from '../../modules/emergency/USVolunteerLife.js';
+import { usVolView, losapYears, LOSAP_MONTHLY, juniorEligibility, auxiliaryEligibility } from '../../modules/emergency/USVolunteerLife.js';
 import { alertingFor, apparatusFor } from '../../modules/emergency/USVolunteerHistory.js';
 
 const inUS = (state) => (state.character?.countryId ?? 'US') === 'US';
@@ -14,7 +14,7 @@ const inUS = (state) => (state.character?.countryId ?? 'US') === 'US';
 export function usCompanyLife(state, svc, member) {
   if (!inUS(state) || !['fire', 'ambulance'].includes(svc.id)) return '';
   const y = yearNow(state);
-  const s = usVol(state);
+  const s = usVolView(state);
   const org = state.orgs?.byId?.[member.orgId];
   const a = apparatusFor(svc.id, y);
   const losap = losapYears(s);
@@ -31,7 +31,7 @@ export function usCompanyLife(state, svc, member) {
 /** The junior program and the Auxiliary, under "Join a Service" (only where they apply). */
 export function usJoinExtras(state) {
   if (!inUS(state)) return '';
-  const s = usVol(state);
+  const s = usVolView(state);
   const row = (icon, name, sub, btn) => `<li class="job-row"><span class="job-icon" aria-hidden="true">${icon}</span><div class="job-info"><b>${esc(name)}</b><small>${esc(sub)}</small></div>${btn}</li>`;
   const out = [];
   if (s.junior) out.push(row('🧒', s.junior.name, `${s.junior.years} yr · your years count when you join at 16`, button('Leave', 'usVolunteer.leaveJunior', { variant: 'small' })));

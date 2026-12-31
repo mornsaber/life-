@@ -40,7 +40,10 @@ import { alertingFor, apparatusFor, socialFor, MUTUAL_AID, MILESTONES, AUXILIARY
 const COMPANY = ['fire', 'ambulance'];
 const inUS = (state) => (state.character?.countryId ?? 'US') === 'US';
 const rngOf = (state) => new Random((((state.world?.seed ?? 1) * 6007) ^ ((state.character?.age ?? 0) * 1453 + 0xf12e)) >>> 0);
-export const usVol = (state) => (state.usVol ??= { seen: {}, junior: null, auxiliary: null, losap: {}, exposure: 0, wtc: false, employerOk: false, active: {}, lastChoice: null });
+const blankUsVol = () => ({ seen: {}, junior: null, auxiliary: null, losap: {}, exposure: 0, wtc: false, employerOk: false, active: {}, lastChoice: null });
+export const usVol = (state) => (state.usVol ??= blankUsVol());
+/** Read without creating: views and eligibility checks must not change the save. */
+export const usVolView = (state) => state.usVol ?? blankUsVol();
 const townOf = (state) => (REGIONS[state.character.regionId]?.name ?? 'Your town').split(',')[0];
 const once = (s, key, y) => { if (s.seen[key]) return false; s.seen[key] = y ?? true; return true; };
 const pending = (state) => state.prompts.some((p) => String(p.type).startsWith('usVolunteer.'));
@@ -71,7 +74,7 @@ addUnitRule((state, svc, town) => {
 
 export function juniorEligibility(state) {
   const y = yearNow(state);
-  const s = usVol(state);
+  const s = usVolView(state);
   if (!inUS(state)) return { ok: false, reason: 'American programs' };
   if (s.junior) return { ok: false, reason: 'Already a junior' };
   // Approximation: junior programs spread through the 1950s.
@@ -85,7 +88,7 @@ export const juniorName = (state, n = 1) => (yearNow(state) < 1972 ? `${townOf(s
 
 export function auxiliaryEligibility(state) {
   const y = yearNow(state);
-  const s = usVol(state);
+  const s = usVolView(state);
   if (!inUS(state)) return { ok: false, reason: 'American programs' };
   if (s.auxiliary) return { ok: false, reason: 'Already a member' };
   if (y < 1880) return { ok: false, reason: 'No auxiliary yet (from about 1880)' };

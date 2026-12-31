@@ -18,10 +18,15 @@ import { SERVICES } from '../src/modules/emergency/EmergencyEngine.js';
 const mem = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 const clean = (html) => { const i = html.search(/NaN|undefined|\[object/); assert.ok(i < 0, i < 0 ? '' : html.slice(Math.max(0, i - 60), i + 70)); };
 function volunteer(cc, year) {
-  const e = new Engine({ store: new Store(mem()), rng: new Random(3), modules: MODULES });
-  const st = e.newLife({ countryId: cc, startYear: year });
-  st.character.gender = 'male'; // (an American fire company of 1912 took only men: USVolunteerLife.js)
-  while (st.character.age < 22) { st.prompts = []; st.stats.health = 90; e.ageUp(); }
+  // A life can still end young (an 1890 cancer at 21), so try seeds until one reaches 22.
+  let e, st;
+  for (let seed = 3; ; seed++) {
+    e = new Engine({ store: new Store(mem()), rng: new Random(seed), modules: MODULES });
+    st = e.newLife({ countryId: cc, startYear: year });
+    st.character.gender = 'male'; // (an American fire company of 1912 took only men: USVolunteerLife.js)
+    while (st.character.alive && st.character.age < 22) { st.prompts = []; st.stats.health = 90; e.ageUp(); }
+    if (st.character.alive || seed > 40) break;
+  }
   st.prompts = [];
   e.dispatch('emergency.join', 'fire');
   e.dispatch('emergency.join', 'sar');
