@@ -43,6 +43,7 @@ import { currentCircle, circleFriends, FRIEND_CAP } from './Friends.js';
 import { knob } from '../../core/Difficulty.js';
 import { noLuck, conceived } from './Fertility.js';
 import { personTone } from './SkinTone.js';
+import { heirAppearance } from './Appearance.js';
 import { personAncestry } from '../world/Standing.js';
 import { pickProfession, startCareer, homemakerOdds } from './NpcCareers.js';
 import { childMortality, childCause, maternalRisk, childbirthCause, periodRng } from '../health/PeriodHealth.js';
@@ -563,6 +564,7 @@ export const PeopleEngine = {
       const parentOf = gk ? old.people.list.find((p) => p.id === gk[1]) : kid;
       if (parentOf) heir.character.skinTone = personTone(old, parentOf);
       if (parentOf) heir.character.ancestry = personAncestry(old, parentOf);
+      if (parentOf) heir.character.appearance = heirAppearance(old, parentOf, heir, Boolean(gk));
       // Arms granted to a parent pass to their children (who carry the name).
       inheritArms(old, heir, kid);
       engine.store.state = heir;
