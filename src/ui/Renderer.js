@@ -141,6 +141,7 @@ import { PRESENT as PRESENT_YEAR, periodCountryName, dcExists, creditScoresExist
 import { flagHtml } from './Flags.js';
 import { RELATION_LABEL } from '../modules/people/People.js';
 import { avatarHtml } from './Avatar.js';
+import { civilianPortrait, figuresOn } from './Civilian.js';
 import { flagImg } from './Flags.js';
 import { sideWorkView } from './views/CareerView.js';
 import { eraCountryName } from '../modules/world/Eras.js';
@@ -1061,7 +1062,7 @@ export class Renderer {
       peakJob, topMil, militaryName: topMil ? branchOf(topMil).name : null, famous: (state.fame?.score ?? 0) >= 60,
     });
     let portrait = '';
-    try { portrait = lifePortrait(state); } catch { portrait = ''; }
+    try { portrait = lifePortrait(state) || (figuresOn() ? civilianPortrait(state) : ''); } catch { portrait = ''; }
     return {
       portrait,
       headline,

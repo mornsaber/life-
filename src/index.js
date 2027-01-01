@@ -25,6 +25,7 @@ import { startExtras, refreshCities } from './ui/views/StartScenariosCard.js';
 import { warmWorld, variantOf } from './modules/industry/IndustryEngine.js';
 import { surpriseOptions, storyMark, outcomeLine } from './ui/PromptCards.js';
 import { installNavHistory } from './ui/NavHistory.js';
+import { setPortraitMode } from './ui/Civilian.js';
 
 const store = new Store();
 const engine = new Engine({ store, rng: new Random(), modules: MODULES });
@@ -48,6 +49,7 @@ function applySettings() {
   engine.keepUndo = Boolean(settings.debugUndo);
   if (!engine.keepUndo) engine.undoStack = [];
   engine.promptBudget = (DECISION_LEVELS[settings.decisions] ?? DECISION_LEVELS.focused).budget;
+  setPortraitMode(settings.portraits);
   renderer.settings = settings;
 }
 applySettings();

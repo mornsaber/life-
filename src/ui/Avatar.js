@@ -4,12 +4,15 @@
  * hat or a bonnet for a well-off life before the 1920s, a diamond for a great fortune — all in
  * the player's skin tone. In uniform, the drawn uniform itself (ui/Uniform.js uniformPortrait),
  * cropped to the head and shoulders: the cap, the rank on the shoulders or sleeves, the badges.
+ * Out of uniform, the drawn figure in the clothes of the day (ui/Civilian.js), unless the player
+ * chose the emoji in Settings.
  */
 import { toned, skinToneOf } from '../modules/people/SkinTone.js';
 import { yearNow } from '../modules/world/Eras.js';
 import { netWorth } from '../core/State.js';
 import { isPope } from '../modules/world/HolySee.js';
 import { uniformPortrait } from './Uniform.js';
+import { civilianPortrait, figuresOn } from './Civilian.js';
 
 const ZWJ = '‍';
 const SIGN = { female: `${ZWJ}♀️`, male: `${ZWJ}♂️` };
@@ -87,6 +90,12 @@ export function avatarHtml(state) {
   // In uniform: the portrait from the drawn uniform (cap, rank and badges), not an emoji.
   const portrait = uniformPortrait(state);
   if (portrait) return `<div class="avatar avatar-in-uniform" title="${state.career?.job?.title ?? ''}">${portrait}${state.royal?.reigning ? '<span class="avatar-hat" aria-hidden="true">👑</span>' : ''}${bottom ? `<span class="avatar-badge" aria-hidden="true">${bottom}</span>` : ''}</div>`;
+  // In your own clothes: the drawn figure (the hat is drawn, so only a crown or a helmet rides on top).
+  const drawn = figuresOn() ? civilianPortrait(state) : '';
+  if (drawn) {
+    const hat = ['👑', '⛪', '⭐', '🪖'].includes(top) ? top : '';
+    return `<div class="avatar avatar-in-uniform avatar-drawn" title="${state.career?.job?.title ?? ''}">${drawn}${hat ? `<span class="avatar-hat" aria-hidden="true">${hat}</span>` : ''}${bottom ? `<span class="avatar-badge" aria-hidden="true">${bottom}</span>` : ''}</div>`;
+  }
   const figure = toned(figureFor(state), skinToneOf(state));
   return `<div class="avatar" title="${state.career?.job?.title ?? ''}"><span class="avatar-figure">${figure}</span>${top ? `<span class="avatar-hat" aria-hidden="true">${top}</span>` : ''}${bottom ? `<span class="avatar-badge" aria-hidden="true">${bottom}</span>` : ''}</div>`;
 }

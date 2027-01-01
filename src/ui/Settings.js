@@ -1,9 +1,9 @@
 /**
  * Player preferences, kept apart from saves (they apply to every life):
- * theme, auto-resolving routine decisions and the debug undo button.
+ * theme, auto-resolving routine decisions, the debug undo button, and drawn or emoji portraits.
  */
 const KEY = 'lifesim.settings';
-export const DEFAULTS = { theme: 'auto', autoResolve: false, debugUndo: false, tips: true, decisions: 'focused', look: 'modern', lang: 'en' };
+export const DEFAULTS = { theme: 'auto', autoResolve: false, debugUndo: false, tips: true, decisions: 'focused', look: 'modern', lang: 'en', portraits: 'figure' };
 
 /** The look: today's cards and dock, or a compact classic list (<html data-look>). */
 export function applyLook(look, doc = globalThis.document) {
