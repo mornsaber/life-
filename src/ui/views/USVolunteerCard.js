@@ -7,6 +7,7 @@ import { esc, button, disclosure } from '../Components.js';
 import { yearNow } from '../../modules/world/Eras.js';
 import { usVolView, losapYears, LOSAP_MONTHLY, juniorEligibility, auxiliaryEligibility } from '../../modules/emergency/USVolunteerLife.js';
 import { alertingFor, apparatusFor } from '../../modules/emergency/USVolunteerHistory.js';
+import { auxiliaryPin } from '../VolunteerBadges.js';
 
 const inUS = (state) => (state.character?.countryId ?? 'US') === 'US';
 
@@ -36,7 +37,7 @@ export function usJoinExtras(state) {
   const out = [];
   if (s.junior) out.push(row('🧒', s.junior.name, `${s.junior.years} yr · your years count when you join at 16`, button('Leave', 'usVolunteer.leaveJunior', { variant: 'small' })));
   else if (juniorEligibility(state).ok) out.push(row('🧒', yearNow(state) < 1972 ? 'Junior Firefighters' : 'Fire Explorers', '14–17 · drill nights at the firehouse · years count toward the company', button('Join', 'usVolunteer.joinJunior', { variant: 'small' })));
-  if (s.auxiliary) out.push(row('🥧', s.auxiliary.name, `${s.auxiliary.years} yr · fairs, the coffee wagon, the banquet`, button('Leave', 'usVolunteer.leaveAuxiliary', { variant: 'small' })));
+  if (s.auxiliary) out.push(row(auxiliaryPin({ ladies: yearNow(state) < 1980, town: String(s.auxiliary.name).split(' Volunteer')[0].toUpperCase() }).replace(/width="40" height="40"/, 'width="28" height="28"'), s.auxiliary.name, `${s.auxiliary.years} yr · fairs, the coffee wagon, the banquet`, button('Leave', 'usVolunteer.leaveAuxiliary', { variant: 'small' })));
   else if (auxiliaryEligibility(state).ok) out.push(row('🥧', yearNow(state) < 1980 ? 'Ladies\' Auxiliary' : 'Fire Department Auxiliary', 'Fairs, the coffee wagon at big fires, the banquet', button('Join', 'usVolunteer.joinAuxiliary', { variant: 'small' })));
   return out.length ? `<ul class="job-board">${out.join('')}</ul>` : '';
 }

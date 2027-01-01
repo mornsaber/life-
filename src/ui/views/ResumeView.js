@@ -18,6 +18,7 @@ import { COUNTRIES } from '../../modules/world/Countries.js';
 import { OFFICES } from '../../modules/politics/index.js';
 import { SERVICES, rankOfMember } from '../../modules/emergency/EmergencyEngine.js';
 import { volunteerInsignia } from '../Insignia.js';
+import { volunteerBadgeOf } from '../VolunteerDress.js';
 import { uniformSvg } from '../Uniform.js';
 import { earnedWings, wingsLine } from '../WornWings.js';
 
@@ -125,7 +126,10 @@ export function resumeView(state) {
     const cc2 = x.countryId ?? cc;
     const idx = x.rankIndex ?? Math.max(0, svc.ranks.findIndex((r) => r.title === x.rankTitle));
     let ins = ''; let fig = '';
-    try { ins = volunteerInsignia(x.serviceId, idx, cc2); } catch { ins = ''; }
+    try { ins = volunteerInsignia(x.serviceId, idx, cc2, x.rankTitle); } catch { ins = ''; }
+    // The unit's badge beside the rank, as a paid service's shield is shown.
+    const vb = volunteerBadgeOf(state, x.serviceId, idx, svc.ranks.length - 1, { cc: cc2, year: x.current ? undefined : yr(state, x.endAge), title: x.rankTitle });
+    if (vb) ins += `<span title="${esc(vb.label)}" style="display:inline-block;vertical-align:middle;margin-left:.15rem">${vb.svg.replace(/width="([\d.]+)" height="([\d.]+)"/, (m, w, h) => `width="${(w * 0.6).toFixed(1)}" height="${(h * 0.6).toFixed(1)}"`)}</span>`;
     try { fig = uniformSvg(state, { volunteer: { serviceId: x.serviceId, rankIndex: idx, cc: cc2, top: svc.ranks.length - 1, year: x.current ? undefined : yr(state, x.endAge) }, small: true }); } catch { fig = ''; }
     const stats = [x.years ? `${x.years} yr${x.years === 1 ? '' : 's'}` : '', x.calls ? `${x.calls.toLocaleString()} calls` : '', x.saves ? `${x.saves} lives saved` : ''].filter(Boolean).join(' · ');
     return `<div style="display:flex;gap:.6rem;align-items:flex-start;margin:.35rem 0">${fig ? `<div style="flex:0 0 auto">${fig}</div>` : ''}<div style="min-width:0"><div>${ins ? `<span style="display:inline-block;vertical-align:middle;margin-right:.25rem">${ins}</span>` : svc.icon} <b>${esc(x.rankTitle || svc.ranks[0].title)}</b> · ${esc(x.unit ?? svc.name)}</div><small class="muted">${span(state, x.startAge, x.endAge)}${stats ? ` · ${stats}` : ''}${x.reason && !x.current ? ` · ${esc(String(x.reason).replace(/\.$/, '').toLowerCase())}` : ''}</small>${rankSteps(state, x.ranks)}</div></div>`;

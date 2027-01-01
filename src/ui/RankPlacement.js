@@ -40,6 +40,7 @@ const ground = (k) => ['army', 'marines'].includes(k.service);
 export const PLACEMENT_RULES = [
   ['officers\' rank on the shoulders (straps, loops, boards, epaulettes), the ranks\' chevrons on both upper sleeves', () => true, (k) => ({ at: k.officer || (!mil(k) && !k.chevron) ? ['shoulder'] : ['sleeve'] })],
   ['a shoulder board or slide is worn on the shoulder, whatever the rank', (k) => k.worn === 'shoulder', () => ({ at: ['shoulder'] })],
+  ['a badge marked for the upper arm is worn there (the Bavarian Feuerwehr\'s, below the arm badge)', (k) => k.worn === 'sleeve', () => ({ at: ['sleeve'] })],
   ['a collar tab or gorget patch is worn on both collar points', (k) => k.worn === 'collar', () => ({ at: ['collar'] })],
   ['cuff lace and rings are worn on both cuffs', (k) => k.worn === 'cuff' || k.mdCuff, () => ({ at: ['cuff'] })],
   ['the Imperial Japanese Army wore rank on shoulder boards until the collar patches of 1938', (k) => k.cc === 'JP' && ground(k) && k.y < 1938 && k.worn === 'collar', () => ({ at: ['shoulder'] })],

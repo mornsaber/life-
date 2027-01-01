@@ -31,6 +31,8 @@
 import { volunteerOutfit } from './Workwear.js';
 import { defByKey, defsFor, placeOf } from '../modules/emergency/abroad/index.js';
 import { yearNow } from '../modules/world/Eras.js';
+import { volunteerBadge, townOfUnit } from './VolunteerBadges.js';
+import { SERVICES } from '../modules/emergency/EmergencyEngine.js';
 
 const GOLD = '#d4a017';
 const SILVER = '#c9ced6';
@@ -120,9 +122,30 @@ export const EMBLEMS = {
 export const emblemSvg = (inner, px = 26) => `<svg class="vol-emblem" viewBox="0 0 20 20" width="${px}" height="${px}" role="img" style="vertical-align:middle">${inner}</svg>`;
 /** An emblem placed on the figure (figure frame), its top-left at x, y, s units wide. */
 const at = (inner, x, y, s = 9) => (inner ? `<g transform="translate(${x} ${y}) scale(${(s / 20).toFixed(3)})">${inner}</g>` : '');
-const breast = (inner, s = 8.6) => at(inner, 65.4, 51, s);
+// Marked, so that a metal badge or a patch can take the place of the plain emblem (volunteerDress).
+const mark = (kind, svg) => (svg ? `<g data-vol-${kind}="1">${svg}</g>` : '');
+const breast = (inner, s = 8.6) => mark('breast', at(inner, 65.4, 51, s));
 const capFront = (inner, s = 7) => at(inner, 60 - s / 2, 22 - s / 2, s);
-const sleeves = (inner, s = 8.4) => `${at(inner, 30.2, 48, s)}${at(inner, 81.4, 48, s)}`;
+const sleeves = (inner, s = 8.4) => mark('sleeve', `${at(inner, 30.2, 48, s)}${at(inner, 81.4, 48, s)}`);
+/** A whole badge (an <svg> with its own size) fitted into a box on the figure, centred. */
+export function fitSvg(svg, x, y, w, h) {
+  const m = /<svg[^>]*\bwidth="([\d.]+)"[^>]*\bheight="([\d.]+)"/.exec(svg ?? '');
+  if (!m) return '';
+  const k = Math.min(w / Number(m[1]), h / Number(m[2]));
+  return `<g transform="translate(${(x + (w - Number(m[1]) * k) / 2).toFixed(2)} ${(y + (h - Number(m[2]) * k) / 2).toFixed(2)}) scale(${k.toFixed(3)})">${svg}</g>`;
+}
+/** Remove every group marked data-vol-<kind> (and what it holds). */
+function strip(html, kind) {
+  let out = String(html ?? '');
+  const open = `<g data-vol-${kind}="1">`;
+  for (let at0 = out.indexOf(open); at0 >= 0; at0 = out.indexOf(open)) {
+    let depth = 0; let k = at0;
+    const re = /<g\b|<\/g>/g; re.lastIndex = at0;
+    for (let m = re.exec(out); m; m = re.exec(out)) { depth += m[0] === '</g>' ? -1 : 1; if (!depth) { k = m.index + 4; break; } }
+    out = out.slice(0, at0) + out.slice(k);
+  }
+  return out;
+}
 
 /* ---- Hats (the headdress frame: the head's top at y≈28) ---- */
 const H = {
@@ -134,7 +157,7 @@ const H = {
   visor: (c, stripe = null) => `<path d="M44 33 Q43 12 60 11 Q77 12 76 33 Z" fill="${c}"/><path d="M47 29 Q60 34 73 29 L72 34 Q60 38 48 34 Z" fill="#c9b16a" opacity=".75"/>${stripe ? `<path d="M44.6 22 Q60 18 75.4 22" stroke="${stripe}" stroke-width="1.6" fill="none"/>` : ''}`,
   /** The Brodie steel helmet (1938–), lettered on the front. */
   brodie: (c, s = '', ink = '#fff') => `<ellipse cx="60" cy="29" rx="20" ry="3.6" fill="${c}"/><path d="M47 29 Q47 16 60 16 Q73 16 73 29 Z" fill="${c}"/>${s ? txt(s, 60, 26, s.length > 2 ? 5 : 7, ink, 800) : ''}`,
-  peaked: (crown, band = crown, badge = '', braid = 0, peak = '#1d1d1d') => `<path d="M41 28 Q60 14 79 28 Q76 31 72 32 H48 Q44 31 41 28 Z" fill="${crown}"/><rect x="48" y="31" width="24" height="5" fill="${band}"/><path d="M48 36 Q60 42 72 36 Z" fill="${peak}"/>${badge ? at(badge, 56.4, 23.4, 7.2) : ''}${[37.4, 39.4].slice(0, braid).map((y) => `<path d="M50 ${y} Q60 ${y + 4} 70 ${y}" stroke="${braid > 2 ? GOLD : SILVER}" stroke-width="1.1" fill="none"/>`).join('')}`,
+  peaked: (crown, band = crown, badge = '', braid = 0, peak = '#1d1d1d') => `<path d="M41 28 Q60 14 79 28 Q76 31 72 32 H48 Q44 31 41 28 Z" fill="${crown}"/><rect x="48" y="31" width="24" height="5" fill="${band}"/><path d="M48 36 Q60 42 72 36 Z" fill="${peak}"/>${badge ? mark('cap', at(badge, 56.4, 23.4, 7.2)) : ''}${[37.4, 39.4].slice(0, braid).map((y) => `<path d="M50 ${y} Q60 ${y + 4} 70 ${y}" stroke="${braid > 2 ? GOLD : SILVER}" stroke-width="1.1" fill="none"/>`).join('')}`,
   side: (c, badge = '') => `<path d="M47 35 L73 35 L70 26 Q60 22 50 27 Z" fill="${c}"/>${badge ? at(badge, 50.5, 27, 5.8) : ''}`,
   ball: (c, badge = '') => `<path d="M47 31 Q47 17 60 17 Q73 17 73 31 Z" fill="${c}"/><path d="M47 29 Q36 30 34 33 Q47 33 52 31 Z" fill="${c}"/>${badge ? at(badge, 56, 20.6, 8) : ''}`,
   hard: (c, badge = '', stripe = null) => `<path d="M45 32 Q45 15 60 14 Q75 15 75 32 Z" fill="${c}"/><rect x="41" y="30" width="38" height="3.4" rx="1.7" fill="${c}"/>${stripe ? `<path d="M45.6 26 Q60 23.6 74.4 26" stroke="${stripe}" stroke-width="1.8" fill="none"/>` : ''}${badge ? at(badge, 56, 18.6, 8) : ''}`,
@@ -163,6 +186,8 @@ const O = {
   /** A rubber turnout coat's clasps (and the long coat drawn by `long`). */
   clasps: (c = '#c9ced6') => [56, 66, 76, 86, 96].map((y) => `<path d="M58 ${y} H64" stroke="${c}" stroke-width="1.6"/>`).join('') + '<path d="M60 46 V104" stroke="rgba(0,0,0,.35)" stroke-width=".8"/>',
   /** Reflective trim on bunker gear (from about 1975; lime-yellow and silver). */
+  /** Triple trim: lime-yellow, silver, lime-yellow (NFPA 1971 gear, from about 1990). */
+  triple: () => `<g opacity=".95">${[[39, 91, 44], [28.6, 81, 11], [80.4, 81, 11], [45, 133, 13], [62, 133, 13]].map(([x, y, w]) => `<rect x="${x}" y="${y}" width="${w}" height="3.6" fill="#d8e03a"/><rect x="${x}" y="${y + 1.2}" width="${w}" height="1.2" fill="#e4e8ee"/>`).join('')}</g>`,
   trim: (c = '#d8e03a') => `<g fill="${c}" opacity=".92"><rect x="39" y="92" width="44" height="2.6"/><rect x="39" y="96" width="44" height="1.2" fill="#d8dde3"/><rect x="28.6" y="82" width="11" height="2.4"/><rect x="80.4" y="82" width="11" height="2.4"/><rect x="45" y="134" width="13" height="2.4"/><rect x="62" y="134" width="13" height="2.4"/></g>`,
   vest: (c, s = '', ink = '#fff') => `<path d="M42 48 L52 46 L56 104 L41 104 Z M78 48 L68 46 L64 104 L79 104 Z" fill="${c}"/><rect x="41" y="84" width="15" height="2.6" fill="#d8dde3"/><rect x="64" y="84" width="15" height="2.6" fill="#d8dde3"/>${s ? txt(s, 47.6, 64, s.length > 4 ? 3 : 3.8, ink) : ''}`,
   tabard: (c, badge = '') => `<path d="M44 46 L76 46 L77 104 L43 104 Z" fill="${c}" stroke="rgba(0,0,0,.1)"/>${badge ? at(badge, 53, 58, 14) : ''}`,
@@ -233,14 +258,15 @@ const out = (o) => ({ kind: 'uniform', buttons: null, rank: 'auto', ...o });
 /* ---- The services ---- */
 function fire(x) {
   const { cc, y, n, name, stateId, i, officer, chief, top } = x;
-  const rankWord = chief ? 'CHIEF' : i >= top - 1 ? 'CAPT' : officer ? 'LT' : n;
+  // The helmet front: the rank for officers, else the company number (Approximation: a probationer's marked "PROBIE", an engineer's "ENG", from the 1950s).
+  const rankWord = chief ? 'CHIEF' : i >= top - 1 ? 'CAPT' : officer ? 'LT' : y >= 1950 && i === 0 ? 'PROBIE' : y >= 1950 && i === 3 ? 'ENG' : n;
   if (cc === 'US' || cc === 'CA') {
     const badge = y >= 1870 ? EMBLEMS.maltese(n, officer ? GOLD : SILVER) : '';
     const emblem = y >= 1870 ? { svg: EMBLEMS.maltese(n, officer ? GOLD : SILVER), label: `Maltese cross, company ${n}${officer ? ' (gold, an officer\'s)' : ''}` } : { svg: EMBLEMS.front(n), label: `Helmet front, company ${n}` };
     if (y < 1900) {
       // The parade and fire shirt of the volunteer companies: red flannel, the bib buttoned on, the belt lettered.
       const front = officer ? WHITE : '#1d1d1d';
-      return out({ coat: '#b3202a', legs: '#1d1d1d', hat: H.usFire('#1d1d1d', front, officer ? '#1d1d1d' : GOLD, chief ? 'CHIEF' : officer ? (i >= top - 1 ? 'FOREMAN' : 'ASST') : n), over: O.bib(n) + O.belt(cc === 'CA' ? 'VOLUNTEER' : `HOSE CO ${n}`), rank: null, emblem, note: `The volunteer fireman's red flannel shirt with its bib front and the company's number, a belt with the company's name, and the leather helmet with its front piece${officer ? ` marked for the ${chief ? 'chief engineer' : 'foreman'}` : ''}.` });
+      return out({ coat: '#b3202a', legs: '#1d1d1d', hat: H.usFire('#1d1d1d', front, officer ? '#1d1d1d' : GOLD, chief ? 'CHIEF' : officer ? (i >= top - 1 ? 'FOREMAN' : 'ASST') : n), over: O.bib(n) + O.belt(cc === 'CA' ? 'VOLUNTEER' : `HOSE CO ${n}`) + breast(y >= 1870 ? badge : EMBLEMS.front(n), 8), rank: null, emblem, note: `The volunteer fireman's red flannel shirt with its bib front and the company's number, a belt with the company's name, and the leather helmet with its front piece${officer ? ` marked for the ${chief ? 'chief engineer' : 'foreman'}` : ''}.` });
     }
     // Lieutenants and up: the officer's white shirt (from the 1950s), the badge in gold, collar brass.
     if (officer && y >= 1950) {
@@ -252,7 +278,7 @@ function fire(x) {
     const ink = chief ? GOLD : officer ? '#1d1d1d' : WHITE;
     if (y < 1975) return out({ coat: '#1d1d1d', legs: '#1d1d1d', long: true, hat: H.usFire(helmet, frontFill, ink, rankWord), over: O.clasps() + breast(badge, 8), rank: null, emblem, note: `The rubber turnout coat with its clasps, three-quarter boots${y < 1930 ? ' pulled up to the hip' : ''}, and the ${y < 1935 ? 'leather' : 'leather or aluminium'} helmet with the company's front piece${officer ? '' : ` (number ${n})`}.` });
     const tan = y >= 1990;
-    return out({ coat: tan ? '#c8a95e' : '#2a2a2a', legs: tan ? '#c8a95e' : '#2a2a2a', long: true, hat: H.usFire(helmet, frontFill, ink, rankWord), over: O.clasps('#555') + O.trim() + breast(badge, 7.4) + O.letters(cc === 'CA' ? 'VFD' : 'VFD', '#e8e03a', 112), rank: null, emblem, note: `Bunker gear: the ${tan ? 'tan PBI' : 'black'} Nomex coat with reflective trim, ${y >= 1985 ? 'SCBA,' : ''} and the helmet in the colour of the rank${helmet === '#e3c21a' ? ' (yellow for a probationer)' : ''}.` });
+    return out({ coat: tan ? '#c8a95e' : '#2a2a2a', legs: tan ? '#c8a95e' : '#2a2a2a', long: true, hat: H.usFire(helmet, frontFill, ink, rankWord), over: O.clasps('#555') + (y >= 1990 ? O.triple() : O.trim()) + breast(badge, 7.4) + O.letters(cc === 'CA' ? 'VFD' : 'VFD', '#e8e03a', 112), rank: null, emblem, note: `Bunker gear: the ${tan ? 'tan PBI' : 'black'} Nomex coat with ${y >= 1990 ? 'triple reflective trim' : 'a reflective band'}, ${y >= 1985 ? 'SCBA,' : ''} and the helmet in the colour of the rank${helmet === '#e3c21a' ? ' (yellow for a probationer)' : ''}.` });
   }
   if (cc === 'GB' || cc === 'IE') {
     if (cc === 'GB' && name === 'Auxiliary Fire Service') return out({ coat: '#141a26', legs: '#141a26', hat: H.brodie('#1d1d1d', 'AFS'), over: O.belt('', '#1d1d1d') + breast(EMBLEMS.crowned('AFS', '#e8e8e8', RED)), buttons: SILVER, emblem: { svg: EMBLEMS.crowned('AFS', '#e8e8e8', RED), label: 'The AFS badge' }, note: 'The Auxiliary Fire Service: the navy tunic, axe belt and steel helmet lettered AFS, and the red AFS badge on the breast. Taxis towed the trailer pumps.' });
@@ -279,7 +305,7 @@ function fire(x) {
     const vic = stateId === 'AU-VIC' && y >= 1944; const nsw = stateId === 'AU-NSW'; const sa = stateId === 'AU-SA';
     const mark = vic ? EMBLEMS.letters('CFA') : nsw && y >= 1997 ? EMBLEMS.flame('RFS') : sa && y >= 1976 ? EMBLEMS.letters('CFS') : EMBLEMS.flame(nsw ? 'BFB' : 'FIRE');
     const emblem = { svg: mark, label: vic ? 'The CFA badge' : nsw && y >= 1997 ? 'The Rural Fire Service badge' : 'The brigade\'s badge' };
-    if (y < 1975) return out({ kind: 'work', coat: '#a08a5a', legs: '#6b5a3a', hat: y < 1950 ? `<ellipse cx="60" cy="31" rx="20" ry="3.4" fill="#7a6a4a"/><path d="M49 31 L50 18 Q60 14 70 18 L71 31 Z" fill="#7a6a4a"/>` : H.hard('#f4f4f4'), over: O.open('#b9a374') + breast(mark), rank: null, emblem, note: 'A bush brigade in its own khaki work clothes, wet hessian bags and knapsack sprays: fire-resistant cloth came later.' });
+    if (y < 1975) return out({ kind: 'work', coat: '#a08a5a', legs: '#6b5a3a', hat: y < 1950 ? `<ellipse cx="60" cy="31" rx="20" ry="3.4" fill="#7a6a4a"/><path d="M49 31 L50 18 Q60 14 70 18 L71 31 Z" fill="#7a6a4a"/>` : H.hard('#f4f4f4'), over: O.open('#b9a374') + breast(mark), rank: officer ? 'shoulder' : null, emblem, note: 'A bush brigade in its own khaki work clothes, wet hessian bags and knapsack sprays: fire-resistant cloth came later.' });
     return out({ kind: 'work', coat: '#e8c21a', legs: '#e8c21a', hat: H.hard(officer ? WHITE : '#e8c21a', '', officer ? RED : null), over: O.trim('#d8dde3') + breast(mark), rank: 'shoulder', emblem, note: `The yellow bushfire overalls (personal protective clothing) and helmet${officer ? ', white with the officer\'s stripe' : ''}.` });
   }
   if (cc === 'JP') {
@@ -369,7 +395,7 @@ function lifeboat(x) {
   const cox = i >= top - 1;
   if (y < 1904) return out({ kind: 'work', coat: '#1d2540', legs: '#1d2540', hat: H.souwester('#2a2a20'), over: O.cork() + (rnli ? at(mark, 51, 89, 8) : ''), rank: null, emblem, note: `The lifeboatman's gansey, a sou'wester and the cork lifejacket${rnli ? ' (Captain Ward\'s pattern, 1854)' : ''}: no one could swim in the sea he went out in.` });
   if (y < 1970) return out({ kind: 'work', coat: '#e2c21a', legs: '#e2c21a', long: true, hat: H.souwester('#e2c21a'), over: O.kapok() + at(mark, 54, 70, 12), rank: null, emblem, note: `Yellow oilskins, sea boots and the kapok lifejacket${cox ? ' — the coxswain\'s is the same as the crew\'s' : ''}.` });
-  return out({ kind: 'work', coat: '#e8c21a', legs: '#e8c21a', hat: H.hard(cox ? WHITE : '#e8c21a', '', cox ? RED : null), over: O.yoke('#f07a1a') + O.trim('#d8dde3') + at(mark, 63, 52, 9), rank: null, emblem, note: `All-weather kit: yellow jacket and salopettes${y >= 1990 ? ' (a drysuit on the inshore boat)' : ''}, the inflatable lifejacket and a helmet${cox ? ', the helm\'s white' : ''}.` });
+  return out({ kind: 'work', coat: '#e8c21a', legs: '#e8c21a', hat: H.hard(i >= 2 ? WHITE : '#e8c21a', '', i >= 3 ? '#1d3f8a' : null), over: O.yoke('#f07a1a') + O.trim('#d8dde3') + at(mark, 63, 52, 9), rank: i >= top ? 'shoulder' : null, emblem, note: `All-weather kit: yellow jacket and salopettes${y >= 1990 ? ' (a drysuit on the inshore boat)' : ''}, the inflatable lifejacket and a helmet${i >= 3 ? ', white with the coxswain\'s blue band' : i === 2 ? ', the helm\'s white' : ''}.` });
 }
 
 function auxiliary(x) {
@@ -461,8 +487,9 @@ function wildland(x) {
   if (cc === 'AU') return fire({ ...x });
   const hard = i >= 4 ? WHITE : '#e8c21a';
   if (y < 1935) return out({ kind: 'work', coat: '#6b6a5a', legs: '#4a4a40', hat: `<ellipse cx="60" cy="31" rx="20" ry="3.4" fill="#6b5a3a"/><path d="M49 31 L50 18 Q60 14 70 18 L71 31 Z" fill="#6b5a3a"/>`, over: O.open('#8a8a7a'), rank: null, emblem, note: 'Work clothes, a felt hat and a shovel: the fire crews before hard hats.' });
-  if (y < 1972) return out({ kind: 'work', coat: '#7a6a4a', legs: '#3a4a5a', hat: H.hard('#8a7a5a'), over: O.open('#8a7a5a') + breast(m, 7), rank: null, emblem, note: 'Denim and work shirts and the tin hat: the crews before fire-resistant cloth.' });
-  return out({ kind: 'work', coat: '#e3c21a', legs: '#3e5b3a', hat: H.hard(hard, '', i === 3 || i === 5 ? RED : i >= top ? GOLD : null), over: breast(m, 7), rank: null, emblem, note: `The yellow Nomex shirt and green trousers; the ${hard === WHITE ? 'white hard hat of a crew boss and above' : 'yellow hard hat of the crew'}${i === 3 ? ', a squad boss\'s stripe' : ''}.` });
+  // (Approximation: the supervisors' white hard hat, and the stripes, from the first hard hats of the 1930s.)
+  if (y < 1972) return out({ kind: 'work', coat: '#7a6a4a', legs: '#3a4a5a', hat: H.hard(i >= 4 ? WHITE : '#8a7a5a', '', { 2: '#1d1d1d', 3: RED, 5: RED }[i] ?? (i >= top ? GOLD : null)), over: O.open('#8a7a5a') + breast(m, 7), rank: null, emblem, note: 'Denim and work shirts and the tin hat: the crews before fire-resistant cloth.' });
+  return out({ kind: 'work', coat: '#e3c21a', legs: '#3e5b3a', hat: H.hard(hard, '', { 2: '#1d1d1d', 3: RED, 5: RED }[i] ?? (i >= top ? GOLD : null)), over: breast(m, 7), rank: null, emblem, note: `The yellow Nomex shirt and green trousers; the ${hard === WHITE ? 'white hard hat of a crew boss and above' : 'yellow hard hat of the crew'}${i === 3 ? ', a squad boss\'s stripe' : ''}.` });
 }
 
 function mrc(x) {
@@ -473,8 +500,69 @@ function mrc(x) {
 const BY_SERVICE = { fire, police, ambulance, auxiliary, sar, cert, redcross, cap, skiPatrol, wildland, mrc };
 
 /**
+ * Dress uniform, for parades, inspections and funerals: the company's Class A, the brigade's
+ * undress tunic, the Feuerwehr's Dienstuniform, the RNLI's station jersey. null: the service wore
+ * its duty dress on parade too (the bush brigades' overalls, the SAR teams' jackets).
+ */
+const PARADE = {
+  fire(x) {
+    const { cc, y, i, top, officer, chief, female } = x;
+    if ((cc === 'US' || cc === 'CA') && y >= 1900) {
+      // Approximation: women in the company's Class A wore the skirt to about 1990.
+      const cap = H.peaked(chief ? WHITE : '#141b30', '#141b30', EMBLEMS.maltese('', officer ? GOLD : SILVER), chief ? 2 : officer ? 1 : 0);
+      return out({ coat: '#141b30', legs: '#141b30', skirt: female && y < 1990, hat: cap, over: O.shirt(WHITE, '#141414') + breast(EMBLEMS.maltese(x.n, officer ? GOLD : SILVER)) + O.belt('', '#141414'), buttons: officer ? GOLD : SILVER, rank: officer ? 'shoulder' : null, note: `The company's Class A for parades, inspections and funerals: the navy tunic, white shirt and black tie, the ${chief ? 'chief\'s white-crowned cap with two rows of gold' : officer ? 'officer\'s cap with its gold band' : 'bell-crowned cap'} and the badge on the breast.` });
+    }
+    if ((cc === 'GB' || cc === 'IE') && y >= 1948) {
+      const crest = EMBLEMS.crowned(cc === 'IE' ? 'FS' : 'FRS', SILVER, '#141a26');
+      return out({ coat: '#141a26', legs: '#141a26', skirt: female && y < 1995, hat: H.peaked(officer && i >= top - 1 ? WHITE : '#141a26', '#141a26', crest, i >= top ? 1 : 0), over: O.shirt(WHITE, '#141414') + breast(crest), buttons: SILVER, rank: 'shoulder', note: 'The undress tunic and peaked cap of the brigade, the rank on the epaulettes: worn for the station\'s open day, inspections and firefighters\' funerals.' });
+    }
+    if ((cc === 'DE' || cc === 'AT') && y >= 1950) {
+      const land = cc === 'AT' ? [RED, '#fff'] : LAND[x.stateId] ?? ['#fff', '#fff'];
+      return out({ coat: '#1d2540', legs: '#1d2540', skirt: female && y < 2000, hat: H.peaked('#1d2540', '#1d2540', EMBLEMS.feuerwehr(land), officer ? 1 : 0), over: O.shirt('#e8eef6', '#1d2540') + sleeves(EMBLEMS.feuerwehr(land), 7), buttons: SILVER, rank: 'shoulder', note: 'The Dienstuniform: the dark blue jacket and Schirmmütze, the Ärmelabzeichen on the left sleeve and the rank on the shoulder, for the Feuerwehrfest, the Florian mass and funerals.' });
+    }
+    return null;
+  },
+  ambulance(x) {
+    const { cc, y, officer, female } = x;
+    if (cc === 'US' && y >= 1950) return out({ coat: '#1f2f4f', legs: '#1f2f4f', skirt: female && y < 1990, hat: H.peaked(officer ? WHITE : '#1f2f4f', '#1f2f4f', EMBLEMS.starOfLife(), officer ? 1 : 0), over: O.shirt(WHITE, '#141414') + breast(EMBLEMS.starOfLife()), buttons: officer ? GOLD : SILVER, rank: officer ? 'shoulder' : 'sleeve', note: 'The squad\'s Class A for the Memorial Day parade and the county convention: navy, the white shirt and tie, the badge and the cap.' });
+    return null;
+  },
+  police(x) {
+    const o = police(x);
+    if (!o || !(x.cc === 'US' || x.cc === 'CA') || x.y < 1946) return o;
+    const white = x.i >= 5;
+    return { ...o, hat: H.peaked('#26344f', '#26344f', EMBLEMS.shield(white ? GOLD : SILVER), white ? 1 : 0), note: `${o.note} On parade, the peaked cap.` };
+  },
+  auxiliary(x) {
+    const { y, name, i, top } = x;
+    if (!/RNLI/.test(name) || y < 1920) return null;
+    return out({ coat: '#1d2540', legs: '#1d2540', hat: H.peaked('#1d2540', '#141414', EMBLEMS.rnli(), i >= top - 1 ? 1 : 0), over: breast(EMBLEMS.rnli()), buttons: null, rank: null, note: `The station's navy jersey and the RNLI cap badge${i >= top - 1 ? ', the cap\'s band for the coxswain and the operations manager' : ''}: for the naming of a new lifeboat, Flag Day and a crewman's funeral.` });
+  },
+};
+
+/** From which rung a service's members are its officers (white shirts, gold badges, rank on the shoulder). */
+const OFFICER_FROM = { fire: 4, ambulance: 4, wildland: 4 };
+
+/** Put the metal badge where the plain emblem was (breast or cap), and the unit's patch on the sleeves. */
+function placeBadge(o, b) {
+  let over = o.over ?? ''; let hat = o.hat ?? '';
+  let placed = false;
+  if (b.at === 'breast' && !o.long && over.includes('data-vol-breast')) { over = `${strip(over, 'breast')}<g data-vol-badge="breast">${fitSvg(b.svg, 64.2, 49.4, 11, 12.8)}</g>`; placed = true; }
+  if (b.at === 'cap' && hat.includes('data-vol-cap')) { hat = `${strip(hat, 'cap')}<g data-vol-badge="cap">${fitSvg(b.svg, 55.8, 22, 8.4, 9.4)}</g>`; placed = true; }
+  const patch = b.patch === 'self' ? b.svg : b.patch;
+  // (Not on a long turnout coat: the patch is the station uniform's.)
+  if (patch && !o.long) {
+    over = strip(over, 'sleeve');
+    over += `<g data-vol-patch="1">${b.patchOn === 'left' ? fitSvg(patch, 81, 46.5, 10, 9.5) : `${fitSvg(patch, 29, 46.5, 10, 9.5)}${fitSvg(patch, 81, 46.5, 10, 9.5)}`}</g>`;
+    placed = true;
+  }
+  return { ...o, over, hat, badge: { svg: b.svg, label: b.label, note: b.note ?? null, worn: placed } };
+}
+
+/**
  * The volunteer's uniform, era by era (see the head of the file). `vol` is the uniform request
- * Uniform.js gets ({ serviceId, rankIndex, top, cc, year, unit }); yNow the game year.
+ * Uniform.js gets ({ serviceId, rankIndex, top, cc, year, unit, title, dress }); yNow the game year.
+ * The outfit carries `badge` ({ svg, label, note, worn }) when the service wore one (ui/VolunteerBadges.js).
  */
 export function volunteerDress(state, vol, yNow) {
   const female = state.character?.gender === 'female';
@@ -483,11 +571,27 @@ export function volunteerDress(state, vol, yNow) {
   try {
     const org = volunteerOrg(state, vol, yNow);
     const i = vol.rankIndex ?? 0;
-    const x = { ...org, i, top, female, officer: i >= Math.max(2, Math.ceil(top / 2)), chief: i >= top };
-    o = BY_SERVICE[vol.serviceId]?.(x) ?? null;
+    const from = top >= 6 && OFFICER_FROM[vol.serviceId] ? OFFICER_FROM[vol.serviceId] : Math.max(2, Math.ceil(top / 2));
+    const x = { ...org, i, top, female, officer: i >= from, chief: i >= top, title: vol.title || (SERVICES[vol.serviceId]?.ranks[i]?.title ?? ''), dress: Boolean(vol.dress) };
+    let place = null;
+    try { place = placeOf(state); } catch { place = null; }
+    const here = place && place.town !== 'your town' ? place.town : '';
+    const member = state.emergency?.[vol.serviceId];
+    let b = null;
+    try { b = volunteerBadge({ ...x, serviceId: vol.serviceId, town: townOfUnit(org.unit) || here, area: place?.area ?? null, joinedAge: member?.joinedAge }); } catch { b = null; }
+    o = (x.dress ? PARADE[vol.serviceId]?.(x) : null) ?? BY_SERVICE[vol.serviceId]?.(x) ?? null;
     if (o?.rank === 'auto') o.rank = x.officer ? 'shoulder' : 'sleeve';
+    if (o && b) o = placeBadge(o, b);
   } catch { o = null; }
   return o ?? volunteerOutfit(vol.serviceId, vol.rankIndex, { y: vol.year ?? yNow, cc: vol.cc ?? state.character?.countryId ?? 'US', female, top });
+}
+
+/** The volunteer's badge on its own, for the service card and the résumé: { svg, label, note, worn } or null. */
+export function volunteerBadgeOf(state, serviceId, rankIndex = 0, top = 6, extra = {}) {
+  try {
+    const o = volunteerDress(state, { serviceId, rankIndex, top, ...extra }, extra.year ?? yearNow(state));
+    return o?.badge ?? null;
+  } catch { return null; }
 }
 
 /** The service's badge on its own, for the service card: { svg, label } or null. */
