@@ -101,7 +101,7 @@ export const CareerModule = {
         ctx.log(`Your employer found out about the ${name} conviction. Formal warning.`, '⚠️', 'warn');
       }
     });
-    bus.on('legal:incarcerated', ({ ctx }) => leaveJob(ctx, 'You were incarcerated', { fired: true }));
+    bus.on('legal:incarcerated', ({ ctx }) => leaveJob(ctx, ctx.state.legal?.incarceration?.facility ? `You were incarcerated at ${ctx.state.legal.incarceration.facility}` : 'You were incarcerated', { fired: true }));
     // Remote workers and transferred employees are re-priced for the new region.
     bus.on('region:changed', ({ ctx, to, toState }) => {
       const job = ctx.state.career.job;

@@ -179,7 +179,7 @@ export function legalView(state) {
       const from = recordCountry(state, r);
       const s = seenWhy(state, r, here);
       const local = r.sealed || r.pardoned ? '' : from === here ? '' : ` ${chip(s.seen ? `Counts here: ${s.why}` : `Not on your record here: ${s.why}`, s.seen ? 'warn' : 'good')}`;
-      return `<li>${flagImg(from) || ''} ${chip(gradeIn(from, r.severity, recordYear(state, r)), r.severity === 'felony' ? 'bad' : r.severity === 'misdemeanor' ? 'warn' : '')} <b>${esc(offenseNameIn(r.offenseId, from, r.name, recordYear(state, r)))}</b>${r.sealed ? ` ${chip(r.vacated ? 'Vacated' : 'Sealed', 'good')}` : ''}${r.pardoned ? ` ${chip('Pardoned', 'good')}` : ''} <small>age ${r.age} — ${esc(r.sentence || 'no sentence')}</small>${local}</li>`;
+      return `<li>${flagImg(from) || ''} ${chip(gradeIn(from, r.severity, recordYear(state, r)), r.severity === 'felony' ? 'bad' : r.severity === 'misdemeanor' ? 'warn' : '')} <b>${esc(offenseNameIn(r.offenseId, from, r.name, recordYear(state, r)))}</b>${r.sealed ? ` ${chip(r.vacated ? 'Vacated' : 'Sealed', 'good')}` : ''}${r.pardoned ? ` ${chip('Pardoned', 'good')}` : ''} <small>age ${r.age} — ${esc(r.sentence || 'no sentence')}${r.facility ? ` · ${esc(r.facility)}` : ''}</small>${local}</li>`;
     }).join('')}</ul>${l.record.some((r) => recordCountry(state, r) !== here) ? `<p class="fine">${esc(sharingNote(state))}</p>` : ''}`
     : empty('Clean record.');
   const seenHere = visibleRecord(state);

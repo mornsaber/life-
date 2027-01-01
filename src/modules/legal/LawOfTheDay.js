@@ -34,6 +34,7 @@ import { release } from './Prison.js';
 import { COUNTRIES } from '../world/Countries.js';
 import { stateOf } from '../life/Regions.js';
 import { statuteIn, statuteOverride, ABOLISHED, SUSPENDED, DECRIMINALIZED, SAME_SEX_MARRIAGE, DIVORCE_FROM, DEBTORS_UNTIL, PROHIBITION } from '../politics/StatuteBook.js';
+import { gulagCamp, maxSecurityPrison } from './prisons/PrisonNames.js';
 
 const cc = (state) => state.character?.countryId ?? 'US';
 const historic = (state) => Boolean(state?.era) && yearNow(state) < PRESENT;
@@ -112,11 +113,9 @@ function periodPrison(state, years) {
   const y = yearNow(state);
   const c = cc(state);
   if (!historic(state) || y >= 1965) return null;
-  if (c === 'GB') return y < 1868 ? (years <= 1 ? 'the county gaol' : 'Newgate Prison') : y < 1900 ? 'Pentonville Prison (the separate system)' : years <= 1 ? 'HM Prison Brixton' : 'HM Prison Wandsworth';
-  if (c === 'US') return y >= 1934 && y < 1963 && years >= 10 ? 'Alcatraz' : y < 1930 ? (years <= 1 ? 'the county workhouse' : 'Sing Sing') : null;
-  if (c === 'FR') return y < 1938 && years >= 8 ? 'the penal colony in French Guiana (Devil\'s Island)' : 'La Santé';
-  if (['RU', 'UA', 'BY', 'KZ', 'GE', 'AM', 'AZ', 'UZ', 'KG', 'TJ', 'TM', 'MD', 'EE', 'LV', 'LT'].includes(c) && y >= 1930 && y < 1960) return years <= 1 ? 'a prison in the city' : 'a Gulag labour camp';
-  if (c === 'AU' && y < 1900) return 'Port Arthur';
+  // The rest are named by place and year in legal/prisons/PrisonNames.js (Newgate, Sing Sing, Alcatraz…).
+  if (c === 'FR' && y < 1938 && years >= 8) return 'the penal colony in French Guiana (Devil\'s Island)';
+  if (['RU', 'UA', 'BY', 'KZ', 'GE', 'AM', 'AZ', 'UZ', 'KG', 'TJ', 'TM', 'MD', 'EE', 'LV', 'LT'].includes(c) && y >= 1930 && y < 1960 && years > 1) return gulagCamp(state, years) ?? 'a Gulag labour camp';
   return null;
 }
 /** Where the convict ships went in a year. */
@@ -257,7 +256,7 @@ export const LawOfTheDayModule = {
       if (rng.chance(inc.deathRow.odds ?? 0.7)) return ctx.die(`Executed by ${inc.deathRow.method} in ${inc.deathRow.where}`);
       delete inc.deathRow;
       inc.yearsLeft = inc.total = transportationHere(state) ? 14 : 25;
-      inc.facility = transportationHere(state) ? `a convict ship to ${penalColony(y)}` : periodPrison(state, 25) ?? 'a convict prison';
+      inc.facility = transportationHere(state) ? `a convict ship to ${penalColony(y)}` : periodPrison(state, 25) ?? maxSecurityPrison(state) ?? 'a convict prison';
       if (transportationHere(state)) { inc.transported = true; ld.transported = { where: penalColony(y), age }; }
       ctx.log(`Reprieved: your sentence of death was commuted to ${transportationHere(state) ? 'transportation for life' : y >= 1948 ? 'life imprisonment' : 'penal servitude for life'}.`, '⚖️', 'good');
     }
@@ -265,7 +264,7 @@ export const LawOfTheDayModule = {
     if (inc?.deathRow && deathPenaltyThen(state) == null && ABOLISHED[cc(state)] && y >= ABOLISHED[cc(state)]) {
       delete inc.deathRow;
       inc.yearsLeft = inc.total = 20;
-      inc.facility = periodPrison(state, 20) ?? 'a maximum-security prison';
+      inc.facility = periodPrison(state, 20) ?? maxSecurityPrison(state) ?? 'a maximum-security prison';
       ctx.log('The death penalty was abolished. Your sentence became life imprisonment.', '⚖️', 'good');
     }
     if (inc?.hardLabour) { ctx.stat('health', -2); ctx.stat('stress', 2); }

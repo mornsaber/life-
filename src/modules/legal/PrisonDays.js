@@ -301,7 +301,7 @@ function riot(ctx, inc) {
   const y = yearNow(state);
   const p = pd(state);
   for (const r of RIOTS) {
-    if (r.year !== y || (p.riots ?? []).includes(r.id) || !r.here(state) || !rngOf(state).chance(r.odds)) continue;
+    if (r.year !== y || (p.riots ?? []).includes(r.id) || !r.here(state) || !rngOf(state).chance(new RegExp(r.facility.replace(/^(the |HM Prison )/, '').split(/[ ,]/)[0]).test(inc.facility ?? '') ? 0.9 : r.odds)) continue;
     (p.riots ??= []).push(r.id);
     inc.facility = r.facility;
     if (r.die && rngOf(state).chance(r.die)) { ctx.die('Killed in the Carandiru massacre'); return true; }

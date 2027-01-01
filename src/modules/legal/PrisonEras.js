@@ -246,13 +246,16 @@ const RIOTS = {
       O('out', '🚪 Give yourself up on the first day', { text: 'You walked out to the officers on the first day, like most of the men. Then you were bussed across the country to whatever prison had a bed.', stress: 6 })] },
 };
 
+/** Whether you are already held in the prison the riot broke out in (its first word: Attica, Strangeways…). */
+const inside = (inc, r) => new RegExp(r.title.split(' ')[0]).test(inc.facility ?? '');
+
 function riots(ctx) {
   const { state } = ctx;
   const inc = state.legal.incarceration;
   const y = yearNow(state);
   const p = pe(state);
   for (const [id, r] of Object.entries(RIOTS)) {
-    if (r.year !== y || p.riots.includes(id) || inc.kind === 'juvenile' || inc.kind === 'federal' || inc.shu || !r.here(state) || !rngOf(state).chance(r.odds)) continue;
+    if (r.year !== y || p.riots.includes(id) || inc.kind === 'juvenile' || inc.kind === 'federal' || inc.shu || !r.here(state) || !rngOf(state).chance(inside(inc, r) ? 0.9 : r.odds)) continue;
     p.riots.push(id);
     inc.facility = r.facility;
     ctx.prompt({ type: 'prisonEras.riot', icon: '🔥', title: r.title, text: r.text, data: { id }, options: r.options.map(({ id: oid, label, tone }) => ({ id: oid, label, ...(tone ? { tone } : {}) })) });

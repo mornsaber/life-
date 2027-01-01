@@ -22,6 +22,7 @@ import { STATES } from '../life/States.js';
 import { deathPenaltyIn } from './JusticeSystem.js';
 import { OFFENSES } from './Offenses.js';
 import { paroleBar, collegeBar } from './PrisonEraRules.js';
+import { maxSecurityPrison } from './prisons/PrisonNames.js';
 
 export const APPEAL_COST = 10000;
 
@@ -185,7 +186,7 @@ export const PrisonActions = {
     }
     if (inc.deathRow && rng.chance(0.5)) {
       delete inc.deathRow;
-      inc.facility = 'a maximum-security prison';
+      inc.facility = maxSecurityPrison(state) ?? 'a maximum-security prison';
       ctx.log('An appeals court threw out your death sentence. You were resentenced to life.', '⚖️', 'good');
       return;
     }
@@ -250,7 +251,7 @@ export function deathRowTick(ctx) {
   const years = state.character.age - row.sentencedAge;
   if (rng.chance(0.03)) {
     delete inc.deathRow;
-    inc.facility = 'a maximum-security prison';
+    inc.facility = maxSecurityPrison(state) ?? 'a maximum-security prison';
     ctx.log('A court found errors at your trial. Your death sentence was commuted to life.', '⚖️', 'good');
     return;
   }

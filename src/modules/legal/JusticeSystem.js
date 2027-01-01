@@ -34,6 +34,7 @@ import { juvenileCourt } from './JuvenileCourt.js';
 import { drugLawHere, corruptionHere } from '../crime/CrimeWorld.js';
 import { yearNow } from '../world/Eras.js';
 import { showResult } from '../life/ResultCards.js';
+import { realFacility, remandJail, deathRowAt, countyOf } from './prisons/PrisonNames.js';
 /** Lawyers' fees follow what people earn, not the price of bread (the cheaper of the two). */
 const feeLevel = (state) => Math.min(priceLevel(state), wageScale(state));
 
@@ -80,19 +81,27 @@ const PRIVATE_FACILITY = ['Crossroads Correctional Center', 'Prairie Correctiona
 
 /** Where you serve: county jail for short terms, a state or federal prison — or a privately run one under contract. */
 export function assignFacility(state, rng, offense, years) {
-  // The prisons of an earlier year (legal/LawOfTheDay.js): Newgate, the convict ships, Sing Sing.
+  // The prisons of an earlier year (legal/LawOfTheDay.js): the convict ships, the bagne, the Gulag.
   const era = HOOKS.facilityEra?.(state, offense, years);
   if (era) return era;
+  const placed = genericFacility(state, rng, offense, years);
+  // The real place by name (legal/prisons/PrisonNames.js): Sing Sing, Rikers Island, HMP Pentonville.
+  const named = realFacility(state, offense, years, placed);
+  return named ? { ...placed, facility: named, generic: placed.facility } : placed;
+}
+function genericFacility(state, rng, offense, years) {
   const j = justiceHere(state);
+  // Private prisons took state prisoners from the mid-1980s (Britain's from 1992, Australia's from 1990).
+  const privateOk = yearNow(state) >= (state.character.countryId === 'US' ? 1985 : 1990);
   if (j) {
     const city = regionOf(state).name.split(',')[0];
     if (years <= 1 || offense.severity === 'misdemeanor') return { facility: j.jail(city), kind: 'jail' };
-    if (j.privatePrisons && rng.chance(j.privatePrisons)) return { facility: `${rng.pick(PRIVATE_FACILITY)} (privately operated)`, kind: 'private' };
+    if (privateOk && j.privatePrisons && rng.chance(j.privatePrisons)) return { facility: `${rng.pick(PRIVATE_FACILITY)} (privately operated)`, kind: 'private' };
     return { facility: j.prison, kind: 'state' };
   }
   if (offense.federal) return { facility: FACILITIES.federal, kind: 'federal' };
-  if (years <= 1 || offense.severity === 'misdemeanor') return { facility: `${regionOf(state).name.split(',')[0]} County Jail`, kind: 'jail' };
-  if (rng.chance(PRIVATE_PRISON_SHARE[stateIdOf(state)] ?? 0)) return { facility: `${rng.pick(PRIVATE_FACILITY)} (privately operated)`, kind: 'private' };
+  if (years <= 1 || offense.severity === 'misdemeanor') return { facility: `${countyOf(state.character.regionId, yearNow(state)) ?? regionOf(state).name.split(',')[0]} County Jail`, kind: 'jail' };
+  if (privateOk && rng.chance(PRIVATE_PRISON_SHARE[stateIdOf(state)] ?? 0)) return { facility: `${rng.pick(PRIVATE_FACILITY)} (privately operated)`, kind: 'private' };
   return { facility: FACILITIES.felony, kind: 'state' };
 }
 
@@ -358,11 +367,14 @@ function sentence(ctx, offenseId, { plea, abroad, factor = 1 }) {
     if (!abroad && !minor && ((capital && !plea && odds > 0 && rng.chance(drugLaw?.death ? odds * 4 : odds)) || fugitive?.deathRow)) {
       inc.deathRow = { state: stateIdOf(state), sentencedAge: state.character.age, ...(state.era && death === 'routine' ? { routine: true } : {}), method: dp.method, where: dp.where };
       inc.yearsLeft = inc.total = 99;
-      inc.facility = `death row in ${dp.where}`;
+      inc.facility = deathRowAt(state, Boolean(offense.federal)) ?? `death row in ${dp.where}`;
       state.legal.record[state.legal.record.length - 1].sentence = 'death sentence';
       ctx.log(`${justiceHere(state) ? 'The court' : 'The jury'} sentenced you to death. You were transferred to ${inc.facility}.`, '⛓️', 'death');
     } else ctx.log(`You were taken into custody at ${facility}.`, '🔒', 'death');
     ctx.emit('legal:incarcerated', { years: prison });
+    // The record remembers where the sentence was served (after the era's and regime's own placements).
+    const served = state.legal.record.at(-1);
+    if (served && state.legal.incarceration?.facility) served.facility = state.legal.incarceration.facility;
   }
   state.legal.probationYears = Math.max(state.legal.probationYears, probation);
 }
@@ -401,7 +413,7 @@ export const JusticeResolvers = {
     else if (optionId === 'bond') { ctx.spend(Math.round(data.bail / 10), 'Bail bondsman\'s fee', { allowDebt: true }); ctx.log('A bondsman put up your bail for a ten per cent fee you will never see again.', '🏦', 'info'); }
     else {
       ctx.stat('happiness', -12);
-      ctx.log('You waited for trial in a county jail cell.', '🔒', 'bad');
+      ctx.log(`You waited for trial in ${remandJail(ctx.state) ?? 'a county jail cell'}.`, '🔒', 'bad');
       if (state.career.job && rng.chance(0.5)) ctx.emit('career:resign', { reason: 'Jailed awaiting trial', fired: true });
     }
     return offerPrompt(ctx, { ...data, custody: optionId === 'custody' });

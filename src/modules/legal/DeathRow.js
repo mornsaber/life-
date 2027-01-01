@@ -32,6 +32,7 @@ import { stateOf } from '../life/Regions.js';
 import { clemencyFrom } from './Clemency.js';
 import { deathPenaltyIn, deathPenaltyHere } from './JusticeSystem.js';
 import { release, DEATH_ROW_YEARS_BEFORE_EXECUTION } from './Prison.js';
+import { maxSecurityPrison } from './prisons/PrisonNames.js';
 
 export const FURMAN_YEAR = 1972;
 export const DNA_FROM = { US: 1989, GB: 1997, CA: 1992, AU: 2000, IE: 1993, NZ: 2020 };
@@ -61,7 +62,7 @@ function commuteToLife(ctx, text) {
   const inc = ctx.state.legal.incarceration;
   delete inc.deathRow;
   inc.yearsLeft = inc.total = 20;
-  inc.facility = 'a maximum-security prison';
+  inc.facility = maxSecurityPrison(ctx.state) ?? 'a maximum-security prison';
   ctx.log(text, '⚖️', 'good');
   ctx.stat('happiness', 10);
 }

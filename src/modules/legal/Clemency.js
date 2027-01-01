@@ -26,6 +26,7 @@ import { OFFENSES } from './Offenses.js';
 import { stateOf } from '../life/Regions.js';
 import { STATES } from '../life/States.js';
 import { statuteIn, statuteOverride, REHAB_FROM } from '../politics/StatuteBook.js';
+import { maxSecurityPrison } from './prisons/PrisonNames.js';
 
 export const SEAL_COST = 1200;
 export const PARDON_WAIT = 5;
@@ -160,7 +161,7 @@ export const ClemencyActions = {
       if (rng.chance(0.03)) {
         const who = clemencyFrom(state, inc.deathRow);
         delete inc.deathRow;
-        inc.facility = 'a maximum-security prison';
+        inc.facility = maxSecurityPrison(state) ?? 'a maximum-security prison';
         return ctx.log(`${who} granted clemency and commuted your sentence to life.`, '🕊️', 'good');
       }
       return ctx.log(`Your clemency petition to ${clemencyFrom(state, inc.deathRow).replace(/^The/, 'the')} was denied.`, '🕊️', 'bad');

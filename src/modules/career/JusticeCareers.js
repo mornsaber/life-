@@ -21,6 +21,11 @@ import { currentCountry } from '../../core/Locale.js';
 import { stateIdOf } from '../life/Regions.js';
 import { offenseName } from '../legal/Offenses.js';
 import justicePack, { NO_BAIL_STATES, PRIVATE_POLICE_STATE_NAMES } from '../content/packs/careers-justice.js';
+import { setSiteNamer } from './Employers.js';
+import { correctionsSite } from '../legal/prisons/PrisonNames.js';
+
+// A corrections officer works at a named jail or prison: the same ones the courts send people to.
+setSiteNamer(correctionsSite);
 
 export { NO_BAIL_STATES, PRIVATE_POLICE_STATE_NAMES };
 

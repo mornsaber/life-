@@ -88,11 +88,17 @@ const tests = {
   },
   'period prisons: Newgate, Sing Sing, Alcatraz'() {
     const { engine, state } = grown('GB', 1860, 30);
-    assert.match(assignFacility(state, engine.rng, { severity: 'misdemeanor' }, 1).facility, /gaol/);
-    const us = grown('US', 1950, 30);
-    assert.equal(assignFacility(us.state, us.engine.rng, { severity: 'felony' }, 15).facility, 'Alcatraz');
+    assert.match(assignFacility(state, engine.rng, { severity: 'misdemeanor' }, 1).facility, /Gaol|House of Correction|Newgate|Bridewell/);
+    // Alcatraz took the federal prisoners judged the most dangerous, 1934–63: never a state felon.
+    let alcatraz = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const us = grown('US', 1950, 30 + (seed % 5), {}, seed);
+      if (/Alcatraz/.test(assignFacility(us.state, us.engine.rng, { severity: 'felony', federal: true, violent: true }, 30).facility)) alcatraz++;
+      assert.doesNotMatch(assignFacility(us.state, us.engine.rng, { severity: 'felony' }, 15).facility, /Alcatraz/);
+    }
+    assert.ok(alcatraz >= 1, 'some lifers went to the Rock');
     const now = grown('US', 2010, 30);
-    assert.doesNotMatch(assignFacility(now.state, now.engine.rng, { severity: 'felony' }, 15).facility, /Alcatraz/);
+    assert.doesNotMatch(assignFacility(now.state, now.engine.rng, { severity: 'felony', federal: true }, 30).facility, /Alcatraz/);
   },
   'debtors\' prison for unpaid debts'() {
     let jailed = 0;
