@@ -16,7 +16,8 @@
  *
  * state.character.style = { prefix: 'Sir' | 'Dame' | 'Lord' | 'Baroness' | ..., peerage: 'Baron Smith, of Leeds' }
  */
-import { usedPrefix, baronetLetters } from './BoughtTitles.js';
+import { usedPrefix, baronetLetters, createBaronetcy } from './BoughtTitles.js';
+import { standingFor, isOrderKnight, isKnightBachelor, HONORARY_KNIGHT, honoursListName } from './HonoursRules.js';
 import { withTitle, professionalTitle, knightlyHere } from './Titles.js';
 import { addHonor, netWorth, hasFelony } from '../../core/State.js';
 import { COUNTRIES, isCitizen } from './Countries.js';
@@ -311,21 +312,24 @@ function fromLadder(ctx, cc, orders, offer) {
   const score = eminence(state);
   const home = state.character.countryId ?? 'US';
   // A foreigner who has made a mark here can be given an honorary award — no title, no prefix, once.
-  // (A dominion's people on the British list were British subjects, not foreigners.)
-  if (cc === home && !isCitizen(state, cc)) {
-    const t = orders.tiers[Math.min(1, orders.tiers.length - 1)];
-    if (heldTiers(state, cc).length || score < t.min + 30 || !rng.chance(0.12)) return null;
-    const name = `${tierName(t, state.character.gender)} (honorary)`;
-    addHonor(state, { id: `order.${cc}.${t.id}.hon`, source: 'order', country: cc, tier: t.id, name, icon: '🎗️', ribbon: t.ribbon, precedence: 6, prestige: t.min / 3, citation: 'An honorary award to a foreign national, for services to the country.' });
-    ctx.log(`You were made an honorary ${name.replace(' (honorary)', '')} — the country's thanks to a foreigner who made a difference here.`, '🎗️', 'honor');
-    return t;
+  // (A dominion's people on the British list were British subjects, not foreigners: HonoursRules.js.)
+  const standing = standingFor(state, cc);
+  if (standing === 'honorary') {
+    if (cc !== home && cc !== 'GB') return null;
+    if (heldTiers(state, cc).length) return null;
+    // The grade the standing earns, a step below a citizen's: at least the order's second grade.
+    const second = orders.tiers[Math.min(1, orders.tiers.length - 1)];
+    const t = orders.tiers.filter((x) => !x.peer && !x.hereditary && score >= x.min + 30 && orders.tiers.indexOf(x) >= orders.tiers.indexOf(second)).at(-1);
+    if (!t || !rng.chance(0.12)) return null;
+    return awardHonorary(ctx, cc, t, orders.tiers);
   }
   // Appointed at the highest grade your standing earns, above any you already hold.
-  const held = heldTiers(state, cc);
+  // A man knighted in an order of chivalry is not made a Knight Bachelor after it; a baronet's title is already his.
+  const held = [...heldTiers(state, cc), ...(cc === 'GB' && state.character.gender !== 'female' && (isOrderKnight(state) || isKnightBachelor(state)) ? ['knight'] : [])];
   const top = Math.max(-1, ...held.map((id) => orders.tiers.findIndex((x) => x.id === id)));
   // Knighthoods in the order only while the government allows them.
-  const open = (t) => !t.knighthood || knighthoodsOn(state, cc);
-  const next = [...orders.tiers].reverse().find((t, i) => open(t) && orders.tiers.length - 1 - i > top && score >= t.min && (!t.peer || orders.tiers.length - 1 - i === top + 1 || !orders.tiers.slice(top + 1).some((x) => !x.peer && score >= x.min)));
+  const open = (t) => (!t.knighthood || knighthoodsOn(state, cc)) && !(standing === 'noTitles' && titular(t, state.character.gender)) && !(t.hereditary && !t.peer && state.character.baronetcy);
+  const next = [...orders.tiers].reverse().find((t, i) => open(t) && orders.tiers.length - 1 - i > top && score >= t.min && (!t.peer || orders.tiers.length - 1 - i === top + 1 || !orders.tiers.slice(top + 1).some((x) => !x.peer && open(x) && score >= x.min)));
   if (!next || !rng.chance(0.3)) return null;
   // Only the very top of public life sits in the Lords.
   if (next.peer && !(state.politics?.history ?? []).concat(state.politics?.office ? [state.politics.office] : []).some((h) => (OFFICES[h.officeId ?? h.id]?.level ?? 0) >= 4) && score < next.min + 60) return null;
@@ -405,10 +409,20 @@ function servicesTo(state) {
   return 'the community';
 }
 
-export function award(ctx, cc, t, order = ORDERS[cc]?.tiers ?? [], orderName) {
+export function award(ctx, cc, t, order = ORDERS[cc]?.tiers ?? [], orderName, { list } = {}) {
   const { state } = ctx;
   const gender = state.character.gender;
+  // A foreign national is given an honorary award (no title); a subject whose government objects to titles, none with one.
+  const standing = standingFor(state, cc);
+  if (standing === 'honorary') return awardHonorary(ctx, cc, t, order, orderName);
+  if (standing === 'noTitles' && titular(t, gender)) return null;
+  // Knight Bachelor is for those knighted outside the orders: not for a knight of one, nor twice.
+  if (cc === 'GB' && t.id === 'knight' && gender !== 'female' && !orderOf(cc, t, orderName, gender) && (isOrderKnight(state) || isKnightBachelor(state))) return null;
+  // A baronetcy is one to a family line, and not for a peer or a royal.
+  const baronet = t.hereditary && !t.peer;
+  if (baronet && (state.character.baronetcy || state.character.peerage || state.royal)) return null;
   const name = tierName(t, gender);
+  const gazette = list ?? honoursListName(state, cc, { sovereign: sovereign(state, cc) });
   const g = gradeInfo(cc, t, order);
   g.investiture = g.investiture.replace('{sovereign}', sovereign(state, cc) ?? 'the head of state').replace(/\{palace\}/g, CROWNS[cc]?.palace ?? 'the palace');
   // A promotion within the order: the new grade replaces the old one (other orders are kept).
@@ -419,21 +433,55 @@ export function award(ctx, cc, t, order = ORDERS[cc]?.tiers ?? [], orderName) {
   const lower = ord ? state.honors.filter((h) => h.source === 'order' && h.country === cc && rank(h) >= 0 && rank(h) < g.idx && h.order === ord) : [];
   const promotedFrom = lower.length ? lower.at(-1).name : null;
   if (lower.length) state.honors = state.honors.filter((h) => !lower.includes(h));
-  const post = tierPost(t, gender);
-  if (addHonor(state, { id: `order.${cc}.${t.id}`, source: 'order', country: cc, tier: t.id, order: ord, grade: ord ? order.filter((x) => orderOf(cc, x, orderName, gender) === ord).indexOf(t) : null, name, post, insignia: g.insignia, icon: g.icon, ribbon: gradeRibbon(t, g.level), device: g.level >= 0.99 && order.length >= 3 && !t.peer ? '✦' : null, precedence: 5 - g.level, prestige: Math.round(t.min / 2), citation: `For services to ${servicesTo(state)}. Invested ${g.investiture}; ${g.insignia}${post ? `; the letters ${post} after your name` : ''}.` }) === false) return null;
+  // A baronet's letters (Bt) come with the baronetcy itself, which passes on: BoughtTitles.js.
+  const post = baronet ? null : tierPost(t, gender);
+  if (addHonor(state, { id: `order.${cc}.${t.id}`, source: 'order', country: cc, tier: t.id, order: ord, grade: ord ? order.filter((x) => orderOf(cc, x, orderName, gender) === ord).indexOf(t) : null, name, post, insignia: g.insignia, icon: g.icon, ribbon: gradeRibbon(t, g.level), device: g.level >= 0.99 && order.length >= 3 && !t.peer ? '✦' : null, precedence: 5 - g.level, prestige: Math.round(t.min / 2), ...(gazette ? { list: gazette } : {}), citation: `${gazette ? `In ${gazette}, f` : 'F'}or services to ${servicesTo(state)}. Invested ${g.investiture}; ${g.insignia}${post ? `; the letters ${post} after your name` : ''}.` }) === false) return null;
   const prefix = tierPrefix(t, gender);
   if (t.peer) {
     // A life barony: a seat in the Lords for life (Peerage.js). A hereditary peer keeps the higher title.
     const city = REGIONS[state.character.regionId]?.name?.split(',')[0] ?? COUNTRIES[cc]?.capital ?? 'London';
     if (!state.character.peerage) grantPeerage(ctx, { rank: 'baron', place: city, kind: t.hereditary ? 'hereditary' : 'life', seat: true });
     else if (!state.character.peerage.retiredLords) state.character.peerage.seat = true;
-  } else if (prefix && !state.character.peerage && !state.royal && ownHonour(state, { country: cc })) state.character.style = { ...(state.character.style ?? {}), prefix };
+  } else if (baronet) createBaronetcy(ctx, 'conferred');
+  else if (prefix && !state.character.peerage && !state.royal) state.character.style = { ...(state.character.style ?? {}), prefix };
   // Standing that comes with it: a higher grade opens more doors.
   if (state.politics) state.politics.recognition = Math.min(100, (state.politics.recognition ?? 0) + Math.round(3 + g.level * 9));
   ctx.log(t.peer
     ? `You were ${t.hereditary ? 'raised to the peerage' : 'created a life peer'}: ${state.character.style.peerage}. You took your seat in the House of Lords.${t.hereditary ? ' The title will pass to your eldest son.' : ''}`
-    : `${promotedFrom ? `You were promoted within the order, from ${promotedFrom} to ${name}` : `You were appointed ${name}`}, invested ${g.investiture}.${prefix && !ownHonour(state, { country: cc }) ? ' It is honorary: as a foreign national you use no title and no letters from it.' : prefix && ['Sir', 'Dame'].includes(prefix) && !state.royal && !state.character.peerage ? ` You are now ${styledName(state)}.` : post ? ` You may now write ${post} after your name.` : ''}`, g.icon, 'honor');
+    : baronet ? `You were created a baronet${gazette ? ` in ${gazette}` : ''}: ${styledName(state)}, Bt. It is an hereditary title but not a peerage (no seat in the Lords), and it will pass to your heir male.`
+      : `${promotedFrom ? `You were promoted within the order, from ${promotedFrom} to ${name}` : `You were appointed ${name}`}${gazette ? ` in ${gazette}` : ''}, invested ${g.investiture}.${prefix && ['Sir', 'Dame'].includes(prefix) && !state.royal && !state.character.peerage ? ` You are now ${styledName(state)}.` : post ? ` You may now write ${post} after your name.` : ''}`, g.icon, 'honor');
   ctx.stat('happiness', Math.round(4 + g.level * 8));
+  return t;
+}
+
+/**
+ * An honorary appointment for a foreign national: the order's grade without its title. In place of
+ * a knighthood the British give an honorary KBE (or DBE), never a Knight Bachelor; no peerage or
+ * baronetcy at all. Honorary British awards carry no "Sir" or "Dame", but their letters may be used;
+ * they are presented by the ambassador (or high commissioner) where the recipient lives abroad.
+ */
+export function awardHonorary(ctx, cc, t, tiers = ORDERS[cc]?.tiers ?? [t], orderName) {
+  const { state } = ctx;
+  const gender = state.character.gender;
+  const female = gender === 'female';
+  if (t.peer || t.hereditary) return null;
+  const bachelor = cc === 'GB' && t.id === 'knight';
+  const hk = HONORARY_KNIGHT[female ? 'female' : 'male'];
+  const rawOrd = bachelor ? HONORARY_KNIGHT.order : orderOf(cc, t, orderName, gender);
+  const ord = rawOrd && typeof rawOrd === 'object' ? rawOrd[female ? 'female' : 'male'] ?? null : rawOrd;
+  const grade = bachelor ? HONORARY_KNIGHT.grade : ord ? tiers.filter((x) => orderOf(cc, x, orderName, gender) === ord).indexOf(t) : -1;
+  const base = (bachelor ? hk.name : tierName(t, gender)).replace(/^Honorary /, '');
+  const post = bachelor ? hk.post : tierPost(t, gender);
+  const id = `order.${cc}.${bachelor ? 'kbe' : t.id}.hon`;
+  if (state.honors.some((h) => h.id === id)) return null;
+  const g = gradeInfo(cc, t, tiers);
+  const home = state.character.countryId ?? 'US';
+  const by = home === cc ? g.investiture.replace('{sovereign}', sovereign(state, cc) ?? 'the head of state').replace(/\{palace\}/g, CROWNS[cc]?.palace ?? 'the palace')
+    : cc === 'GB' ? `by the British ${COUNTRIES[home]?.commonwealth ? 'High Commissioner' : 'Ambassador'}` : `by the ambassador of ${COUNTRIES[cc]?.name ?? 'the country'}`;
+  const letters = cc === 'GB' && post;
+  if (addHonor(state, { id, source: 'order', country: cc, tier: bachelor ? 'kbe' : t.id, order: ord, ...(ord && grade >= 0 ? { grade } : {}), honorary: true, name: `Honorary ${base}`, post: post || null, insignia: g.insignia, icon: '🎗️', ribbon: gradeRibbon(t, g.level), precedence: 5.5 - g.level, prestige: Math.round(t.min / 3), citation: `An honorary award to a foreign national, for services to ${cc === home ? 'the country' : 'relations with it'}. Presented ${by}.` }) === false) return null;
+  ctx.log(`You were made an honorary ${base.replace(/ \([A-Z]{2,5}\)$/, '')}, presented ${by}. As a foreign national you are not styled ${female ? 'Dame' : 'Sir'}${letters ? `, but you may write ${post} after your name` : ' and use no letters from it'}.`, '🎗️', 'honor');
+  ctx.stat('happiness', 4);
   return t;
 }
 
@@ -452,7 +500,7 @@ const letterRank = (post) => { const i = LETTER_ORDER.indexOf(post); return i < 
 const LETTER_SOURCES = [];
 export const registerLetters = (fn) => { LETTER_SOURCES.push(fn); };
 /** May you use this honour's letters? Your own country's, and the Crown's for a British subject or a citizen of a realm; a foreigner's honorary award carries none. */
-const ownHonour = (state, h) => !h.country || isCitizen(state, h.country) || (h.country === 'GB' && (state.character.citizenships ?? [state.character.countryId]).some((c) => ['GB', 'CA', 'AU', 'NZ', 'JM', 'BS', 'BB', 'BZ', 'PG', 'SB', 'TV', 'GD', 'LC', 'VC', 'AG', 'KN'].includes(c) || COUNTRIES[c]?.commonwealth));
+const ownHonour = (state, h) => !h.country || (h.honorary && h.country === 'GB') || isCitizen(state, h.country) || (h.country === 'GB' && (state.character.citizenships ?? [state.character.countryId]).some((c) => ['GB', 'CA', 'AU', 'NZ', 'JM', 'BS', 'BB', 'BZ', 'PG', 'SB', 'TV', 'GD', 'LC', 'VC', 'AG', 'KN'].includes(c) || COUNTRIES[c]?.commonwealth));
 
 /** Post-nominal letters, in their order of precedence. */
 export function postNominals(state) {
@@ -582,18 +630,21 @@ export function chivalryList(ctx, { royalGift = false, offer = false } = {}) {
   const orders = chivalryAt(state);
   if (!orders || state.character.age < 21 || hasFelony(state) || state.legal.incarceration || state.royal?.reigning) return null;
   const score = eminence(state) + (state.royal ? (state.royal.reigning ? 250 : state.royal.line === 1 ? 160 : 90) : 0);
+  // A foreign national is not on the British list (ForeignAwards.js decorates them); titles only for a full subject.
+  const standing = standingFor(state, cc);
+  if (standing === 'honorary' && !state.royal) return null;
   for (const o of orders) {
     if (!o.eligible(state) || (royalGift && !o.gift)) continue;
     const held = state.honors.filter((h) => h.source === 'order' && h.country === cc).map((h) => o.tiers.findIndex((t) => t.id === h.tier)).filter((i) => i >= 0);
     if ((state.honoursDeclined ?? []).some((d) => d.cc === cc && d.public && o.tiers.some((t) => t.id === d.tier))) continue;
     const top = Math.max(-1, ...held);
-    const next = [...o.tiers].reverse().find((t, i) => o.tiers.length - 1 - i > top && score >= t.min);
+    const next = [...o.tiers].reverse().find((t, i) => o.tiers.length - 1 - i > top && score >= t.min && !(standing === 'noTitles' && titular(t, state.character.gender)));
     if (!next || (!royalGift && !rng.chance(0.25)) || declinedRecently(state, cc, next)) continue;
     if (offer && !royalGift && titular(next, state.character.gender)) return offerHonour(ctx, cc, next, o.id);
     const t = award(ctx, cc, next, o.tiers, o.name);
     // Knights of these orders are styled Sir or Dame — unless a peer or royal already.
     const prefix = tierPrefix(next, state.character.gender);
-    if (prefix && !state.character.peerage && !state.royal) state.character.style = { ...(state.character.style ?? {}), prefix };
+    if (t && prefix && !state.character.peerage && !state.royal) state.character.style = { ...(state.character.style ?? {}), prefix };
     return t;
   }
   return null;

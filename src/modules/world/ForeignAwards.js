@@ -15,7 +15,8 @@
  * benefactors and friends, and to heads of state on a state visit), NATO's Meritorious Service
  * Medal, the Charlemagne Prize for services to European unity, and the Nobel Peace Prize.
  */
-import { ORDERS, tierName, eminence } from './Honours.js';
+import { ORDERS, tierName, eminence, titular } from './Honours.js';
+import { HONORARY_KNIGHT } from './HonoursRules.js';
 import { wageScale } from '../economy/EraEconomy.js';
 import { ordersAt } from './HonoursOfTheDay.js';
 import { yearNow as yearOf } from './Eras.js';
@@ -68,7 +69,10 @@ function suitors(state) {
 export function awardForeign(ctx, s) {
   const { state } = ctx;
   const own = ordersAt(s.cc, yearOf(state))?.ladder ?? ORDERS[s.cc];
-  const tiers = (own?.tiers ?? []).filter((t) => !t.peer && !t.knighthood && !t.hereditary && !t.only);
+  // No titles for a foreigner: in place of a British knighthood (a Knight Bachelor) an honorary KBE or DBE.
+  const kbe = { name: { male: HONORARY_KNIGHT.male.name.replace(/^Honorary /, ''), female: HONORARY_KNIGHT.female.name.replace(/^Honorary /, '') }, post: { male: 'KBE', female: 'DBE' }, prefix: undefined, order: HONORARY_KNIGHT.order };
+  const tiers = (own?.tiers ?? []).filter((t) => !t.peer && !t.knighthood && !t.hereditary && !t.only)
+    .map((t) => (s.cc === 'GB' && t.id === 'knight' ? { ...t, ...kbe, id: 'kbe' } : t)).filter((t) => !titular(t, state.character.gender));
   if (!tiers.length) return false;
   const e = eminence(state) + (state.royal?.reigning ? 300 : state.royal ? 120 : 0);
   let idx = tiers.findLastIndex((t) => e >= t.min * 0.9);
