@@ -56,11 +56,35 @@ OUTFIT_TYPES.vory ??= {
 OUTFIT_TYPES.family.name = (rng) => `the ${italianSurname(rng)} family`;
 // Street gangs by the names of their day: no Bloods in 1900.
 let namingYear = 2026;
-OUTFIT_TYPES.gang.name = (rng) => (namingYear < 1940
-  ? `the ${rng.pick(['Bowery', 'Wharf', 'Canal Street', 'Mill Street', 'Market Street', 'Dockside'])} ${rng.pick(['Boys', 'Gang', 'Rats', 'Dusters', 'Hounds'])}`
-  : namingYear < 1970
-    ? `the ${rng.pick(['Eastside', 'Westside', 'Avenue', 'Harbor', 'Southside'])} ${rng.pick(['Lords', 'Counts', 'Aces', 'Dragons', 'Knights'])}`
-    : `the ${rng.pick(['Eastside', 'Westside', 'Southside', 'North End', 'Harbor', 'Avenue'])} ${rng.pick(['Kings', 'Bloods', 'Crew', 'Boys', 'Disciples', 'Lords'])}`);
+let namingCountry = 'US';
+const ENGLISH = new Set(['US', 'GB', 'IE', 'CA', 'AU', 'NZ']);
+const SPANISH = new Set(['MX', 'CO', 'ES', 'AR', 'CL', 'PE', 'VE', 'CU']);
+/**
+ * A street gang's name in its country's words and its day's fashion. Approximations: the
+ * neighbourhoods are typical, not real gangs; Rio's capoeira maltas (Nagoas and Guaiamuns) ran the
+ * streets to the 1890s; the Paris "Apaches" of the Belle Époque; Berlin's Ringvereine, 1890–1933.
+ */
+function gangName(rng) {
+  const y = namingYear; const c = namingCountry;
+  if (ENGLISH.has(c)) {
+    const old = c === 'US' ? ['Bowery', 'Wharf', 'Canal Street', 'Five Points', 'Market Street', 'Dockside'] : c === 'GB' || c === 'IE' ? ['Elephant', 'Old Nichol', 'Dockside', 'Market Street', 'Scuttler', 'Canal Street'] : ['Rocks', 'Wharf', 'Market Street', 'Dockside', 'Push', 'Canal Street'];
+    if (y < 1940) return `the ${rng.pick(old)} ${rng.pick(['Boys', 'Gang', 'Rats', 'Dusters', 'Hounds'])}`;
+    if (y < 1970) return `the ${rng.pick(['Eastside', 'Westside', 'Avenue', 'Harbor', 'Southside'])} ${rng.pick(['Lords', 'Counts', 'Aces', 'Dragons', 'Knights'])}`;
+    return `the ${rng.pick(['Eastside', 'Westside', 'Southside', 'North End', 'Harbor', 'Avenue'])} ${rng.pick(c === 'US' ? ['Kings', 'Bloods', 'Crew', 'Boys', 'Disciples', 'Lords'] : ['Crew', 'Boys', 'Firm', 'Mob', 'Lot'])}`;
+  }
+  if (c === 'BR' || c === 'PT') {
+    if (c === 'BR' && y < 1900) return `the ${rng.pick(['Nagoas', 'Guaiamuns'])} capoeira malta of ${rng.pick(['Santana', 'Saúde', 'Lapa', 'Cidade Nova', 'São José'])}`;
+    return `the ${rng.pick(['Morro do Pinto', 'Gamboa', 'Lapa', 'Madureira', 'Saúde', 'Alfama', 'Mouraria'])} ${rng.pick(y < 1970 ? ['malandros', 'turma', 'bando'] : ['crew', 'bonde', 'turma'])}`;
+  }
+  if (SPANISH.has(c)) return `the ${rng.pick(y < 1950 ? ['barrio', 'arrabal', 'puerto', 'mercado'] : ['barrio', 'colonia', 'comuna', 'población'])} ${rng.pick(['banda', 'pandilla', 'gang'])} of ${rng.pick(['San Juan', 'La Merced', 'El Puerto', 'Santa Ana', 'La Candelaria', 'Tepito'])}`;
+  if (c === 'FR' || c === 'BE') return y < 1920 ? `the Apaches of ${rng.pick(['Belleville', 'Charonne', 'La Villette', 'Montmartre', 'Ménilmontant'])}` : `the ${rng.pick(['Belleville', 'Pigalle', 'Barbès', 'La Goutte-d\'Or', 'Saint-Denis'])} bande`;
+  if (c === 'DE' || c === 'AT') return y >= 1890 && y < 1933 ? `the Ringverein "${rng.pick(['Immertreu', 'Felsenfest', 'Treue Freunde', 'Norden', 'Hand in Hand'])}"` : `the ${rng.pick(['Wedding', 'Kreuzberg', 'St. Pauli', 'Neukölln', 'Moabit'])} Bande`;
+  if (c === 'NL') return `the ${rng.pick(['Jordaan', 'Zeedijk', 'Pijp', 'Katendrecht'])} bende`;
+  if (c === 'RU' || c === 'UA') return `the ${rng.pick(['Khitrovka', 'Moldavanka', 'Ligovka', 'Sukharevka', 'Podol'])} ${rng.pick(['gang', 'shpana', 'band'])}`;
+  return `the ${rng.pick(['Harbour', 'Market', 'Old Town', 'Riverside', 'Station', 'Bazaar'])} gang`;
+}
+// Street gangs by the names of their day and country: no Bloods in 1900, no Bowery in Rio.
+OUTFIT_TYPES.gang.name = (rng) => gangName(rng);
 
 /* ------------------------------------------------------------------ */
 /* Who runs what, when                                                 */
@@ -109,6 +133,7 @@ export function outfitTypesIn(c, y) {
 UNDERWORLD_HOOKS.types = (state, c) => {
   const y = currentYear(state);
   namingYear = y;
+  namingCountry = c ?? 'US';
   const listed = outfitTypesIn(c, y);
   if (listed) return listed;
   // Elsewhere: no motorcycle clubs before 1948, no cartels before the 1970s.
@@ -282,6 +307,7 @@ function eraShift(ctx, rng) {
     const share = big ? Math.min(big.territory - 5, rng.int(8, 18)) : 100;
     if (big) big.territory -= Math.max(0, share);
     namingYear = currentYear(state);
+    namingCountry = cc(state) ?? 'US';
     setNameCountry(cc(state));
     const id = `uw${Object.keys(u.outfits).length + 1}`;
     const boss = randomName(rng, 'male');
