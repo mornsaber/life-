@@ -9,6 +9,7 @@
 import { netWorth } from '../../core/State.js';
 import { Random } from '../../core/Random.js';
 import { priceLevel } from '../world/Countries.js';
+import { yearNow } from '../world/Eras.js';
 
 const people = (s) => s.people?.list ?? [];
 const jobs = (s) => [...(s.career?.history ?? []), s.career?.job].filter(Boolean);
@@ -54,6 +55,16 @@ export function offers(state) {
   return rng.shuffle([...pool]).slice(0, 3);
 }
 
+/** Sixteen, as it was: already at work in the fields and the mills, or still at school with the future open. */
+function startText(state) {
+  const y = yearNow(state), c = state.character.countryId ?? 'US';
+  const rich = ['US', 'GB', 'CA', 'AU', 'NZ', 'FR', 'DE', 'NL', 'SE', 'NO', 'DK', 'CH', 'JP', 'KR', 'IT', 'ES', 'BE', 'AT', 'IE', 'FI'].includes(c);
+  if (y < 1900) return 'At sixteen you\'re nearly grown: most people your age are already at work, and some are promised in marriage. Still, a person can want things.';
+  if (['RU', 'UA', 'BY', 'KZ', 'CN', 'VN', 'CU', 'PL', 'CZ', 'HU', 'RO', 'BG'].includes(c) && y >= (c === 'CN' || c === 'VN' ? 1955 : c === 'RU' || c === 'UA' || c === 'BY' || c === 'KZ' ? 1930 : 1950) && y < (c === 'CN' || c === 'VN' ? 1990 : 1991)) return 'School is ending, and the state has plans for young people your age. You have a few of your own.';
+  if (!rich && y < 1980) return 'At sixteen, many of your friends have left school for work or marriage. You\'re old enough to start deciding what kind of life you want.';
+  return 'You\'re old enough to start deciding what kind of life you want.';
+}
+
 function offer(ctx) {
   const { state } = ctx;
   const a = ensure(state);
@@ -62,7 +73,7 @@ function offer(ctx) {
   a.offeredAge = state.character.age;
   ctx.prompt({
     type: 'aspirations.choose', icon: '🌠', title: a.done.length ? 'What Next?' : 'What Do You Want from Life?',
-    text: a.done.length ? 'You got what you were after. What will you work toward now?' : 'You\'re old enough to start deciding what kind of life you want. Pick something to aim for — you can have two at a time.',
+    text: a.done.length ? 'You got what you were after. What will you work toward now?' : `${startText(state)} Pick something to aim for — you can have two at a time.`,
     options: [...choices.map((id) => ({ id, label: `${ASPIRATIONS[id].icon} ${ASPIRATIONS[id].name}`, hint: ASPIRATIONS[id].desc })), { id: 'none', label: '🤷 Figure it out later' }],
   });
 }

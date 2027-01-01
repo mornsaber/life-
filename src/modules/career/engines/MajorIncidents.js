@@ -13,7 +13,7 @@
  * state.majorIncidents = [{ age, name, kind, role, outcome, mutualAid }]
  */
 import { clamp } from '../../../core/Random.js';
-import { fitsEra } from '../../world/Eras.js';
+import { fitsEra, yearNow } from '../../world/Eras.js';
 import { addHonor } from '../../../core/State.js';
 import { skill, engineKey } from './Kit.js';
 import { activate } from './EmergencyMgmt.js';
@@ -49,7 +49,9 @@ function rolePrompt(ctx, incident, mutualAid = false) {
   if (engineKey(job) === 'emergencyManagement') return void activate(ctx, { ...incident, mutualAid });
   const role = roleOf(job);
   const where = mutualAid ? `${incident.name} (mutual aid to a neighbouring area)` : incident.name;
-  const agencies = 'Fire, police and EMS, dispatch, the hospitals, public works and the utilities, the emergency operations centre and the volunteer units';
+  const y = yearNow(state);
+  // Who turned out, by era (approximation: emergency operations centres and EMS from the 1970s).
+  const agencies = y < 1900 ? 'The fire brigades, the constables, the doctors and half the town' : y < 1970 ? 'Fire brigades, police, ambulances, the hospitals, the works department and the volunteers' : 'Fire, police and EMS, dispatch, the hospitals, public works and the utilities, the emergency operations centre and the volunteer units';
   const text = `${incident.text ?? `${incident.name} hit hard.`} ${agencies} are all working it${mutualAid ? ', and your agency has been asked to send help' : ''}.`;
   let options;
   switch (role) {
@@ -63,7 +65,7 @@ function rolePrompt(ctx, incident, mutualAid = false) {
     case 'coordination': options = [{ id: 'eoc', label: '🖥️ Run the operations centre', hint: 'Resources, shelters, the public' }, { id: 'defer', label: '🏛️ Let the elected officials lead', hint: 'Safer for you' }]; break;
     case 'infrastructure': options = [{ id: 'restore', label: '🔧 Work around the clock restoring service', hint: 'Overtime, risk, gratitude' }, { id: 'normal', label: '🕗 Normal shifts', hint: 'Rest matters too' }]; break;
     case 'media': options = [{ id: 'scene', label: '🎥 Report from the scene', hint: 'The story of the year' }, { id: 'careful', label: '📝 Careful, verified reporting', hint: 'Slower, right' }]; break;
-    default: options = [{ id: 'volunteer', label: '🤝 Go and help — sandbags, shelters, blood drives' }, { id: 'donate', label: '💵 Donate', hint: '$500' }, { id: 'safe', label: '🏠 Stay safe with your family' }];
+    default: options = [{ id: 'volunteer', label: y < 1940 ? '🤝 Go and help — sandbags, soup kitchens, beds in the church hall' : '🤝 Go and help — sandbags, shelters, blood drives' }, { id: 'donate', label: '💵 Donate', hint: '$500' }, { id: 'safe', label: '🏠 Stay safe with your family' }];
   }
   ctx.prompt({ type: mutualAid ? 'majorIncidents.mutualAid' : 'majorIncidents.respond', icon: incident.icon ?? '🚨', title: mutualAid ? 'Mutual Aid Request' : `Major Incident: ${incident.name.replace(/^the /, '').replace(/^./, (c) => c.toUpperCase())}`, text: `${radioCall(state, mutualAid ? 'mutual aid request' : 'all units', null) ? `${radioCall(state, mutualAid ? 'mutual aid request' : 'all units', null)}\n` : ''}${where}.\n${text}`, options: mutualAid ? [...options, { id: 'decline', label: '🙅 Stay home — your own area needs you' }] : options, data: { name: incident.name, kind: incident.kind, severity: incident.severity ?? 2, role } });
 }

@@ -24,6 +24,7 @@ import { meOf } from '../legal/Underworld.js';
 import { priceLevel } from '../world/Countries.js';
 import { gunsHere, crimeLevelHere } from './CrimeWorld.js';
 import { hasCondition } from '../health/Conditions.js';
+import { yearNow } from '../world/Eras.js';
 
 const KIDNAP_COUNTRIES = new Set(['MX', 'VE', 'BR', 'CO', 'NG', 'ZA', 'PH', 'HT', 'GT', 'PE', 'EC', 'IN', 'PK']);
 
@@ -58,11 +59,14 @@ export function confrontationTick(ctx) {
     { id: 'debt', text: 'A man you owe money to corners you outside your building. He has a friend with him.' },
     { id: 'rival', text: 'A guy from a rival crew sees you on the wrong street and starts walking towards you, fast.' },
     { id: 'drunk', text: 'Closing time. A drunk stranger decides you looked at his girlfriend and won\'t let it go.' },
-    { id: 'road', text: 'A driver you cut off follows you into a car park and gets out with something in his hand.' },
+    yearNow(state) >= (['US', 'CA', 'AU'].includes(state.character.countryId) ? 1925 : 1955)
+      ? { id: 'road', text: 'A driver you cut off follows you into a car park and gets out with something in his hand.' }
+      : { id: 'road', text: 'A carter whose horse you spooked follows you into the yard, whip in his hand.' },
   ]);
   const w = armed(state);
   const options = [
     { id: 'walk', label: '🚶 Walk away', hint: 'Swallow it' },
+    { id: 'talk', label: who.id === 'debt' ? '🗣️ Talk: promise him something by Friday' : '🗣️ Talk him down', hint: 'Keep your voice low and your hands where he can see them' },
     { id: 'fight', label: '👊 Fight', tone: 'danger' },
   ];
   if (w) options.push({ id: 'weapon', label: w === 'gun' ? '🔫 Pull your gun' : '🔪 Pull your knife', tone: 'danger', hint: 'There is no taking it back' });
@@ -97,6 +101,11 @@ export const ViolenceResolvers = {
     if (optionId === 'walk') {
       c.rep = Math.max(0, (c.rep ?? 0) - 3);
       return ctx.log('You walked away. Your heart was pounding for an hour, but you\'re alive and so is he.', '🚶', 'info');
+    }
+    if (optionId === 'talk') {
+      if (rng.chance(clamp(0.45 + (state.stats.smarts - 50) / 200, 0.2, 0.75))) return ctx.log(data.who === 'debt' ? 'You talked fast and promised Friday. He let you go, this time.' : 'You kept your voice low and your hands open. In the end he spat and walked off.', '🗣️', 'info');
+      ctx.stat('health', -rng.int(2, 6));
+      return ctx.log('You tried to talk. He shoved you into the wall anyway, and left you with a split lip.', '🗣️', 'warn');
     }
     if (optionId === 'fight') {
       const win = rng.chance(clamp(0.35 + (state.stats.fitness - 50) / 150, 0.1, 0.8));

@@ -19,6 +19,7 @@ import { STATES, DISASTER_LABEL } from './States.js';
 import { mitigates } from '../career/engines/EmergencyMgmt.js';
 import { COUNTRIES } from '../world/Countries.js';
 import { yearNow } from '../world/Eras.js';
+import { familyCar } from './PromptFlavour.js';
 import { climateFactor, isWeather } from './ClimateMigration.js';
 import { vary } from '../../core/Variants.js';
 
@@ -74,8 +75,8 @@ export const Disasters = {
           type: 'disasters.warning', icon: label.icon, title: `${name}: ${SEVERITY[severity]}`,
           text: WARNING[type],
           options: [
-            { id: 'evacuate', label: `🚗 Evacuate (≈$${cost.toLocaleString()})`, hint: 'Safe; the house takes its chances' },
-            { id: 'shelter', label: '🏫 Go to a public shelter', hint: 'Free; cots in a school gym' },
+            { id: 'evacuate', label: familyCar(state) ? `🚗 Evacuate (≈${cost.toLocaleString()})` : `🧳 Go to relatives out of harm's way (≈${cost.toLocaleString()})`, hint: 'Safe; the house takes its chances' },
+            { id: 'shelter', label: yearNow(state) < 1940 ? '⛪ Shelter in the church or the town hall' : '🏫 Go to a public shelter', hint: yearNow(state) < 1940 ? 'Free; straw and blankets on the floor' : 'Free; cots in a school gym' },
             { id: 'stay', label: STAY[type], hint: severity >= 3 ? 'Saves some of the house — a real risk to your life' : 'Saves some of the house; some risk to you', tone: severity >= 3 ? 'danger' : undefined },
           ],
           data: { disaster, cost },
@@ -166,7 +167,7 @@ function afterStrike(ctx, disaster) {
     type: 'disasters.help', icon: '🤝', title: `After ${disaster.name}`,
     text: `Your street came through, but ${disaster.severity >= 2 ? 'whole neighbourhoods across town did not' : 'others weren\'t so lucky'}.`,
     options: [
-      { id: 'volunteer', label: '🧤 Volunteer in the clean-up' },
+      { id: 'volunteer', label: yearNow(state) < 1940 ? '🧤 Turn out with the neighbours to dig and clear' : '🧤 Volunteer in the clean-up' },
       { id: 'donate', label: `💝 Donate $${gift.toLocaleString()} to the relief fund`, disabled: state.finances.cash < gift },
       { id: 'carryOn', label: '🙂 Carry on' },
     ],

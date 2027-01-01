@@ -18,6 +18,7 @@ import { Random } from '../../core/Random.js';
 import { randomName } from '../../core/State.js';
 import { partnerOf } from './People.js';
 import { rep } from '../life/Reputation.js';
+import { ccOf, yearOf, socialLife, SOVIET, SOUTH_ASIA, NORTH_AMERICA } from '../life/PromptFlavour.js';
 import { hasTech } from '../world/Eras.js';
 import { startCareer, careerYear, careerTitle } from './NpcCareers.js';
 import { getProfession } from '../career/JobTrees.js';
@@ -100,6 +101,19 @@ function advance(ctx, r, rng) {
   r.grudge = clamp(r.grudge - (r.grudge >= 80 ? 0 : 2));
 }
 
+/** What a rival shows off, by era and country. */
+function bragWhat(state, r) {
+  const y = yearOf(state), c = ccOf(state);
+  if (socialLife(state)) return `posted about their ${r.married ? 'family holiday' : 'new car'}, again.`;
+  if (SOVIET.includes(c) && y >= 1930 && y < 1992) return y >= 1970 ? 'got a Zhiguli without waiting in the queue, and drives it past your window.' : 'got a new flat through work, ahead of everyone on the list.';
+  if (c === 'JP' && y >= 1955 && y < 1975) return 'has all three sacred treasures now: the television, the washing machine and the refrigerator.';
+  if ((['KE', 'TZ', 'UG', 'NG', 'GH'].includes(c)) && y >= 1930 && y < 1995) return 'has put a tin roof on their house, and won\'t stop talking about it.';
+  if (SOUTH_ASIA.includes(c) && y < 1990) return 'fed half the district at their daughter\'s wedding, and the whole town talked of it.';
+  if (NORTH_AMERICA.includes(c) && y >= 1948 && y < 1965) return 'bought a television set and asks the whole street round to watch.';
+  if (y < (NORTH_AMERICA.includes(c) ? 1915 : 1930)) return `won't stop talking about their ${r.married ? 'new house' : 'new carriage'}.`;
+  return `won't stop talking about their ${r.married ? 'family holiday' : hasTech(state, 'automobile') ? 'new car' : 'new carriage'}.`;
+}
+
 /** One crossing a year at most, chosen by what your lives have in common. */
 function crossing(ctx, rng) {
   const { state } = ctx;
@@ -121,7 +135,7 @@ function crossing(ctx, rng) {
     reunion: { title: 'The Reunion', text: `Your ${state.character.age - 18}-year reunion. ${r.name} is there, ${rivalTitle(r).toLowerCase() === 'unknown' ? 'looking well' : `now ${rivalTitle(r)}`}.`, options: [{ id: 'brag', label: '🏆 Make sure they hear how well you\'re doing' }, { id: 'warm', label: '🍷 Bury the hatchet over a drink' }, { id: 'skip', label: '🚪 Leave early' }] },
     downfall: { title: `${r.name} in Trouble`, text: `${r.name} is caught up in a scandal. People are asking you what you know.`, options: [{ id: 'exploit', label: '📰 Tell everyone what you know', tone: 'danger' }, { id: 'help', label: '🫱 Quietly help them through it' }, { id: 'quiet', label: '🤐 Stay out of it' }] },
     feud: { title: 'The Feud', text: `${r.name} has been spreading stories about you.`, options: [{ id: 'sue', label: '⚖️ Sue for defamation', hint: `≈${eraSum(25000)}` }, { id: 'hitback', label: '🗣️ Hit back in kind', tone: 'danger' }, { id: 'peace', label: '🕊️ Offer to make peace' }] },
-    brag: { title: 'Keeping Up', text: `${r.name} ${hasTech(state, 'socialMedia') ? 'posted about' : 'won\'t stop talking about'} their ${r.married ? 'family holiday' : hasTech(state, 'automobile') ? 'new car' : 'new carriage'}. It got to you more than it should have.`, options: [{ id: 'match', label: '🛍️ Splurge to keep up', hint: '≈$5,000' }, { id: 'shrug', label: '🧘 Let it go' }] },
+    brag: { title: 'Keeping Up', text: `${r.name} ${bragWhat(state, r)} It got to you more than it should have.`, options: [{ id: 'match', label: '🛍️ Splurge to keep up', hint: '≈$5,000' }, { id: 'goal', label: '🎯 Put it to use: work for something of your own', hint: 'Harder hours' }, { id: 'shrug', label: '🧘 Let it go' }] },
   }[kind];
   ctx.prompt({ type: 'rivals.cross', icon: originLabel(r).icon, ...T, data: { id: r.id, kind } });
 }
@@ -220,6 +234,11 @@ export const RivalsModule = {
           r.grudge = clamp(r.grudge + 10);
           rep(ctx, 'neighbourhood', -6, `A public feud with ${r.name}`);
           return say(`You and ${r.name} traded insults in public. Nobody came out well.`, '🗣️', 'bad');
+        case 'goal':
+          ctx.stat('stress', 3);
+          if (job) job.performance = Math.min(100, (job.performance ?? 50) + 5);
+          rep(ctx, 'work', 2);
+          return say(`Watching ${r.name} only made you work harder.`, '🎯', 'info');
         case 'match':
           ctx.spend(Math.round(5000 * wageScale(ctx.state)), 'Keeping up with a rival', { credit: true });
           ctx.stat('happiness', 2);

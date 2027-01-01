@@ -59,11 +59,12 @@ function neighborsTick(ctx) {
     ctx.log(`${gone.name} moved away. ${c.neighbors[i].household[0].toUpperCase()}${c.neighbors[i].household.slice(1)} moved in next door.`, '🚚');
   }
   // Situations that need you.
-  if (state.character.age >= 18 && rng.chance(0.3) && !state.prompts.some((p) => p.type === 'civic.neighbor')) {
+  // (0.27, not 0.3: worded for the era and country now, fewer situations are dropped as anachronisms; the rate seen stays where it was.)
+  if (state.character.age >= 18 && rng.chance(0.27) && !state.prompts.some((p) => p.type === 'civic.neighbor')) {
     const n = rng.pick(c.neighbors);
     const fits = SITUATIONS.filter((x) => fitsEra(state, x));
     const s = fits.length ? rng.pick(fits) : null;
-    if (s) ctx.prompt({ type: 'civic.neighbor', icon: n.icon, title: s.title, text: s.text(n), options: s.options.map((o) => ({ id: o.id, label: o.label })), data: { neighborId: n.id, situationId: s.id } });
+    if (s) ctx.prompt({ type: 'civic.neighbor', icon: n.icon, title: s.title, text: s.text(n, state), options: s.options.map((o) => ({ id: o.id, label: typeof o.label === 'function' ? o.label(state) : o.label })), data: { neighborId: n.id, situationId: s.id } });
   }
   // A good neighbor can become a friend.
   const close = c.neighbors.find((n) => n.rel >= 80 && !n.friend);
@@ -481,7 +482,8 @@ export const CivicModule = {
       if (o.happy) ctx.stat('happiness', o.happy);
       if (o.stress) ctx.stat('stress', o.stress);
       if (ok && o.refund) ctx.earn(o.refund, 'Small-claims recovery');
-      ctx.log(ok ? o.text : o.failText ?? o.text, n.icon, ok ? 'info' : 'warn');
+      const said = ok ? o.text : o.failText ?? o.text;
+      ctx.log(typeof said === 'function' ? said(state) : said, n.icon, ok ? 'info' : 'warn');
     },
 
     hoaViolation(ctx, data, optionId) {

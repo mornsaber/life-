@@ -55,6 +55,7 @@ export default {
     ] },
     { id: 'loc.christmas', title: 'Christmas', when: { age: [3, null], test: is(...CHRISTIAN) }, text: 'It\'s Christmas, and the family is gathering.', options: [
       { id: 'family', label: '🎄 The whole family, every argument', stat: { happiness: 5, stress: 3 }, relation: { parents: 2, siblings: 1 }, log: ['A full house, too much food and one argument about politics. A good Christmas.', 'Midnight Mass, then presents, then a very long lunch.'] },
+      { id: 'church', label: '⛪ Church first, then the family', stat: { happiness: 4 }, relation: { parents: 1 }, log: 'Carols, candles and a cold walk home to the dinner.' },
       { id: 'quiet', label: '🕯️ A quiet one', stat: { happiness: 3, stress: -3 }, log: 'A quiet Christmas, and a walk in the cold.' },
     ] },
     { id: 'loc.easterOrthodox', title: 'Pascha', when: { age: [4, null], test: is('orthodoxChristian') }, text: 'It\'s Orthodox Easter. The candles are passed from hand to hand at midnight: Christ is risen!', options: [
@@ -133,9 +134,11 @@ export default {
     { id: 'loc.market', title: 'Market Day', when: { age: [8, null], country: { not: ['US', 'CA', 'AU', 'NZ'] } }, text: 'It\'s market day, and you\'ve been sent with a basket and a list.', options: [
       { id: 'haggle', label: '🗣️ Haggle hard', skill: { negotiation: 2 }, earn: 3, source: 'Haggling', log: 'You got the price down by a third and came home proud.' },
       { id: 'gossip', label: '💬 Stop and talk to everyone', stat: { happiness: 3 }, log: 'You came home two hours late with all the news of the town.' },
+      { id: 'list', label: '📝 Stick to the list and hurry home', relation: { parent: 1 }, log: 'You were home within the hour with everything on the list and the right change.' },
     ] },
     { id: 'loc.familyMeal', title: 'Sunday Lunch', when: { age: [6, null] }, text: 'The whole family is round the table for the long weekly meal.', options: [
       { id: 'stay', label: '🍲 Stay all afternoon', stat: { happiness: 4 }, relation: { parents: 2, siblings: 2 }, log: 'Three courses, two arguments and one old story you\'ve heard a hundred times. You laughed anyway.' },
+      { id: 'cook', label: '🧑‍🍳 Cook it yourself this week', stat: { happiness: 3, stress: 2 }, relation: { parents: 3, siblings: 1 }, skill: { cooking: 2 }, log: 'You cooked. Your mother said it was nearly as good as hers, which is the highest praise there is.' },
       { id: 'leave', label: '🚪 Make an excuse', relation: { parents: -2 }, log: 'You made an excuse and left early. Your mother kept a plate for you.' },
     ] },
   ],

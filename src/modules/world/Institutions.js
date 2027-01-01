@@ -76,6 +76,7 @@ function bankTick(ctx) {
   if (depositsInsured(state) && !p.frozen) return ctx.log(`${p.name.replace(/^./, (c) => c.toUpperCase())}: queues outside the banks — but your deposits are insured. You stayed home.`, '🏦', 'info');
   ctx.prompt({ type: 'publicLife.bankRun', icon: '🏦', title: 'A Run on the Bank', text: `${p.name.replace(/^./, (c) => c.toUpperCase())}. ${p.frozen ? 'The government has frozen withdrawals; you can take out a little each week.' : 'There is a crowd outside your bank, and the doors open at nine.'} You have $${Math.round(cash).toLocaleString()} in it.`, data: { id: p.id }, options: [
     { id: 'queue', label: '🏃 Join the queue and get your money out', hint: 'If they still have it when you reach the counter' },
+    { id: 'half', label: '🪙 Take out half, and leave the rest', hint: 'Hedge your bets' },
     { id: 'trust', label: '🤝 Trust the bank', hint: p.frozen ? 'Wait it out' : 'If everyone stays calm, it survives' },
   ] });
 }
@@ -165,8 +166,8 @@ function landmarkTick(ctx) {
 export const PublicLifeResolvers = {
   bankRun(ctx, data, optionId) {
     const { state, rng } = ctx;
-    const p = BANK_PANICS.find((x) => x.id === data.id);
-    if (!p) return;
+    // (A run from the emergent economy isn't in the table: it's the panic of the moment.)
+    const p = BANK_PANICS.find((x) => x.id === data.id) ?? (panicNow(state)?.id === data.id ? panicNow(state) : { fail: 0.2 });
     const cash = state.finances.cash;
     const fails = rng.chance(p.fail * (optionId === 'trust' ? 1.2 : 1));
     if (optionId === 'queue') {
@@ -174,7 +175,13 @@ export const PublicLifeResolvers = {
       const got = rng.chance(0.55);
       if (got) return ctx.log('You reached the counter before the shutters came down. Your money was safe under the mattress.', '🏃', 'good');
       state.finances.cash = Math.round(cash * 0.4);
-      return ctx.log('The shutters came down three places ahead of you. The bank paid forty cents on the dollar, years later.', '🚪', 'bad');
+      return ctx.log('The shutters came down three places ahead of you. The bank paid out four-tenths of what it owed, years later.', '🚪', 'bad');
+    }
+    if (optionId === 'half') {
+      if (!fails) return ctx.log('You took half out and left the rest. The bank held; you paid it back in a month.', '🪙', 'info');
+      state.finances.cash = Math.round(cash * (p.frozen ? 0.8 : 0.65));
+      ctx.stat('happiness', -5);
+      return ctx.log('The bank failed. The half you took out was the half you kept.', '🪙', 'warn');
     }
     if (!fails) return ctx.log('You trusted the bank, and it held.', '🤝', 'good');
     state.finances.cash = Math.round(cash * (p.frozen ? 0.6 : 0.3));

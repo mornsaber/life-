@@ -103,8 +103,9 @@ export default {
     ] },
     { id: 'packageThief', title: 'Porch Pirate', icon: '📦', kind: 'warn', when: { age: [18, null] }, run: { bill: 220, reason: 'Stolen packages', stat: { stress: 2 }, log: 'A porch pirate stole $220 of packages. You posted the video; it got 40 likes and no arrests.' } },
     { id: 'waterHeater', title: 'Flooded Basement', icon: '💧', kind: 'bad', when: { age: [25, null], homeowner: true }, run: { bill: [1500, 4000], reason: 'Water heater replacement', stat: { stress: 4 }, log: 'Your water heater burst and flooded the basement: ${spent}.' } },
-    { id: 'garageSale', title: 'Garage Sale', when: { age: [25, null] }, text: 'Your closets are overflowing.', options: [
+    { id: 'garageSale', title: 'Garage Sale', when: { age: [25, null], year: [1950, null] }, text: 'Your closets are overflowing.', options: [
       { id: 'sell', label: '🏷️ Hold a garage sale', run: (ctx) => { const n = ctx.rng.int(200, 900); ctx.earn(n, 'Garage sale'); return ctx.rng.chance(0.05) ? (ctx.earn(Math.round(4000 * wageScale(ctx.state)), 'Rare find sold online'), `You made $${n}, and the "junk" painting turned out to be worth $${Math.round(4000 * wageScale(ctx.state)).toLocaleString()}.`) : `You made $${n} and got your garage back.`; } },
+      { id: 'family', label: '👪 Offer it to the family first', relation: { siblings: 1 }, stat: { happiness: 2 }, log: 'Your sister took the lamp, a nephew took the bike, and the rest went to charity.' },
       { id: 'donate', label: '🎁 Donate it all', stat: { happiness: 3 }, log: 'Lighter house, lighter mind.' },
     ] },
 
@@ -127,8 +128,9 @@ export default {
       { id: 'ignore', label: '🛡️ Delete it and call the bank', log: 'The bank said it was a scam. Good catch.' },
       { id: 'click', label: '🔗 Click and log in', tone: 'danger', bill: [800, 3000], reason: 'Phishing theft', stat: { stress: 8 }, log: 'They drained ${spent} before the bank froze the account.' },
     ] },
-    { id: 'carDeal', title: 'The Dealership', when: { age: [18, null] }, text: 'The salesman says this financing deal is only good today.', options: [
+    { id: 'carDeal', title: 'The Dealership', when: { age: [18, null], year: [1925, null] }, text: 'The salesman says this financing deal is only good today.', options: [
       { id: 'walk', label: '🚶 Walk out and sleep on it', log: 'He called twice the next day with a better deal.' },
+      { id: 'haggle', label: '🗣️ Haggle the add-ons out, line by line', skill: { negotiation: 2 }, check: { skill: 'negotiation', difficulty: 40 }, pass: { log: 'You struck out every add-on. He shook your hand like he meant it.' }, fail: { bill: 600, reason: 'Dealer add-ons', log: 'You got some of the add-ons taken off, and paid for the rest.' } },
       { id: 'sign', label: '✍️ Sign today', tone: 'danger', bill: 1500, reason: 'Dealer add-ons you didn\'t need', log: 'You found $1,500 of "protection packages" in the paperwork later.' },
     ] },
     { id: 'unclaimed', title: 'Unclaimed Property', icon: '🔎', kind: 'good', when: { age: [25, null], free: false }, run: { cash: [60, 1800], log: 'You searched the government\'s unclaimed-property site on a whim and found ${earned} from an old deposit.' } },
@@ -143,8 +145,9 @@ export default {
       { id: 'wait', label: '⏳ Wait for the appointment', stat: { stress: 10 }, checkup: true, log: 'Three long weeks. Benign.' },
     ] },
     { id: 'brokenBone', title: 'Broken Arm', icon: '🦴', kind: 'bad', when: { age: [8, 80] }, run: { stat: { health: -8 }, bill: [300, 2500], reason: 'ER visit', log: ['You broke your arm falling off a ladder. Six weeks in a cast.', 'You broke your arm playing pickup basketball. Six weeks in a cast.', 'You broke your arm slipping on ice. Six weeks in a cast.', 'You broke your arm on a trampoline, at your age. Six weeks in a cast.'] } },
-    { id: 'sleep', title: 'Snoring', when: { age: [30, null], partner: true }, text: 'Your partner says you stop breathing in your sleep.', options: [
+    { id: 'sleep', title: 'Snoring', when: { age: [30, null], partner: true, year: [1985, null] }, text: 'Your partner says you stop breathing in your sleep.', options: [
       { id: 'study', label: '😴 Do a sleep study', stat: { health: 4, happiness: 3 }, log: 'Sleep apnea. The CPAP machine changed your life.' },
+      { id: 'side', label: '🛏️ Sleep on your side and cut out the nightcap', stat: { health: 1 }, log: 'It helped, a little. Your partner still nudges you in the night.' },
       { id: 'ignore', label: '🙄 You\'re fine', stat: { health: -3, stress: 3 }, log: 'You stayed tired all year.' },
     ] },
 

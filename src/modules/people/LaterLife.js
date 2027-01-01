@@ -26,7 +26,7 @@ export const attorneyCandidates = (state) => living(state).filter((p) => ['spous
 export const laterLifeOf = (state) => state.laterLife ?? { poa: null, keys: false, downsized: false, funeral: false };
 
 const EVENTS = [
-  { id: 'fall', minAge: 72, every: 4, title: 'A Fall', text: 'You slipped in the bathroom and lay on the floor for two hours before anyone came.', options: [
+  { id: 'fall', minAge: 72, every: 4, title: 'A Fall', text: (s) => (yearNow(s) < (['US', 'GB', 'CA', 'AU', 'NZ', 'DE', 'NL', 'SE', 'CH'].includes(s.character.countryId) ? 1930 : 1970) ? 'You slipped on the step down to the yard and lay there two hours before anyone came.' : 'You slipped in the bathroom and lay on the floor for two hours before anyone came.'), options: [
     // Approximation: social alarm pendants (a button worn round the neck, answered by a call centre) spread from the late 1970s; 1980 here.
     { id: 'alarm', label: '📟 Get a personal alarm and grab rails fitted', cost: 900, from: 1980 },
     { id: 'rails', label: '🛠️ Have a handrail fitted and a neighbour look in each day', cost: 150, until: 1980 },
@@ -80,7 +80,7 @@ export function laterLifeTick(main) {
   const e = rng.pick(pool);
   last[e.id] = age;
   if (e.id === 'fall') main.stat('health', -rng.int(4, 12));
-  ctx.prompt({ type: 'laterLife.event', icon: '🌇', title: e.title, text: e.text, data: { id: e.id }, options: e.options.filter((o) => (o.from == null || yearNow(state) >= o.from) && (o.until == null || yearNow(state) < o.until)).map((o) => ({ id: o.id, label: o.label, hint: o.cost ? `$${local(state, o.cost).toLocaleString()}` : o.hint })) });
+  ctx.prompt({ type: 'laterLife.event', icon: '🌇', title: e.title, text: typeof e.text === 'function' ? e.text(state) : e.text, data: { id: e.id }, options: e.options.filter((o) => (o.from == null || yearNow(state) >= o.from) && (o.until == null || yearNow(state) < o.until)).map((o) => ({ id: o.id, label: o.label, hint: o.cost ? `$${local(state, o.cost).toLocaleString()}` : o.hint })) });
 }
 
 export const LaterLifeResolvers = {
