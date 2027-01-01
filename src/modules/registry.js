@@ -499,6 +499,7 @@ import { FaithLifeModule } from './community/FaithLife.js';
 import { AfricanLivesModule } from './world/africa/AfricanLives.js';
 import { NineteenthCenturyModule } from './life/NineteenthCentury.js';
 import { YearsAheadModule } from './life/YearsAhead.js';
+import { EarnedWingsModule } from './military/EarnedWings.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -638,4 +639,5 @@ export const MODULES = [
   AfricanLivesModule,
   NineteenthCenturyModule,
   YearsAheadModule,
+  EarnedWingsModule,
 ];

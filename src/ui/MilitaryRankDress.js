@@ -290,12 +290,22 @@ function draw(spec, k, coat, legs, skirt) {
   }
   if (spec.collar === 'stand') over += `<g data-collar="stand"><rect x="53" y="39.6" width="14" height="5.4" rx="1" fill="${spec.facing ?? coat}" stroke="${EDGE}" stroke-width=".4"/>${spec.collarLace ? `<path d="M53.4 40.4 H66.6 M53.4 44.2 H66.6" stroke="${spec.collarLace}" stroke-width=".8"/>` : ''}</g>`;
   else if (spec.collar === 'closed') over += `<path data-collar="closed" d="M53 41 L60 46 L67 41 L67.4 44.6 L60 48.6 L52.6 44.6 Z" fill="${coat}" stroke="${EDGE}" stroke-width=".5"/>`;
+  // Collar patches lie along the collar: down the lapel's edge on an open coat, across the front of a
+  // stand collar, on the points of a closed one (both sides, the wearer's right first).
+  const tabAt = spec.collar === 'open' ? [[53.2, 48.6, 64], [66.8, 48.6, -64]] : spec.collar === 'stand' ? [[55.8, 42.3, 0], [64.2, 42.3, 0]] : [[55.2, 44.1, 30], [64.8, 44.1, -30]];
+  const tabs = (body) => tabAt.map(([x, y, a], i) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${i ? -1 : 1} 1)">${body}</g>`).join('');
   if (spec.gorget) {
     const g = spec.gorget;
-    const line = g.larisch ? (x) => `<path d="M${x + 0.5} 45.2 q.8 -1.8 1.6 0 t1.6 0" stroke="${g.line}" stroke-width=".7" fill="none"/>` : (x) => `<path d="M${x + 0.6} 44.7 H${x + 4.4}" stroke="${g.line}" stroke-width=".9"/>`;
-    over += `<g data-gorget="${g.ground}">${[52, 63].map((x) => `<rect x="${x}" y="43" width="5" height="3.4" rx=".6" fill="${g.ground}"/>${line(x)}`).join('')}</g>`;
+    // The British staff's gorget patch: scarlet, a line of crimson silk (gold oak leaves for a general)
+    // down its middle, and a small gilt button at the collar's point; German generals' gold Larisch
+    // embroidery, Soviet generals' gold leaves.
+    const line = g.larisch ? `<path d="M-2.4 0 q.6 -1.2 1.2 0 t1.2 0 t1.2 0 t1.2 0" stroke="${g.line}" stroke-width=".55" fill="none"/>`
+      : g.line === GOLD ? `<path d="M-2.5 0 H1.8" stroke="${g.line}" stroke-width=".9" stroke-dasharray=".7 .35"/>` : `<path d="M-2.5 0 H1.8" stroke="${g.line}" stroke-width=".7"/>`;
+    over += `<g data-gorget="${g.ground}">${tabs(`<path d="M-3.2 -1.5 H2.4 L3.3 0 L2.4 1.5 H-3.2 Z" fill="${g.ground}" stroke="rgba(0,0,0,.4)" stroke-width=".25"/>${line}<circle cx="2.2" cy="0" r=".55" fill="${GOLD}" stroke="#7e5a06" stroke-width=".15"/>`)}</g>`;
   } else if (spec.litzen) {
-    over += `<g data-litzen="${spec.litzen}">${[52, 63].map((x) => `<path d="M${x + 0.4} 44 H${x + 4.6} M${x + 0.4} 45.8 H${x + 4.6}" stroke="${spec.litzen}" stroke-width=".7"/>`).join('')}</g>`;
+    // The Wehrmacht's Doppellitzen: two bars of lace on a dark green patch, each with its arm's colour down the middle.
+    const core = k.arm ?? '#e8e8e0';
+    over += `<g data-litzen="${spec.litzen}">${tabs(`<rect x="-3" y="-1.6" width="6" height="3.2" rx=".4" fill="#2f3a2c"/><path d="M-2.5 -.7 H2.5 M-2.5 .7 H2.5" stroke="${spec.litzen}" stroke-width=".75" stroke-linecap="round"/><path d="M-2.3 -.7 H2.3 M-2.3 .7 H2.3" stroke="${core}" stroke-width=".22"/>`)}</g>`;
   }
   if (spec.star === 'marshal') over += `<text data-marshal-star="1" x="60" y="49.6" font-size="5" text-anchor="middle" fill="${GOLD}" stroke="#7a5a10" stroke-width=".15">★</text>`;
   return { under, over };

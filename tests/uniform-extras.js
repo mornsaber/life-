@@ -51,11 +51,13 @@ const tests = {
     assert.match(uniformCard(worker('fire', 'firefighter', { assignment: { id: 'hazmat' } }).st), /encapsulating suit/);
     assert.match(uniformCard(worker('ems', 'paramedic', { assignment: { id: 'air' } }).st), /flight suit/);
   },
-  'chevrons on the sleeves to sergeant; shoulder insignia from lieutenant'() {
+  'chevrons on the sleeves to sergeant; collar brass from lieutenant (the shirt), shoulder insignia on the tunic'() {
     const sgt = uniformSvg(worker('police', 'sergeant').st);
     const lt = uniformSvg(worker('police', 'lieutenant').st);
-    assert.doesNotMatch(sgt, /M41 47 L53 44/, 'a sergeant has no officer\'s shoulder straps');
-    assert.match(lt, /M41 47 L53 44/, 'a lieutenant wears rank on the shoulders');
+    assert.match(sgt, /data-rank-at="sleeve"/, 'a sergeant\'s chevrons on the sleeves');
+    assert.doesNotMatch(sgt, /data-rank-at="collar"/);
+    assert.match(lt, /data-rank-at="collar"/, 'a lieutenant\'s bar on both collar points of the shirt');
+    assert.match(uniformSvg(worker('police', 'lieutenant', {}, 'US', 1890).st), /data-straps="1"[\s\S]*data-rank-at="shoulder"/, 'on the tunic, on the shoulder straps');
   },
   'no peaked cap on duty for American and Canadian police from 1995; it comes out for parades'() {
     const bare = (svg) => /translate\(0 -9\)">\s*<\/g>/.test(svg);

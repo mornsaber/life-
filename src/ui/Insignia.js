@@ -12,6 +12,7 @@
  */
 import { localAgency } from '../modules/world/LocalAgencies.js';
 import { drawGlyphs, setCrownStyle, swordAlong, batonAlong } from './InsigniaShapes.js';
+import { metalize } from './MetalFinish.js';
 import { crownOf } from '../modules/world/Crown.js';
 import { eraYear, PRESENT, getEraState, periodRank, periodText, periodTitle } from '../modules/world/Eras.js';
 import { stateIdHook } from '../modules/life/StateIdHook.js';
@@ -26,7 +27,9 @@ const SILVER = '#c9ced6';
 import { policeShield, sheriffStar, fireCross, emsShield, brunswickStar, capStar, polizeistern, rfWreath, flamingGrenade, itEagle, militsiyaCockade } from './Badges.js';
 import { badgeNumber, seniorityNumber, rankWord, badgeTier, badgeDevice, TOP_BADGE } from '../modules/career/BadgeNumbers.js';
 
-const svg = (w, body, h = 34) => `<svg class="insignia-svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${drawGlyphs(body)}</svg>`;
+const svg = (w, body, h = 34) => `<svg class="insignia-svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${metalize(drawGlyphs(body))}</svg>`;
+/** A badge that is worn on the collar (a collar tab, a gorget patch, collar lace), the cuff or the chest: ui/RankPlacement.js reads the mark. */
+const wornOn = (where, html) => String(html).replace('<svg class="insignia-svg"', `<svg class="insignia-svg" data-worn="${where}"`);
 
 /* --- primitives ---------------------------------------------------- */
 const chevrons = (n, rockers = 0, center = '', color = GOLD) => {
@@ -37,9 +40,36 @@ const chevrons = (n, rockers = 0, center = '', color = GOLD) => {
   if (center === 'diamond') body += `<rect x="14" y="${8 + n * 5}" width="6" height="6" transform="rotate(45 17 ${11 + n * 5})" fill="${color}"/>`;
   return svg(34, body, 40);
 };
-const bars = (n, color) => svg(14 + n * 8, Array.from({ length: n }, (_, i) => `<rect x="${6 + i * 8}" y="5" width="5" height="24" rx="1" fill="${color}"/>`).join(''));
+/**
+ * American bars of rank, as struck: each bar 3/8 by 1 inch (here 7 by 19), with a raised rim; a
+ * captain's two joined at the ends into one piece ("railroad tracks"). Elsewhere (Italy's and
+ * Indonesia's, Israel's bronze) the bars stand apart.
+ */
+const bars = (n, color, { joined = n === 2, rimless = false } = {}) => {
+  // (Round the width so the viewBox stays on whole units.)
+  const W = 7; const gap = 3.5; const w = 10 + n * W + (n - 1) * gap;
+  const x = (i) => 5 + i * (W + gap);
+  const bar = (i) => `<rect x="${x(i)}" y="7.5" width="${W}" height="19" rx="1.1" fill="${color}"/>${rimless ? '' : `<rect x="${x(i) + 1.3}" y="8.8" width="${W - 2.6}" height="16.4" rx=".6" fill="none" stroke="rgba(0,0,0,.28)" stroke-width=".45"/>`}`;
+  const bridges = joined && n > 1 ? Array.from({ length: n - 1 }, (_, i) => `<path d="M${x(i) + W - 0.2} 8.4 H${x(i + 1) + 0.2} V10 H${x(i) + W - 0.2} Z M${x(i) + W - 0.2} 24 H${x(i + 1) + 0.2} V25.6 H${x(i) + W - 0.2} Z" fill="${color}"/>`).join('') : '';
+  return svg(w, `${bridges}${Array.from({ length: n }, (_, i) => bar(i)).join('')}`);
+};
 const warrant = (n) => svg(34, `<rect x="5" y="11" width="24" height="12" rx="2" fill="${SILVER}"/>${Array.from({ length: n }, (_, i) => `<rect x="${8 + i * 6}" y="14" width="4" height="6" fill="#1d2b4f"/>`).join('')}`);
-const leaf = (color) => svg(30, `<path d="M15 3 C26 9 26 22 15 31 C4 22 4 9 15 3 Z" fill="${color}"/><path d="M15 6 V29" stroke="rgba(0,0,0,.25)" stroke-width="1.2"/>`);
+/** The American oak leaf (a major's gold, a lieutenant colonel's silver): a lobed leaf on its stem, the veins struck in. */
+const OAK = (() => {
+  const r = (v) => Math.round(v * 100) / 100;
+  // Lobes down each side: [y, half-width at the lobe's tip, half-width in the notch below it].
+  const L = [[7, 5.2, 3.2], [12.2, 8.4, 5], [17.6, 9.4, 5.6], [23, 8, 4], [27.2, 4.4, 1.2]];
+  const segs = []; let at = [0, 2.4];
+  L.forEach(([y, out, inn], i) => {
+    const yn = (L[i + 1]?.[0] ?? 30) - 1.8;
+    segs.push([at, [out + 1.4, y - 2.4], [out, y]]); segs.push([[out, y], [out - 0.4, y + 2.2], [inn, yn]]);
+    at = [inn, yn];
+  });
+  const right = segs.map(([, c, e]) => `Q${r(15 + c[0])} ${r(c[1])} ${r(15 + e[0])} ${r(e[1])}`).join(' ');
+  const left = [...segs].reverse().map(([st, c]) => `Q${r(15 - c[0])} ${r(c[1])} ${r(15 - st[0])} ${r(st[1])}`).join(' ');
+  return `M15 2.4 ${right} L15.8 31.6 H14.2 L${r(15 - at[0])} ${r(at[1])} ${left} Z`;
+})();
+const leaf = (color) => svg(30, `<path d="${OAK}" fill="${color}"/><path d="M15 5 V30 M15 12 L20.5 10 M15 17.5 L21.5 16 M15 23 L20.5 22 M15 12 L9.5 10 M15 17.5 L8.5 16 M15 23 L9.5 22" stroke="rgba(0,0,0,.3)" stroke-width=".8" fill="none"/>`);
 const eagle = () => svg(36, `<text x="18" y="25" font-size="22" text-anchor="middle" fill="${SILVER}">🦅</text>`);
 const stars = (n, color = SILVER) => svg(Math.max(16, n * 13 + 4), Array.from({ length: n }, (_, i) => `<text x="${9 + i * 13}" y="23" font-size="15" text-anchor="middle" fill="${color}">★</text>`).join(''));
 const pips = (n, crown = false, color = GOLD, emblem = '♛', pip = '✦') => svg(10 + (n + (crown ? 1 : 0)) * 12, `${crown ? `<text x="11" y="23" font-size="15" text-anchor="middle" fill="${color}">${emblem}</text>` : ''}${Array.from({ length: n }, (_, i) => `<text x="${(crown ? 23 : 11) + i * 12}" y="23" font-size="13" text-anchor="middle" fill="${color}">${pip}</text>`).join('')}`);
@@ -74,7 +104,7 @@ const deStars = (n, color) => svg(n * 11 + 8, Array.from({ length: n }, (_, i) =
  * cross stripes for sergeants, a lengthwise stripe for a sergeant-major, one or two
  * lengthwise gaps for junior and senior officers, a zigzag for generals; then stars.
  */
-const board = ({ cross = 0, wide = false, wideCross = false, vstars = 0, gaps = 0, small = 0, big = 0, zigzag = false, huge = false, chev = 0 }, color = '#3d4f6e') => {
+const boardDrawn = ({ cross = 0, wide = false, wideCross = false, vstars = 0, gaps = 0, small = 0, big = 0, zigzag = false, huge = false, chev = 0 }, color = '#3d4f6e') => {
   let b = `<rect x="6" y="2" width="20" height="36" rx="4" fill="${color}" stroke="${GOLD}" stroke-width="1"/>`;
   for (let i = 0; i < cross; i++) b += `<rect x="7" y="${28 - i * 5}" width="18" height="3" fill="${GOLD}"/>`;
   if (wide) b += `<rect x="13" y="4" width="6" height="32" fill="${GOLD}"/>`;
@@ -186,7 +216,7 @@ const MIL_STYLES = {
   IL: (k, n) => {
     if (k === 'E') return n <= 1 ? '' : chevrons(Math.min(3, n - 1), Math.max(0, n - 4));
     if (k === 'W') return bars(1, SILVER);
-    if (n <= 3) return bars(n, '#b08d57');
+    if (n <= 3) return bars(n, '#b08d57', { joined: false });
     if (n <= 6) return svg(n * 9, Array.from({ length: n - 3 }, (_, i) => `<path d="M${10 + i * 12} 4 C${18 + i * 12} 10 ${18 + i * 12} 22 ${10 + i * 12} 30 C${2 + i * 12} 22 ${2 + i * 12} 10 ${10 + i * 12} 4 Z" fill="#b08d57"/>`).join(''));
     return swordBaton(`<text x="19" y="33" font-size="9" text-anchor="middle" fill="${GOLD}">${'❦'.repeat(Math.min(3, n - 6))}</text>`);
   },
@@ -315,7 +345,7 @@ const starsStyle = ({ glyph = '★', field = 'bar', gen = 'swordBaton', emblem =
 };
 const SILVER_PL = SILVER;
 /** A Polish soldier's shoulder strap: bars, a sergeant's galon, a chorąży's edging and stars. */
-const plStrap = (n, branch = 'army') => {
+const plStrapDrawn = (n, branch = 'army') => {
   if (n <= 1) return '';
   // The navy's straps are dark blue with gold (yellow) bars; the army's and air force's silver on their colour.
   const naval = branch === 'navy';
@@ -336,7 +366,7 @@ const plStrap = (n, branch = 'army') => {
 const idStyle = (k, n) => {
   if (k === 'E') return n <= 1 ? '' : chevrons(Math.min(3, n - 1), Math.max(0, n - 4), '', n >= 5 ? GOLD : RED_CHEVRON);
   if (k === 'W') return bars(1, SILVER);
-  if (n <= 3) return bars(n, GOLD);
+  if (n <= 3) return bars(n, GOLD, { joined: false });
   if (n <= 6) return svg((n - 3) * 13 + 8, row(n - 3, '✿', GOLD, { size: 14, step: 13 }));
   return stars(Math.min(4, n - 6), GOLD);
 };
@@ -660,7 +690,7 @@ export function militaryInsignia(code, nation = null, { branch = null, title = n
  *   Russia         the Tsar's shoulder boards (no stars for a colonel or a full general); the Red
  *                  Army's collar tabs, 1918–1943: triangles, squares, bars and diamonds
  */
-const bullionEpaulette = (n) => {
+const bullionEpauletteDrawn = (n) => {
   const heavy = n >= 4;
   const device = n === 2 ? `<rect x="11" y="18" width="12" height="2" fill="${SILVER}"/>` : n === 3 ? `<rect x="11" y="16.5" width="12" height="2" fill="${SILVER}"/><rect x="11" y="20.5" width="12" height="2" fill="${SILVER}"/>`
     : n === 4 ? `<text x="17" y="23" font-size="8" text-anchor="middle" fill="${SILVER}">✶</text>` : n === 5 ? `<text x="17" y="23" font-size="8" text-anchor="middle" fill="${SILVER}">♛</text>` : n === 6 ? `<text x="13" y="23" font-size="7" text-anchor="middle" fill="${SILVER}">♛</text><text x="21" y="23" font-size="7" text-anchor="middle" fill="${SILVER}">✶</text>` : '';
@@ -670,7 +700,7 @@ const bullionEpaulette = (n) => {
   return svg(34, `<rect x="12" y="2" width="10" height="14" rx="3" fill="${GOLD}" opacity=".85"/><ellipse cx="17" cy="20" rx="13" ry="6" fill="${GOLD}"/><ellipse cx="17" cy="20" rx="9" ry="3.5" fill="#7a5b10"/>${starsOn}${device}${fringe}`, 40);
 };
 /** A Red Army collar tab: crimson with the badges of rank. */
-const collarTab = (shape, count) => {
+const collarTabDrawn = (shape, count) => {
   const draw = (i) => {
     const x = 7 + i * 7;
     if (shape === 'triangle') return `<path d="M${x} 21 L${x + 3} 13 L${x + 6} 21 Z" fill="${GOLD}"/>`;
@@ -684,7 +714,7 @@ const collarTab = (shape, count) => {
 const pointDown = (html) => html.replace(/(<svg[^>]*viewBox="0 0 (\d+) (\d+)"[^>]*>)([\s\S]*)(<\/svg>)/, (_, open, w, h, body, close) => `${open}<g transform="translate(0 ${h}) scale(1 -1)">${body}</g>${close}`);
 
 /** A Luftwaffe collar tab (1935–45): gulls in a row, braid for NCOs, oak for officers, gold for generals. */
-const lwTab = (gulls, { braid = false, oak = 0, gold = false } = {}) => {
+const lwTabDrawn = (gulls, { braid = false, oak = 0, gold = false } = {}) => {
   const ink = gold ? GOLD : SILVER;
   let b = `<rect x="3" y="6" width="32" height="22" rx="3" fill="${gold ? '#f2f2f2' : '#e8c400'}"${braid ? ` stroke="${SILVER}" stroke-width="2.2"` : ''}/>`;
   for (let i = 0; i < oak; i++) b += `<path d="M${6 + i * 5} 25 Q${8 + i * 5} 18 ${11 + i * 5} 25 Z" fill="${ink}"/>`;
@@ -704,7 +734,7 @@ const cuffRings = (html) => overlay(html, `<rect x="2" y="34" width="30" height=
  * cord for generals; rank told by the pips (zero, one or two; generals up to three), crossed batons
  * for a field marshal. NCOs wore lace (Tresse) round the strap, and Feldwebel ranks pips on it.
  */
-const germanStrap = (kind, pips = 0) => {
+const germanStrapDrawn = (kind, pips = 0) => {
   const base = '#5b6248';
   let b = `<rect x="7" y="2" width="18" height="34" rx="8" fill="${base}"/>`;
   if (kind === 'flat') for (let i = 0; i < 4; i++) b += `<rect x="${9 + i * 3.6}" y="4" width="2.4" height="30" rx="1.2" fill="${SILVER}"/>`;
@@ -718,7 +748,7 @@ const germanStrap = (kind, pips = 0) => {
   return svg(32, b, 40);
 };
 /** The Imperial Japanese Army's red collar patch: gold bands (none, one, two, or a gold field) and stars. */
-const ijaTab = (band, n) => {
+const ijaTabDrawn = (band, n) => {
   const field = band === 3 ? GOLD : '#b3202a';
   let b = `<rect x="2" y="7" width="36" height="20" rx="2" fill="${field}"/>`;
   if (band === 1) b += `<rect x="2" y="15" width="36" height="4" fill="${GOLD}"/>`;
@@ -727,7 +757,7 @@ const ijaTab = (band, n) => {
   return svg(40, b);
 };
 /** The Nationalist (ROC) army's collar tab, 1936–49: triangles, with bars for officers and a gold field for generals. */
-const rocTab = (bars, n, gold = false) => {
+const rocTabDrawn = (bars, n, gold = false) => {
   let b = `<rect x="2" y="7" width="36" height="20" rx="2" fill="${gold ? GOLD : '#b3202a'}" stroke="${GOLD}"/>`;
   for (let i = 0; i < bars; i++) b += `<rect x="${4 + i * 4}" y="7" width="2" height="20" fill="${GOLD}"/>`;
   const step = n > 3 ? 6 : 8;
@@ -735,9 +765,9 @@ const rocTab = (bars, n, gold = false) => {
   return svg(40, b);
 };
 /** The PLA's red collar tab without rank (1949–55 and 1965–88, when ranks were abolished). */
-const plaTab = () => svg(40, `<rect x="2" y="7" width="36" height="20" rx="2" fill="#c62828"/><text x="20" y="22" font-size="11" text-anchor="middle" fill="${GOLD}">★</text>`);
+const plaTabDrawn = () => svg(40, `<rect x="2" y="7" width="36" height="20" rx="2" fill="#c62828"/><text x="20" y="22" font-size="11" text-anchor="middle" fill="${GOLD}">★</text>`);
 /** Austria-Hungary's collar patch in the regiment's facing: stars, gold lace for field officers, the zigzag for generals. */
-const kukCollar = (n, lace = 0, star = '#f4f4f4') => {
+const kukCollarDrawn = (n, lace = 0, star = '#f4f4f4') => {
   let b = `<path d="M2 26 L34 26 L34 8 Z" fill="#b3202a"/>`;
   if (lace === 1) b += `<path d="M2 26 L34 26" stroke="${GOLD}" stroke-width="3"/>`;
   if (lace === 2) b += `<path d="M4 25 L8 22 L12 25 L16 22 L20 25 L24 22 L28 25 L32 22" stroke="${GOLD}" stroke-width="2" fill="none"/>`;
@@ -1129,11 +1159,11 @@ const marshalStar = (color = SILVER) => svg(34, `<circle cx="17" cy="17" r="14" 
 /** The National Park Service: the ranger's flat hat badge, silver for rangers, gold for superintendents. */
 const rangerBadge = (color = SILVER) => svg(32, `<path d="M16 3 L27 9 L24 27 L16 32 L8 27 L5 9 Z" fill="${color}" stroke="#555" stroke-width=".8"/><path d="M16 9 L21 22 H11 Z" fill="#5a4a2a"/><circle cx="16" cy="15" r="2" fill="#2f6b3a"/>`, 36);
 /** Paramedics in Britain and the Commonwealth: green epaulette slides with the clinical grade on them. */
-const slide = (word, bars = 0, barColor = SILVER) => svg(46, `<rect x="2" y="9" width="42" height="16" rx="4" fill="#2f6b3a"/>${word ? `<text x="23" y="${bars ? 16.5 : 19.6}" font-size="${word.length > 9 ? 5 : 6}" font-weight="700" text-anchor="middle" fill="#fff" font-family="sans-serif" letter-spacing=".3">${word}</text>` : ''}${Array.from({ length: bars }, (_, i) => `<rect x="${23 - bars * 4 + i * 8 + 1}" y="${word ? 19 : 14}" width="6" height="${word ? 3 : 6}" rx="1" fill="${barColor}"/>`).join('')}`);
+const slideDrawn = (word, bars = 0, barColor = SILVER) => svg(46, `<rect x="2" y="9" width="42" height="16" rx="4" fill="#2f6b3a"/>${word ? `<text x="23" y="${bars ? 16.5 : 19.6}" font-size="${word.length > 9 ? 5 : 6}" font-weight="700" text-anchor="middle" fill="#fff" font-family="sans-serif" letter-spacing=".3">${word}</text>` : ''}${Array.from({ length: bars }, (_, i) => `<rect x="${23 - bars * 4 + i * 8 + 1}" y="${word ? 19 : 14}" width="6" height="${word ? 3 : 6}" rx="1" fill="${barColor}"/>`).join('')}`);
 const EMS_SLIDES = { emt: () => slide('ECA'), paramedic: () => slide('PARAMEDIC'), criticalCare: () => slide('CRIT CARE'), flight: () => slide('HEMS'), fto: () => slide('EDUCATOR'),
   supervisor: () => slide('', 1), captain: () => slide('', 2), deputy: () => slide('', 3), chief_cmd1: () => slide('', 1, GOLD), chief_cmd2: () => slide('', 2, GOLD), chief_cmd3: () => slide('', 3, GOLD), chief: () => slide('', 4, GOLD) };
 const SLIDE_EMS = ['GB', 'IE', 'AU', 'NZ', 'ZA'];
-const navySlide = (word, bars = 0) => svg(46, `<rect x="2" y="9" width="42" height="16" rx="4" fill="#1d2b4f"/>${word ? `<text x="23" y="${bars ? 16.5 : 19.6}" font-size="5.6" font-weight="700" text-anchor="middle" fill="#fff" font-family="sans-serif">${word}</text>` : ''}${Array.from({ length: bars }, (_, i) => `<rect x="${23 - bars * 4 + i * 8 + 1}" y="${word ? 19 : 14}" width="6" height="${word ? 3 : 6}" rx="1" fill="${GOLD}"/>`).join('')}`);
+const navySlideDrawn = (word, bars = 0) => svg(46, `<rect x="2" y="9" width="42" height="16" rx="4" fill="#1d2b4f"/>${word ? `<text x="23" y="${bars ? 16.5 : 19.6}" font-size="5.6" font-weight="700" text-anchor="middle" fill="#fff" font-family="sans-serif">${word}</text>` : ''}${Array.from({ length: bars }, (_, i) => `<rect x="${23 - bars * 4 + i * 8 + 1}" y="${word ? 19 : 14}" width="6" height="${word ? 3 : 6}" rx="1" fill="${GOLD}"/>`).join('')}`);
 const CA_EMS = { emt: () => navySlide('PCP'), paramedic: () => navySlide('ACP'), criticalCare: () => navySlide('CCP'), flight: () => navySlide('FLIGHT'), fto: () => navySlide('EDUCATOR'),
   supervisor: () => navySlide('', 1), captain: () => navySlide('', 2), deputy: () => navySlide('', 3), chief_cmd1: () => navySlide('', 3), chief_cmd2: () => navySlide('DEP CHIEF', 2), chief_cmd3: () => navySlide('DEP CHIEF', 3), chief: () => navySlide('CHIEF', 4) };
 const EMS_AS_FIRE = { emt: 'firefighter', paramedic: 'engineer', criticalCare: 'lieutenant', flight: 'lieutenant', fto: 'lieutenant', supervisor: 'captain', captain: 'battalion', deputy: 'deputyChief', chief_cmd1: 'chief_cmd1', chief_cmd2: 'chief_cmd2', chief_cmd3: 'chief_cmd3', chief: 'chief' };
@@ -1368,7 +1398,7 @@ const FIRE_RUNGS = ['lieutenant', 'captain', 'battalion', 'deputyChief', 'chief_
  */
 const fireSlide = (k) => { const gold = k > 3; const n = gold ? k - 3 : k; return svg(26, `<rect x="5" y="2" width="16" height="32" rx="3" fill="#4a1a1d" stroke="#888"/>${gold ? Array.from({ length: Math.min(5, n) }, (_, i) => `<text x="13" y="${30 - i * 5.6}" font-size="7" text-anchor="middle" fill="${GOLD}">★</text>`).join('') : Array.from({ length: n }, (_, i) => `<rect x="7" y="${28 - i * 4}" width="12" height="2.4" fill="${SILVER}"/>`).join('')}`, 36); };
 /** A German fire officer's shoulder board: stars in silver (the middle grades) or gold (the upper), a gold edge for the senior service. */
-const deBoard = (n, color, edge = false) => svg(Math.max(26, n * 9 + 10), `<rect x="2" y="9" width="${Math.max(26, n * 9 + 10) - 4}" height="16" rx="5" fill="#1d2433" stroke="${edge ? GOLD : '#6a7280'}" stroke-width="${edge ? 1.8 : 0.8}"/>${Array.from({ length: n }, (_, i) => `<text x="${Math.max(26, n * 9 + 10) / 2 - (n - 1) * 4.5 + i * 9}" y="21.4" font-size="9" text-anchor="middle" fill="${color}">✶</text>`).join('')}`);
+const deBoardDrawn = (n, color, edge = false) => svg(Math.max(26, n * 9 + 10), `<rect x="2" y="9" width="${Math.max(26, n * 9 + 10) - 4}" height="16" rx="5" fill="#1d2433" stroke="${edge ? GOLD : '#6a7280'}" stroke-width="${edge ? 1.8 : 0.8}"/>${Array.from({ length: n }, (_, i) => `<text x="${Math.max(26, n * 9 + 10) / 2 - (n - 1) * 4.5 + i * 9}" y="21.4" font-size="9" text-anchor="middle" fill="${color}">✶</text>`).join('')}`);
 /**
  * Fire ranks read off the title of the day, pattern by pattern. Each row: [title, (cc, year) => badge].
  *
@@ -1806,7 +1836,7 @@ function itPoliceRank(t) {
     [/^Assistente$/, () => chevrons(2, 0, '', SILVER)],
     [/^Vice sovrintendente$/, () => bars(1, SILVER)],
     [/^Sovrintendente capo$/, () => bars(3, SILVER)],
-    [/^Sovrintendente$/, () => bars(2, SILVER)],
+    [/^Sovrintendente$/, () => bars(2, SILVER, { joined: false })],
     [/^Vice ispettore$/, () => stars(1)],
     [/^Ispettore superiore$/, () => stars(3)],
     [/^Ispettore capo$/, () => stars(2)],
@@ -1841,11 +1871,11 @@ function brPmRank(t) {
 /** An American officer's breast shield before collar insignia (to about 1900): gold, with his rank's bars on it. */
 const officerShield = (n = 1, color = GOLD) => svg(30, `<path d="M15 3 L26 7 V17 Q26 27 15 32 Q4 27 4 17 V7 Z" fill="${color}" stroke="#7a5a10" stroke-width=".8"/>${Array.from({ length: n }, (_, i) => `<rect x="${15 - (n * 4 - 1.5) + i * 8}" y="12" width="5" height="12" rx="1" fill="#fff8e0"/>`).join('')}`, 36);
 /** A Prussian NCO's collar lace (Tresse), with the senior grade's button. */
-const collarLace = (n, button = false) => svg(36, `<rect x="3" y="10" width="30" height="16" rx="3" fill="#1d2b4f"/>${Array.from({ length: n }, (_, i) => `<rect x="3" y="${12 + i * 5}" width="30" height="2.6" fill="${GOLD}"/>`).join('')}${button ? `<circle cx="26" cy="20" r="2.6" fill="${GOLD}"/>` : ''}`);
+const collarLaceDrawn = (n, button = false) => svg(36, `<rect x="3" y="10" width="30" height="16" rx="3" fill="#1d2b4f"/>${Array.from({ length: n }, (_, i) => `<rect x="3" y="${12 + i * 5}" width="30" height="2.6" fill="${GOLD}"/>`).join('')}${button ? `<circle cx="26" cy="20" r="2.6" fill="${GOLD}"/>` : ''}`);
 /** Imperial Japanese police: gold lines on the cuff, a star above for the inspectors (keibu) and up. */
-const jpSleeve = (n, stars) => svg(34, `${Array.from({ length: stars }, (_, i) => `<text x="${17 - (stars - 1) * 4 + i * 8}" y="10" font-size="8" text-anchor="middle" fill="${GOLD}">★</text>`).join('')}${Array.from({ length: n }, (_, i) => `<rect x="3" y="${14 + i * 4.5}" width="28" height="2.2" fill="${GOLD}"/>`).join('')}`);
+const jpSleeveDrawn = (n, stars) => svg(34, `${Array.from({ length: stars }, (_, i) => `<text x="${17 - (stars - 1) * 4 + i * 8}" y="10" font-size="8" text-anchor="middle" fill="${GOLD}">★</text>`).join('')}${Array.from({ length: n }, (_, i) => `<rect x="3" y="${14 + i * 4.5}" width="28" height="2.2" fill="${GOLD}"/>`).join('')}`);
 /** British police officers' cuff braid before shoulder pips (to about 1930): silver rings. */
-const cuffBraid = (n, mark = '') => svg(36, `${mark ? `<text x="18" y="9" font-size="8" text-anchor="middle" fill="${SILVER}">${mark}</text>` : ''}${Array.from({ length: n }, (_, i) => `<rect x="3" y="${(mark ? 12 : 10) + i * (n > 4 ? 4.6 : 6)}" width="30" height="${n > 4 ? 2.4 : 3}" rx="1" fill="${SILVER}"/>`).join('')}`, mark ? 38 : 36);
+const cuffBraidDrawn = (n, mark = '') => svg(36, `${mark ? `<text x="18" y="9" font-size="8" text-anchor="middle" fill="${SILVER}">${mark}</text>` : ''}${Array.from({ length: n }, (_, i) => `<rect x="3" y="${(mark ? 12 : 10) + i * (n > 4 ? 4.6 : 6)}" width="30" height="${n > 4 ? 2.4 : 3}" rx="1" fill="${SILVER}"/>`).join('')}`, mark ? 38 : 36);
 /** A fireman's rank before bugles (to about 1870, the volunteer companies): a foreman's speaking-trumpet badge. */
 const BRITISH_POLICE = ['GB', 'IE', 'AU', 'NZ'];
 /** A British constable's collar number (worn on the high collar until shoulder numbers replaced it). */
@@ -2147,3 +2177,21 @@ export function serviceBadge(job, profession, country = 'US') {
   if (key === 'railroad' && id === 'conductor') return { svg: capPlate('CONDUCTOR'), label: 'Conductor\'s cap plate' };
   return null;
 }
+
+/* Where these badges are worn (ui/RankPlacement.js): marked on the drawing itself. */
+const collarTab = (...a) => wornOn('collar', collarTabDrawn(...a));
+const lwTab = (...a) => wornOn('collar', lwTabDrawn(...a));
+const ijaTab = (...a) => wornOn('collar', ijaTabDrawn(...a));
+const rocTab = (...a) => wornOn('collar', rocTabDrawn(...a));
+const plaTab = (...a) => wornOn('collar', plaTabDrawn(...a));
+const kukCollar = (...a) => wornOn('collar', kukCollarDrawn(...a));
+const collarLace = (...a) => wornOn('collar', collarLaceDrawn(...a));
+const cuffBraid = (...a) => wornOn('cuff', cuffBraidDrawn(...a));
+const jpSleeve = (...a) => wornOn('cuff', jpSleeveDrawn(...a));
+const slide = (...a) => wornOn('shoulder', slideDrawn(...a));
+const navySlide = (...a) => wornOn('shoulder', navySlideDrawn(...a));
+const board = (...a) => wornOn('shoulder', boardDrawn(...a));
+const germanStrap = (...a) => wornOn('shoulder', germanStrapDrawn(...a));
+const plStrap = (...a) => wornOn('shoulder', plStrapDrawn(...a));
+const deBoard = (...a) => wornOn('shoulder', deBoardDrawn(...a));
+const bullionEpaulette = (...a) => wornOn('shoulder', bullionEpauletteDrawn(...a));

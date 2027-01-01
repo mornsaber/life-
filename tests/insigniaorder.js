@@ -38,8 +38,9 @@ function badge(cc, branch, track, title) {
 const lace = (svg) => [...svg.matchAll(/<rect x="4" y="[\d.]+" width="30" height="([\d.]+)"/g)].map((m) => ({ 1.8: 0.5, 3.2: 1, 6: 2 })[m[1]]);
 /** Drawn glyphs by kind: ✦ pips, ♛ crowns, ★ stars. */
 const glyphs = (svg, g) => (svg.match(new RegExp(`data-glyph="${g}"`, 'g')) ?? []).length;
-const bars = (svg) => [...svg.matchAll(/<rect x="[\d.]+" y="5" width="5" height="24" rx="1" fill="([^"]+)"/g)].map((m) => m[1]);
-const chevrons = (svg) => (svg.match(/stroke-linejoin="round"/g) ?? []).length;
+const bars = (svg) => [...svg.matchAll(/<rect x="[\d.]+" y="7.5" width="7" height="19" rx="1.1" fill="([^"]+)"/g)].map((m) => m[1]);
+// (Each chevron's own stroke: not the edge beneath it or the shine along it, ui/MetalFinish.js.)
+const chevrons = (svg) => (svg.match(/stroke-width="3" stroke-linejoin="round"/g) ?? []).length;
 const pips = (svg) => ({ pips: glyphs(svg, '✦'), crown: glyphs(svg, '♛') });
 
 const tests = {
@@ -47,8 +48,8 @@ const tests = {
     assert.deepEqual(bars(badge('US', 'army', 'officer', 'Second Lieutenant')), [GOLD]);
     assert.deepEqual(bars(badge('US', 'army', 'officer', 'First Lieutenant')), [SILVER]);
     assert.deepEqual(bars(badge('US', 'army', 'officer', 'Captain')), [SILVER, SILVER]);
-    assert.match(badge('US', 'army', 'officer', 'Major'), new RegExp(`<path d="M15 3[^"]*" fill="${GOLD}"`));
-    assert.match(badge('US', 'army', 'officer', 'Lieutenant Colonel'), new RegExp(`<path d="M15 3[^"]*" fill="${SILVER}"`));
+    assert.match(badge('US', 'army', 'officer', 'Major'), new RegExp(`<path d="M15 2.4 Q[^"]*" fill="${GOLD}"`));
+    assert.match(badge('US', 'army', 'officer', 'Lieutenant Colonel'), new RegExp(`<path d="M15 2.4 Q[^"]*" fill="${SILVER}"`));
     assert.equal(glyphs(badge('US', 'army', 'officer', 'Colonel'), '🦅'), 1);
     assert.equal(glyphs(badge('US', 'army', 'officer', 'Brigadier General'), '★'), 1);
     assert.equal(glyphs(badge('US', 'army', 'officer', 'General'), '★'), 4);
