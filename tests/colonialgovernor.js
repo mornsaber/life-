@@ -45,8 +45,13 @@ const years = (engine, state, n, pick = 0) => {
 
 const tests = {
   'a governor governs: the colony\'s decisions, not a district\'s'() {
-    const { engine, state } = governor();
-    const seen = years(engine, state, 6);
+    // (A life can still lose the post early, e.g. to a breakdown: health/Psychiatry.js. Take one that keeps it.)
+    let engine; let state; let seen;
+    for (let seed = 4; seed < 20; seed++) {
+      ({ engine, state } = governor('KE', 1950, seed));
+      seen = years(engine, state, 6);
+      if (state.career.job?.levelId === 'governor') break;
+    }
     assert.ok(seen.includes('colonialGovernor.decide'), `the colony's decisions came: ${seen.join(', ')}`);
     assert.ok(!seen.includes('colonialLife.event'), 'no district officer\'s land disputes for the Governor');
     const g = governorSummary(state);
