@@ -175,8 +175,8 @@ const careers = {
       ['feldsher', 'Zemstvo Teacher / Feldsher', 2, { years: 3 }],
       ['agronomist', 'Zemstvo Statistician / Agronomist', 3, { years: 3 }],
       ['doctor', 'Zemstvo Doctor / Engineer', 4, { years: 4 }],
-      ['member', 'Member of the District Board', 5, SUP(30)],
-      ['chairman', 'Chairman of the Provincial Board', 7, MGMT(300)],
+      ['member', 'Member of the District Board', 5, SUP(30, { minSize: 'small' })],
+      ['chairman', 'Chairman of the Provincial Board', 7, MGMT(300, { minSize: 'large' })],
     ],
   },
   sovietArtel: {
@@ -319,7 +319,7 @@ const careers = {
       ['orderly', 'Orderly (Sanitarka)', 1, { years: 1 }],
       ['nurse', 'Nurse (Medsestra)', 2, { years: 2 }],
       ['feldsher', 'Feldsher', 3, { years: 3 }],
-      ['senior', 'Senior Feldsher of the Ambulance Station', 4, SUP(20, { years: 3 })],
+      ['senior', 'Senior Feldsher of the Ambulance Station', 4, SUP(20, { years: 3, minSize: 'medium' })],
       ['head', 'Head of the Village Medical Post', 4, SUP(6)],
     ],
   },
@@ -334,7 +334,7 @@ const careers = {
       ['instructor', 'Instructor of the Raikom', 3, { years: 3 }],
       ['head', 'Head of a Raikom Department', 4, SUP(10, { years: 3 })],
       ['raikom', 'First Secretary of the Raikom', 6, MGMT(60, { years: 4 })],
-      ['obkom', 'Secretary of the Obkom', 8, MGMT(300)],
+      ['obkom', 'Secretary of the Obkom', 8, MGMT(300, { minSize: 'large' })],
     ],
   },
 };
