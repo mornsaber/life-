@@ -125,7 +125,7 @@ const rowsFieldGeneral = (k) => (flag(k) ? 2 : ['field', 'colonel'].includes(k.b
 
 /**
  * Each rule: [name, when(k), set(k)]. Later rules override earlier ones. k: { p (the pattern: a
- * colony wears its ruler's), cc, branch, naval, air, y, band, title, grade, dress, tropical, arm }.
+ * colony wears its ruler's), cc, branch, naval, air, y, band, title, grade, dress, tropical, arm, female }.
  */
 export const RULES = [
   /* ---- Every force: the cut of the day ---- */
@@ -201,6 +201,13 @@ export const RULES = [
 
   /* ---- The tropics under a colonial ruler ---- */
   ['Colonial troops in the tropics: khaki drill; the sun helmet for officers, the pagri for sepoys, the fez for askaris (1880 to independence)', (k) => k.tropical && army(k) && k.y >= 1880, (k) => ({ cloth: { coat: '#c2a66e', legs: '#c2a66e' }, battledress: false, buttons: k.buttons ?? null, collar: officer(k) ? 'open' : 'closed', shirt: '#c9b98a', tie: '#6b5a3a', hat: officer(k) ? 'pith' : SOUTH_ASIA.includes(k.cc) ? 'pagri' : AFRICA_BR.includes(k.cc) || k.p === 'FR' ? 'fez' : 'pith' })],
+
+  /* ---- Women's cut ---- */
+  // No navy put its women in square rig: the Yeomen (F), the WAVES and the Wrens wore a jacket and skirt
+  // with a white shirt and black tie, whatever the rate, and their own hat (Uniform.js headdress).
+  // Approximation: the Wren rating's jacket drawn double-breasted like the officers'; navies outside
+  // the English-speaking world are drawn the same way.
+  ['women at sea: the jacket, white shirt and black tie for every rate, never square rig', (k) => k.naval && k.female && !officer(k), () => ({ collar: 'open', sailor: null, shirt: WHITE, tie: BLACK, buttons: 'double', peakedCap: false })],
 
   /* ---- Field dress: rank-neutral but for the insignia ---- */
 ];
@@ -317,7 +324,7 @@ export function militaryDress({ rec, current = false, cc, y, dress = false, fiel
   try { ruler = colonialRuler(getEraState(), cc); } catch { ruler = null; }
   const p = ruler ?? cc;
   const air = branch === 'airforce' || branch === 'spaceforce';
-  const k = { cc, p, branch, naval: NAVAL.includes(branch), air: air && !(y < 1920 && p !== 'US'), y, title, grade, dress, arm, colonial: Boolean(ruler), tropical: Boolean(ruler) && TROPICS.includes(cc) && !(SOUTH_ASIA.includes(cc) && rec.track === 'officer' && y >= 1947) };
+  const k = { cc, p, branch, female: Boolean(rec.female), naval: NAVAL.includes(branch), air: air && !(y < 1920 && p !== 'US'), y, title, grade, dress, arm, colonial: Boolean(ruler), tropical: Boolean(ruler) && TROPICS.includes(cc) && !(SOUTH_ASIA.includes(cc) && rec.track === 'officer' && y >= 1947) };
   k.band = rankBand({ track: rec.track, grade, title, branch, fiveStar: rec.fiveStar });
   // An air force before it had a uniform of its own wore its army's (the Army Air Forces to 1947 in America, the RFC to 1920).
   const spec = dressSpec(k);
