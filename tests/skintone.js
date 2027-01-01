@@ -10,6 +10,7 @@ import { Store } from '../src/core/State.js';
 import { Random } from '../src/core/Random.js';
 import { MODULES } from '../src/modules/registry.js';
 import { VIEWS } from '../src/ui/Renderer.js';
+import { setPortraitMode } from '../src/ui/Civilian.js';
 import { toneFrom, toned, skinToneOf, personTone, TONES } from '../src/modules/people/SkinTone.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
@@ -35,7 +36,9 @@ const tests = {
     const mum = state.people.list.find((p) => p.relation === 'mother');
     assert.equal(personTone(state, mum), 5, 'your mother shares your tone');
     state.character.age = 30;
-    assert.ok(VIEWS.people(state, {}).includes(TONES[5]), 'People tab faces are toned');
+    // With emoji portraits (the setting), the faces carry the tone; drawn portraits draw it in the skin.
+    setPortraitMode('emoji');
+    try { assert.ok(VIEWS.people(state, {}).includes(TONES[5]), 'People tab faces are toned'); } finally { setPortraitMode('figure'); }
   },
   'tones go only on people emoji, after the first character of a sequence'() {
     assert.equal(toned('👩', 3), '👩🏽');
