@@ -12,6 +12,7 @@ import { CREDENTIALS } from '../../modules/credentials/CredentialRegistry.js';
 import { fluentForeign } from '../../modules/world/Languages.js';
 import { SKILLS, skillsOf } from '../../modules/life/Skills.js';
 import { rankOf, branchOf } from '../../modules/military/MilitaryEngine.js';
+import { homeWarResume } from './HomeWarCard.js';
 import { REGIONS } from '../../modules/life/Regions.js';
 import { COUNTRIES } from '../../modules/world/Countries.js';
 import { OFFICES } from '../../modules/politics/index.js';
@@ -118,7 +119,7 @@ export function resumeView(state) {
   const place = `${REGIONS[c.regionId]?.name ?? ''}${cc !== 'US' ? `, ${COUNTRIES[cc]?.name ?? cc}` : ''}`;
   const section = (title, body) => (body ? `<h4 class="sub" style="border-bottom:1px solid var(--line,#ccc);padding-bottom:2px">${title}</h4>${body}` : '');
   const exp = J.map((x) => { const steps = ladderSteps(state, x); return `<div style="margin:.35rem 0"><div><b>${esc(x.title)}</b>${x.employer ? ` · ${esc(x.employer)}` : ''}</div><small class="muted">${span(state, x.from, x.to)}${!steps && x.earlier?.length ? ` · earlier ${esc(x.earlier.slice(0, 2).join(', '))}` : ''}${x.why ? ` · ${esc(x.why)}` : ''}</small>${steps}</div>`; }).join('');
-  const mil = S.map((x) => `<div style="margin:.35rem 0"><div><b>${esc(x.rank ?? 'Service')}</b> · ${esc(x.branchName ?? '')}</div><small class="muted">${span(state, x.from, x.to)}${x.why && x.why !== 'retired' ? ` · ${esc(x.why)} discharge` : x.why === 'retired' ? ' · retired' : ''}</small>${rankSteps(state, x.ranks)}</div>`).join('');
+  const mil = S.map((x) => `<div style="margin:.35rem 0"><div><b>${esc(x.rank ?? 'Service')}</b> · ${esc(x.branchName ?? '')}</div><small class="muted">${span(state, x.from, x.to)}${x.why && x.why !== 'retired' ? ` · ${esc(x.why)} discharge` : x.why === 'retired' ? ' · retired' : ''}</small>${rankSteps(state, x.ranks)}</div>`).join('') + homeWarResume(state);
   const vol = V.map((x) => {
     const svc = SERVICES[x.serviceId];
     const cc2 = x.countryId ?? cc;

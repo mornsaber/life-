@@ -4,6 +4,7 @@
 import { crewCard, doctrineCard } from './PublicSafetyView.js';
 import { wearCard, commandCard } from './CareerDepthView.js';
 import { battleStars } from '../../modules/military/Campaigns.js';
+import { homeWarCard } from './HomeWarCard.js';
 import { colonialBranchBlock } from '../../modules/world/ColonialForces.js';
 import { foreignForcesOptions } from '../../modules/world/ForeignForces.js';
 import { royalGuardOptions } from '../../modules/military/RoyalGuards.js';
@@ -311,7 +312,7 @@ export function militaryView(state) {
   const deserter = state.military.deserter
     ? card('Wanted: Desertion', `<p class="neg">You deserted the ${esc(branchOf(state.military.deserter).name)} at age ${state.military.deserter.age}. ${state.military.deserter.nation && state.military.deserter.nation !== 'US' ? 'A warrant' : 'A federal warrant'} stays open — desertion has no statute of limitations. If you're caught: court-martial, prison and a dishonorable discharge.</p>`, { icon: '🏃', accent: 'red' })
     : '';
-  if (!svc) return `${deserter}${selectiveServiceCard(state)}${retiredListCard(state)}${veteranCard(state)}${retiredFrom(state) ? '' : recruitingOffice(state)}${contractMarketCard(state)}${merchantReserveCard(state)}${kingmakerCard(state)}${foreignCommissionCard(state)}${foreignForcesCard(state)}${history}`;
+  if (!svc) return `${deserter}${selectiveServiceCard(state)}${retiredListCard(state)}${veteranCard(state)}${retiredFrom(state) ? '' : recruitingOffice(state)}${contractMarketCard(state)}${merchantReserveCard(state)}${kingmakerCard(state)}${foreignCommissionCard(state)}${foreignForcesCard(state)}${homeWarCard(state)}${history}`;
 
   const branch = branchOf(svc);
   const rank = rankOf(svc);
@@ -357,7 +358,7 @@ export function militaryView(state) {
       ${button('🚪 Leave the Service', 'military.leaveService', { variant: 'danger', hint: 'Early separation, objector status or desertion', disabled: Boolean(state.yearly['military.leave']) })}
     </div>
     ${transferForm(state)}
-    <div class="rack-inline">${ribbonRack(militaryHonors(state))}</div>`, { icon: branch.icon, accent: 'green' })}${transitionCard(state, svc)}${campaignsCard(state, svc)}${commandCard(state)}${wearCard(state)}${unitCard(state, svc)}${equipmentCard(state, 'military')}${assignmentsCard(state, svc)}${peacekeepingCard(state, svc)}${guardsCard(state)}${juntaCard(state)}${careerFieldCard(state, svc)}${schoolsCard(state, svc)}${specialOpsCard(state, svc)}${history}`;
+    <div class="rack-inline">${ribbonRack(militaryHonors(state))}</div>`, { icon: branch.icon, accent: 'green' })}${transitionCard(state, svc)}${campaignsCard(state, svc)}${homeWarCard(state)}${commandCard(state)}${wearCard(state)}${unitCard(state, svc)}${equipmentCard(state, 'military')}${assignmentsCard(state, svc)}${peacekeepingCard(state, svc)}${guardsCard(state)}${juntaCard(state)}${careerFieldCard(state, svc)}${schoolsCard(state, svc)}${specialOpsCard(state, svc)}${history}`;
 }
 
 function certList(state, serviceId) {

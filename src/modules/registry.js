@@ -505,6 +505,7 @@ import { MarketHistoryModule } from './investing/MarketHistory.js';
 import { OpeningsModule } from './life/Openings.js';
 import { StreetLifeModule } from './life/StreetLife.js';
 import { JobDaysModule } from './career/JobDays.js';
+import { InvasionModule } from './military/Invasion.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -650,4 +651,5 @@ export const MODULES = [
   OpeningsModule,
   StreetLifeModule,
   JobDaysModule,
+  InvasionModule,
 ];

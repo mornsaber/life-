@@ -28,7 +28,7 @@ import { warIn } from '../world/War.js';
 import { addHonor } from '../../core/State.js';
 import { COUNTRIES } from '../world/Countries.js';
 import { grantWarMedals } from './WarMedals.js';
-import { colonyHere } from '../world/Eras.js';
+import { colonyHere, yearNow } from '../world/Eras.js';
 import { purchaseEra } from './Purchase.js';
 import { charge } from '../legal/JusticeSystem.js';
 import { regimeOf } from '../world/Regimes.js';
@@ -369,8 +369,10 @@ function powYear(ctx, svc, war) {
     p.confirmed = true;
     ctx.log('Through the Red Cross, the enemy confirmed you alive: your status changed from missing in action to prisoner of war. A first letter reached home.', '✉️', 'warn');
   }
-  if (!war) return release(ctx, svc, 'With the peace, the prisoners were exchanged.');
-  if (rng.chance(0.2)) return release(ctx, svc, 'You were freed in a prisoner exchange brokered by the Red Cross.');
+  // A captivity with a known end (military/Invasion.js: the camps of a capitulation) lasts until it, war or not.
+  if (p.until != null && yearNow(state) >= p.until) return release(ctx, svc, p.freed ?? 'You were released from the camp.');
+  if (!war && p.until == null) return release(ctx, svc, 'With the peace, the prisoners were exchanged.');
+  if (p.until == null && rng.chance(0.2)) return release(ctx, svc, 'You were freed in a prisoner exchange brokered by the Red Cross.');
   // A year in the camp: how you carry yourself is the one thing still yours.
   if (!state.prompts.some((q) => q.type === 'wartime.captivity')) {
     ctx.prompt({
