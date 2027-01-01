@@ -191,6 +191,9 @@ export function splitAgencySite(profession, name) {
 let deptNamer = null;
 export const setDeptNamer = (fn) => { deptNamer = fn; };
 /** The big private firms by name (world/NamedFirms.js). */
+/** The named workplace of a job (a prison officer's prison). */
+let siteNamer = null;
+export const setSiteNamer = (fn) => { siteNamer = fn; };
 let firmNamer = null;
 export const setFirmNamer = (fn) => { firmNamer = fn; };
 /** world/ForeignFirms.js: a big private employer may belong to a group based abroad. */
@@ -246,6 +249,8 @@ export function createEmployer(rng, state, profession, regionId, { agencyId = nu
   // dash in its listing ("Vauxhall Cross", "Heathrow") is the site you work at.
   let site = null;
   ({ name, site } = splitAgencySite(profession, name));
+  // A prison officer's own jail or prison, by name (legal/prisons/PrisonNames.js via career/JusticeCareers.js).
+  if (!site) site = siteNamer?.(profession.template ?? profession.id, regionId, yearNow(state)) ?? null;
   const benefits = defaultBenefits(rng, profession, size, union);
   // Abroad, public servants join the country's own scheme (or none: a defined-contribution pot).
   if (cc && cc !== 'US') {

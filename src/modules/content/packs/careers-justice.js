@@ -19,6 +19,10 @@ import { L, detectiveRanks } from '../../career/Ladder.js';
 import { currentCountry } from '../../../core/Locale.js';
 import { stateIdOf } from '../../life/Regions.js';
 import { eraYear } from '../../world/Eras.js';
+import { countyIn } from '../../legal/prisons/USJails.js';
+
+/** A sheriff and a jail belong to the county (the parish in Louisiana), not the city: Austin's is Travis County's. */
+const countyOfJob = (city, stateId, regionId) => { if (regionId === 'norfolk') return 'Norfolk City'; const c = countyIn(regionId, eraYear()); return c ? `${c} ${stateId === 'LA' ? 'Parish' : 'County'}` : `${city} County`; };
 
 /** States without commercial bail bonds. */
 export const NO_BAIL_STATES = ['IL', 'DC'];
@@ -97,7 +101,7 @@ const careers = {
     ...LOCAL, id: 'sheriff', name: 'Sheriff\'s Office', icon: '⭐', payMultiplier: 0.88, minAge: 21,
     union: { chance: 0.7, name: 'Deputy Sheriffs\' Association', strike: false },
     benefits: { pension: 'publicSafety', ssCovered: false },
-    employerName: (city) => `${city} County Sheriff's Office`,
+    employerName: (city, _rng, _sn, stateId, regionId) => `${countyOfJob(city, stateId, regionId)} Sheriff's Office`,
     entry: { education: { level: 'highschool' }, credentials: ['driverLicense'], fitness: 45 },
     valued: ['postReserve', 'correctionsAcademy', 'cit', 'emt'],
     levels: [
@@ -117,7 +121,7 @@ const careers = {
     ...LOCAL, id: 'jail', name: 'County Jail', icon: '🔒', payMultiplier: 0.88, minAge: 18,
     union: { chance: 0.6, name: 'AFSCME Detention Officers Local', strike: false },
     benefits: { pension: 'publicSafety', ssCovered: true },
-    employerName: (city) => `${city} County Detention Center`,
+    employerName: (city, _rng, _sn, stateId, regionId) => `${countyOfJob(city, stateId, regionId)} Detention Center`,
     entry: { education: { level: 'highschool' }, fitness: 35 },
     valued: ['cit', 'emt'],
     ladder: [

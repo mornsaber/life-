@@ -32,6 +32,7 @@ import { regionOf, stateIdOf } from '../life/Regions.js';
 import { deathPenaltyHere } from './JusticeSystem.js';
 import { release } from './Prison.js';
 import { youthFacility, youthCourtFrom } from './YouthJustice.js';
+import { maxSecurityPrison, deathRowAt } from './prisons/PrisonNames.js';
 
 const cc = (state) => state.character.countryId ?? 'US';
 const yo = (state) => (state.youngOffenders ??= { seen: {} });
@@ -63,7 +64,7 @@ function placeYoung(ctx, years) {
     if (y < 2005 && age >= 16 && dp && ['active', 'routine'].includes(dp.status) && rng.chance(0.06)) {
       inc.deathRow = { state: stateIdOf(state), sentencedAge: age, method: dp.method, where: dp.where, juvenile: true };
       inc.yearsLeft = inc.total = 99;
-      inc.facility = `death row in ${dp.where}`;
+      inc.facility = deathRowAt(state) ?? `death row in ${dp.where}`;
       state.legal.record.at(-1).sentence = 'death sentence';
       return ctx.log(`At ${Math.floor(age)} you were sentenced to death, one of the few children in America to be. You were moved to ${inc.facility}.`, '⛓️', 'death');
     }
@@ -179,7 +180,7 @@ function supremeCourt(ctx, inc) {
     delete inc.deathRow;
     inc.yearsLeft = inc.total = 99;
     inc.jlwop = true;
-    inc.facility = 'a maximum-security prison';
+    inc.facility = maxSecurityPrison(state) ?? 'a maximum-security prison';
     return ctx.log('Roper v. Simmons, 1 March 2005: the Supreme Court held that executing anyone for a crime committed before the age of 18 is cruel and unusual punishment. Your death sentence became life.', '⚖️', 'good');
   }
   // Miller v. Alabama (2012), retroactive under Montgomery v. Louisiana (2016): resentenced.
