@@ -229,6 +229,23 @@ function outfitFor(state, job) {
       const braid = Array.from({ length: bands }, (_, i) => `<rect x="28.4" y="${86 - i * 3}" width="11.2" height="1.6" fill="${GOLD}"/><rect x="80.4" y="${86 - i * 3}" width="11.2" height="1.6" fill="${GOLD}"/>`).join('');
       return { kind: 'uniform', coat: NAVY, legs: NAVY, hat: peaked(NAVY, NAVY, GOLD), over: shirtTie() + doubleBreast(GOLD) + braid, buttons: null, rank: 'cap', note: is(job, 'conductor') ? 'The conductor\'s blue suit: the cap plate, and gold braid on the cuffs.' : bands ? 'A railway officer\'s blue suit: gold bands on the cap and on each cuff.' : 'The conductor\'s blue suit and cap.' };
     }
+    case 'railwayStations': {
+      // Station staff in the company's (from 1948 British Railways') uniform: the porter's sleeved waistcoat and
+      // cap badge, the foreman's and stationmaster's gold-lettered cap, the principal stationmaster's frock
+      // coat and top hat. Approximations: the companies' colours varied; dark blue serge stands for them all;
+      // the BR corporate blue from 1965 and the high-visibility vest on the platform from the 1990s.
+      const serge = y >= 1965 && y < 1990 ? '#2a3a5e' : NAVY;
+      const vest = y >= 1992 ? hiVis() : '';
+      if (is(job, 'routeDirector', 'opsDirector') || (is(job, 'areaManager') && y >= 1975)) return { kind: 'work', coat: '#2a2a30', legs: '#2a2a30', hat: y < 1955 ? bowler() : '', over: shirtTie('#3d1f2a'), buttons: null, rank: null, note: 'A railway officer\'s suit: the line is run from an office now.' };
+      if (is(job, 'areaManager') || (is(job, 'stationManager') && y < 1930)) return { kind: 'uniform', coat: '#16161a', legs: '#2e2e33', long: true, hat: topHat(), over: shirtTie('#16161a'), buttons: null, rank: null, note: 'The stationmaster of a great station: frock coat and top hat, to see the expresses away.' };
+      if (is(job, 'stationManager', 'supervisor')) return { kind: 'uniform', coat: serge, legs: serge, hat: peaked(serge, serge, GOLD, '#1d1d1d', is(job, 'stationManager') ? 2 : 1), over: shirtTie() + doubleBreast(GOLD) + vest, buttons: null, rank: null, note: is(job, 'stationManager') ? 'The stationmaster\'s uniform: gold lace on the cap and brass buttons.' : 'The station foreman: "FOREMAN" in gold on the cap.' };
+      if (is(job, 'signaller', 'seniorSignaller')) return y < 1985
+        ? { kind: 'work', coat: WHITE, legs: serge, hat: '', over: `<path d="M44 46 L76 46 L78 98 L42 98 Z" fill="${serge}"/>${[58, 66, 74, 82, 90].map((yy) => `<circle cx="60" cy="${yy}" r="1" fill="${GOLD}"/>`).join('')}`, buttons: null, rank: null, note: 'The signalman\'s waistcoat and shirtsleeves: the levers are polished, and you never touch them with bare hands.' }
+        : { kind: 'work', coat: serge, legs: '#2a2a30', hat: '', over: shirtTie(serge), buttons: null, rank: null, note: 'A signaller\'s company jumper in the box.' };
+      // The porters: the lad porter is the junior grade.
+      if (y < 1914) return { kind: 'uniform', coat: WHITE, legs: '#6b5a3a', hat: peaked(serge, serge, GOLD), over: `<path d="M44 46 L76 46 L78 100 L42 100 Z" fill="${serge}"/>${[56, 64, 72, 80, 88].map((yy) => `<circle cx="60" cy="${yy}" r="1.1" fill="${GOLD}"/>`).join('')}`, buttons: null, rank: null, note: is(job, 'junior') ? 'The lad porter: the company\'s cap and sleeved waistcoat over corduroys, and a barrow bigger than you.' : 'The porter\'s sleeved waistcoat, corduroys and the company cap badge.' };
+      return { kind: 'uniform', coat: serge, legs: serge, hat: peaked(serge, serge, y >= 1965 ? SILVER_BTN : GOLD), over: shirtTie() + vest, buttons: y >= 1965 ? SILVER_BTN : GOLD, rank: null, note: is(job, 'junior') ? 'The lad porter\'s serge jacket and cap: "PORTER" on the badge, and the parcels to load.' : 'The porter\'s serge uniform and cap badge.' };
+    }
     case 'steamRailway': {
       if (is(job, 'inspector', 'shedMaster', 'superintendent')) return { kind: 'work', coat: '#1d1d1d', legs: '#2a2a2a', hat: y < 1960 ? bowler() : '', over: shirtTie('#1d1d1d'), buttons: null, rank: null, note: 'A locomotive man promoted to the bowler hat.' };
       return { kind: 'work', coat: '#2f4a7a', legs: '#2f4a7a', hat: peaked('#141414', '#141414', null), over: smudges() + neckerchief(WHITE), buttons: '#888', rank: null, note: 'Blue cotton jacket and overalls, and the greasetop cap.' };
