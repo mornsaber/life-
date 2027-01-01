@@ -8,6 +8,7 @@
  * state.civic.neighbors = [{ id, name, icon, trait, rel, household, since }]
  * state.civic.neighborsAt = home key the list belongs to
  */
+import { ccOf, yearOf, callForHelp, NORTH_AMERICA } from '../life/PromptFlavour.js';
 import { clamp } from '../../core/Random.js';
 import { randomName } from '../../core/State.js';
 
@@ -64,7 +65,7 @@ export const LIFE_EVENTS = [
   { text: (n) => `${n.contact} from ${n.name} finally finished the boat in their driveway. It has never seen water.`, rel: 1 },
 ];
 
-/** Interactive neighbor situations. */
+/** Interactive neighbor situations. A label or text may be a function of the state (worded by era and country). */
 export const SITUATIONS = [
   { id: 'party', from: 1950, title: '🎉 Block Party', text: (n) => `${n.name} are organizing a block party and asked you to bring something.`, options: [
     { id: 'go', label: '🍔 Go and bring burgers', rel: 8, happy: 4, cost: 60, text: 'You met half the street. Great night.' },
@@ -72,28 +73,31 @@ export const SITUATIONS = [
   ] },
   { id: 'noise', from: 1950, title: '🔊 2 a.m. Music', text: (n) => `${n.name} are blasting music at 2 a.m. on a work night — again.`, options: [
     { id: 'knock', label: '🚪 Knock and ask nicely', rel: 2, check: 0.65, text: 'They apologized and turned it down.', failText: 'They laughed and turned it up.' },
-    { id: 'police', label: '📞 Call in a noise complaint', rel: -12, text: 'The police came. They know it was you.' },
+    { id: 'police', label: (st) => (ccOf(st) === 'GB' && yearOf(st) >= 1990 ? '📞 Ring the council\'s noise team' : '📞 Call in a noise complaint'), rel: -12, text: (st) => (ccOf(st) === 'GB' && yearOf(st) >= 1990 ? 'The council sent a warning letter. They know it was you.' : 'The police came. They know it was you.') },
     { id: 'earplugs', label: '😴 Earplugs', stress: 3, text: 'You lost some sleep.' },
   ] },
   { id: 'tree', from: 1950, title: '🌳 The Tree Dispute', text: (n) => `A branch from ${n.name}'s oak is hanging over your roof. ${n.contact} says it's your problem.`, options: [
     { id: 'split', label: '🤝 Offer to split the arborist', rel: 6, cost: 400, text: 'You split the bill. Fences make good neighbors; so does splitting the bill.' },
     { id: 'pay', label: '💵 Just pay for it yourself', rel: 2, cost: 800, text: 'You paid. Problem solved.' },
-    { id: 'small', label: '⚖️ Threaten small claims', rel: -18, check: 0.5, refund: 800, text: 'They paid up — and stopped waving.', failText: 'The judge said it was a shared issue. Now you\'re enemies.' },
+    { id: 'small', label: (st) => `⚖️ Threaten ${ccOf(st) === 'US' ? 'small claims' : ccOf(st) === 'GB' ? 'the county court' : 'to take them to court'}`, rel: -18, check: 0.5, refund: 800, text: 'They paid up — and stopped waving.', failText: 'The judge said it was a shared issue. Now you\'re enemies.' },
   ] },
   { id: 'borrow', from: 1950, title: '🪜 Can I Borrow…', text: (n) => `${n.contact} from ${n.name} wants to borrow your ladder. They never returned the hedge trimmer.`, options: [
-    { id: 'lend', label: '🪜 Lend it', rel: 4, text: 'They brought it back with a six-pack.' },
+    { id: 'lend', label: '🪜 Lend it', rel: 4, text: (st) => (NORTH_AMERICA.includes(ccOf(st)) ? 'They brought it back with a six-pack.' : 'They brought it back with a bottle of something, by way of thanks.') },
+    { id: 'swap', label: '🔁 Lend it — once the hedge trimmer comes home', rel: 1, text: 'The hedge trimmer came back the same afternoon. So did your ladder, a week later.' },
     { id: 'no', label: '🙅 Make an excuse', rel: -4, text: 'They know.' },
   ] },
   { id: 'emergency', from: 1968, title: '🚑 Help Next Door', text: (n) => `You hear ${n.contact} from ${n.name} shouting for help — someone collapsed in the yard.`, options: [
-    { id: 'help', label: '🏃 Run over and help', rel: 15, happy: 5, text: 'You called 911 and kept them calm until the ambulance came. They\'ll never forget it.' },
-    { id: 'call', label: '📞 Call 911 from your porch', rel: 3, text: 'Help came. You stayed out of the way.' },
+    { id: 'help', label: '🏃 Run over and help', rel: 15, happy: 5, text: (st) => `${callForHelp(st).did} and kept them calm until help came. They'll never forget it.` },
+    { id: 'call', label: (st) => `${callForHelp(st).label} and stay out of the way`, rel: 3, text: 'Help came. You stayed out of the way.' },
+    { id: 'wait', label: '🙈 Others are already running — stay put', rel: -6, text: 'Others got there first. Later, someone mentioned they\'d seen you at the window.' },
   ] },
   { id: 'package', from: 2012, title: '📦 Porch Pirate', text: (n) => `${n.name}'s doorbell camera caught someone stealing your packages. They want to start a street group chat about it.`, options: [
     { id: 'join', label: '📱 Join the chat', rel: 5, stress: 2, text: 'The chat is 90% lost cats and 10% conspiracy theories. But you know everyone now.' },
     { id: 'pass', label: '🙅 Pass', text: 'You got a lockbox instead.' },
   ] },
-  { id: 'fence', from: 1900, title: '🚧 The Property Line', text: (n) => `${n.name} had a survey done. They say your driveway is six inches over the line.`, options: [
+  { id: 'fence', from: 1900, title: '🚧 The Property Line', text: (n, st) => `${n.name} had a survey done. They say your ${st && yearOf(st) < 1950 ? 'garden wall' : 'driveway'} is six inches over the line.`, options: [
     { id: 'survey', label: '📐 Get your own survey', cost: 600, check: 0.55, rel: -4, text: 'Your survey says the line is fine. They grumbled and dropped it.', failText: 'Your survey agreed with theirs. You moved the edging.' },
+    { id: 'hedge', label: '🌿 Split the difference and plant a hedge on the line', rel: 3, cost: 150, text: 'A hedge went in along the line. In a few years nobody could say where the six inches were.' },
     { id: 'concede', label: '🤝 Let it go', rel: 6, happy: -2, text: 'You let them have it. Six inches isn\'t worth a war.' },
   ] },
 ];

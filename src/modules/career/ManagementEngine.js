@@ -31,6 +31,7 @@ const DEPT_YEAR = [
   (v) => `Year-end review of your ${v.n}-person department: productivity ${v.p}; spending $${v.by} ${v.side} budget${v.oh}.`,
   (v) => `${v.n} people, productivity ${v.p}, $${v.by} ${v.side} budget${v.oh}: the department's numbers for the year.`,
 ];
+import { yearNow } from '../world/Eras.js';
 
 export const DUTIES = {
   hiring: { label: 'Hiring', icon: '🤝', overhead: 0.025 },
@@ -122,14 +123,14 @@ export function departmentTick(ctx, job) {
 
 const MANAGEMENT_EVENTS = {
   hiring(ctx) {
-    const { rng } = ctx;
+    const { rng, state } = ctx;
     const names = [0, 1, 2].map(() => { const g = rng.pick(['male', 'female']); const n = randomName(rng, g); return { name: `${n.firstName} ${n.lastName}`, gender: g }; });
     ctx.prompt({
       type: 'career.mgmtHiring', icon: '🤝', title: 'Hiring Decision',
-      text: 'You have one open position and three finalists.',
+      text: yearNow(state) < 1940 ? 'A place has come open, and three people have been put forward for it.' : 'You have one open position and three finalists.',
       options: [
         { id: 'veteran', label: `🧓 ${names[0].name}, the seasoned pro who wants top dollar`, hint: 'Strong, pricey' },
-        { id: 'promising', label: `🌱 ${names[1].name}, the promising new grad`, hint: 'Cheap, upside' },
+        { id: 'promising', label: `🌱 ${names[1].name}, ${yearNow(state) < 1950 ? 'the bright youngster from the night school' : 'the promising new grad'}`, hint: 'Cheap, upside' },
         { id: 'nephew', label: `👔 ${names[2].name}, your boss's nephew`, hint: 'Politics' },
       ],
       data: { names },

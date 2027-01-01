@@ -62,13 +62,25 @@ export function victimTick(ctx) {
   ctx.stat('happiness', -(e.trauma ? Math.round(e.trauma / 2) : 5));
   const n = randomName(rng, rng.chance(0.85) ? 'male' : 'female');
   v.offender = `${n.firstName} ${n.lastName}`;
-  const options = OPTIONS[e.id] ?? OPTIONS.default;
+  const options = OPTIONS[e.id] ?? defaultOptions(state, e.id);
   ctx.prompt({ type: 'crime.victim', icon: e.id === 'sexualAssault' || e.id === 'abuse' ? '🫂' : '🚨', title: TITLES[e.id] ?? 'A Crime Against You', text: `${e.text(state)}${v.loss ? ` ($${v.loss.toLocaleString()})` : ''}`, options, data: v });
 }
 
 const TITLES = { burglary: 'Burgled', mugging: 'Robbed', assault: 'Assaulted', carTheft: 'Car Stolen', scam: 'Scammed', abuse: 'At Home', sexualAssault: 'After' };
+/** Who you'd report it to: the constable, the militsiya, the police. */
+const policeWord = (s) => {
+  const c = s.character.countryId, y = yearNow(s);
+  if (['RU', 'BY', 'KZ', 'UZ'].includes(c) && y >= 1917 && y < 2011) return 'the militsiya';
+  if (c === 'UA' && y >= 1917 && y < 2015) return 'the militsiya';
+  if (y < 1880) return 'the constable';
+  return 'the police';
+};
+const defaultOptions = (s, id) => [
+  { id: 'report', label: `🚓 Report it to ${policeWord(s)}` },
+  { id: 'ask', label: id === 'carTheft' ? '🔎 Ask around the streets yourself' : '🔎 Ask around yourself: someone always knows', hint: 'Sometimes things turn up; sometimes you find trouble' },
+  { id: 'ignore', label: '🤷 Let it go' },
+];
 const OPTIONS = {
-  default: [{ id: 'report', label: '🚓 Report it to the police' }, { id: 'ignore', label: '🤷 Let it go' }],
   abuse: [
     { id: 'leave', label: '🚪 Leave — call a domestic-abuse line and go to a refuge', hint: 'Hard, frightening, and safer' },
     { id: 'report', label: '🚓 Call the police' },
@@ -87,6 +99,13 @@ export const VictimResolvers = {
     const id = data.id;
     if (id === 'sexualAssault') return sexualAssault(ctx, data, optionId);
     if (id === 'abuse') return abuse(ctx, data, optionId);
+    if (optionId === 'ask') {
+      const roll = rng.next();
+      if (roll < 0.22 && data.loss) { ctx.earn(Math.round(data.loss * 0.5), 'Stolen goods recovered'); return ctx.log('A word in the right ear, and some of it turned up again — for a consideration.', '🔎', 'good'); }
+      if (roll > 0.88) { ctx.stat('health', -rng.int(3, 8)); return ctx.log('You asked the wrong people the wrong questions, and got a beating for it.', '🔎', 'bad'); }
+      ctx.stat('stress', 2);
+      return ctx.log('You asked everyone. Nobody had seen anything.', '🔎', 'muted');
+    }
     if (optionId !== 'report') {
       if (id === 'carTheft' && data.insured) { ctx.earn(Math.round(data.car * 0.8), 'Insurance payout'); ctx.log('The insurer paid out, less the excess.', '📄', 'info'); }
       return ctx.log('You didn\'t bother the police. Most people don\'t.', '🤷', 'muted');
@@ -96,7 +115,7 @@ export const VictimResolvers = {
     if (id === 'carTheft' && data.insured) ctx.earn(Math.round(data.car * 0.8), 'Insurance payout');
     if (id === 'burglary' && rng.chance(0.6)) ctx.earn(Math.round((data.loss ?? 0) * 0.7), 'Home insurance claim');
     if (!solved) {
-      ctx.log(`You were given a crime reference number. ${rng.pick(['Nobody ever called back.', 'An officer came, took photos, and left.', 'The case was closed after three weeks: no lines of enquiry.'])}`, '🗂️', 'muted');
+      ctx.log(`${yearNow(state) >= 1980 ? 'You were given a crime reference number. ' : ''}${rng.pick(['Nobody ever called back.', 'An officer came, took photos, and left.', 'The case was closed after three weeks: no lines of enquiry.'])}`, '🗂️', 'muted');
       return victimJustice(ctx, { id, offender: data.offender, outcome: 'unsolved' });
     }
     const convicted = rng.chance(0.85);

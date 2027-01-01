@@ -63,12 +63,13 @@ const tests = {
     assert.equal(who('GB', 'male', null, [], sir).name, 'Sir Ann Lee');
     assert.equal(who('US', 'male', null, [], sir).name, 'Ann Lee', 'no knights in America');
     assert.equal(who('US', 'male', null, [], sir).says, 'Mr. Lee');
-    // An honorary knighthood for an American: no Sir, no letters.
+    // An honorary knighthood for an American: an honorary KBE (never a Knight Bachelor), no Sir; the letters may be used.
     const e = new Engine({ store: new Store(memory()), rng: new Random(3), modules: MODULES });
     const st = e.newLife({ countryId: 'US', gender: 'male', firstName: 'Ann', lastName: 'Lee' });
     award(e.context(), 'GB', ORDERS.GB.tiers.find((t) => t.id === 'knight'));
     assert.ok(!st.character.style?.prefix, 'no Sir');
-    assert.equal(postNominals(st), '');
+    assert.equal(postNominals(st), 'KBE');
+    assert.ok(!st.honors.some((h) => /Knight Bachelor/.test(h.name)), 'no Knight Bachelor for a foreigner');
   },
   'names of their era: a surgeon is Mr in London, Mrs John Lee in 1950, Ms from the 1970s in America, Comrade in Moscow, Hofrat in Vienna'() {
     const surgeon = (s) => { s.medicine = { specialty: 'generalSurgery' }; };

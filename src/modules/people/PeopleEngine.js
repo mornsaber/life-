@@ -47,7 +47,7 @@ import { heirAppearance } from './Appearance.js';
 import { personAncestry } from '../world/Standing.js';
 import { pickProfession, startCareer, homemakerOdds } from './NpcCareers.js';
 import { childMortality, childCause, maternalRisk, childbirthCause, periodRng } from '../health/PeriodHealth.js';
-import { longevityFactor } from '../world/Eras.js';
+import { longevityFactor, yearNow } from '../world/Eras.js';
 import { parentsEstate, spouseDied } from './Succession.js';
 import { statuteIn } from '../politics/StatuteBook.js';
 import { spouseEarnings, spouseKept } from './SpouseWork.js';
@@ -405,6 +405,28 @@ function births(ctx) {
   }
 }
 
+/** Where you'd meet someone, by era and country (picked by age, so no extra dice). */
+function meetWhere(state) {
+  const y = yearNow(state), c = countryIdOf(state), a = state.character.age;
+  const at = (xs) => xs[a % xs.length];
+  if (['IN', 'PK', 'BD', 'NP'].includes(c) && y < 2005) return at(['At a cousin\'s wedding,', 'At the temple fair,', 'At a neighbour\'s celebration,']);
+  if (y < 1900) return at(['After church,', 'At the market,', 'At a harvest supper,']);
+  if (y < 1950) return at(['At a dance,', 'At a friend\'s wedding,', 'Walking out on a Sunday,']);
+  if (y < 1995) return at(['At a party,', 'At work,', 'Through friends,']);
+  if (y >= 2012) return at(['On a dating app,', 'At a friend\'s party,', 'Through friends,']);
+  return at(['At a friend\'s party,', 'At work,', 'Through friends,']);
+}
+/** First dates as they were: calling and chaperones, the dance hall, the cinema, the apps. */
+function datesText(state) {
+  const y = yearNow(state);
+  if (introducedFirst(state)) return 'Your family has made some introductions, with an aunt never far away. Anyone worth seeing again?';
+  if (y < 1950) return `You walked out with a few people: a dance, a Sunday stroll, ${y < 1910 ? 'a supper with their family' : 'a seat together at the pictures'}. Anyone worth a second?`;
+  if (y >= 2012) return 'You swiped, messaged and met a few people for a drink. Anyone worth a second?';
+  return 'You went on a few first dates. Anyone worth a second?';
+}
+/** Where a match went through the families first. */
+const introducedFirst = (state) => yearNow(state) < 1920 || (['IN', 'PK', 'BD', 'NP', 'AF', 'SA', 'YE', 'EG', 'IR', 'NG'].includes(countryIdOf(state)) && yearNow(state) < 1990);
+
 /** Singles sometimes meet someone without looking. */
 function meetCute(ctx) {
   const { state, rng } = ctx;
@@ -415,9 +437,10 @@ function meetCute(ctx) {
     type: 'people.meetCute',
     icon: '💘',
     title: 'Someone Caught Your Eye',
-    text: `You hit it off with ${candidate.firstName}, ${ageOf(state, candidate)}, a ${candidate.job?.toLowerCase() ?? 'student'}${nationalityCode(candidate) !== countryIdOf(state) ? ` from ${nationalityName(candidate)}` : ''}.`,
+    text: `${meetWhere(state)} you hit it off with ${candidate.firstName}, ${ageOf(state, candidate)}, a ${candidate.job?.toLowerCase() ?? 'student'}${nationalityCode(candidate) !== countryIdOf(state) ? ` from ${nationalityName(candidate)}` : ''}.`,
     options: [
       { id: 'ask', label: '💬 Ask them out' },
+      { id: 'slow', label: introducedFirst(state) ? '👪 Ask your family to speak to theirs' : '🤝 Get a friend to find out if they\'re interested' },
       { id: 'pass', label: '🙂 Let it go' },
     ],
   });
@@ -713,7 +736,7 @@ export const PeopleEngine = {
         type: 'people.date',
         icon: '💘',
         title: 'First Dates',
-        text: 'You went on a few first dates. Anyone worth a second?',
+        text: datesText(state),
         options: [
           ...list.map((c, i) => ({ id: String(i), label: `${c.gender === 'female' ? '👩' : '👨'} ${c.firstName}, ${ageOf(state, c)} — ${c.job ?? 'student'}`, hint: `Chemistry ${c.compatibility}%${nationalityCode(c) !== countryIdOf(state) ? ` · from ${nationalityName(c)}` : ''}` })),
           { id: 'none', label: '🙅 Nobody clicked' },
@@ -890,6 +913,10 @@ export const PeopleEngine = {
       const { state, rng } = ctx;
       const chosen = state.people.pending?.[0];
       state.people.pending = null;
+      if (optionId === 'slow' && chosen) {
+        if (rng.chance(0.55)) { chosen.relationship = clampRel(chosen.relationship + 8); startDating(ctx, chosen); return; }
+        return ctx.log(introducedFirst(state) ? `The families talked. ${chosen.firstName}'s family had other plans.` : `Word came back that ${chosen.firstName} was seeing someone.`, '🍃');
+      }
       if (optionId !== 'ask' || !chosen) return;
       if (rng.chance(0.65)) startDating(ctx, chosen);
       else ctx.log(`${chosen.firstName} wasn't interested.`, '🍃');

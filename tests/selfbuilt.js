@@ -17,9 +17,14 @@ import { housingStatus } from '../src/modules/realestate/HousingEngine.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 const adult = (countryId, startYear = 1995, seed = 5) => {
-  const engine = new Engine({ store: new Store(memory()), rng: new Random(seed), modules: MODULES });
-  const state = engine.newLife({ countryId, startYear, economy: 'historical' });
-  for (let i = 0; i < 22; i++) { state.prompts = []; engine.ageUp(); }
+  // (A life can end young: try seeds until one reaches 22.)
+  let engine; let state;
+  for (let sd = seed; sd < seed + 25; sd++) {
+    engine = new Engine({ store: new Store(memory()), rng: new Random(sd), modules: MODULES });
+    state = engine.newLife({ countryId, startYear, economy: 'historical' });
+    for (let i = 0; i < 22 && state.character.alive; i++) { state.prompts = []; engine.ageUp(); }
+    if (state.character.alive) break;
+  }
   state.prompts = [];
   return { engine, state };
 };

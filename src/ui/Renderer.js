@@ -292,10 +292,10 @@ function ordersCard(state, inOrder) {
       <span class="order-icon" aria-hidden="true">${insignia(h)}${ribbon(ribbonFor(h), { device: h.order && (h.grade ?? 0) >= 2 ? '✦' : null })}</span>
       <span class="order-text"><small class="order-name">${esc((typeof h.order === 'string' ? h.order : null) ?? h.from?.replace(/^the /, '') ?? 'Order')}${h.country && COUNTRIES[h.country] ? ` · ${flagImg(h.country)}` : ''}</small>
         <span><b>${esc(h.name.replace(/ \([A-Z]{2,5}\)$/, ''))}</b>${h.post ? ` ${chip(esc(h.post), 'honor')}` : ''}</span>
-        <small class="muted">${h.insignia ? `${esc(h.insignia)} · ` : ''}age ${h.age}${h.source === 'foreign' ? ' · honorary or foreign' : ''}</small></span>
+        <small class="muted">${h.insignia ? `${esc(h.insignia)} · ` : ''}age ${h.age}${h.list ? ` · ${esc(h.list)}` : ''}${h.honorary ? ' · honorary' : ''}${h.source === 'foreign' ? ' · honorary or foreign' : ''}</small></span>
       ${h.source === 'order' && !/^stJohn\./.test(h.id) && !state.royal?.reigning ? button('Return', 'honours.renounce', { arg: h.id, variant: 'tiny ghost', title: 'Hand back the insignia' }) : ''}
     </li>`).join('');
-  const no = declined.length ? `<p class="fine">${declined.map((d) => `${d.returned ? 'Returned' : 'Declined'} ${esc(d.name)} at ${d.age}${d.public ? ' (publicly)' : ''}`).join(' · ')}</p>` : '';
+  const no = declined.length ? `<p class="fine">${declined.map((d) => `${d.forfeited ? 'Forfeited' : d.returned ? 'Returned' : 'Declined'} ${esc(d.name)} at ${d.age}${d.public ? ' (publicly)' : ''}`).join(' · ')}</p>` : '';
   return card('Orders', `${held.length ? `<ul class="order-list">${rows}</ul>` : ''}${no}<p class="fine">A higher grade of an order replaces the lower one. Knighthoods and peerages are offered in confidence first, and can be declined.</p>`, { icon: '🎗️' });
 }
 

@@ -2030,6 +2030,8 @@ const RENAMES = [
   [/Intelligence Analysis \(CIA · DIA · NGA\)/g, 1947, (y) => (y >= 1942 ? 'Intelligence Analysis (OSS · Army G-2)' : 'Intelligence Analysis (Army & Navy intelligence)')],
   // Intelligence services by their names of the day (career/SpyLife.js). Approximation: one name per era where services merged and split.
   [/Central Intelligence Agency (?:—|&mdash;) Directorate of Operations/g, 1973, (y) => (y >= 1952 ? 'Central Intelligence Agency — Directorate of Plans' : 'Central Intelligence Agency — Office of Special Operations')],
+  // Numerical control came to the machine shop in the 1950s; computer control (CNC) from the early 1970s.
+  [/\bCNC machining\b/g, 1972, (y) => (y >= 1955 ? 'NC machining' : 'Machine shop (lathe and mill)')],
   [/\bSIS (?:—|&mdash;) Vauxhall Cross\b/g, 1994, (y) => (y >= 1964 ? 'SIS — Century House' : y >= 1926 ? 'SIS — 54 Broadway' : 'Secret Service Bureau — Whitehall Court')],
   [/Secret Intelligence Service \(MI6\)/g, 1920, () => 'Secret Service Bureau (Foreign Section)'],
   [/\bMI5 (?:—|&mdash;) Thames House\b/g, 1994, (y) => (y >= 1976 ? 'MI5 — Curzon Street House' : y >= 1945 ? 'MI5 — Leconfield House' : y >= 1939 ? 'MI5 — St James\'s Street' : y >= 1934 ? 'MI5 — Thames House' : 'MI5 — Cromwell Road')],

@@ -30,6 +30,7 @@ import { ageOf, living, byId, clampRel, partnerOf } from './People.js';
 import { openWith, markFault } from './OpenMarriage.js';
 import { endOptions, endPregnancy } from './ReproductiveLaw.js';
 import { priceLevel } from '../world/Countries.js';
+import { ccOf, yearOf, homePhone, texting, socialLife, familyCar, drinkWith, message, SOUTH_ASIA, WEST_AFRICA, SOVIET, WEST } from '../life/PromptFlavour.js';
 
 export const TRAITS = {
   adventurous: { name: 'Adventurous', icon: '🧗', likes: ['hike', 'trip', 'concert'] },
@@ -374,8 +375,8 @@ function romanceYear(ctx) {
   if (state.character.age >= 18 && rng.chance(p.spark < 40 ? 0.08 : 0.025) && !state.prompts.some((x) => x.type === 'bonds.temptation')) {
     ctx.prompt({
       type: 'bonds.temptation', icon: '🔥', title: 'Temptation',
-      text: `A ${state.career.job ? 'coworker' : 'friend of a friend'} has been flirting with you for weeks — and tonight, after drinks, they make it very clear they're interested.`,
-      options: [{ id: 'no', label: `🙅 Go home to ${p.firstName}` }, { id: 'affair', label: '🌙 Start an affair', tone: 'danger', hint: 'Affairs usually come out' }],
+      text: temptationText(state),
+      options: [{ id: 'no', label: `🙅 Go home to ${p.firstName}` }, { id: 'tell', label: `💬 Tell ${p.firstName} about it, and what it means`, hint: 'Honest, and it stings' }, { id: 'affair', label: '🌙 Start an affair', tone: 'danger', hint: 'Affairs usually come out' }],
       data: { personId: p.id },
     });
   }
@@ -392,23 +393,95 @@ function romanceYear(ctx) {
   }
 }
 
+/** Where temptation finds you, by era. */
+function temptationText(state) {
+  const y = yearOf(state);
+  const who = state.career.job ? (y < 1950 ? 'someone at work' : 'a coworker') : 'a friend of a friend';
+  const where = y < 1920 ? 'and tonight, walking you home from the dance,' : y < 1960 ? 'and tonight, after the dance hall closed,' : socialLife(state) ? 'their messages have been getting bolder — and tonight, after drinks,' : 'and tonight, after drinks,';
+  return `${who[0].toUpperCase()}${who.slice(1)} has been flirting with you for weeks — ${where} they make it very clear they're interested.`;
+}
+
 function momentsYear(ctx) {
   const { state, rng } = ctx;
-  if (state.character.age < 8 || !rng.chance(0.3) || state.prompts.some((x) => x.type === 'bonds.moment')) return;
+  // 0.23, not 0.3: worded for every era now, fewer moments are dropped as anachronisms, and the rate a player sees stays where it was.
+  if (state.character.age < 8 || !rng.chance(0.23) || state.prompts.some((x) => x.type === 'bonds.moment')) return;
   const circle = living(state).filter((x) => ['friend', 'sibling', 'mother', 'father', 'child'].includes(x.relation) && ageOf(state, x) >= 8);
   if (!circle.length) return;
   const p = rng.pick(circle);
   const age = ageOf(state, p);
-  const pool = [
-    { id: 'birthday', ok: true, text: `${p.firstName} is having a birthday party and really wants you there.`, options: [{ id: 'go', label: '🎉 Go, with a thoughtful gift' }, { id: 'skip', label: '📱 Send a text instead' }] },
-    { id: 'trouble', ok: age >= 16, text: `${p.firstName} calls at 2 a.m. They're in trouble and don't know who else to call.`, options: [{ id: 'go', label: '🚗 Drive over right now' }, { id: 'phone', label: '📞 Talk them through it on the phone' }, { id: 'skip', label: '😴 Let it go to voicemail' }] },
-    { id: 'wedding', ok: p.relation === 'friend' || p.relation === 'sibling' ? age >= 22 : false, text: `${p.firstName} is getting married — and asks you to stand up beside them.`, options: [{ id: 'go', label: '🥂 Say yes, and give a speech' }, { id: 'guest', label: '🎟️ Just attend as a guest' }] },
-    { id: 'falling', ok: age >= 14, text: `${p.firstName} heard something you said about them behind their back.`, options: [{ id: 'own', label: '🙏 Own it and apologize' }, { id: 'deny', label: '🙅 Deny it' }] },
-    { id: 'reconnect', ok: p.relationship < 40, text: `Out of nowhere, ${p.firstName} reaches out. "I miss how things used to be."`, options: [{ id: 'go', label: '☕ Meet for coffee' }, { id: 'skip', label: '🚪 Leave the past in the past' }] },
-    { id: 'loan', ok: age >= 20 && state.character.age >= 20, text: `${p.firstName} asks to borrow $2,000 until next month.`, options: [{ id: 'lend', label: '💵 Lend it' }, { id: 'no', label: '🙅 Say no kindly' }] },
+  const m = rng.pick(momentPool(state, p, age));
+  ctx.prompt({ type: 'bonds.moment', icon: TRAITS[traitOf(p)].icon, title: { birthday: nameDay(state) ? 'A Name Day' : 'A Birthday Party', trouble: homePhone(state) ? 'A Call at 2 a.m.' : 'A Knock after Midnight', wedding: 'Will You Stand With Me?', falling: 'A Falling-Out', reconnect: 'Reconnecting', loan: 'Can You Spot Me?' }[m.id], text: m.text, options: m.options, data: { personId: p.id, momentId: m.id } });
+}
+
+/** Name days rather than birthdays: Poland and Greece always, Russia and Ukraine before the Revolution. */
+const nameDay = (state) => ['PL', 'GR', 'BG'].includes(ccOf(state)) || (['RU', 'UA', 'BY'].includes(ccOf(state)) && yearOf(state) < 1918);
+
+/** The moments, worded for the year and the country. */
+export function momentPool(state, p, age) {
+  const y = yearOf(state), c = ccOf(state);
+  const n = p.firstName;
+  const msg = message(state);
+  const phone = homePhone(state);
+  const car = familyCar(state);
+  const drink = drinkWith(state);
+  const party = nameDay(state)
+    ? `It's ${n}'s name day, and the whole family will be round the table. ${n} says it won't be the same without you.`
+    : y < 1900 ? `${n}'s family is keeping ${n}'s birthday with a supper, and you have been asked.`
+      : SOUTH_ASIA.includes(c) && y < 1980 ? `${n}'s family is marking ${n}'s birthday with sweets for the neighbours and a visit to the temple. You're expected.`
+        : `${n} is having a birthday party and really wants you there.`;
+  const trouble = phone
+    ? `${n} ${texting(state) ? 'calls' : 'rings'} at 2 a.m. They're in trouble and don't know who else to call.`
+    : `Someone is knocking after midnight. It's ${n}, in trouble and with nowhere else to go.`;
+  const wedding = SOUTH_ASIA.includes(c)
+    ? `${n} is getting married and wants you at their side for all of it: the mehndi, the procession, the long days of guests.`
+    : WEST_AFRICA.includes(c) && y >= 1960
+      ? `${n} is getting married and wants you among the couple's friends in matching aso ebi, dancing them in.`
+      : ['RU', 'UA', 'BY'].includes(c) && y < 1918
+        ? `${n} is getting married in church and asks you to hold the wedding crown over their head.`
+        : SOVIET.includes(c) && y < 1992
+          ? `${n} is getting married at the registry office and asks you to be the witness, with the sash across your chest.`
+          : `${n} is getting married — and asks you to stand up beside them.`;
+  const falling = socialLife(state)
+    ? `${n} saw what you wrote about them in a group chat.`
+    : y < 1950 ? `Word has got back to ${n} of something you said about them.`
+      : `${n} heard something you said about them behind their back.`;
+  const reconnect = socialLife(state)
+    ? `Out of nowhere, ${n} messages you. "I miss how things used to be."`
+    : phone ? `Out of nowhere, ${n} rings. "I miss how things used to be."`
+      : `A letter comes from ${n}, after years of nothing. "I miss how things used to be."`;
+  const loanWhen = y < 1950 && !WEST.includes(c) ? 'until after the harvest' : SOVIET.includes(c) && y < 1992 ? 'until payday' : 'until next month';
+  return [
+    { id: 'birthday', ok: true, text: party, options: [
+      { id: 'go', label: '🎉 Go, with a thoughtful gift' },
+      { id: 'help', label: nameDay(state) || y < 1950 ? '🍲 Go early and help with the cooking' : '🎈 Go early and help set it up' },
+      { id: 'skip', label: texting(state) ? '📱 Send a text instead' : phone ? '📞 Telephone your good wishes' : '✉️ Send a note with your good wishes' },
+    ] },
+    { id: 'trouble', ok: age >= 16, text: trouble, options: [
+      { id: 'go', label: car ? '🚗 Drive over right now' : phone ? '🏃 Go to them right now' : '🚪 Take them in for the night' },
+      { id: 'phone', label: phone ? '📞 Talk them through it on the phone' : '🗣️ Talk it through on the doorstep' },
+      { id: 'skip', label: phone ? (y >= 1985 ? '😴 Let it go to voicemail' : '😴 Let it ring') : '😴 Tell them to come back in the morning' },
+    ] },
+    { id: 'wedding', ok: p.relation === 'friend' || p.relation === 'sibling' ? age >= 22 : false, text: wedding, options: [
+      { id: 'go', label: SOVIET.includes(c) || SOUTH_ASIA.includes(c) ? '🥂 Say yes, and give the toast' : '🥂 Say yes, and give a speech' },
+      { id: 'guest', label: '🎟️ Just attend as a guest' },
+      { id: 'decline', label: '🎁 Make your excuses and send a gift' },
+    ] },
+    { id: 'falling', ok: age >= 14, text: falling, options: [
+      { id: 'own', label: '🙏 Own it and apologize' },
+      { id: 'deny', label: '🙅 Deny it' },
+      { id: 'quiet', label: '🤐 Say nothing and let it blow over' },
+    ] },
+    { id: 'reconnect', ok: p.relationship < 40, text: reconnect, options: [
+      { id: 'go', label: `☕ Meet for ${drink}` },
+      { id: 'write', label: phone ? '💬 Reply warmly, but keep it at a distance' : '✉️ Write back, but keep it at a distance' },
+      { id: 'skip', label: '🚪 Leave the past in the past' },
+    ] },
+    { id: 'loan', ok: age >= 20 && state.character.age >= 20, text: `${n} asks to borrow $2,000 ${loanWhen}.`, options: [
+      { id: 'lend', label: '💵 Lend it' },
+      { id: 'part', label: '🤏 Lend half — it\'s what you can spare' },
+      { id: 'no', label: '🙅 Say no kindly' },
+    ] },
   ].filter((x) => x.ok);
-  const m = rng.pick(pool);
-  ctx.prompt({ type: 'bonds.moment', icon: TRAITS[traitOf(p)].icon, title: { birthday: 'A Birthday Party', trouble: 'A Call at 2 a.m.', wedding: 'Will You Stand With Me?', falling: 'A Falling-Out', reconnect: 'Reconnecting', loan: 'Can You Spot Me?' }[m.id], text: m.text, options: m.options, data: { personId: p.id, momentId: m.id } });
 }
 
 const ordinal = (n) => `${n}${['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] ?? ['th', 'st', 'nd', 'rd'][n % 100] ?? 'th'}`;
@@ -592,6 +665,11 @@ export const BondsModule = {
         if (p) p.spark = clamp((p.spark ?? 60) + 3, 0, 100);
         return ctx.log(`You went home to ${p?.firstName ?? 'your partner'}.`, '🏠');
       }
+      if (optionId === 'tell') {
+        if (p) { p.relationship = clampRel(p.relationship - 3); p.spark = clamp((p.spark ?? 60) + 6, 0, 100); }
+        ctx.stat('stress', 3);
+        return ctx.log(`You told ${p?.firstName ?? 'your partner'} about the flirting, and about how tempted you'd been. It was a long night, and an honest one.`, '💬', 'info');
+      }
       if (openWith(state, p)) { ctx.stat('happiness', 4); return ctx.log(`You started seeing someone, and told ${p?.firstName ?? 'your partner'} about it, as agreed.`, '🔓', 'info'); }
       state.people.affair = { since: state.character.age };
       ctx.stat('happiness', 4);
@@ -611,15 +689,25 @@ export const BondsModule = {
       };
       switch (`${data.momentId}.${optionId}`) {
         case 'birthday.go': ctx.spend(60, `Gift for ${p.firstName}`, { allowDebt: true }); return say(`You went to ${p.firstName}'s birthday with a gift that made them laugh.`, 7, 'good');
-        case 'birthday.skip': return say([`You texted ${p.firstName} happy birthday.`, `You sent ${p.firstName} a birthday message and a cake emoji.`, `You missed ${p.firstName}'s party but called the next day.`][state.character.age % 3], -2);
-        case 'trouble.go': ctx.stat('stress', 4); return say(`You drove over at 2 a.m. for ${p.firstName}. They'll never forget it.`, 14, 'good');
-        case 'trouble.phone': return say(`You stayed on the phone with ${p.firstName} until the sun came up.`, 8, 'good');
-        case 'trouble.skip': return say(`You let ${p.firstName}'s call go to voicemail. In the morning, they didn't call back.`, -12, 'bad');
+        case 'birthday.help': ctx.spend(30, `Gift for ${p.firstName}`, { allowDebt: true }); ctx.stat('stress', 2); return say(`You were there from the morning, helping get everything ready for ${p.firstName}. They noticed.`, 10, 'good');
+        case 'wedding.decline': return say(`You sent ${p.firstName} a wedding present and your apologies. They said they understood.`, -4);
+        case 'falling.quiet': return say(rng.chance(0.5) ? `You said nothing, and in time ${p.firstName} let it drop.` : `You said nothing. ${p.firstName} took the silence as an answer.`, rng.chance(0.5) ? -2 : -7);
+        case 'reconnect.write': return say(`You answered ${p.firstName} warmly and left it there. Now and then you hear from each other.`, 6);
+        case 'loan.part': {
+          const lent = Math.round(1000 * priceLevel(ctx.state));
+          ctx.spend(lent, `Loan to ${p.firstName}`, { allowDebt: true });
+          if (rng.chance(0.8)) { ctx.earn(lent, `${p.firstName} paid you back`); return say(`You lent ${p.firstName} half. They paid it back, and said it had been enough.`, 3); }
+          return say(`You lent ${p.firstName} half. You never saw it again, but you'd only lent what you could lose.`, -3, 'warn');
+        }
+        case 'birthday.skip': return say(texting(state) ? [`You texted ${p.firstName} happy birthday.`, `You sent ${p.firstName} a birthday message and a cake emoji.`, `You missed ${p.firstName}'s party but called the next day.`][state.character.age % 3] : homePhone(state) ? `You telephoned ${p.firstName} your good wishes, and missed the party.` : `You sent ${p.firstName} a note with your good wishes, and missed the day.`, -2);
+        case 'trouble.go': ctx.stat('stress', 4); return say(familyCar(state) ? `You drove over at 2 a.m. for ${p.firstName}. They'll never forget it.` : homePhone(state) ? `You went to ${p.firstName} in the middle of the night. They'll never forget it.` : `You took ${p.firstName} in and sat up with them until morning. They'll never forget it.`, 14, 'good');
+        case 'trouble.phone': return say(homePhone(state) ? `You stayed on the phone with ${p.firstName} until the sun came up.` : `You talked it through with ${p.firstName} on the doorstep until they could face going home.`, 8, 'good');
+        case 'trouble.skip': return say(homePhone(state) ? `You let ${p.firstName}'s call ${yearOf(state) >= 1985 ? 'go to voicemail' : 'ring out'}. In the morning, they didn't call back.` : `You sent ${p.firstName} away until morning. They didn't come back.`, -12, 'bad');
         case 'wedding.go': ctx.spend(ctx.today(400), 'Wedding party costs', { allowDebt: true }); return say(`Your speech at ${p.firstName}'s wedding had the whole room in tears and laughter.`, 12, 'good');
         case 'wedding.guest': return say(`You were there when ${p.firstName} said "I do."`, 3);
         case 'falling.own': return say(rng.chance(0.65) ? `You apologized to ${p.firstName}. It hurt, but you're okay.` : `${p.firstName} heard you out, but something has changed.`, rng.chance(0.65) ? 2 : -6);
         case 'falling.deny': return say(`You denied it. ${p.firstName} knew.`, -14, 'bad');
-        case 'reconnect.go': return say(`Coffee with ${p.firstName} turned into three hours. It's like no time passed.`, 18, 'good');
+        case 'reconnect.go': return say(`${drinkWith(state)[0].toUpperCase()}${drinkWith(state).slice(1)} with ${p.firstName} turned into three hours. It's like no time passed.`, 18, 'good');
         case 'reconnect.skip': return say(`You left ${p.firstName}'s message unanswered.`, -3);
         case 'loan.lend': {
           const lent = Math.round(2000 * priceLevel(ctx.state));

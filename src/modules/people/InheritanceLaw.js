@@ -476,6 +476,13 @@ export function inheritanceLawLines(state) {
     const heir = titleHeir(state.character.peerage, livingChildren(state), yearNow(state));
     lines.push(heir ? `Your title passes to ${heir.firstName}.` : 'With no son, your title will pass to the nearest heir male: a brother, a nephew or a cousin.');
   }
+  // A baronetcy follows the same rule of heirs male (not a peerage: no seat goes with it).
+  const bt = state.character?.baronetcy;
+  if (bt) {
+    const kids = livingChildren(state);
+    const heir = kids.find((k) => k.gender === 'male') ?? (bt.remainder === 'heirsGeneral' ? kids[0] : null);
+    lines.push(heir ? `Your baronetcy passes to ${heir.firstName}.` : 'With no son, your baronetcy passes to the nearest heir male of the line, or becomes extinct if there is none.');
+  }
   return lines;
 }
 

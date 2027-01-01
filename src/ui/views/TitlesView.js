@@ -38,7 +38,7 @@ export function titlesCard(state) {
       ${def.prefix && x.used && outrankedBy(state) ? `<small class="muted">not used: ${esc(outrankedBy(state))} outranks it</small>` : ''}      ${def.prefix ? button(x.used ? 'Stop using it' : 'Use it', 'boughtTitles.use', { arg: x.id, variant: 'tiny ghost' }) : ''}${button(def.resale ? 'Sell at auction' : 'Throw it away', 'boughtTitles.sell', { arg: x.id, variant: 'tiny ghost' })}</li>`;
   }).join('');
   return card('Your Titles', `<ul class="history">${rows}</ul>
-    ${kv([t?.why ? ['From', esc(t.why)] : null, b ? ['Baronetcy', `${b.number === 1 ? 'Created' : `The ${b.number}${b.number === 2 ? 'nd' : b.number === 3 ? 'rd' : 'th'} baronet`}${b.since ? ` in ${b.since}` : ''}${b.how === 'bought' ? ', bought from a broker' : ''} · passes to your eldest son`] : null].filter(Boolean))}
+    ${kv([t?.why ? ['From', esc(t.why)] : null, b ? ['Baronetcy', `${b.number === 1 ? 'Created' : `The ${b.number}${b.number === 2 ? 'nd' : b.number === 3 ? 'rd' : 'th'} baronet`}${b.since ? ` in ${b.since}` : ''}${b.how === 'bought' ? ', bought from a broker' : ''}${b.roll ? ' · on the Official Roll of the Baronetage' : ''} · not a peerage · passes to ${b.remainder === 'heirsGeneral' ? 'your eldest child (a special remainder)' : 'your heir male'}`] : null].filter(Boolean))}
     ${owned ? `<h4 class="sub">Titles held</h4><ul class="history">${owned}</ul>` : ''}
     ${ccs.length > 1 ? '<p class="fine">Each country styles the same person its own way: a doctor is Dr. in Berlin, Dott. in Rome, and plain in Stockholm.</p>' : ''}`, { icon: '🎓', summary: esc(styledName(state)) });
 }

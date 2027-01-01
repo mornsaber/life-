@@ -17,6 +17,7 @@
 import { clamp } from '../../core/Random.js';
 import { wageScale } from '../economy/EraEconomy.js';
 import { yearsInProfession, addHonor, yearlyCount, bumpYearly, criminalRecord } from '../../core/State.js';
+import { isOrderKnight, isKnightBachelor } from '../world/HonoursRules.js';
 import { hasCredential } from '../credentials/LicensingEngine.js';
 import { stateIdOf, REGIONS } from '../life/Regions.js';
 import { isCitizen } from '../world/Countries.js';
@@ -388,7 +389,8 @@ function takeSeat(ctx, court) {
   ctx.toast(`${c.icon} ${title}`, 'honor');
   ctx.stat('happiness', 12);
   // English High Court judges are knighted (or made dames) on appointment.
-  if (c.honour && !state.honors.some((h) => h.id === `judiciary.${court}`)) {
+  // A Knight Bachelor is not made twice, nor after a knighthood in an order of chivalry (HonoursRules.js).
+  if (c.honour && !state.honors.some((h) => h.id === `judiciary.${court}`) && (state.character.gender === 'female' || !/Knight Bachelor/.test(c.honour.male) || !(isOrderKnight(state) || isKnightBachelor(state)))) {
     const female = state.character.gender === 'female';
     addHonor(state, { id: `judiciary.${court}`, source: 'order', country: state.character.countryId, name: female ? c.honour.female : c.honour.male, icon: '👑', ribbon: [['#c8102e', 2], ['#fff', 1], ['#c8102e', 2]], prestige: 30, precedence: 5, citation: `On appointment as ${title}.` });
     state.character.style = { ...(state.character.style ?? {}), prefix: female ? c.honour.prefix.female : c.honour.prefix.male };

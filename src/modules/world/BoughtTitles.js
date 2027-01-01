@@ -4,8 +4,14 @@
  *   Baronetcies   a hereditary title below the peerage: Sir John Smith, Bt, his wife Lady Smith.
  *                 Conferred on the Prime Minister's advice on rich men who had served a party or
  *                 the nation (to 1964), and openly sold in 1916–22, when Lloyd George's honours
- *                 brokers asked about £40,000; selling them was made a crime in 1925. It passes to
- *                 the eldest son, and dies out without one.
+ *                 brokers asked about £40,000; selling them was made a crime in 1925. It is not a
+ *                 peerage: no seat in the Lords, and a baronet may sit in the Commons. It passes on
+ *                 death to the heir male of the body (the eldest son), or under a special remainder
+ *                 (a few old Nova Scotia baronetcies to heirs whatsoever, a daughter included); with
+ *                 no son it goes to the nearest heir male of the line (a brother, then his sons), and
+ *                 is extinct when there is none. From 1910 (the Royal Warrant of that year) an heir
+ *                 must prove the succession to be entered on the Official Roll of the Baronetage;
+ *                 until he is, he is not officially styled a baronet.
  *   Real, for sale
  *     Lord of the Manor   a manorial lordship, sold at auction since the 1920s: a curiosity with a
  *                         little history, not a peerage ("John Smith, Lord of the Manor of Ashby",
@@ -66,11 +72,12 @@ export function knightStyle(s, female) {
 /** A bought title you use, unless a real title outranks it (then it stays in the drawer). */
 export const outrankedBy = (state) => (state.character.peerage ? 'your peerage' : state.royal ? 'your royal style' : /^(Sir|Dame)$/.test(state.character.style?.prefix ?? '') ? (state.character.baronetcy ? 'your baronetcy' : 'your knighthood') : state.character.style?.prefix ? 'your title' : null);
 
-/** A baronetcy: Sir/Dame (the rare baronetess), and the letters Bt. */
-export function createBaronetcy(ctx, how) {
+/** A baronetcy: Sir/Dame (the rare baronetess), and the letters Bt. remainder: 'heirsMale' (the usual) or 'heirsGeneral'. */
+export function createBaronetcy(ctx, how, { remainder = 'heirsMale' } = {}) {
   const { state } = ctx;
   if (state.character.baronetcy || state.character.peerage || state.royal) return false;
-  state.character.baronetcy = { number: 1, since: yearNow(state), how };
+  const y = yearNow(state);
+  state.character.baronetcy = { number: 1, since: y, created: y, how, remainder, ...(y >= 1910 ? { roll: y } : {}) };
   knightStyle(state, fem(state));
   return true;
 }
@@ -164,15 +171,31 @@ export const BoughtTitlesModule = {
   },
 };
 
-/** At death: the baronetcy to the eldest son (or it dies out); real bought titles go with the estate. */
+/** Who succeeds to a baronetcy among the holder's children: the eldest son; under a special remainder to heirs general, the eldest child. */
+export const baronetcyHeir = (b, eldestSon, kids) => eldestSon ?? (b?.remainder === 'heirsGeneral' ? kids[0] ?? null : null);
+
+/**
+ * At death: the baronetcy to the heir (BoughtTitles' header), entered on the Official Roll from
+ * 1910; with no heir among the children, to the holder's brother (the nearest heir male, whose
+ * line it then follows), or extinct. Real bought titles go with the estate.
+ */
 export function inheritTitles(old, s, child, eldestSon, kids, addLog) {
   const b = old.character.baronetcy;
   if (b) {
-    if (eldestSon?.id === child.id) {
-      s.character.baronetcy = { ...b, number: (b.number ?? 1) + 1, since: null };
-      knightStyle(s, false);
-      addLog(s, `You succeed your ${old.character.gender === 'female' ? 'mother' : 'father'} as the ${ordinal((b.number ?? 1) + 1)} baronet.`, '🛡️', 'milestone');
-    } else if (!eldestSon) addLog(s, 'With no son to succeed, the baronetcy died out.', '🛡️', 'info');
+    const heir = baronetcyHeir(b, eldestSon, kids);
+    const n = (b.number ?? 1) + 1;
+    const y = (old.character.birthYear ?? NaN) + (old.character.age ?? NaN);
+    const parent = old.character.gender === 'female' ? 'mother' : 'father';
+    if (heir?.id === child.id) {
+      s.character.baronetcy = { ...b, number: n, since: null, created: b.created ?? b.since ?? null, succeeded: Number.isFinite(y) ? y : null, how: b.how === 'bought' ? 'bought' : b.how, ...(y >= 1910 ? { roll: y } : {}) };
+      knightStyle(s, child.gender === 'female');
+      addLog(s, `You succeed your ${parent} as the ${ordinal(n)} baronet${child.gender === 'female' ? ' (a baronetess, under the special remainder)' : ''}.${y >= 1910 ? ' Your succession proved, the Registrar entered your name on the Official Roll of the Baronetage.' : ''} It is not a peerage: no seat in the Lords comes with it.`, '🛡️', 'milestone');
+    } else if (heir) addLog(s, `Your brother ${heir.firstName ?? ''} succeeds as the ${ordinal(n)} baronet.`.replace('brother  ', 'brother '), '🛡️', 'info');
+    else {
+      const uncle = (old.people?.list ?? []).find((p) => p.relation === 'sibling' && p.gender === 'male' && p.alive !== false);
+      if (uncle) addLog(s, `Your ${parent} left no son: the baronetcy passed to the heir male, your uncle ${uncle.firstName ?? ''}, as the ${ordinal(n)} baronet.`, '🛡️', 'info');
+      else addLog(s, `Your ${parent} left no heir male: the baronetcy became extinct${y >= 1910 ? ', and the Official Roll of the Baronetage marks it so' : ''}.`, '🛡️', 'info');
+    }
   }
   const heir = eldestSon ?? kids[0];
   if (heir?.id === child.id) s.boughtTitles = (old.boughtTitles ?? []).filter((t) => TITLE_MARKET[t.kind]?.resale).map((t) => ({ ...t, used: false }));
