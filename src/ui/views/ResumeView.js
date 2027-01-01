@@ -18,6 +18,7 @@ import { OFFICES } from '../../modules/politics/index.js';
 import { SERVICES, rankOfMember } from '../../modules/emergency/EmergencyEngine.js';
 import { volunteerInsignia } from '../Insignia.js';
 import { uniformSvg } from '../Uniform.js';
+import { earnedWings, wingsLine } from '../WornWings.js';
 
 const born = (state) => state.character.birthYear ?? yearNow(state) - state.character.age;
 const yr = (state, age) => born(state) + age;
@@ -141,5 +142,6 @@ export function resumeView(state) {
     ${section('Licences and certificates', list(licences))}
     ${section('Languages', list(langs))}
     ${section('Skills', list(skills))}
+    ${section('Flying badges', list(earnedWings(state).map((e) => wingsLine(e))))}
     ${section('Honours', list(honours))}`, { icon: '📄', summary: lead ? esc(lead.title) : '' });
 }

@@ -499,6 +499,7 @@ import { FaithLifeModule } from './community/FaithLife.js';
 import { AfricanLivesModule } from './world/africa/AfricanLives.js';
 import { NineteenthCenturyModule } from './life/NineteenthCentury.js';
 import { YearsAheadModule } from './life/YearsAhead.js';
+import { EarnedWingsModule } from './military/EarnedWings.js';
 import { LivedModule } from './world/lived/Lived.js';
 import { MarketHistoryModule } from './investing/MarketHistory.js';
 
@@ -640,6 +641,7 @@ export const MODULES = [
   AfricanLivesModule,
   NineteenthCenturyModule,
   YearsAheadModule,
+  EarnedWingsModule,
   LivedModule,
   MarketHistoryModule,
 ];

@@ -15,9 +15,10 @@ const sig = (svg) => {
   if (!svg) return 'none';
   const c = (re) => (svg.match(re) ?? []).length;
   if (c(/🦅/g)) return 'eagle';
-  if (c(/M15 3 C26/g)) return 'leaf';
-  if (c(/y="5" width="5" height="24"/g)) return `bars${c(/y="5" width="5" height="24"/g)}`;
-  if (c(/d="M4 \d+ L17/g)) return `chev${c(/d="M4 \d+ L17/g)}`;
+  if (c(/M15 2.4 Q/g)) return 'leaf';
+  if (c(/y="7.5" width="7" height="19"/g)) return `bars${c(/y="7.5" width="7" height="19"/g)}`;
+  // (A chevron's own stroke, not its edge or shine: ui/MetalFinish.js.)
+  if (c(/d="M4 \d+ L17[^"]*" fill="none" stroke="#[0-9a-f]+" stroke-width="3"/g)) return `chev${c(/d="M4 \d+ L17[^"]*" fill="none" stroke="#[0-9a-f]+" stroke-width="3"/g)}`;
   if (c(/♛/g)) return `crown+${c(/✦/g)}`;
   if (c(/✦/g)) return `pips${c(/✦/g)}`;
   if (c(/M-11 -1.5 L5/g)) return `bugles${c(/M-11 -1.5 L5/g)}`;
