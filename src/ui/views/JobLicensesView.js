@@ -61,10 +61,11 @@ export function jobLicensesCard(state) {
 export function doorOpeners(state, limit = 6) {
   const opens = new Map();
   for (const p of professionsFor(state)) {
-    if (applicationEligibility(state, p.id).ok) continue;
+    // The missing licence first (cheap), then whether the job is closed to you (the costly check).
     const need = [...new Set([...(p.entry?.credentials ?? []), ...(p.levels[0]?.req?.credentials ?? [])])].filter((c) => usable(c) && credentialRequired(state, c) && !hasCredential(state, c));
     // Only where the credential is the thing standing in the way (one missing licence).
     if (need.length !== 1) continue;
+    if (applicationEligibility(state, p.id).ok) continue;
     if (!opens.has(need[0])) opens.set(need[0], []);
     opens.get(need[0]).push(p.name);
   }

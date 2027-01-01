@@ -11,7 +11,7 @@ import { Store, compactLog, addHonor, LOG_DETAIL_YEARS } from '../src/core/State
 import { Random } from '../src/core/Random.js';
 import { MODULES } from '../src/modules/registry.js';
 import { Renderer } from '../src/ui/Renderer.js';
-import { logView, setFolds, LOG_OPEN_YEARS } from '../src/ui/Components.js';
+import { logView, setFolds, LOG_OPEN_YEARS, LOG_OPEN_LINES } from '../src/ui/Components.js';
 import { COUNTRIES, localizeTerms } from '../src/modules/world/Countries.js';
 import { setNameCountry } from '../src/core/State.js';
 
@@ -51,12 +51,14 @@ const tests = {
     try {
       setFolds({});
       const light = logView(state.log, { limit: 30 });
-      assert.equal(lis(light), LOG_OPEN_YEARS * 40, 'only the open years carry their lines');
-      assert.equal((light.match(/data-lazy/g) ?? []).length, 30 - LOG_OPEN_YEARS);
+      // Years of 40 lines: the latest opens, and the next ones only while the open lines stay within the budget.
+      const OPEN = Math.max(1, Math.min(LOG_OPEN_YEARS, Math.floor(LOG_OPEN_LINES / 40)));
+      assert.equal(lis(light), OPEN * 40, 'only the open years carry their lines');
+      assert.equal((light.match(/data-lazy/g) ?? []).length, 30 - OPEN);
       const opened = state.log[state.log.length - 10];
       setFolds({ [`log.${opened.age}`]: true });
       const one = logView(state.log, { limit: 30 });
-      assert.equal(lis(one), LOG_OPEN_YEARS * 40 + opened.entries.length, 'a year you opened is drawn');
+      assert.equal(lis(one), OPEN * 40 + opened.entries.length, 'a year you opened is drawn');
       assert.ok(lis(logView(state.log, { limit: 30, full: true })) > 30 * 4, 'a search reaches every year');
       setFolds(null);
       assert.ok(!logView(state.log, { limit: 30 }).includes('data-lazy'), 'tests and tools build everything');

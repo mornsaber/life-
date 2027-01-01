@@ -276,7 +276,9 @@ function politicsOfDayCard(state) {
 export function politicsView(state) {
   const x = politicsParts(state);
   const work = `${worldStageCard(state)}${overseasCard(state)}${coalitionCard(state)}${europarlCard(state)}${governingCard(state)}${cityServicesCard(state)}${officeCard(state)}${appointmentsCard(state)}${viceRegalCard(state)}${patronageCard(state)}${crownCards(state)}`;
-  const none = x.current || work.trim() || colonyPoliticsInfo(state) ? '' : card('No Office', `<p class="muted">You don't hold public office. ${oneParty(state) ? 'Posts are given by the Party: see 🎗️ Party.' : 'Stand for election from 📣 Campaign, and follow the chambers in 🏛️ Chamber.'}</p>`, { icon: '🗳️' });
+  // Out of office, the offices you could stand for are the page (one tap fewer than the Campaign tab).
+  const standFor = !oneParty(state) && !state.politics?.campaign ? x.ladderCard : '';
+  const none = x.current || work.trim() || colonyPoliticsInfo(state) ? '' : `${card('No Office', `<p class="muted">You don't hold public office. ${oneParty(state) ? 'Posts are given by the Party: see 🎗️ Party.' : standFor ? 'The offices open to you are below; your race runs from 📣 Campaign, and the chambers are in 🏛️ Chamber.' : 'Stand for election from 📣 Campaign, and follow the chambers in 🏛️ Chamber.'}</p>`, { icon: '🗳️', fold: false })}${standFor}`;
   return `${colonialSeatsCard(state)}${x.current}${politicsOfDayCard(state)}${presidencyCard(state)}${officeLifeCard(state)}${state.politics?.office ? protectionCard(state) : ''}${none}${work}${x.history}`;
 }
 
@@ -317,7 +319,9 @@ function chamberCard(state) {
   const blocks = () => national.map((b, i) => `<h4 class="sub">${esc(b.name)}</h4>${hemicycle(b)}${seatBar(b)}${partyLegend(b, { banned: i === 0 ? banned : [] })}`).join('');
   // The seating chart is the heaviest thing on the tab (a dot per seat): open for those in politics,
   // folded for everyone else until they open it (then it stays as they left it).
-  const concerned = Boolean(state.politics?.office || state.politics?.campaign);
+  // Concerned: sitting in or running for a legislature or the government (not a county lieutenancy or a town office).
+  const inNational = (id) => { const o = OFFICES[id]; return Boolean(o && (o.level ?? 0) >= 4 && !['lieutenancy', 'viceregal'].includes(o.kind) && !o.ceremonial); };
+  const concerned = inNational(state.politics?.office?.id) || inNational(state.politics?.campaign?.officeId ?? state.politics?.campaign?.id);
   return card(national[0].name, blocks, { icon: '🏛️', summary: partyInfo(national[0], national[0].parties[0].id).short, open: concerned });
 }
 

@@ -192,7 +192,7 @@ function gigCard(state) {
       ly ? ['Last year', `${money(ly.gross)} gross − ${money(ly.expenses)} costs = ${money(ly.net)} (before self-employment tax)`] : null,
     ])}<div class="toggle-row">${button('Log off for good', 'gig.stop', { variant: 'small ghost' })}</div>` : ''}
     <ul class="history">${rows}</ul>
-    <p class="fine">${state.character.countryId ? 'Gig pay is self-employed income: you pay your own social contributions, there\'s no employer pension or sick pay' : 'Gig pay is 1099 income: you owe 15.3% self-employment tax, there\'s no employer health plan or 401(k) match'}${hasTech(state, 'gigApps') ? ', and the app can deactivate you. Drivers put real miles on their cars.' : '.'}</p>`, { icon: '📱', open: !state.gig?.active && !state.career.job });
+    <p class="fine">${state.character.countryId ? 'Gig pay is self-employed income: you pay your own social contributions, there\'s no employer pension or sick pay' : 'Gig pay is 1099 income: you owe 15.3% self-employment tax, there\'s no employer health plan or 401(k) match'}${hasTech(state, 'gigApps') ? ', and the app can deactivate you. Drivers put real miles on their cars.' : '.'}</p>`, { icon: '📱' });
 }
 
 function payBreakdown(job, countryId) {
@@ -584,17 +584,20 @@ export function jobBoard(state, ui = {}, scope = 'career', { pick = null } = {})
   const sorted = (list) => [...list].sort(SORTS[sort][1]);
   if (field === 'open') {
     if (!open.length) return `${header}<ul class="job-board"><li class="empty">Nothing you can apply for right now — pick a field to see what each job requires.</li></ul>`;
-    // Group open jobs by field; the first group starts expanded.
+    // Group open jobs by field; the first group starts expanded. A folded group's rows are drawn when it's
+    // opened, or all at once while a search is typed (Renderer.applyJobFilter redraws for it).
+    const searching = Boolean(String(ui.jobQuery ?? '').trim());
+    const lazy = (fn) => (searching ? fn() : fn);
     const seen = new Set();
     const fieldOf = (id) => ({ id, f: JOB_FIELDS[id], jobs: sorted(open.filter((p) => (JOB_FIELDS[id].ids.includes(p.id) || fieldIdsFor(state, id).includes(p.id)) && !seen.has(p.id))) });
     let first = true;
     const html = FIELD_GROUPS.map(([label, ids]) => {
       const fields = ids.filter((id) => JOB_FIELDS[id]).map((id) => { const g = fieldOf(id); g.jobs.forEach((p) => seen.add(p.id)); return g; }).filter((g) => g.jobs.length);
       if (!fields.length) return '';
-      return `<h4 class="sub">${esc(label)}</h4>${fields.map((g) => { const d = disclosure(`jobs.${g.id}`, `${g.f.icon} ${esc(g.f.label)}`, `<ul class="job-board">${g.jobs.map((p) => row(p)).join('')}</ul>`, { count: g.jobs.length, open: first }); first = false; return d; }).join('')}`;
+      return `<h4 class="sub">${esc(label)}</h4>${fields.map((g) => { const d = disclosure(`jobs.${g.id}`, `${g.f.icon} ${esc(g.f.label)}`, lazy(() => `<ul class="job-board">${g.jobs.map((p) => row(p)).join('')}</ul>`), { count: g.jobs.length, open: first }); first = false; return d; }).join('')}`;
     }).join('');
     const rest = sorted(open.filter((p) => !seen.has(p.id)));
-    const other = rest.length ? disclosure('jobs.other', '🧩 Other', `<ul class="job-board">${rest.map((p) => row(p)).join('')}</ul>`, { count: rest.length }) : '';
+    const other = rest.length ? disclosure('jobs.other', '🧩 Other', lazy(() => `<ul class="job-board">${rest.map((p) => row(p)).join('')}</ul>`), { count: rest.length }) : '';
     return `${header}<div class="job-groups">${html}${other}</div><p class="fine" id="job-count"></p>`;
   }
   const list = sorted(field === 'all' ? local : inField(field).map(getProfession));
@@ -916,5 +919,20 @@ function lockingCredential(state, p) {
 
 /** Part-time Work: boards, part-time teaching and gig work, beside (or instead of) a job. */
 export function sideWorkView(state) {
-  return `${boardSeatsCard(state)}${adjunctCard(state)}${gigCard(state)}`;
+  const onBoards = Boolean((state.career?.boards ?? []).length || (state.career?.boardOffers ?? []).length);
+  // What you can take on now comes first: a teenager's part-time job, teaching, gig work.
+  const now = `${teenJobsCard(state)}${adjunctCard(state)}${gigCard(state)}`;
+  const boards = boardSeatsCard(state);
+  if (onBoards) return `${boards}${now}`;
+  if (now.trim()) return `${now}${boards}`;
+  // Nothing on the side is open: say where the work is instead of an empty page (the boards note stays below).
+  const age = state.character.age;
+  const go = (label, tab) => button(label, 'ui.tab', { arg: tab, variant: 'small' });
+  const ways = [
+    go('📰 Job board', 'career'),
+    age >= 18 ? go('🏪 Start a business', 'business') : '',
+    go('🤝 Volunteer', 'civic'),
+  ].join('');
+  const here = card('Side Work Here Now', `<p class="muted">No side work is open to you now. ${state.career?.job ? 'Your hours go to your job; extra income here comes from a second line of work or a business of your own.' : 'Work is found by applying for a job, or by making one.'}</p><div class="toggle-row">${ways}</div>`, { icon: '🕐', fold: false });
+  return `${here}${boards}`;
 }

@@ -121,7 +121,9 @@ export function withOpenFold(key, fn) {
 /** Catalogs and secondary panels start folded (one tap to open; the game remembers). */
 const FOLDED_BY_DEFAULT = new Set(['Showroom', 'Disaster Response Teams', 'Executive Search', 'Businesses in Your Field', 'Risky Business', 'Volunteering & Mentoring', 'Licenses for Your Job', 'Convert', 'Find a Congregation', 'Career History', 'Political History', 'Laws in Force', 'Legislatures', 'Veterans Posts', 'Selective Service', 'Government Climate', 'Department Fleet & Facilities', 'Labor in Texas', 'Diplomas',
   // Career tab reference cards: the year's decisions live in "This Year at Work".
-  'Organization', 'Your Work Gear', 'Job Market', 'Former Employers']);
+  'Organization', 'Your Work Gear', 'Job Market', 'Former Employers',
+  // Honours reference cards: dozens of medal and badge drawings each, opened when wanted.
+  'As Awarded', 'Medal Case', 'Badges of Rank']);
 
 export function card(title, body, { icon = '', accent = '', extra = '', className = '', open = !FOLDED_BY_DEFAULT.has(String(title).replace(/^Labor in .+/, 'Labor in Texas')), summary = '', fold = true } = {}) {
   // A body given as a function is built only when it is shown (a folded card costs only its header).
@@ -313,6 +315,8 @@ export const LOG_FILTERS = {
 
 /** Years shown in full at the top of the story; older years fold to a one-line headline. */
 export const LOG_OPEN_YEARS = 3;
+/** ...while they stay short: a busy year of fifty lines is a page on its own, so the years below it fold. */
+export const LOG_OPEN_LINES = 60;
 const HEADLINE_KINDS = ['death', 'milestone', 'honor', 'bad', 'good'];
 
 /**
@@ -342,10 +346,15 @@ function logEntriesUncached(y) {
  */
 export function logView(log, { limit = Infinity, openYears = LOG_OPEN_YEARS, full = false } = {}) {
   const years = log.slice(Math.max(0, log.length - limit)).reverse();
+  // The latest year always opens; the next ones while the open lines stay within LOG_OPEN_LINES.
+  let lines = 0;
+  let opening = true;
   return `<div class="log">${years
     .map((y, i) => {
       const head = `<span class="log-age">Age ${y.age}</span><span class="log-yr">${y.year}</span>${y.compacted ? '<span class="log-compact" title="Older years keep only their headline moments">highlights</span>' : ''}`;
-      if (i < openYears) {
+      opening = opening && i < openYears && (i === 0 || lines + y.entries.length <= LOG_OPEN_LINES);
+      if (opening) lines += y.entries.length;
+      if (opening) {
         return `<article class="log-year ${i === 0 ? 'latest' : ''}" aria-label="Age ${y.age}, ${y.year}"><header>${head}</header>${logEntries(y)}</article>`;
       }
       const lead = drawnYear(y, 'lead', () => { const e = HEADLINE_KINDS.map((k) => y.entries.find((x) => x.kind === k)).find(Boolean) ?? y.entries[0]; return e ? `<span class="log-lead">${flagEmojiToImg(e.icon ?? '')} ${flagEmojiToImg(esc(tidyText(e.text, e.icon)))}</span>` : ''; });

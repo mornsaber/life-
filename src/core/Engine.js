@@ -493,6 +493,8 @@ export class Engine {
   }
 
   commit() {
+    // Counts committed changes: a redraw with the same count is only the screen changing (ui/Renderer.js).
+    this.revision = (this.revision ?? 0) + 1;
     // Modules tidy what they own before it is saved (e.g. org posts held by people who have left).
     if (this.state) this.bus.emit('beforeCommit', this.state);
     // In the browser, saves are coalesced: a burst of clicks (age up, age up, age up) writes the
