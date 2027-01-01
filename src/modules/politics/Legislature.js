@@ -990,7 +990,9 @@ export const Legislature = {
       } else body.nextElection = (body.nextElection ?? electionCycle(BODY_DEFS[body.kind])) - 1;
       if (body.nextElection <= 0) electionYear(ctx, body, rng);
       // Campaign season for the national election: how will you vote?
-      else if (body.nextElection === 1 && body.id === bodyId(national, whereFor(state, 'federal'))) ballotPrompt(ctx, body);
+      // (Not for a chamber that didn't sit yet, or was suspended: no Bundestag ballot in 1855.)
+      else if (body.nextElection === 1 && body.id === bodyId(national, whereFor(state, 'federal'))
+        && !(BODY_DEFS[body.kind]?.country && chamberNameAt(BODY_DEFS[body.kind].country, 'lower', body.modernName ?? body.name, currentYear(state)) === null)) ballotPrompt(ctx, body);
     }
     // The executives over each legislature.
     for (const level of LEVELS) {

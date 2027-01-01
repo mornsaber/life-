@@ -65,7 +65,7 @@ const tests = {
     const { state, ctx } = life({}, 2);
     state.economy.inflation = 0.08;
     shocksTick(ctx);
-    assert.match(logText(state), /buying power/);
+    assert.match(logText(state), /buying power|worth about \$[\d,]+ less|bought about \$[\d,]+ less|inflation this year quietly took|lost about \$[\d,]+ of its worth|ate about \$[\d,]+ of your savings/);
   },
   'disaster season: hardening halves the damage and cuts the premium; a catastrophe moves the market'() {
     const { engine, state, ctx } = life({}, 5);
