@@ -64,6 +64,8 @@ export const PL = {
       'high school': 'liceum', 'High School': 'Liceum',
       // The base country's words, where the shared code still prints them.
       Finanzamt: 'urząd skarbowy', Bundestag: 'Sejm', Landtag: 'Sejmik', Abitur: 'matura', Polizei: 'Policja', Feuerwehr: 'Straż Pożarna',
+      // The base country's lawmaking words too (politics/ChamberProcedure.js speaks German here).
+      Bundesgesetze: 'ustawy', Bundesgesetz: 'ustawa', Landesgesetze: 'uchwały sejmiku', Landesgesetz: 'uchwała sejmiku', 'after the Vermittlungsausschuss settled a dispute with the Bundesrat': "after the Senate's amendments went back to the Sejm", Bundesrat: 'Senat', Vermittlungsausschuss: "the Senate's amendments",
     },
     names: {
       male: ['Jan', 'Antoni', 'Aleksander', 'Franciszek', 'Jakub', 'Szymon', 'Filip', 'Piotr', 'Krzysztof', 'Tomasz', 'Paweł', 'Marek', 'Andrzej', 'Michał', 'Stanisław', 'Wojciech'],

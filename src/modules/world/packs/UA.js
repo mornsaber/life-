@@ -62,6 +62,8 @@ export const UA = {
       'Social Security': 'the Pension Fund', '401(k)': 'non-state pension fund', IRA: 'personal pension account', IRS: 'the State Tax Service', Medicaid: 'the NSZU', Medicare: 'the NSZU', 'GI Bill': 'veterans\' education support',
       'high school': 'lyceum', 'High School': 'Lyceum',
       Finanzamt: 'tax office', Bundestag: 'Verkhovna Rada', Landtag: 'Oblast Council', Abitur: 'NMT', Polizei: 'Police', Feuerwehr: 'DSNS',
+      // The base country's lawmaking words too (politics/ChamberProcedure.js speaks German here).
+      Bundesgesetze: 'laws', Bundesgesetz: 'law', Landesgesetze: 'oblast council decisions', Landesgesetz: 'oblast council decision', 'after the Vermittlungsausschuss settled a dispute with the Bundesrat': 'after a second reading in the Rada', Bundesrat: 'Rada committee', Vermittlungsausschuss: 'a conciliation committee',
     },
     names: {
       male: ['Oleksandr', 'Andriy', 'Dmytro', 'Serhiy', 'Mykola', 'Volodymyr', 'Ivan', 'Bohdan', 'Taras', 'Yuriy', 'Maksym', 'Artem', 'Vasyl', 'Petro', 'Oleh', 'Roman'],

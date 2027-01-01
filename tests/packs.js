@@ -40,12 +40,15 @@ const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ??
 const BAD_TEXT = /undefined|NaN|\[object |\bnull\b|Infinity/;
 /** Words that belong to each pack's base country, not to the pack's. */
 const MX_WORDS = /CDMX|Guardia Nacional|SEDENA|\bcartilla\b|Infonavit|\bIMSS\b|ISSSTE|\bSAT\b|\bpesos?\b|Morena|\bPAN\b|MX\$|Fiscalía|Cruz Roja|Servicio Militar Nacional|Policía|Bomberos|Secretaría|Licencia/;
-const PH_WORDS = /(?<!(from|war in|breaks out in|holds in|power in|government of|to|Manila,) (the )?)Philippin|(?<!speak )Filipin|\bPNP\b|\bBFP\b|[Bb]arangay|\bSSS\b|PhilHealth|Pag-IBIG|Bilibid|BJMP|(?<!Station |tour in |duty station: )Manila(?!, Philippines)|Malacañang|₱|\bpesos?\b|UPCAT|Lupon|Cebu|Davao|\bPMA\b|Tagalog|\bLTO\b|Lakas|4Ps|PSLINK/;
-const GB_WORDS = /\bBritish\b|(?<!from the |in )United Kingdom|\bNHS\b|HMRC|Crown Prosecution|House of Commons|Police Constable|Chief Constable|Sandhurst|Royal Navy|Royal Air Force|\bRAF\b|Metropolitan Police|Police Scotland|Royal Mail|Jobcentre|MI5|MI6|\bSir\b|\bDame\b|\bMBE\b|\bOBE\b|(?<!["“])\bLord\b(?!["”])(?! of the Manor)|Baroness|£|Westminster|Council Tax|\bGP\b|Universal Credit/;
+const PH_WORDS = /(?<!(from|war in|breaks out in|holds in|power in|government of|to|Manila,) (the )?)Philippin|(?<!speak )Filipin|\bPNP\b|\bBFP\b|[Bb]arangay|\bSSS\b|PhilHealth|Pag-IBIG|Bilibid|BJMP|(?<!Station |tour in |duty station: )Manila(?!, Philippines)|Malacañang|₱|\bpesos?\b|UPCAT|Lupon|Cebu|Davao|\bPMA\b|Tagalog(?! \(\d)|\bLTO\b|Lakas|4Ps|PSLINK/;
+const GB_WORDS = /\bBritish\b|(?<!from the |in )United Kingdom|\bNHS\b|HMRC|Crown Prosecution|House of Commons|Police Constable|Chief Constable|Sandhurst|Royal Navy|Royal Air Force|\bRAF\b|Metropolitan Police|Police Scotland|Royal Mail|Jobcentre|MI5|MI6|\bSir\b|(?<!Notre-)\bDame\b|\bMBE\b|\bOBE\b|(?<!["“])\bLord\b(?!["”])(?! of the Manor)|Baroness|£|Westminster|Council Tax|\bGP\b|Universal Credit/;
 // Jamaica's PNP is the People's National Party, not the Philippine National Police.
 const JM_WORDS = new RegExp(PH_WORDS.source.replace('|\\bPNP\\b', ''));
+// Cuba's money is the peso too (and the convertible peso, 1994–2021).
+const CU_WORDS = new RegExp(PH_WORDS.source.replace('|\\bpesos?\\b', ''));
 const LEAKS = {
   JM: JM_WORDS,
+  CU: CU_WORDS,
   SG: GB_WORDS,
   IL: GB_WORDS,
   PS: MX_WORDS,
@@ -77,7 +80,7 @@ const LEAKS = {
   PE: /CDMX|Guardia Nacional|SEDENA|SEMAR|\bcartilla\b|Infonavit|\bIMSS\b|ISSSTE|\bSAT\b|Morena|MX\$|Cruz Roja Mexicana|Servicio Militar Nacional|AFORE|Mexican[oa]|Heroico Colegio|UNAM|Buró de Crédito|Nafin|CONALEP|Preparatoria|\bprepa\b|Coordinación Estatal|Tribunal Laboral|Centro de Conciliación/,
   GR: /\bParis\b(?!, France)|Gendarmerie nationale|Saint-Cyr|Légion|Marine nationale|Armée de|Police nationale|Police municipale|Mairie|SAMU|Sapeurs-pompiers|Parquet|DGFiP|Assurance Maladie|CNAV|Agirc|URSSAF|baccalauréat|lycée|Lycée|Commissariat|Légion d'honneur|\bpréfet/,
   PT: /\bParis\b(?!, France)|Gendarmerie nationale|Saint-Cyr|Légion|Marine nationale|Armée de|Police nationale|Police municipale|Mairie|SAMU|Sapeurs-pompiers|Parquet|DGFiP|Assurance Maladie|CNAV|Agirc|URSSAF|baccalauréat|lycée|Lycée|Commissariat|Légion d'honneur|\bpréfet/,
-  IE: /\bBritish\b|(?<!from the |in )United Kingdom|\bNHS\b|HMRC|Crown Prosecution|House of Commons|Police Constable|Chief Constable|Sandhurst|Royal Navy|Royal Air Force|\bRAF\b|Metropolitan Police|Police Scotland|A-levels|Royal Mail|Jobcentre|MI5|MI6|\bSir\b|\bDame\b|\bMBE\b|\bOBE\b|(?<!["“])\bLord\b(?!["”])(?! of the Manor)|Baroness|£|Westminster/,
+  IE: /\bBritish\b|(?<!from the |in )United Kingdom|\bNHS\b|HMRC|Crown Prosecution|House of Commons|Police Constable|Chief Constable|Sandhurst|Royal Navy|Royal Air Force|\bRAF\b|Metropolitan Police|Police Scotland|A-levels|Royal Mail|Jobcentre|MI5|MI6|\bSir\b|(?<!Notre-)\bDame\b|\bMBE\b|\bOBE\b|(?<!["“])\bLord\b(?!["”])(?! of the Manor)|Baroness|£|Westminster/,
 };
 
 /** US-only posts that no country abroad should show. */
