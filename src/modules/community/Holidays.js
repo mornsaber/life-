@@ -31,6 +31,7 @@ import { yearlyCount, bumpYearly } from '../../core/State.js';
 import { yearNow, PRESENT } from '../world/Eras.js';
 import { TRADITIONS } from './Religions.js';
 import { stateIdOf } from '../life/Regions.js';
+import { vary, peek } from '../../core/Variants.js';
 
 const sideRng = (state, salt = 0) => new Random((((state.world?.seed ?? 1) * 2246822519) ^ ((state.character?.age ?? 0) * 7349 + 9173 + salt)) >>> 0);
 const cc = (state) => state.character?.countryId ?? 'US';
@@ -57,7 +58,7 @@ function christmas(state, y, c) {
   if (scot && y < 1958) return 'In Scotland Christmas Day is a working day; the Kirk frowns on it. Hogmanay is the real feast: first-footing with coal and whisky after midnight.';
   if (c === 'US' && NEW_ENGLAND.includes(stateIdOf(state)) && y < 1856) return 'In New England, where the Puritans once fined anyone who kept it, Christmas is still an ordinary working day for many.';
   if (c === 'GB' && y >= 1940 && y < 1954) return 'Christmas on the ration: a small chicken if you\'re lucky, a pudding made with carrots, and the King on the wireless.';
-  if (SOUTHERN.includes(c) && y >= 1880) return 'A summer Christmas: cold ham and prawns, cricket or the beach, and cards that still show snow.';
+  if (SOUTHERN.includes(c) && y >= 1880) return SUMMER_CHRISTMAS_POOL;
   if (c === 'GB' || c === 'IE') {
     if (y < 1848) return 'Christmas is church, a goose or beef, and the Twelve Days; the German tree is a royal curiosity, not yet a fashion.';
     if (y < 1880) return 'The Christmas tree is the new fashion since the papers printed the Queen and Prince Albert\'s in 1848; there are cards (from 1843) and Tom Smith\'s crackers too.';
@@ -73,8 +74,66 @@ function christmas(state, y, c) {
     return 'The tree, the shopping, the TV specials (Rudolph from 1964, Charlie Brown from 1965) and family across the country.';
   }
   if (['DE', 'AT', 'CH'].includes(c)) return y < 1839 ? 'Candles on a fir tree, carols and the Christkind bringing gifts on Christmas Eve.' : 'The Advent wreath, the Christmas market, the tree lit on Christmas Eve, and gifts that night.';
-  return 'Midnight mass or a church service, a family dinner, and gifts.';
+  return CHRISTMAS_POOL;
 }
+
+/*
+ * Wordings for the holidays said most often (core/Variants.js takes turns through them, so a life
+ * doesn't hear the same one twice running). Each leads with its plainest line.
+ */
+const E_ = (t, gate = {}) => ({ t, ...gate });
+const EASTER_POOL = [
+  'Holy Week, church on Easter morning, painted eggs and a family meal.',
+  'Palm Sunday crosses, the long Good Friday service, and lilies on the altar on Easter morning.',
+  'The church full on Easter morning, everyone in new clothes, and a big family lunch.',
+  'A quiet Good Friday, the Easter Vigil with its new fire, and a feast on Sunday.',
+  E_('Święconka: a basket of eggs, bread and salt blessed on Holy Saturday, and on Monday Śmigus-dyngus and buckets of water.', { in: ['PL'] }),
+  E_('A colomba cake, lamb for lunch, and on Pasquetta a picnic in the country.', { in: ['IT'] }),
+  E_('Semana Santa: the processions, the hooded brotherhoods, and the whole town out in the street.', { in: ['ES'] }),
+  E_('Semana Santa: the Passion play through the streets, and the whole family off to the village.', { in: ['MX', 'CO', 'AR', 'PE', 'VE', 'GT'] }),
+  E_('Holy Week: the pabasa chanted through the night, the Senakulo, and the salubong at dawn on Easter.', { in: ['PH'] }),
+  E_('The bells flew to Rome on Good Friday and came back on Sunday with eggs for the garden; lamb for lunch.', { in: ['FR', 'BE'] }),
+  E_('An Easter fire on Saturday night, eggs hidden by the Easter hare, and a lamb-shaped cake.', { in: ['DE', 'AT', 'CH', 'NL'] }),
+  E_('Chocolate eggs hung from the shop ceilings, salt cod on Good Friday, and Mass on Sunday.', { in: ['BR', 'PT'], from: 1950 }),
+  E_('An Easter crusade at church, the service all morning, and rice and chicken for the whole compound.', { in: ['NG', 'GH', 'KE', 'UG', 'CM'] }),
+  E_('Hot cross buns, chocolate eggs, and a day at the Royal Easter Show.', { in: ['AU'], from: 1900 }),
+  E_('Mass on Easter Sunday, the Lenten fast broken with eggs at breakfast, and the Rising remembered.', { in: ['IE'], from: 1922 }),
+];
+const CHRISTMAS_POOL = [
+  'Midnight mass or a church service, a family dinner, and gifts.',
+  'Carols, a church service and a long family dinner.',
+  'Christmas Eve in church, and the family round the table until late.',
+  E_('A tree, a crib scene, church, and everyone round your mother\'s table.', { from: 1900 }),
+  E_('Réveillon after midnight mass: oysters, a bûche de Noël, and shoes left by the fire for the presents.', { in: ['FR', 'BE'] }),
+  E_('The presepe set up in the hall, a Christmas Eve supper of fish, and panettone.', { in: ['IT'] }),
+  E_('Nochebuena supper, turrón, the Christmas lottery draw, and presents from the Three Kings on 6 January.', { in: ['ES'] }),
+  E_('Nine nights of posadas, a piñata, tamales, and the Three Kings on 6 January.', { in: ['MX'] }),
+  E_('The novena de aguinaldos with the neighbours, natilla and buñuelos, and fireworks on the 24th.', { in: ['CO', 'VE'] }),
+  E_('Wigilia: the opłatek wafer shared, twelve meatless dishes, a place laid for a stranger, and Pasterka at midnight.', { in: ['PL'] }),
+  E_('Simbang Gabi, nine dawn masses, a parol star in the window, and Noche Buena after midnight.', { in: ['PH'] }),
+  E_('Home to the village for Christmas: church, a goat or chickens for the feast, and new clothes for the children.', { in: ['NG', 'GH', 'KE', 'UG', 'CM'] }),
+  E_('Midnight mass, a paper star lantern on the roof, and plum cake and sweets for the neighbours.', { in: ['IN', 'PK', 'BD', 'LK'] }),
+  E_('A Christmas Eve service and carols, and a cake from the bakery for the family.', { in: ['KR', 'JP', 'CN', 'VN', 'ID'] }),
+];
+const SUMMER_CHRISTMAS_POOL = [
+  'Christmas in the heat of summer: church, a long lunch and a doze in the shade.',
+  E_('A summer Christmas: cold ham and prawns, cricket or the beach, and cards that still show snow.', { in: ['AU', 'NZ', 'ZA'] }),
+  E_('Christmas dinner in a heatwave, a pudding with a sixpence in it, and a swim in the afternoon.', { in: ['AU', 'NZ'] }),
+  E_('Carols by Candlelight, a barbecue on the day, and the Boxing Day Test on the television.', { in: ['AU'], from: 1980 }),
+  E_('A braai on Christmas Day, the whole family at the beach or the river, and a tree in the heat.', { in: ['ZA'] }),
+  E_('Nochebuena in the heat: an asado, pan dulce and cider, and fireworks at midnight.', { in: ['AR', 'UY', 'CL'] }),
+  E_('Midnight on the 24th: a toast, fireworks over the rooftops, and presents under a tree that never saw snow.', { in: ['AR', 'UY', 'CL', 'BR'] }),
+  E_('Ceia de Natal at midnight: turkey, rabanadas, a secret-friend swap, and the beach the next day.', { in: ['BR'] }),
+];
+const SHOGATSU_POOL = [
+  'New Year on 1 January since 1873: osechi in lacquer boxes, the first shrine visit, and New Year cards that arrive on the very morning.',
+  'Toshikoshi soba on New Year\'s Eve, the temple bell struck 108 times, and the first shrine visit in the cold.',
+  'Pine and bamboo at the gate, a kagami mochi on the shelf, and otoshidama envelopes for the children.',
+  E_('Hatsumōde in the crowds at Meiji Shrine, a fortune slip tied to a branch, and amazake on the way home.', { from: 1921 }),
+  E_('The Kōhaku song contest on the television on New Year\'s Eve, and the first sunrise of the year.', { from: 1953 }),
+  E_('New Year cards with lottery numbers, a lucky bag from the department store sale, and osechi in lacquer boxes.', { from: 1960 }),
+];
+
 
 const HOLIDAYS = {
   christmas: { name: 'Christmas', icon: '🎄', gift: 250, applies: (s, g, c) => g === 'Christian' || (!g && CHRISTMAS_LANDS.includes(c) && yearNow(s) >= 1900) || (SOVIET.includes(c) && yearNow(s) >= 1935), note: christmas },
@@ -84,7 +143,7 @@ const HOLIDAYS = {
     if (tradition(s) === 'orthodoxChristian') return 'Orthodox Easter, by the old calendar: the midnight procession, "Christ is risen!", and red-dyed eggs cracked against each other.';
     if (c === 'US' && y >= 1878) return 'Church in new clothes, an egg hunt in the yard (the White House has rolled eggs on its lawn since 1878), and ham.';
     if (c === 'GB' && y >= 1873) return 'Hot cross buns on Good Friday, church on Sunday, and chocolate eggs, which Fry\'s first made in 1873.';
-    return 'Holy Week, church on Easter morning, painted eggs and a family meal.';
+    return EASTER_POOL;
   } },
   hanukkah: { name: 'Hanukkah', icon: '🕎', gift: 120, applies: (s, g) => g === 'Jewish', note: (s, y, c) => {
     if (SOVIET.includes(c) && y >= 1922 && y < 1988) return 'Hanukkah candles lit behind drawn curtains: Jewish life is watched, and the synagogues are few.';
@@ -124,7 +183,7 @@ const HOLIDAYS = {
     if (lunarLands.includes(c)) return 'The New Year: red envelopes, lion dances, firecrackers and the reunion dinner.';
     return 'The New Year in a Chinatown: lion dances, firecrackers in the street and red envelopes from the aunties.';
   } },
-  shogatsu: { name: 'Shōgatsu (New Year)', icon: '🎍', applies: (s, g, c) => c === 'JP', note: (s, y) => (y < 1873 ? 'The New Year by the old lunar calendar: pine at the gate, mochi, and the first visit to the shrine.' : 'New Year on 1 January since 1873: osechi in lacquer boxes, the first shrine visit, and New Year cards that arrive on the very morning.') },
+  shogatsu: { name: 'Shōgatsu (New Year)', icon: '🎍', applies: (s, g, c) => c === 'JP', note: (s, y) => (y < 1873 ? 'The New Year by the old lunar calendar: pine at the gate, mochi, and the first visit to the shrine.' : SHOGATSU_POOL) },
   thanksgiving: { name: 'Thanksgiving', icon: '🦃', applies: (s, g, c) => c === 'US' || c === 'CA', note: (s, y, c) => {
     if (c === 'CA') return y < 1879 ? null : y < 1957 ? 'Thanksgiving, proclaimed by Ottawa each year since 1879: a harvest dinner.' : 'Thanksgiving on the second Monday of October: turkey, pumpkin pie and football.';
     if (y < 1863) return 'Thanksgiving is a state day, proclaimed by each governor, mostly in New England.';
@@ -161,7 +220,9 @@ export function holidaysNow(state) {
   const y = yearNow(state);
   const c = cc(state);
   const g = faithGroup(state);
-  return Object.entries(HOLIDAYS).filter(([, h]) => h.applies(state, g, c)).map(([id, h]) => ({ id, name: h.name, icon: h.icon, note: h.note(state, y, c) })).filter((h) => h.note);
+  return Object.entries(HOLIDAYS).filter(([, h]) => h.applies(state, g, c)).map(([id, h]) => ({ id, name: h.name, icon: h.icon, note: h.note(state, y, c) })).filter((h) => h.note)
+    // A pool of wordings (core/Variants.js): the view shows the last one said; the story takes the next.
+    .map((h) => (Array.isArray(h.note) ? { ...h, pool: h.note, note: peek(state, `holiday.${h.id}`, h.note) } : h));
 }
 /** Your main holiday: the faith's, else the first. */
 export const mainHoliday = (state) => holidaysNow(state)[0] ?? null;
@@ -178,7 +239,7 @@ export const HolidaysModule = {
     // Not every year: a line every two or three years, so the story isn't a calendar.
     if (!rng.chance(state.era && yearNow(state) < PRESENT ? 0.4 : 0.25)) return;
     const h = list[state.character.age % list.length];
-    ctx.log(`${h.icon} ${h.note}`, h.icon, 'info');
+    ctx.log(`${h.icon} ${h.pool ? vary(state, `holiday.${h.id}`, h.pool) : h.note}`, h.icon, 'info');
     ctx.stat('happiness', 1);
   },
   actions: {

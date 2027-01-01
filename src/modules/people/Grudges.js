@@ -14,6 +14,16 @@
  */
 import { Random, clamp } from '../../core/Random.js';
 import { living, ageOf, byId, clampRel } from './People.js';
+import { vary } from '../../core/Variants.js';
+
+/** Wordings taken in turn (core/Variants.js), so a life does not hear the same one twice running. */
+const FOND = [
+  (v) => `${v.n} brought up something from years ago: "${v.text}"`,
+  (v) => `${v.n} reminded everyone of something from years back: "${v.text}"`,
+  (v) => `Out of nowhere, ${v.n} remembered: "${v.text}"`,
+  (v) => `${v.n} was still talking about it, years later: "${v.text}"`,
+  (v) => `Over a meal, ${v.n} brought it up again, fondly: "${v.text}"`,
+];
 
 const sideRng = (state) => new Random((((state.world?.seed ?? 1) * 7717) ^ (state.character.age * 613 + 0x5e1)) >>> 0);
 const MAX = 8;
@@ -72,7 +82,7 @@ function bringUp(ctx, rng) {
   if (m.tone !== 'bad') {
     p.relationship = clampRel(p.relationship + 3);
     ctx.stat('happiness', 2);
-    return ctx.log(line ?? `${p.firstName} brought up something from years ago: "${m.text}"`, '📸', 'good');
+    return ctx.log(line ?? vary(state, 'grudges.fond', FOND, { n: p.firstName, text: m.text }), '📸', 'good');
   }
   ctx.prompt({
     type: 'grudges.raised', icon: '🗯️', title: `${p.firstName} Remembers`,

@@ -34,6 +34,32 @@ import { lifestyleOf } from './Lifestyle.js';
 import { coverageId } from './Insurance.js';
 import { statuteIn } from '../politics/StatuteBook.js';
 import { eraSum } from '../economy/EraEconomy.js';
+import { vary } from '../../core/Variants.js';
+
+/** Wordings taken in turn (core/Variants.js), so a life does not hear the same one twice running. */
+const TOOTHACHE = [
+  'Toothache kept you awake half the winter.',
+  'A throbbing tooth spoiled weeks of sleep.',
+  'A bad tooth ached on and off for months; cold water made you wince.',
+  'You chewed on one side all year to spare an aching tooth.',
+  { t: 'Toothache all winter; oil of cloves helped a little, and brandy more.', until: 1930 },
+  { t: 'A cloth tied round your jaw against the toothache, for most of a winter.', until: 1930 },
+  { t: 'A nagging toothache you kept meaning to see the dentist about.', from: 1950 },
+];
+const TWO_OUT = [
+  'Two rotten teeth came out this year, one in a piece of bread.',
+  'You lost two teeth this year, both rotten to the root.',
+  'Two teeth gone this year: one pulled, one broken off on a crust.',
+  { t: 'Two rotten teeth pulled this year, one by the blacksmith with his pincers.', until: 1900 },
+  { t: 'Two rotten teeth had to come out this year; the dentist pulled them both at one sitting.', from: 1930 },
+];
+const ONE_OUT = [
+  'A rotten back tooth finally came out. The ache went with it.',
+  'A tooth that had ached for months came out at last, and good riddance.',
+  'One more tooth gone, rotten through.',
+  { t: 'A bad tooth pulled with a length of string tied to a door.', until: 1920 },
+  { t: 'The dentist took out a rotten molar. The relief was immediate.', from: 1920 },
+];
 
 const cc = (state) => state.character?.countryId ?? 'US';
 const sideRng = (state, salt = 0) => new Random(((state.world?.seed ?? 1) * 40387 + (state.character?.age ?? 0) * 3313 + 0xde7 + salt) >>> 0);
@@ -279,7 +305,7 @@ function yearOfTeeth(ctx, rng) {
     const n = rng.chance(0.5) ? 2 : 1;
     t.missing = Math.min(32, t.missing + n);
     t.decay = clamp(t.decay - 25 * n, 0, 100);
-    ctx.log(n > 1 ? 'Two rotten teeth came out this year, one in a piece of bread.' : 'A rotten back tooth finally came out. The ache went with it.', '🦷', 'warn');
+    ctx.log(n > 1 ? vary(state, 'teeth.two', TWO_OUT) : vary(state, 'teeth.one', ONE_OUT), '🦷', 'warn');
   }
   // Gum disease after forty; much less with a daily brush and modern care.
   const gums = age >= 60 ? 0.2 : age >= 40 ? 0.12 : 0;
@@ -287,7 +313,7 @@ function yearOfTeeth(ctx, rng) {
   // Toothache and abscesses.
   if (t.decay >= 50) {
     ctx.stat('happiness', -2); ctx.stat('stress', 2);
-    if (rng.chance(0.35)) ctx.log('Toothache kept you awake half the winter.', '😖', 'warn');
+    if (rng.chance(0.35)) ctx.log(vary(state, 'teeth.ache', TOOTHACHE), '😖', 'warn');
   }
   if (t.decay >= 80 && rng.chance(0.3)) {
     const ab = available(state, 'antibiotics');

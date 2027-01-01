@@ -17,6 +17,15 @@
 import { Random, clamp } from '../../core/Random.js';
 import { yearlyCount, bumpYearly } from '../../core/State.js';
 import { yearNow } from '../world/Eras.js';
+import { vary } from '../../core/Variants.js';
+
+/** Wordings taken in turn (core/Variants.js), so a life does not hear the same one twice running. */
+const POPPY = [
+  'A paper poppy for your coat, a coin in the veterans\' tin, and two minutes\' silence on the 11th of November.',
+  'A poppy pinned on, a coin in the tin, and the two minutes\' silence at eleven on the 11th.',
+  'A poppy for your lapel from the Legion seller, and the silence at the war memorial.',
+  'A poppy on your coat, a coin in the veterans\' tin, and the Last Post at the memorial.',
+];
 
 const sideRng = (state, salt = 0) => new Random((((state.world?.seed ?? 1) * 3266489917) ^ ((state.character?.age ?? 0) * 6113 + 4021 + salt)) >>> 0);
 const cc = (state) => state.character?.countryId ?? 'US';
@@ -50,7 +59,7 @@ export function appealsNow(state) {
   const y = yearNow(state);
   const c = cc(state);
   const out = [];
-  if (BRIT.includes(c) && y >= 1921) out.push(['poppy', 'The Poppy Appeal', 'A paper poppy for your coat, a coin in the veterans\' tin, and two minutes\' silence on the 11th of November.']);
+  if (BRIT.includes(c) && y >= 1921) out.push(['poppy', 'The Poppy Appeal', POPPY]);
   if (c === 'US' && y >= 1966 && y <= 2014) out.push(['mda', 'The Labor Day Telethon', 'Jerry Lewis, twenty-odd hours live, the tote board ticking up for muscular dystrophy.']);
   if (c === 'AU' && y >= 1968) out.push(['telethon', 'Telethon', 'Perth\'s Telethon on Channel 7: the whole state stays up to watch the total.']);
   if (c === 'JP' && y >= 1978) out.push(['24h', '24-Hour Television', 'Nippon TV\'s 24-hour charity broadcast, and a celebrity running a marathon through the night.']);
@@ -108,7 +117,8 @@ export const FundraisingModule = {
     if (!appeals.length || age < 6) return;
     const rng = sideRng(state, 3);
     if (!rng.chance(0.3)) return;
-    const [, title, text] = rng.pick(appeals);
+    const [id, title, pool] = rng.pick(appeals);
+    const text = Array.isArray(pool) ? vary(state, `fundraising.${id}`, pool) : pool;
     const gave = age >= 16 ? ctx.today(rng.int(5, 40)) : 0;
     if (gave && ctx.spend(gave, `${title}: donation`)) ctx.log(`${title}. ${text} You gave $${gave.toLocaleString()}.`, '🎗️', 'info');
     else ctx.log(`${title}. ${text}`, '🎗️', 'info');

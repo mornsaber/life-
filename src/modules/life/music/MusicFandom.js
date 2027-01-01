@@ -35,6 +35,26 @@ import {
   GENRES, genresNow, genreLabel, banOn, formatNow, piracyOpen, piracyName, streamingOpen, streamingName,
   MEDIA, SHOWS, showsNow, showName, showText, showPrice, showBig, toutWord, cc,
 } from './MusicData.js';
+import { vary } from '../../../core/Variants.js';
+
+/** Wordings taken in turn (core/Variants.js), so a life does not hear the same one twice running. */
+const MUSIC_FRIEND = [
+  { t: (v) => `You and ${v.n} sang round the piano all year and argued about ${v.g}.`, until: 1950 },
+  { t: (v) => `You and ${v.n} sang duets at the piano all winter, and fell out over ${v.g}.`, until: 1950 },
+  { t: (v) => `You and ${v.n} went to every concert you could afford, and argued about ${v.g} on the way home.`, until: 1950 },
+  { t: (v) => `${v.n} lent you sheet music, you played it badly together, and argued about ${v.g}.`, until: 1950 },
+  { t: (v) => `You and ${v.n} swapped records all year and argued about ${v.g}.`, from: 1950, until: 1985 },
+  { t: (v) => `You and ${v.n} spent the year round the record player, arguing about ${v.g}.`, from: 1950, until: 1985 },
+  { t: (v) => `${v.n} lent you an LP and you lent back two; you argued about ${v.g} all year.`, from: 1950, until: 1985 },
+  { t: (v) => `${v.n} taped the charts for you every Sunday, and you argued about ${v.g}.`, from: 1968, until: 1985 },
+  { t: (v) => `You and ${v.n} swapped mixtapes and CDs all year and argued about ${v.g}.`, from: 1985, until: 2005 },
+  { t: (v) => `You and ${v.n} made each other tapes all year, and argued about ${v.g}.`, from: 1985, until: 2005 },
+  { t: (v) => `${v.n} burned you a CD a month, and you argued about ${v.g}.`, from: 1998, until: 2005 },
+  { t: (v) => `You and ${v.n} went to gigs together all year, and argued about ${v.g} on the way home.`, from: 1985 },
+  { t: (v) => `You and ${v.n} swapped playlists all year and argued about ${v.g}.`, from: 2005 },
+  { t: (v) => `You and ${v.n} sent each other songs all year, and argued about ${v.g}.`, from: 2005 },
+  { t: (v) => `A shared playlist with ${v.n} grew all year, and so did the argument about ${v.g}.`, from: 2008 },
+];
 
 export const MAX_FAVS = 3;
 const rngOf = (state, salt = 0) => new Random((((state.world?.seed ?? 1) * 40693) ^ (state.character.age * 3253 + 0x6d75 + salt)) >>> 0);
@@ -191,8 +211,7 @@ function tick(ctx) {
     const f = bestFriend(state);
     if (f) {
       f.relationship = clampRel((f.relationship ?? 50) + 3);
-      const how = y < 1950 ? 'sang round the piano' : y < 1985 ? 'swapped records' : y < 2005 ? 'swapped mixtapes and CDs' : 'swapped playlists';
-      ctx.log(`You and ${f.firstName} ${how} all year and argued about ${genreLabel(state, rng.pick(favIds(state))).toLowerCase()}.`, '🎶', 'good');
+      ctx.log(vary(state, 'music.friend', MUSIC_FRIEND, { n: f.firstName, g: genreLabel(state, rng.pick(favIds(state))).toLowerCase() }), '🎶', 'good');
     }
   }
   // A big show in your city, in a genre you love: once in a while it comes to you.

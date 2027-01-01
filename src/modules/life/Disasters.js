@@ -20,6 +20,11 @@ import { mitigates } from '../career/engines/EmergencyMgmt.js';
 import { COUNTRIES } from '../world/Countries.js';
 import { yearNow } from '../world/Eras.js';
 import { climateFactor, isWeather } from './ClimateMigration.js';
+import { vary } from '../../core/Variants.js';
+
+/** Wordings taken in turn (core/Variants.js), so a life does not hear the same one twice running. */
+const LEAVING = ['You packed what you could and went inland with everyone else.', 'You left with a bag each, along with half the town.', 'You shut up the house and went to higher ground with the neighbours.', 'Everyone was leaving; you packed the essentials and went too.'];
+const NIGHTS_AWAY = ['A few nights with relatives.', 'A few nights on a relative\'s floor.', 'Three nights at a cousin\'s, then home.', 'A few nights in a school hall with hundreds of others.'];
 
 const SEVERITY = ['', 'moderate', 'severe', 'catastrophic'];
 /** Hazards that come with a warning. */
@@ -100,7 +105,7 @@ export const Disasters = {
         const y = yearNow(state);
         const us = (state.character.countryId ?? 'US') === 'US';
         const how = y >= 1955 && us ? `You loaded the car and drove inland with everyone else. ${sev >= 3 ? 'From a motel two hundred miles away, you watched it on the news.' : 'A few nights in a motel.'}`
-          : y >= 1950 ? `You packed what you could and went inland with everyone else. ${sev >= 3 ? `From a relative's house far away, you followed it on the ${y >= 1965 ? 'television' : 'radio'}.` : 'A few nights with relatives.'}`
+          : y >= 1950 ? `${vary(state, 'disaster.leave', LEAVING)} ${sev >= 3 ? `From a relative's house far away, you followed it on the ${y >= 1965 ? 'television' : 'radio'}.` : vary(state, 'disaster.nights', NIGHTS_AWAY)}`
             : `You loaded a cart with what you could carry and went inland with everyone else. ${sev >= 3 ? 'News of it came days later.' : 'A few nights sleeping in a church hall.'}`;
         ctx.log(how, y >= 1950 ? '🚗' : '🛒', 'info');
       } else if (optionId === 'shelter') {

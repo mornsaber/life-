@@ -97,7 +97,7 @@ const TECH_WORDS = [
   ['shoppingCentre', /shopping (?:centre|center|mall)/i],
   ['techBubble', /tech bubble|dot-?com|startups? (?:are|is) folding/i],
   ['councilTax', /council tax/i],
-  ['prepping', /go-bag|light search and rescue|CERT\b/i],
+  ['prepping', /go-bag|light search and rescue|\bCERT\b/i],
   ['sushiBar', /sushi/i],
   ['littleLeague', /Little League/i],
   ['emergencyNumber', /(?<![\d,.$])\b(?:911|999)\b(?![,.]?\d)|emergency number/i],

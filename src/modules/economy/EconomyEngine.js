@@ -18,6 +18,33 @@ import { emergent, crisisHere, sectorTilt } from '../industry/IndustryEngine.js'
 import { clamp } from '../../core/Random.js';
 import { knob } from '../../core/Difficulty.js';
 import { hasTech } from '../world/Eras.js';
+import { vary } from '../../core/Variants.js';
+
+/**
+ * What the papers say when the cycle turns: the original three lines of each phase, then wordings of
+ * their era and place, taken in turns (core/Variants.js) so a long life doesn't hear the same one.
+ */
+const PHASE_LINES = {
+  peak: ['The economy is running hot. Inflation is climbing and the central bank is raising rates.', 'Prices are rising faster than pay. Interest rates are going up.', 'Boom times: restaurants are full, rents are up, and borrowing just got dearer.',
+    { t: 'Boom times: the mills can\'t take on hands fast enough, and prices at the shops are climbing.', until: 1914 },
+    { t: 'Money is easy and everyone is speculating: in land, in railways, in anything.', until: 1914 },
+    { t: 'Wages are chasing prices up the ladder; the papers say the economy is overheating.', from: 1914 },
+    { t: 'Everything costs more every month, and mortgage rates are going up again.', from: 1970 }],
+  recession: ['📉 The economy has tipped into recession. Layoffs are spreading.', '📉 Recession. Firms are freezing hiring and cutting shifts.', '📉 The economy shrank two quarters running. Everyone knows someone who\'s been let go.',
+    { t: '📉 Hard times: the mills are on short time and men are tramping the roads for work.', until: 1914 },
+    { t: '📉 Trade has slumped. Merchants are failing and the pawnshops are full.', until: 1914 },
+    { t: '📉 Short time at the works, then the first layoffs: a slump is on.', from: 1900 },
+    { t: '📉 The dole queues are getting longer.', from: 1919, in: ['GB', 'IE', 'AU', 'NZ'] },
+    '📉 Shops are empty of customers and "closing down" signs are going up.'],
+  recovery: ['🌱 The recession is over. Hiring is picking back up.', '🌱 The worst is over: help-wanted signs are going back up.', '🌱 The economy has turned the corner. Confidence is slowly coming back.',
+    { t: '🌱 Trade is picking up: the mills are back on full time.', until: 1914 },
+    '🌱 Orders are coming back, slowly. Firms are taking people on again.',
+    { t: '🌱 The slump is lifting: the situations-vacant columns are getting longer.', from: 1900, in: ['GB', 'IE', 'AU', 'NZ'] }],
+  expansion: ['📈 The economy is expanding again.', '📈 Growth is back. Pay rises are back on the table.', '📈 Good times: unemployment is falling and businesses are hiring.',
+    { t: '📈 Good times: new mills, new shops, and work for anyone who wants it.', until: 1914 },
+    '📈 The good years are back: people are spending and firms are hiring.',
+    { t: '📈 Full employment, overtime for anyone who wants it, and a new car in the next street.', from: 1950 }],
+};
 
 /** Round to `p` and normalize -0 (which doesn't survive JSON). */
 const rnd = (x, p = 1000) => Math.round(x * p) / p + 0;
@@ -116,13 +143,7 @@ export const EconomyEngine = {
       if (next === 'recession' && why) e.cause = { id: { financial: 'financial', trade: 'trade', oil: 'oil', industry: 'industrial' }[why.cause] ?? 'financial', since: state.character.age };
       if (next === 'expansion') e.expansionLength = rng.int(5, 9);
       const label = PHASES[next];
-      const lines = {
-        peak: ['The economy is running hot. Inflation is climbing and the central bank is raising rates.', 'Prices are rising faster than pay. Interest rates are going up.', 'Boom times: restaurants are full, rents are up, and borrowing just got dearer.'],
-        recession: ['📉 The economy has tipped into recession. Layoffs are spreading.', '📉 Recession. Firms are freezing hiring and cutting shifts.', '📉 The economy shrank two quarters running. Everyone knows someone who\'s been let go.'],
-        recovery: ['🌱 The recession is over. Hiring is picking back up.', '🌱 The worst is over: help-wanted signs are going back up.', '🌱 The economy has turned the corner. Confidence is slowly coming back.'],
-        expansion: ['📈 The economy is expanding again.', '📈 Growth is back. Pay rises are back on the table.', '📈 Good times: unemployment is falling and businesses are hiring.'],
-      }[next];
-      const msg = lines[(state.character.age + (e.cycles ?? 0)) % lines.length];
+      const msg = vary(state, `economy.${next}`, PHASE_LINES[next]);
       ctx.log(msg, label.icon, next === 'recession' ? 'warn' : 'info');
     }
 

@@ -39,6 +39,17 @@ import { priceLevel } from '../world/Countries.js';
 import { serviceOfJob } from '../publicsafety/Uniformed.js';
 import { getProfession } from '../career/JobTrees.js';
 import { CREDENTIALS } from '../credentials/CredentialRegistry.js';
+import { vary } from '../../core/Variants.js';
+
+/** Wordings taken in turn (core/Variants.js), so a life does not hear the same one twice running. */
+const LOST_GAMBLING = [
+  (v) => `You lost $${v.lost} gambling this year.`,
+  (v) => `Gambling cost you $${v.lost} this year.`,
+  (v) => `$${v.lost} gone on bets this year.`,
+  (v) => `The bookmakers did well out of you this year: $${v.lost}.`,
+  { t: (v) => `$${v.lost} lost at cards and on the horses this year.`, until: 1960 },
+  { t: (v) => `Another losing year: $${v.lost} on betting slips and scratch cards.`, from: 1990 },
+];
 
 /** Yearly traumatic exposure by profession (before calls/combat added over the bus). */
 export const OCCUPATIONAL_TRAUMA = { police: 4, statePolice: 4, fire: 4, ems: 5, corrections: 4, cps: 4, gameWarden: 2, medical: 2, nursing: 2, intelligence: 1, prosecution: 1, publicDefender: 1 };
@@ -240,7 +251,7 @@ function addictionEffects(ctx, c, def) {
   if (def.losses) {
     const lost = rng.int(...def.losses);
     ctx.spend(lost, 'Gambling losses', { allowDebt: true });
-    ctx.log(`You lost $${lost.toLocaleString()} gambling this year.`, '🎰', 'bad');
+    ctx.log(vary(state, 'health.gambling', LOST_GAMBLING, { lost: lost.toLocaleString() }), '🎰', 'bad');
   }
   if (def.board && rng.chance(def.board)) {
     const held = BOARD_LICENSES.filter((id) => state.credentials.held[id]?.status === 'active');

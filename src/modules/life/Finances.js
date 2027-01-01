@@ -28,6 +28,10 @@ import { eraIncomeTax, eraSalesTax } from '../economy/TaxHistory.js';
 import { eraScale, countryWageFactor } from '../economy/EraEconomy.js';
 import { priceLevel } from '../world/Countries.js';
 import { collectorsLine } from './DebtOfTheDay.js';
+import { vary } from '../../core/Variants.js';
+
+/** Wordings taken in turn (core/Variants.js), so a life does not hear the same one twice running. */
+const YEAR_END = ['Year-end finances:', 'The year\'s accounts:', 'Your books for the year:', 'Taking stock at the year\'s end:', { t: 'At the year\'s reckoning:', until: 1914 }, { t: 'Your money this year:', from: 1950 }, { t: 'The year in money:', from: 1950 }];
 
 /** Child Tax Credit per child under 17 (non-refundable here). */
 /**
@@ -293,7 +297,7 @@ export const Finances = {
 
     if (gross > 0 || living > 0) {
       ctx.log(
-        `Year-end finances: earned $${gross.toLocaleString()}${cashDeductions ? ` ($${cashDeductions.toLocaleString()} pre-tax to retirement)` : ''}${deductions > cashDeductions ? ` ($${(deductions - cashDeductions).toLocaleString()} in depreciation and losses written off)` : ''}, paid $${federalTax.toLocaleString()} ${abroad ? 'income tax' : 'federal'}${contributions ? ` (incl. $${contributions.toLocaleString()} ${country.tax.contributions[0].name}${country.tax.contributions.length > 1 ? ' and other contributions' : ''})` : ''}${capitalGainsTax ? ` (incl. $${capitalGainsTax.toLocaleString()} capital gains)` : ''}${stateTax ? ` + $${stateTax.toLocaleString()} ${abroad ? `${STATES[stateIdOf(state)].name} ` : stateIdOf(state)}${abroad ? 'tax' : ''}` : ''}${abroad ? '' : ' tax'} and $${living.toLocaleString()} living costs` +
+        `${vary(state, 'finances.year', YEAR_END)} earned $${gross.toLocaleString()}${cashDeductions ? ` ($${cashDeductions.toLocaleString()} pre-tax to retirement)` : ''}${deductions > cashDeductions ? ` ($${(deductions - cashDeductions).toLocaleString()} in depreciation and losses written off)` : ''}, paid $${federalTax.toLocaleString()} ${abroad ? 'income tax' : 'federal'}${contributions ? ` (incl. $${contributions.toLocaleString()} ${country.tax.contributions[0].name}${country.tax.contributions.length > 1 ? ' and other contributions' : ''})` : ''}${capitalGainsTax ? ` (incl. $${capitalGainsTax.toLocaleString()} capital gains)` : ''}${stateTax ? ` + $${stateTax.toLocaleString()} ${abroad ? `${STATES[stateIdOf(state)].name} ` : stateIdOf(state)}${abroad ? 'tax' : ''}` : ''}${abroad ? '' : ' tax'} and $${living.toLocaleString()} living costs` +
           (insurance ? `, $${insurance.toLocaleString()} health insurance` : '') +
           (loanPayment ? `, $${loanPayment.toLocaleString()} toward loans` : '') +
           (interest ? `, $${interest.toLocaleString()} ${hasTech(state, 'creditCards') ? 'card' : 'debt'} interest` : '') +
