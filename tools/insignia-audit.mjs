@@ -33,6 +33,8 @@ const ALLOW = [
   ['IN', /(Lieutenant General|Vice Admiral|Air Marshal) \/ Vice Chief of the (Army|Naval|Air) Staff/], // the Vice Chief is a lieutenant general
   ['RU', /^(Praporshchik|Podporuchik|Poruchik|Shtabs-Kapitan|Junior Unter-Ofitser|Senior Unter-Ofitser|Feldfebel|Kaptenarmus|Podpraporshchik|Zauryad-Praporshchik|Kvartirmeyster|Botsmanmat|Botsman|Senior Botsman)/], // the Soviet boards copied the Tsar's
   ['JP', /Taishō|Gensui|Sōchō|Jun-i|Shōho|1-sa/], // a Gensui wore a Taishō's insignia; a sergeant major and a warrant officer looked alike
+  // The seaman's stripes of 1886 are today's group rate marks; the Tsar's seaman first class wore the one stripe a starshiy matros wears.
+  ['US', /^(Landsman|Ordinary Seaman|Apprentice Seaman|Seaman (Second|First) Class)$/], ['RU', /^Matros 1st Class$/],
   ['US', /Quartermaster Sergeant|First Sergeant|Coxswain|Quartermaster|Boatswain's Mate|Technical Sergeant|^Colonel \/ Colonel Commandant/], // WWII's T/Sgt wore today's SFC stripes // three chevrons and a tie; the old rating badges
   ['GB', /Leading Seaman|Garrison Sergeant Major|Regimental Sergeant Major|Warrant Officer|Quartermaster Sergeant|Colonel-Commandant/],
   ['CA', /Leading Seaman|Chief Petty Officer|Midshipman|Air Chief Marshal|Lance Corporal|Warrant Officer|Regimental Sergeant Major|Aircraftman|Flight Sergeant|Pilot Officer|Flying Officer|Flight Lieutenant|Squadron Leader|Wing Commander|Group Captain|Air Commodore|Air Vice-Marshal|Air Marshal/], ['IN', /Honorary|Master Chief|Brigadier/],
