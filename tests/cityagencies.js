@@ -92,7 +92,7 @@ const tests = {
     const p = getProfession('jail');
     const ins = (levelId) => jobInsignia({ levelId, employer: { agencyId: 'nycDoc' } }, p, 'US') ?? '';
     for (const id of ['officer', 'senior']) assert.equal(ins(id), '', `${id} wears no rank`);
-    assert.equal((ins('sergeant').match(/<rect x="\d+" y="5"/g) ?? []).length, 2, 'Captain: two bars');
+    assert.equal((ins('sergeant').match(/<rect x="[\d.]+" y="7.5" width="7" height="19"/g) ?? []).length, 2, 'Captain: two bars');
     assert.match(ins('lieutenant'), /<path/, 'Assistant Deputy Warden: a leaf');
     assert.notEqual(ins('lieutenant'), ins('commander'), 'gold leaf and silver leaf differ');
     assert.match(ins('administrator_cmd1'), /🦅/, 'Warden: the eagle');
