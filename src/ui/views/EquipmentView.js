@@ -77,7 +77,7 @@ const capital = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 /** The equipment card for one owner ('job' | 'business' | 'military' | 'vol.<serviceId>' | 'team.<id|sdf>'), or '' when it doesn't apply. */
 const qualityLabel = (q) => (q >= 1.08 ? 'premium' : q >= 1.02 ? 'above standard' : q >= 0.97 ? 'standard' : q >= 0.92 ? 'budget' : 'poor');
 
-export function equipmentCard(state, ref) {
+export function equipmentCard(state, ref, { open = true } = {}) {
   const c = contextOf(state, ref);
   if (!c) return '';
   // Rank and file see the fleet they ride in; elsewhere equipment is management's business.
@@ -175,5 +175,5 @@ export function equipmentCard(state, ref) {
     ${chips}${actions ? `<div class="action-grid">${actions}</div>` : ''}
     ${bidsSection(state, c, d, ref)}
     ${rows}
-    <p class="fine">${footer(state, c)}</p>`, { icon: '🛠️' });
+    <p class="fine">${footer(state, c)}</p>`, { icon: '🛠️', ...(open ? {} : { open, summary: `readiness ${Math.round(r)}%` }) });
 }

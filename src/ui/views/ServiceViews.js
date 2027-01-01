@@ -69,6 +69,7 @@ const gradeCode = (svc, track, grade) => `${svc.nation ? (track === 'enlisted' ?
 function recruitingOffice(state) {
   const abroad = isAbroad(state);
   const branches = (abroad ? nationalBranchIds(countryOf(state).id).map((id) => branchFor(state, id)) : Object.values(BRANCHES)).filter((b) => b && !colonialBranchBlock(state, b.id) && branchExists(state, abroad ? countryOf(state).id : 'US', b.id));
+  const closed = [];
   const rows = branches.map((b) => {
     const opts = { maxOfficerAge: hasDirectPath(state, b.id) ? DIRECT_MAX_AGE : 39 };
     const comp = b.reserveOnly ? 'reserve' : b.activeOnly ? 'active' : 'reserve';
@@ -82,8 +83,11 @@ function recruitingOffice(state) {
       return button(label, 'military.enlist', { arg: `${b.id}:${track}:${component}`, disabled: !check.ok, variant: 'small', title: check.reason ?? '' });
     };
     const open = [!b.officerOnly && enlisted.ok && 'enlisted', officer.ok && 'officer'].filter(Boolean);
+    // Closed: say why on the row itself (the first bar), so nobody has to open it to find out.
+    const why = open.length ? '' : (!b.officerOnly && !enlisted.ok ? enlisted.reason : officer.reason) ?? '';
+    if (!open.length) closed.push(why);
     return `<li class="branch-row"><details class="branch-fold" data-key="recruit.${b.id}">
-      <summary class="branch-name"><span class="branch-icon">${b.icon}</span><div><b>${b.name}</b><small>${open.length ? `Open to you: ${open.join(' and ')}` : 'Not open to you now'}</small></div></summary>
+      <summary class="branch-name"><span class="branch-icon">${b.icon}</span><div><b>${b.name}</b><small>${open.length ? `Open to you: ${open.join(' and ')}` : why ? `Not open to you: ${esc(why)}` : 'Not open to you now'}</small></div></summary>
       <small class="fine">${esc(b.motto)}</small>
       ${purchaseNote(state, b)}
       <div class="branch-btns">
@@ -97,7 +101,13 @@ function recruitingOffice(state) {
   const how = abroad
     ? `Other ranks OR-1 → OR-9; officers OF-1 → OF-10 — most forces take officer cadets straight from school through selection and the military academy. Each service has its own trades; professionals (doctors, lawyers, nurses, engineers, clergy) can join as specialist officers. <b>Regular</b> service is your full-time job. <b>Reservists</b> train part-time alongside a civilian career, are paid for the days they serve, and can be mobilised; the law protects their civilian job while they're away. Pensions follow ${esc(countryOf(state).name)}'s armed-forces scheme.`
     : `Enlisted E-1 → E-9; officers O-1 → O-10 (${officerEducation(state, false).label}).` + ' Each branch has its own jobs (MOS, ratings, AFSCs); paramedics, truckers and IT pros enlist a few grades up, and lawyers, doctors, nurses, pharmacists, clergy and tech veterans can take a <b>direct commission</b> at a rank that matches their experience. <b>Active duty</b> is your full-time job with base housing. <b>Reserve</b> service runs alongside a civilian career. Veterans earn the GI Bill, veterans\' preference on civil-service exams, and a pension at 20 years.';
-  return card('Recruiting Office', `<details class="fine"><summary>How military service works</summary><p class="muted">${how}</p></details><ul class="branch-list">${rows}</ul>`, { icon: abroad ? flagImg(countryOf(state).id) : '🇺🇸', accent: 'green' });
+  // Every service closed to you: one line with the reason, and the services behind a tap.
+  const allClosed = branches.length > 1 && closed.length === branches.length;
+  const same = allClosed && closed.every((w) => w === closed[0]) ? closed[0] : '';
+  const list = allClosed
+    ? `<p class="muted">No service will take you now${same ? `: ${esc(same)}` : ''}.</p>${disclosure('recruit.all', `The ${branches.length} services and why`, `<ul class="branch-list">${rows}</ul>`)}`
+    : `<ul class="branch-list">${rows}</ul>`;
+  return card('Recruiting Office', `<details class="fine"><summary>How military service works</summary><p class="muted">${how}</p></details>${list}`, { icon: abroad ? flagImg(countryOf(state).id) : '🇺🇸', accent: 'green' });
 }
 
 /** Inter-service transfer: pick a branch; the odds are shown because they're low. */
@@ -388,12 +398,13 @@ export function emergencyView(state) {
       ${check.ok ? '' : `<span class="why">${esc(check.reason)}</span>`}
     </li>`;
   }).join('');
-  const cards = SERVICE_LIST.filter((svc) => state.emergency[svc.id]).map((svc) => {
+  // Your services, longest first: the first opens, the others fold to their rank (each drawn when opened).
+  const cards = SERVICE_LIST.filter((svc) => state.emergency[svc.id]).sort((a, b) => (state.emergency[b.id].years ?? 0) - (state.emergency[a.id].years ?? 0)).map((svc, i) => {
     const member = state.emergency[svc.id];
     const rank = rankOfMember(svc.id, member);
     const next = nextRankStatus(state, svc.id, member);
     const nextXp = next.next?.xp ?? member.xp;
-    return card(svc.name, `
+    return card(svc.name, () => `
       <div class="job-head">
         ${rankBadge(`RANK ${member.rankIndex + 1}`, rank.title, member.rankIndex / (svc.ranks.length - 1), { icon: svc.icon, insignia: volunteerInsignia(svc.id, member.rankIndex, state.character.countryId ?? 'US') })}
         <figure style="margin:0;text-align:center">${uniformSvg(state, { volunteer: { serviceId: svc.id, rankIndex: member.rankIndex, top: svc.ranks.length - 1 }, small: true })}</figure>
@@ -416,9 +427,9 @@ export function emergencyView(state) {
         ${button('📟 Pick Up Shifts', 'emergency.shift', { arg: svc.id, hint: 'More calls, +XP', disabled: member.onLeave })}
         ${BRIDGES[svc.id] && state.career.job?.professionId !== BRIDGES[svc.id] ? button(`💼 Apply for a career post`, 'emergency.applyCareer', { arg: svc.id, hint: `${esc(getProfession(BRIDGES[svc.id]).name)} · your years count`, disabled: member.onLeave || !volunteerHireCheck(state, BRIDGES[svc.id]).ok }) : ''}
         ${button('🚪 Resign', 'emergency.resign', { arg: svc.id, variant: 'danger' })}
-      </div>`, { icon: svc.icon, accent: { fire: 'red', police: 'blue', ambulance: 'cyan', wildland: 'green', auxiliary: 'blue' }[svc.id] ?? 'orange' });
+      </div>`, { icon: svc.icon, accent: { fire: 'red', police: 'blue', ambulance: 'cyan', wildland: 'green', auxiliary: 'blue' }[svc.id] ?? 'orange', open: i === 0, summary: esc(rank.title) });
   }).join('');
-  const gear = SERVICE_LIST.filter((svc) => state.emergency[svc.id]).map((svc) => equipmentCard(state, `vol.${svc.id}`)).join('');
+  const gear = SERVICE_LIST.filter((svc) => state.emergency[svc.id]).map((svc) => equipmentCard(state, `vol.${svc.id}`, { open: false })).join('');
   const extras = usJoinExtras(state);
   const join = open || extras ? card('Join a Service', `<p class="muted">Volunteer and reserve services run alongside your job, school or military reserve duty. Certifications you earn here count toward paid careers — and units often hire their own volunteers for paid gigs and jobs.</p>${cards ? disclosure('emergency.join', 'Join another service', `<ul class="job-board">${open}</ul>`) : `<ul class="job-board">${open}</ul>`}${extras}`, { icon: '🚨' }) : '';
   const history = state.emergency.history.length

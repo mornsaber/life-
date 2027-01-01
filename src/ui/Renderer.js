@@ -33,6 +33,9 @@ import {
 import { periodIcons } from './PeriodIcons.js';
 import { savesPanel, settingsPanel, helpPanel, menuPanel } from './views/SystemViews.js';
 import { getProfession, PROFESSIONS, tickCache } from '../modules/career/JobTrees.js';
+import { drawingCache } from '../modules/career/CareerEngine.js';
+import { docketRole } from '../modules/crime/Docket.js';
+import { intlOrgsCard } from './views/IntlOrgsView.js';
 import { rankOf } from '../modules/military/MilitaryEngine.js';
 import { pensionMultiplier, militaryHonors } from '../modules/military/MedalEngine.js';
 import { SERVICE_LIST, rankOfMember } from '../modules/emergency/EmergencyEngine.js';
@@ -166,6 +169,8 @@ export const SECTIONS = [
  * achievements, the world — sits on the story page instead (YOUR_LIFE).
  */
 const age = (st) => st.character.age;
+/** The age each Activities section starts at (its cards are empty before: FeatsView, GameplayView). */
+const ACT_FROM = { works: 12, trips: 18, week: 14 };
 export const GROUPS = {
   occupation: {
     label: (st) => (st && st.character.age < 18 ? 'School' : 'Occupation'), icon: '💼',
@@ -191,7 +196,7 @@ export const GROUPS = {
       { tab: 'home', label: 'Home & Property', icon: '🏠', sub: (st) => `${STATUS_LABEL[housingStatus(st)]?.label ?? 'Home'}${st.housing.properties.length ? ` · ${st.housing.properties.length} propert${st.housing.properties.length === 1 ? 'y' : 'ies'}` : ''}` },
       { tab: 'garage', label: 'Vehicles', icon: '🚗', when: (st) => age(st) >= 15 || (st.vehicles?.owned ?? []).length > 0, sub: (st) => `${(st.vehicles?.owned ?? []).length || 'No'} vehicle${(st.vehicles?.owned ?? []).length === 1 ? '' : 's'}` },
       { tab: 'property', label: 'Property & Staff', icon: '🗝️', when: (st) => age(st) >= 18, sub: (st) => `${(st.property?.staff ?? []).length || 'No'} in service` },
-      { tab: 'farm', label: 'Farm', icon: '🚜', when: (st) => age(st) >= 18 || Boolean(st.farm), sub: (st) => (st.farm?.acres ? `${st.farm.acres.toLocaleString()} acres` : 'Land, crops and livestock') },
+      { tab: 'farm', label: 'Farm', icon: '🚜', when: (st) => age(st) >= 18 || Boolean(st.farm?.acres || st.farm?.leased), sub: (st) => (st.farm?.acres ? `${st.farm.acres.toLocaleString()} acres` : 'Land, crops and livestock') },
     ],
   },
   relationships: {
@@ -204,7 +209,7 @@ export const GROUPS = {
   activities: {
     label: () => 'Activities', icon: '🎭',
     items: [
-      ...['quick', 'out', 'hobbies', 'works', 'trips', 'week'].map((id) => ({ head: 'Things to do', tab: 'activities', set: `actView=${id}`, label: ACT_VIEWS[id].label === 'Quick' ? 'Activities' : ACT_VIEWS[id].label, icon: ACT_VIEWS[id].icon, sub: () => ACT_VIEWS[id].sub, when: id === 'works' || id === 'trips' ? (st) => age(st) >= 12 : undefined })),
+      ...['quick', 'out', 'hobbies', 'works', 'trips', 'week'].map((id) => ({ head: 'Things to do', tab: 'activities', set: `actView=${id}`, label: ACT_VIEWS[id].label === 'Quick' ? 'Activities' : ACT_VIEWS[id].label, icon: ACT_VIEWS[id].icon, sub: () => ACT_VIEWS[id].sub, when: ACT_FROM[id] ? (st) => age(st) >= ACT_FROM[id] : undefined })),
       { head: 'Health & the wider world', tab: 'society', label: 'High Society', icon: '🥂', when: (st) => inSociety(st), sub: (st) => `Standing ${Math.round(st.society?.standing ?? (st.character.peerage || st.noble || st.royal ? 60 : 30))}` },
       { head: 'Health & the wider world', tab: 'health', label: 'Doctor & Health', icon: '🩺', sub: (st) => `Health ${Math.round(st.stats.health)}%` },
       { head: 'Health & the wider world', tab: 'move', label: 'Move & Travel', icon: '🗺️', when: (st) => age(st) >= 16, sub: () => 'Another city, another country, a trip' },
@@ -229,6 +234,21 @@ export const YOUR_LIFE = [
   { tab: 'achievements', label: 'Achievements', icon: '🏆' },
   { tab: 'world', label: 'World', icon: '🌍' },
 ];
+/**
+ * Sub-tabs that don't apply yet stay out of the switcher, as their menu rows do (a child has no farm
+ * to run, a clean record no cases). The screen you are on always stays.
+ */
+const SUB_WHEN = {
+  cases: (st) => Boolean((st.legal?.investigations ?? []).length || st.legal?.accused || (st.legal?.record ?? []).length || docketRole(st)),
+  // International competitions only when one is open to you, or you are already in one of the organisations.
+  intlorgs: (st) => age(st) >= 18 && Boolean(intlOrgsCard(st, { competitions: true })),
+  underworld: (st) => age(st) >= 14,
+};
+const MENU_WHEN = new Map(Object.values(GROUPS).flatMap((g) => g.items).filter((i) => i.when && !i.set).map((i) => [i.tab, i.when]));
+export function subTabShown(state, tabId) {
+  const when = SUB_WHEN[tabId] ?? MENU_WHEN.get(tabId);
+  return !when || !state || Boolean(when(state));
+}
 export const groupOf = (tabId) => Object.entries(GROUPS).find(([, g]) => g.items.some((i) => i.tab === tabId))?.[0] ?? Object.entries(GROUPS).find(([, g]) => g.items.some((i) => i.tab === tabId || sectionOf(i.tab).tabs.some((t) => t.id === tabId)))?.[0] ?? null;
 
 /** Every screen, in section order (keyboard [ ] walks this list). */
@@ -390,9 +410,11 @@ export const VIEWS = {
       week: () => weekCard(state),
     };
     const pick = parts[ui.actView] ? ui.actView : 'quick';
-    const shown = Object.entries(ACT_VIEWS).filter(([id]) => parts[id]?.());
+    // Each section is built once: its html both decides its chip and, for the one picked, is the page.
+    const built = Object.fromEntries(Object.keys(ACT_VIEWS).map((id) => [id, parts[id]?.() ?? '']));
+    const shown = Object.entries(ACT_VIEWS).filter(([id]) => built[id]);
     const chips = `<div class="toggle-row chips-row act-tabs">${shown.map(([id, v]) => button(`${v.icon} ${v.label}`, 'ui.set', { arg: `actView=${id}`, variant: id === pick ? 'tiny on' : 'tiny' })).join('')}</div>`;
-    const body = parts[pick]();
+    const body = built[pick];
     return `${chips}${body || card(ACT_VIEWS[pick].label, '<p class="muted">Nothing here yet at your age.</p>', { icon: ACT_VIEWS[pick].icon })}
       <p class="fine">😈 Crime, the drug trade and the underworld are under ⚖️ Legal → 🕶️ Crime.</p>`;
   },
@@ -404,7 +426,7 @@ export const VIEWS = {
     // Privy councils and executive councils (world/PrivyCouncil.js): for life, or while you serve.
     const councils = (state.privyCouncil ?? []).map((m) => `<li>📜 <b>${esc(m.name.replace(/^./, (c) => c.toUpperCase()))}</b>${m.letters ? ` (${esc(m.letters)})` : ''} <small class="muted">since ${m.since}${m.until ? `, until ${m.until}` : ', for life'} · ${esc(m.style ?? '')}</small></li>`).join('');
     const councilCard = councils ? card('Councils', `<ul class="history">${councils}</ul>${councilActions(state)}<p class="fine">A Privy Counsellor keeps the style for life, in office or out of it.</p>`, { icon: '📜' }) : '';
-    return `${titlesCard(state)}${titleMarketCard(state)}${walletCard(state)}${uniformCard(state)}${keepsakeCard(state)}${insigniaHistoryCard(state)}${insigniaCodexCard(state)}${armsCard(state)}${duties}${councilCard}${clearanceCard(state)}${honourPatternsCard(state)}${card('Ribbon Rack', `${ribbonRack(periodRibbons(state, state.honors))}${honoursNote(state) ? `<p class="fine">🏛️ ${esc(honoursNote(state))}</p>` : ''}${kv([['Total prestige', `⭐ ${prestige(state)}`], ['Military decorations', mil.length], ['Civil awards', state.honors.length - mil.length], ['Pension multiplier', `×${pensionMultiplier(state).toFixed(2)}`]])}`, { icon: '🎖️', accent: 'yellow' })}${ordersCard(state, inOrder)}${card('Medal Case', medalCase(periodRibbons(state, state.honors.filter((h) => !inOrder(h)), 'awarded')), { icon: '🏅' })}`;
+    return `${titlesCard(state)}${titleMarketCard(state)}${walletCard(state)}${uniformCard(state)}${keepsakeCard(state)}${insigniaHistoryCard(state)}${insigniaCodexCard(state)}${armsCard(state)}${duties}${councilCard}${clearanceCard(state)}${honourPatternsCard(state)}${card('Ribbon Rack', `${ribbonRack(periodRibbons(state, state.honors))}${honoursNote(state) ? `<p class="fine">🏛️ ${esc(honoursNote(state))}</p>` : ''}${kv([['Total prestige', `⭐ ${prestige(state)}`], ['Military decorations', mil.length], ['Civil awards', state.honors.length - mil.length], ['Pension multiplier', `×${pensionMultiplier(state).toFixed(2)}`]])}`, { icon: '🎖️', accent: 'yellow' })}${ordersCard(state, inOrder)}${card('Medal Case', () => medalCase(periodRibbons(state, state.honors.filter((h) => !inOrder(h)), 'awarded')), { icon: '🏅' })}`;
   },
 };
 
@@ -607,8 +629,8 @@ export class Renderer {
     }
     // Nothing changes while the page is drawn: lists asked for many times (the job board's careers) are worked out once.
     let html;
-    tickCache(true);
-    try { html = this.html(state); } finally { tickCache(false); }
+    tickCache(true); drawingCache(true, this.engine?.revision);
+    try { html = this.html(state); } finally { tickCache(false); drawingCache(false); }
     this.root.innerHTML = this.finish(html, state);
     this.viewUnderPrompt = view;
     for (const d of this.root.querySelectorAll('details[data-key]')) if (d.dataset.key in this.disclosures) d.open = this.disclosures[d.dataset.key];
@@ -744,8 +766,9 @@ export class Renderer {
     const exact = Object.values(GROUPS).flatMap((g) => g.items).find((i) => i.tab === this.tab);
     const item = exact ?? GROUPS[groupId]?.items.find((i) => sectionOf(i.tab).id === section.id);
     const title = exact?.label ?? section.tabs.find((t) => t.id === this.tab)?.label ?? item?.label ?? section.label;
-    const subs = section.tabs.length > 1 && section.id !== 'life'
-      ? `<nav class="subtabs" role="tablist" aria-label="${section.label}">${section.tabs.map((t) => `<button role="tab" id="tab-${t.id}" class="subtab ${t.id === this.tab ? 'active' : ''}" data-action="ui.tab" data-arg="${t.id}" aria-selected="${t.id === this.tab}" aria-controls="tabpanel"><span aria-hidden="true">${t.icon}</span> ${tr(t.label)}</button>`).join('')}</nav>`
+    const shownTabs = section.tabs.filter((t) => t.id === this.tab || subTabShown(state, t.id));
+    const subs = shownTabs.length > 1 && section.id !== 'life'
+      ? `<nav class="subtabs" role="tablist" aria-label="${section.label}">${shownTabs.map((t) => `<button role="tab" id="tab-${t.id}" class="subtab ${t.id === this.tab ? 'active' : ''}" data-action="ui.tab" data-arg="${t.id}" aria-selected="${t.id === this.tab}" aria-controls="tabpanel"><span aria-hidden="true">${t.icon}</span> ${tr(t.label)}</button>`).join('')}</nav>`
       : '';
     const view = periodText(VIEWS[this.tab](state, { ...this.ui, tips: this.settings.tips }));
     // A section open on its own screen (MenuList) brings its own back button and title: one header, not two.
@@ -829,6 +852,14 @@ export class Renderer {
     const q = (this.ui.jobQuery ?? '').trim().toLowerCase();
     if (box.value !== (this.ui.jobQuery ?? '')) box.value = this.ui.jobQuery ?? '';
     const panel = box.closest('.card-body') ?? this.root;
+    // A search reaches into job groups not drawn yet (folded): draw them all first, keeping your place in the box.
+    if (q && panel.querySelector('.job-groups details[data-lazy]') && this.lastState) {
+      const caret = this.root.ownerDocument?.activeElement === box ? box.selectionStart : null;
+      this.render(this.lastState);
+      const again = this.root.querySelector('#job-search');
+      if (again && caret != null) try { again.focus(); again.setSelectionRange(caret, caret); } catch { /* not a text box */ }
+      return;
+    }
     let shown = 0;
     for (const li of panel.querySelectorAll('li.job-row')) {
       const match = !q || li.textContent.toLowerCase().includes(q);

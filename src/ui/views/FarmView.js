@@ -12,7 +12,7 @@ import { farmBusinessCard } from './FarmBusinessCard.js';
 
 function landCard(state) {
   const f = state.farm;
-  if (!canFarmHere(state)) return card('Farmland', empty(`There's no farmland around ${esc(regionOf(state).name)}. Farms are in the country — move to a rural area or a small town.`), { icon: '🌾' });
+  if (!canFarmHere(state)) return card('Farmland', `${empty(`There's no farmland around ${esc(regionOf(state).name)}. Farms are in the country — move to a rural area or a small town.`)}<div class="toggle-row">${button('🗺️ Find a place in the country', 'ui.tab', { arg: 'move', variant: 'small' })}</div>`, { icon: '🌾', fold: false });
   const fc = farmCountry(state);
   const price = landPrice(state);
   const rent = leaseRent(state);

@@ -244,7 +244,27 @@ export function minimumAge(state, profession) {
   return (state.character.countryId ?? 'US') === 'US' ? min : 18;
 }
 
-export function applicationEligibility(state, professionId, { anywhere = false } = {}) {
+/**
+ * While a page is drawn (ui/Renderer.js), nothing changes: the job board, the credentials card and
+ * the menu rows ask the same career's eligibility many times. Remember each answer while drawing.
+ * `revision` (the engine's count of committed changes) lets the next drawing reuse them when only
+ * the screen changed (a tab, a menu), not the life. Outside a drawing it is always worked out afresh.
+ */
+const DRAWING = { on: false, state: null, revision: null, memo: new Map() };
+export function drawingCache(on, revision = null) {
+  DRAWING.on = on;
+  if (on && (revision == null || revision !== DRAWING.revision)) { DRAWING.state = null; DRAWING.memo.clear(); }
+  if (on) DRAWING.revision = revision;
+}
+export function applicationEligibility(state, professionId, opts = {}) {
+  if (!DRAWING.on) return eligibilityUncached(state, professionId, opts);
+  if (DRAWING.state !== state) { DRAWING.state = state; DRAWING.memo.clear(); }
+  const key = `${professionId}|${opts.anywhere ? 1 : 0}`;
+  let hit = DRAWING.memo.get(key);
+  if (!hit) { hit = eligibilityUncached(state, professionId, opts); DRAWING.memo.set(key, hit); }
+  return hit;
+}
+function eligibilityUncached(state, professionId, { anywhere = false } = {}) {
   const profession = getProfession(professionId);
   const minAge = minimumAge(state, profession);
   if (state.character.age < minAge) return { ok: false, reason: `Must be ${minAge}+` };
