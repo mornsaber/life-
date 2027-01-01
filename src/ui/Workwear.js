@@ -21,6 +21,8 @@ import { yearNow } from '../modules/world/Eras.js';
 import { getProfession } from '../modules/career/JobTrees.js';
 import { SERVED_RANKS } from './Insignia.js';
 import { benchDress, clergyRankDress } from './RankVestments.js';
+import { moreOutfit } from './MoreWorkwear.js';
+import { workDress, ownDress, facultyOf } from './WorkDress.js';
 
 const GOLD = '#d4a017';
 const WHITE = '#f6f6f4';
@@ -131,9 +133,34 @@ function jacketWord(job, pid, cc) {
 
 /** What you wear to work (see outfitFor), with a place for the badge of grade where the service has one (ui/Insignia.js SERVED_RANKS). */
 export function workOutfit(state, job) {
-  const o = outfitFor(state, job);
+  const o = tradeOutfit(state, job);
+  // Dress worn only at ceremonies (a diplomat's court uniform, academic dress) is not the everyday uniform: jobDress() keeps it for the gala.
+  if (o?.ceremonial) return null;
   if (o && o.kind === 'uniform' && !o.rank && SERVED_RANKS.has(getProfession(job.professionId)?.template ?? job.professionId)) return { ...o, rank: 'shoulder' };
   return o;
+}
+/** This file's outfits, then MoreWorkwear.js's, then the trades drawn on the civilian figure (WorkDress.js). */
+function tradeOutfit(state, job) {
+  if (!job) return null;
+  const o = outfitFor(state, job);
+  if (o) return o;
+  const pid = getProfession(job.professionId)?.template ?? job.professionId;
+  return moreOutfit(state, job, PARTS, { pid, y: yearNow(state), cc: state.character.countryId ?? 'US', female: state.character.gender === 'female', share: rankShare(job) }) ?? workDress(state, job, PARTS);
+}
+/**
+ * What you wear to work, whatever the job: its uniform or dress of the trade (workOutfit), else ordinary
+ * business or working dress for the era, class and rank (WorkDress.js ownDress, kind 'own': not a
+ * uniform), with any ceremonial dress (court uniform, academic dress) kept as the gala.
+ */
+export function jobDress(state, job) {
+  if (!job) return null;
+  const o = workOutfit(state, job);
+  if (o) return o;
+  const own = ownDress(state, job);
+  const cer = tradeOutfit(state, job);
+  if (!cer?.ceremonial) return own;
+  const civilian = cer.duty ? { ...own.civilian, overBody: `${own.civilian.overBody ?? ''}${cer.duty}` } : own.civilian;
+  return { ...cer, kind: 'own', civilian, gala: cer.gala ?? { hat: cer.hat, over: cer.over }, note: `${own.note} ${cer.note}` };
 }
 function outfitFor(state, job) {
   if (!job) return null;
@@ -395,13 +422,7 @@ function outfitFor(state, job) {
     case 'education': case 'university': case 'college': {
       if (pid === 'education' && (!CROWN.includes(cc) || y >= 1965 || rankShare(job) > 0.6)) return null;
       if (pid !== 'education' && !is(job, 'professor', 'fullProfessor', 'chair', 'dean', 'provost', 'president', 'vc', 'chancellor', 'distinguished', 'emeritus')) return null;
-      return { kind: 'vestments', coat: '#3a3a42', legs: '#3a3a42', hat: pid === 'education' ? '' : mortarboard(), over: gown('#141414') + shirtTie('#1d1d1d') + (pid === 'education' ? '' : `<path d="M44 46 Q60 66 76 46" stroke="#b3202a" stroke-width="4" fill="none"/>`), buttons: null, rank: null, note: pid === 'education' ? 'The schoolmaster\'s gown, worn in class until the 1960s.' : 'Academic dress: gown, hood and square cap.' };
-    }
-    case 'foreignService': {
-      const uniformed = cc !== 'US' && (cc === 'GB' ? y < 1965 : y < 1940);
-      if (!uniformed || rankShare(job) < 0.3) return null;
-      const amb = /ambassador/.test(lvl(job));
-      return { kind: 'uniform', coat: NAVY, legs: NAVY, hat: bicorne(amb), over: embroidery(amb ? 2 : 1), buttons: GOLD, rank: null, ribbons: true, note: amb ? 'An ambassador\'s full-dress uniform: oak leaves in gold on collar, cuffs and breast, and a plumed cocked hat.' : 'Diplomatic uniform: gold embroidery on collar and cuffs. (America\'s diplomats were forbidden one from 1853.)' };
+      return { kind: 'vestments', coat: '#3a3a42', legs: '#3a3a42', hat: pid === 'education' ? '' : mortarboard(), over: gown('#141414') + shirtTie('#1d1d1d') + (pid === 'education' ? '' : `<path d="M44 46 Q60 66 76 46" stroke="${facultyOf(state).colour}" stroke-width="4" fill="none"/>`), buttons: null, rank: null, note: pid === 'education' ? 'The schoolmaster\'s gown, worn in class until the 1960s.' : `Academic dress: gown, square cap, and the hood in ${facultyOf(state).name}.` };
     }
     case 'colonialService': case 'colonialMedical': case 'canalZone': {
       if (pid === 'canalZone') {
@@ -592,3 +613,6 @@ export function assignmentOutfit(assignmentId, { y = 2000, cc = 'US', female = f
     default: return null;
   }
 }
+
+/** The drawing parts, for MoreWorkwear.js and WorkDress.js. */
+export const PARTS = { peaked, flatCap, topHat, bowler, hardHat, knit, flatBrim, pillbox, sideCap, beret, pith, slouch, turban, bicorne, wig, mortarboard, hood, shirtTie, bowTie, apron, romanCollar, bands, stethoscope, hiVis, doubleBreast, sash, piping, neckerchief, belt, buckle, gown, nameBadge, vest, letters, embroidery, smudges, leatherApron, dustCoat };

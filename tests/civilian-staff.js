@@ -130,9 +130,10 @@ const tests = {
     assert.ok(main.includes(st.career.job.title), 'the firefighter\'s uniform first, not the old army one');
     assert.ok(!/Sergeant/.test(main));
     assert.equal((rest.match(/uniform-svg/g) ?? []).length, 2, 'one per volunteer service');
-    // Civilian staff wear no uniform: only the volunteer ones show.
+    // Civilian staff wear no police uniform: their own clothes for work, no rank.
     const civ = worker('policeStaff', 1).st;
-    assert.equal(uniformCard(civ), '');
+    assert.match(uniformCard(civ), /Dress for Work/);
+    assert.doesNotMatch(uniformCard(civ), /Rank insignia/);
   },
 };
 
