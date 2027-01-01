@@ -67,7 +67,7 @@ const careers = {
     ],
   },
   typingPool: {
-    ...OLD, id: 'typingPool', name: 'Typing Pool & Secretarial', icon: '⌨️', payMultiplier: 0.7, fromYear: 1900, untilYear: 1995, minAge: 16, union: null,
+    ...OLD, id: 'typingPool', name: 'Typing Pool & Secretarial', icon: '⌨️', payMultiplier: 0.7, fromYear: 1885, untilYear: 1995, minAge: 16, union: null,
     employers: ['the Insurance Office', 'the Ministry', 'Consolidated Shipping', 'the Bank\'s head office'],
     ladder: [
       ['messenger', 'Office Junior', 1, { years: 1 }],
@@ -81,7 +81,7 @@ const careers = {
     ],
   },
   switchboard: {
-    ...OLD, id: 'switchboard', name: 'Telephone Exchange', icon: '☎️', payMultiplier: 0.7, fromYear: 1900, untilYear: 1980, minAge: 16,
+    ...OLD, id: 'switchboard', name: 'Telephone Exchange', icon: '☎️', payMultiplier: 0.7, fromYear: 1880, untilYear: 1980, minAge: 16,
     employers: ['the Telephone Exchange', 'the Bell Telephone Company'],
     ladder: [
       ['learner', 'Learner Operator', 1, { years: 1 }],

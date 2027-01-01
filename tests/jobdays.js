@@ -37,7 +37,7 @@ const tests = {
     assert.ok(Object.keys(JOB_DAYS).length >= 40);
     for (const [pid, t] of Object.entries(JOB_DAYS)) {
       assert.ok(PROFESSIONS[pid], `${pid} is a career`);
-      assert.ok(t.lines.length >= 7, `${pid} has lines`);
+      assert.ok(t.lines.length >= (t.ask ? 7 : 4), `${pid} has lines`);
       for (const [from, until, where, text, icon] of t.lines) {
         assert.ok(from < until && typeof text === 'string' && text.length > 20 && icon, `${pid}: ${text}`);
         assert.ok(where === null || Array.isArray(where) || typeof where === 'function');
@@ -81,7 +81,14 @@ const tests = {
     assert.ok(has('RU', 1890, 'zemstvo'), 'the zemstvo before the revolution');
     assert.ok(!has('RU', 1925, 'zemstvo'), 'and not after it');
     assert.ok(has('RU', 1975, 'bytService') && !has('RU', 1975, 'sovietArtel'), 'the everyday-services combine after the artels were nationalised');
-    for (const id of ['carting', 'cooperage', 'iceTrade', 'chimneySweep', 'busConductor', 'laundry', 'muleteer', 'caravanPorter', 'griot', 'zemstvo', 'sovietArtel', 'bytService']) {
+    assert.ok(has('GB', 1916, 'munitionsGreatWar', 'female') && !has('GB', 1925, 'munitionsGreatWar', 'female'), 'munitions in the Great War only');
+    assert.ok(has('GB', 1942, 'landArmy', 'female') && !has('GB', 1942, 'landArmy') && !has('GB', 1930, 'landArmy', 'female'), 'the Land Army: women, in wartime');
+    assert.ok(has('GB', 1890, 'schoolmistress', 'female'), 'a pupil-teacher route without a degree');
+    assert.ok(has('RU', 1950, 'mtsTractor') && !has('RU', 1965, 'mtsTractor'), 'the MTS until 1958');
+    assert.ok(has('RU', 1970, 'feldsher', 'female') && has('RU', 1970, 'partyApparatus'), 'the feldsher and the apparatus');
+    assert.ok(!has('LT', 1930, 'partyApparatus') && !has('RU', 1950, 'boardingHouse'), 'no Soviet posts in independent Lithuania, no private lodgings in the USSR');
+    for (const id of ['carting', 'cooperage', 'iceTrade', 'chimneySweep', 'busConductor', 'laundry', 'muleteer', 'caravanPorter', 'griot', 'zemstvo', 'sovietArtel', 'bytService', 'schoolmistress', 'boardingHouse', 'fishTrade', 'munitionsGreatWar', 'munitionsWar', 'landArmy', 'mtsTractor', 'feldsher', 'partyApparatus']) {
+      assert.ok(JOB_DAYS[id], `${id} has work lines`);
       assert.equal(Object.values(JOB_FIELDS).filter((f) => f.ids.includes(id)).length, 1, `${id} is in one job-board field`);
     }
   },

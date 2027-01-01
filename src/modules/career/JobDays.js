@@ -1,9 +1,10 @@
 /**
  * What the job was really like: for forty careers that had few moments of their own, the texture of
  * the work by era and country (the lineman's spurs and the bucket truck, the dispatcher's silent
- * call, the luna's bango numbers, the typesetter's hot metal), once each a life, a line or two a
+ * call, the luna's bango numbers, the typesetter's hot metal), and for the occupations of the day
+ * (the carter, the griot, the feldsher), once each a life, a line or two a
  * year while you hold the job; and once in a while, one decision of the trade, with a quiet answer
- * for a busy year. Tables: career/jobdays/ (office.js, safety.js, hands.js).
+ * for a busy year. Tables: career/jobdays/ (office.js, safety.js, hands.js, daywork.js).
  *
  * state.jobDays = { seen: { [professionId]: [index, ...] }, asked: { [professionId]: year } }
  */
@@ -14,8 +15,9 @@ import { engineKey } from './engines/Kit.js';
 import { OFFICE_DAYS } from './jobdays/office.js';
 import { SAFETY_DAYS } from './jobdays/safety.js';
 import { HANDS_DAYS } from './jobdays/hands.js';
+import { DAYWORK_DAYS } from './jobdays/daywork.js';
 
-export const JOB_DAYS = { ...OFFICE_DAYS, ...SAFETY_DAYS, ...HANDS_DAYS };
+export const JOB_DAYS = { ...OFFICE_DAYS, ...SAFETY_DAYS, ...HANDS_DAYS, ...DAYWORK_DAYS };
 
 const cc = (state) => state.character.countryId ?? 'US';
 const sideRng = (state) => new Random((((state.world?.seed ?? 1) * 6323) ^ (state.character.age * 577 + 0x4b1)) >>> 0);

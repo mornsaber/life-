@@ -68,6 +68,8 @@ const STAPLES = new Set([
   'trucking', 'logistics', 'trades', 'plumbing', 'hvac', 'welding', 'automotive', 'carpentry', 'lineworker', 'fishing', 'realestate', 'insurance', 'funeral',
   'police', 'sheriff', 'statePolice', 'fire', 'ems', 'privateEms', 'stateFire', 'corrections', 'jail', 'federalPrisons', 'privatePrisons', 'borderPatrol', 'parkService', 'gameWarden', 'forester',
   'postal', 'clergy', 'catholicClergy', 'anglicanClergy', 'schoolBus', 'library', 'waterUtility', 'publicWorks', 'municipalAdmin', 'councilInspector', 'emergencyManagement', 'contentCreator',
+  // Occupations of the day found in every village (content/packs/careers-daywork.js).
+  'carting', 'laundry', 'schoolmistress', 'landArmy', 'mtsTractor', 'feldsher', 'partyApparatus', 'zemstvo',
 ]);
 /** Careers that only exist in cities. */
 const CITY_ONLY = new Set([
