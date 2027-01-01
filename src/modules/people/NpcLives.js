@@ -25,6 +25,11 @@ import { yearNow, eraYear } from '../world/Eras.js';
 import { pickProfession, startCareer, careerYear, migrateJob, homemakerOdds } from './NpcCareers.js';
 import { spouseOf } from './People.js';
 import { localWage } from '../world/Countries.js';
+import { getProfession } from '../career/JobTrees.js';
+import { periodEmployers } from '../world/Eras.js';
+import { localEmployer } from '../world/LocalEmployers.js';
+import { REGIONS } from '../life/Regions.js';
+import { STATES } from '../life/States.js';
 
 export const EDU_LABEL = {
   none: 'No diploma', highschool: 'High school', trade: 'Trade school', associate: "Associate's", bachelor: "Bachelor's", master: "Master's", professional: 'Professional degree', doctorate: 'PhD',
@@ -51,6 +56,44 @@ const TEEN_WORK = [['Babysitter', 1800, 13], ['Lawn mowing', 1500, 13], ['Grocer
 const OLD_TEEN_WORK = [['Errand boy', 900, 12], ['Farm hand', 1200, 12], ['Mill half-timer', 1500, 12], ['Newspaper seller', 700, 11], ['Domestic help', 1100, 13], ['Pit boy', 1600, 13]];
 const MID_TEEN_WORK = [['Paper round', 900, 12], ['Saturday shop assistant', 1800, 14], ['Farm hand', 1500, 13], ['Delivery boy', 1300, 13], ['Babysitter', 1000, 14], ['Messenger', 1400, 14]];
 const EMPLOYERS = ['the county', 'a regional hospital', 'a local school district', 'a national retailer', 'a tech company', 'a family-owned shop', 'a big logistics firm', 'the state', 'a bank', 'a small firm downtown', 'a startup', 'a construction company'];
+/** Workplaces for a job with no profession behind it, as the year had them. */
+const privateOfDay = (y) => (y < 1900 ? ['a local merchant', 'a mill in town', 'a workshop', 'a trading house', 'a family-owned shop']
+  : y < 1950 ? ['a local firm', 'a factory in town', 'a department store', 'a family-owned shop', 'the railway']
+    : y < 1990 ? ['a local firm', 'a factory in town', 'a department store', 'a national retailer', 'a bank', 'a construction company', 'a small firm downtown']
+      : ['a national retailer', 'a family-owned shop', 'a big logistics firm', 'a bank', 'a small firm downtown', 'a construction company', ...(y >= 1995 ? ['a tech company', 'a startup'] : [])]);
+const publicOfDay = (state) => ((state.character.countryId ?? 'US') === 'US' ? ['the county', 'the state', 'the city'] : ['the local council', 'the government', 'a public authority']);
+
+/**
+ * Where someone works: for a real profession, an employer of that trade here and now (the way your own
+ * employer is named: career/Employers.js), else a workplace of the day for their sector. Its own Random,
+ * so naming a workplace never shifts anyone's life.
+ */
+export function employerFor(state, p) {
+  const y = yearNow(state);
+  const rng = new Random(((y * 7919) ^ String(p.id ?? p.firstName ?? '').split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)) >>> 0);
+  const prof = p.career?.professionId ? getProfession(p.career.professionId) : null;
+  if (prof) {
+    const regionId = state.character.regionId;
+    const city = (REGIONS[regionId] ?? REGIONS.midcity).name.split(',')[0];
+    const stId = REGIONS[regionId]?.state;
+    const cc = REGIONS[regionId]?.country ?? state.character.countryId ?? 'US';
+    try {
+      const named = prof.employerName ? prof.employerName(city, rng, STATES[stId]?.name ?? '', stId, regionId, cc)
+        : localEmployer(prof.id, cc, city, y, rng, prof) ?? rng.pick(periodEmployers(prof.id, prof.employers) ?? []);
+      if (named) return named;
+    } catch { /* fall through to a workplace of the day */ }
+  }
+  return rng.pick(p.sector === 'public' ? publicOfDay(state) : privateOfDay(y));
+}
+/** Keep the workplace in step with the job: a new profession (or an old save's random pick) is named afresh. */
+function syncEmployer(state, p, life) {
+  if (!p.job || managedJob(p) || isPartner(p) || life.teenJob) return;
+  const key = p.career?.professionId ?? 'none';
+  if (life.employer && life.employerOf === key) return;
+  if (life.employer && !p.career && !EMPLOYERS.includes(life.employer)) { life.employerOf = key; return; }
+  life.employer = employerFor(state, p);
+  life.employerOf = key;
+}
 const CARS = ['a used sedan', 'a pickup truck', 'an SUV', 'a minivan', 'an electric car', 'a beat-up hatchback', 'a luxury sedan', 'a motorcycle'];
 /** What a relative drives (or rides) in the year being played. */
 const carsOfDay = (y) => (y < 1905 ? ['a pony and trap', 'a riding horse', 'a carriage and pair', 'a bicycle']
@@ -104,7 +147,7 @@ export function ensureLife(rng, state, p) {
   const age = ageOf(state, p);
   const life = { edu: age < 18 ? 'none' : pastEducation(rng, age, p), studying: null, home: null, netWorth: 0, car: null, employer: null };
   p.life = life;
-  if (age >= 22 && age < 65 && p.job && !managedJob(p) && !isPartner(p)) life.employer = rng.pick(EMPLOYERS);
+  if (age >= 22 && age < 65 && p.job && !managedJob(p) && !isPartner(p)) { rng.pick(EMPLOYERS); life.employer = employerFor(state, p); life.employerOf = p.career?.professionId ?? 'none'; } // (the old draw kept, so lives don't shift)
   const income = p.income || p.careerIncome || 40000;
   const tier = { low: 0.4, middle: 1, upper: 3.5 }[state.people?.wealth] ?? 1;
   if (age >= 25) life.netWorth = Math.round(income * Math.min(8, (age - 22) / 6) * rng.float(0.2, 1.2) * (['mother', 'father'].includes(p.relation) ? tier : 1));
@@ -193,6 +236,7 @@ function yearOf(ctx, p) {
   // Work: a real profession of their day (people/NpcCareers.js), climbed like yours.
   const working = !managedJob(p) && !life.studying && age >= 18 && age < 70;
   if (working && !p.retired && p.job && !p.career) migrateJob(rng, state, p, age, life.edu);
+  if (working && !p.retired) syncEmployer(state, p, life);
   // Keeping house: most married women before 1970, fewer after; some go back to work later.
   if (working && !p.job && p.gender === 'female' && !p.homemaker && p.homemakerAsked == null && age >= 22) {
     p.homemakerAsked = true;
@@ -212,7 +256,9 @@ function yearOf(ctx, p) {
         const footsteps = !back && p.relation === 'child' && profession.id === yours;
         startCareer(rng, state, p, profession, { age, levelIdx: back ? was : age < 26 ? 0 : null });
         if (!isPartner(p)) p.income = p.careerIncome;
-        life.employer = rng.pick(EMPLOYERS);
+        rng.pick(EMPLOYERS); // (kept, so lives don't shift)
+        life.employer = employerFor(state, p);
+        life.employerOf = p.career?.professionId ?? 'none';
         say(footsteps ? `${p.firstName} is following in your footsteps: ${/^[AEIOU]/i.test(p.job) ? 'an' : 'a'} ${p.job.toLowerCase()}, like you.` : `${p.firstName} got a job as ${/^[AEIOU]/i.test(p.job) ? 'an' : 'a'} ${p.job.replace(/\s+(?:I{1,3}|IV|V)$/, '').toLowerCase()}.`, footsteps ? '👣' : '💼', 'good');
       }
     } else if (p.job && p.career) {
