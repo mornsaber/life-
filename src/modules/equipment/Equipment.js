@@ -142,6 +142,9 @@ const JOB_GROUP = {
   unSecretariat: 'agencyOffice', unAgencies: 'agencyOffice', euInstitutions: 'agencyOffice', nato: 'agencyOffice', intlFinance: 'corpOffice', intlJustice: 'courthouse', icrc: 'agencyOffice', maltaRelief: 'agencyOffice', maltaDiplomacy: 'agencyOffice', romanCuria: 'agencyOffice', holySeeDiplomacy: 'agencyOffice', swissGuard: 'agencyOffice', vaticanGendarmerie: 'agencyOffice', gurkhaContingent: 'agencyOffice', oecd: 'agencyOffice', wto: 'agencyOffice', interpol: 'agencyOffice', commonwealthSec: 'agencyOffice', africanUnion: 'agencyOffice', aseanSec: 'agencyOffice', oas: 'agencyOffice', councilOfEurope: 'agencyOffice',
   policeStaff: 'agencyOffice', communityOfficer: 'agencyOffice', crimeScene: 'crimeLab', fireCivilian: 'agencyOffice', defenseCivilian: 'agencyOffice',
   courts: 'courthouse', judiciary: 'courthouse', countyClerk: 'courthouse', countyTreasurer: 'agencyOffice', coroner: 'crimeLab', constable: 'police', caseOfficer: 'intel', sigint: 'intel', intelligence: 'intel', athletics: 'athletics', caregiving: 'homeCare',
+  // Occupations of the day (content/packs/careers-daywork.js).
+  carting: 'farm', cooperage: 'machine', iceTrade: 'warehouse', chimneySweep: 'machine', busConductor: 'transit', laundry: 'machine', muleteer: 'farm', caravanPorter: 'truckFleet', griot: 'studio', zemstvo: 'agencyOffice', sovietArtel: 'machine', bytService: 'machine',
+  schoolmistress: 'campus', boardingHouse: 'homeCare', fishTrade: 'kitchen', munitionsGreatWar: 'machine', munitionsWar: 'machine', landArmy: 'farm', mtsTractor: 'farm', feldsher: 'clinic', partyApparatus: 'agencyOffice',
 };
 const BUSINESS_GROUP = {
   restaurant: 'kitchen', catering: 'kitchen', foodTruck: 'kitchen', salon: 'salon', autoShop: 'autoShop',
