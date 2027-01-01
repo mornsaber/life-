@@ -11,7 +11,7 @@ const ALLIED_OCCUPIED = ['FR', 'NL', 'BE', 'NO', 'DK', 'PL', 'GR', 'LU', 'CZ', '
 /** Living under occupation: a war at home that reached the streets, in a country on the losing side of the front. */
 const occupied = (s) => {
   const w = warHere(s);
-  if (!w || w.phase === 'ceasefire' || (w.homeFront ?? 0) < 0.4 || s.character.age < 15) return false;
+  if (!w || w.phase === 'ceasefire' || (w.homeFront ?? 0) < 0.4 || s.character.age < 15 || s.military?.service?.pow) return false;
   return (w.id === 'ww2' && ALLIED_OCCUPIED.includes(s.character.countryId)) || (w.front ?? 0) < -30;
 };
 
