@@ -85,6 +85,18 @@ export const JOB_FIELDS = {
   holySee: { label: 'Faith & the Church', icon: '⛪', ids: ['clergy', 'catholicClergy', 'anglicanClergy', 'jesuits', 'moc', 'romanCuria', 'holySeeDiplomacy', 'swissGuard', 'vaticanGendarmerie'] },
 };
 JOB_FIELDS.arts.ids.push('fashionDesign', 'modelling');
+// Occupations of the day (content/packs/careers-daywork.js).
+JOB_FIELDS.transport.ids.push('carting', 'busConductor', 'muleteer', 'caravanPorter');
+JOB_FIELDS.trades.ids.push('cooperage', 'chimneySweep', 'sovietArtel', 'bytService');
+JOB_FIELDS.industry.ids.push('iceTrade');
+JOB_FIELDS.personal.ids.push('laundry');
+JOB_FIELDS.arts.ids.push('griot');
+JOB_FIELDS.government.ids.push('zemstvo', 'partyApparatus');
+JOB_FIELDS.education.ids.push('schoolmistress');
+JOB_FIELDS.service.ids.push('boardingHouse');
+JOB_FIELDS.land.ids.push('fishTrade', 'landArmy', 'mtsTractor');
+JOB_FIELDS.industry.ids.push('munitionsGreatWar', 'munitionsWar');
+JOB_FIELDS.health.ids.push('feldsher');
 
 /** The fields, in the broad kinds of work they belong to (the job board's headings). */
 export const FIELD_GROUPS = [
