@@ -6,6 +6,7 @@
 import { credentialExists } from '../world/Eras.js';
 import { netWorth } from '../../core/State.js';
 import { ASPIRATIONS, WORK_ON } from './Aspirations.js';
+import { liveOpenings } from './OpeningsState.js';
 
 const hasCred = (state, id) => Boolean(state.credentials?.held?.[id]);
 const partnered = (state) => (state.people?.list ?? []).some((p) => p.alive && ['partner', 'spouse', 'fiance'].includes(p.relation));
@@ -34,6 +35,9 @@ export function nextSteps(state, max = 4) {
   if (s.stress >= 75) add('🧘', 'Cut back: you\'re burning out', 'activities', `Stress ${s.stress}`);
   if (cash < 0 || (state.finances?.loans ?? 0) > Math.max(20000, (job?.salary ?? 0))) add('💳', 'Get your debts under control', 'money', cash < 0 ? 'You\'re overdrawn' : 'Debt is outrunning your income');
   if (s.happiness < 30) add('🎈', 'Do something you enjoy', 'activities', `Happiness ${s.happiness}`);
+
+  // What you were offered lately (life/Openings.js), before the usual advice.
+  for (const o of liveOpenings(state)) add(o.icon, o.label, o.tab, o.why);
 
   // By stage of life.
   if (age >= 5 && age < 18) add('📖', 'Keep your grades up', 'school', 'Good grades open university and better jobs');
