@@ -20,6 +20,7 @@
 import { yearNow } from '../modules/world/Eras.js';
 import { getProfession } from '../modules/career/JobTrees.js';
 import { SERVED_RANKS } from './Insignia.js';
+import { benchDress, clergyRankDress } from './RankVestments.js';
 
 const GOLD = '#d4a017';
 const WHITE = '#f6f6f4';
@@ -286,6 +287,9 @@ function outfitFor(state, job) {
       return { kind: 'work', coat: '#111', legs: y < 1950 ? '#4a4a52' : '#111', long: y < 1950, hat: y < 1950 ? topHat() : '', over: shirtTie('#111'), buttons: null, rank: null, note: y < 1950 ? 'Mourning dress: the black coat and top hat.' : 'The undertaker\'s black.' };
     }
     case 'judiciary': {
+      // England's bench by rank (ui/RankVestments.js).
+      const bench = benchDress(cc, y, lvl(job));
+      if (bench) return { kind: 'vestments', ...bench, buttons: null, rank: null, ribbons: false };
       // The bench: a plain black robe over a white shirt and tie (American trial judges have worn no wig or bands).
       return { kind: 'vestments', coat: '#0d0d0d', legs: '#2a2a2a', long: true, hat: '', over: gown('#0d0d0d', true) + shirtTie('#1d1d1d'), buttons: null, rank: null, ribbons: false, note: 'The judge\'s black robe, worn on the bench.' };
     }
@@ -294,7 +298,10 @@ function outfitFor(state, job) {
     }
     case 'anglicanClergy': {
       const bishop = is(job, 'suffragan', 'bishop', 'archbishop');
-      return { kind: 'vestments', coat: bishop && y >= 1900 ? '#5b2a6b' : '#141414', legs: bishop && y >= 1900 ? '#5b2a6b' : '#141414', long: true, hat: '', over: (y >= 1865 ? romanCollar() : bands()) + (bishop ? pectoral() : ''), buttons: null, rank: null, note: bishop ? 'A bishop\'s purple cassock and pectoral cross.' : 'The cassock and collar.' };
+      const o = { kind: 'vestments', coat: bishop && y >= 1900 ? '#5b2a6b' : '#141414', legs: bishop && y >= 1900 ? '#5b2a6b' : '#141414', long: true, hat: '', over: (y >= 1865 ? romanCollar() : bands()) + (bishop ? pectoral() : ''), buttons: null, rank: null, note: bishop ? 'A bishop\'s purple cassock and pectoral cross.' : 'The cassock and collar.' };
+      // Archdeacons, deans and bishops in apron and gaiters, to the 1960s (ui/RankVestments.js).
+      const gaiters = clergyRankDress(pid, y, lvl(job));
+      return gaiters ? { ...o, long: false, legs: gaiters.legs, over: gaiters.over + o.over, note: `${o.note} ${gaiters.note}` } : o;
     }
     case 'catholicClergy': case 'jesuits': case 'romanCuria': case 'holySeeDiplomacy': {
       const cardinal = is(job, 'cardinal', 'prefect', 'secState');
@@ -404,7 +411,7 @@ function outfitFor(state, job) {
       }
       if (is(job, 'clerk', 'seniorClerk', 'dresser', 'hospitalAssistant')) return { kind: 'work', coat: WHITE, legs: WHITE, hat: '', over: '', buttons: '#ccc', rank: null, note: 'White drill for the tropics.' };
       const governor = is(job, 'governor', 'chiefSecretary', 'dms');
-      return { kind: 'uniform', coat: governor ? WHITE : '#d8ccaa', legs: governor ? WHITE : '#d8ccaa', hat: y < 1965 || is(job, 'governor') ? pith(WHITE.replace('f6f6f4', 'fbfbf8'), is(job, 'governor') ? '#e8e8e8' : null) : '', over: governor ? embroidery(1) : shirtTie('#5a4a2a', '#e8e0cc'), buttons: GOLD, rank: null, ribbons: true, note: is(job, 'governor') ? 'A governor\'s white full dress and the sun helmet with its plume of swan feathers.' : governor ? 'White dress uniform with gold lace.' : y < 1965 ? 'Khaki drill and the sun helmet.' : 'Khaki drill.' };
+      return { kind: 'uniform', coat: governor ? WHITE : '#d8ccaa', legs: governor ? WHITE : '#d8ccaa', hat: y < 1965 || is(job, 'governor') ? pith(WHITE.replace('f6f6f4', 'fbfbf8'), is(job, 'governor') ? '#e8e8e8' : null) : '', over: governor ? embroidery(1) : shirtTie('#5a4a2a', '#e8e0cc'), buttons: GOLD, rank: governor ? null : 'shoulder', ribbons: true, note: is(job, 'governor') ? 'A governor\'s white full dress and the sun helmet with its plume of swan feathers.' : governor ? 'White dress uniform with gold lace.' : y < 1965 ? 'Khaki drill and the sun helmet.' : 'Khaki drill.' };
     }
     case 'colonialTroops': case 'gurkhaContingent': {
       const vco = is(job, 'jemadar', 'subedar', 'subedarMajor', 'stationInspector', 'asp', 'dsp');

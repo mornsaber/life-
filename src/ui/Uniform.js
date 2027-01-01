@@ -658,8 +658,13 @@ function fieldCap(cc, branch, y) {
   if (['RU', 'UA', 'BY', 'CN', 'KP', 'VN'].includes(cc)) return pilotka('#5b6340');
   return patrol('#5a6648', '#3f4a2f');
 }
-/** On combat dress, rank goes subdued: black or dark brown in place of gold and silver. */
-const subdued = (svg) => unshine(svg).replace(/#(d4a017|c9ced6|e0c060|c0c0c0|ffd700|d9d9d9|e8c21a|f2f2f2|fff|ffffff|7e5a06|6f7783)\b/gi, '#2a2a1f');
+/**
+ * On combat dress, rank goes subdued: dark brown in place of gold, black in place of silver (the
+ * American rule from 1968, so a second lieutenant's bar is brown and a first lieutenant's black, a
+ * major's leaf brown and a lieutenant colonel's black). Approximation: other armies' subdued rank is
+ * drawn by the same rule, where many simply embroider every rank in black or khaki.
+ */
+const subdued = (svg) => unshine(svg).replace(/#(d4a017|e0c060|ffd700|e8c21a|7e5a06|8a6a16|8a7000|80680a)\b/gi, '#5a4220').replace(/#(c9ced6|c0c0c0|d9d9d9|f2f2f2|fff|ffffff|6f7783|6e6e6e|7a7a7a)\b/gi, '#2a2a1f');
 /* Where rank goes on combat dress (the chest tab, the collar, the shoulders): ui/RankPlacement.js. */
 /** Armies that pipe the shoulder strap in the arm-of-service colour (Waffenfarbe): Germany, Austria, Russia and the Soviet bloc. */
 const PIPED = ['DE', 'AT', 'RU', 'UA', 'BY', 'PL', 'CZ', 'HU', 'BG', 'RO'];

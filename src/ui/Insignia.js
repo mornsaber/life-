@@ -213,12 +213,15 @@ const MIL_STYLES = {
     return [six(1), six(2), six(3), eight(1), eight(2), eight(3)][n - 1];
   }])),
   // Israel: chevrons for enlisted; officers' bars, then fallafel leaves; generals a sword, olive and leaves.
-  IL: (k, n) => {
+  IL: (k, n, branch, nation, title = '') => {
     if (k === 'E') return n <= 1 ? '' : chevrons(Math.min(3, n - 1), Math.max(0, n - 4));
     if (k === 'W') return bars(1, SILVER);
     if (n <= 3) return bars(n, '#b08d57', { joined: false });
     if (n <= 6) return svg(n * 9, Array.from({ length: n - 3 }, (_, i) => `<path d="M${10 + i * 12} 4 C${18 + i * 12} 10 ${18 + i * 12} 22 ${10 + i * 12} 30 C${2 + i * 12} 22 ${2 + i * 12} 10 ${10 + i * 12} 4 Z" fill="#b08d57"/>`).join(''));
-    return swordBaton(`<text x="19" y="33" font-size="9" text-anchor="middle" fill="${GOLD}">${'❦'.repeat(Math.min(3, n - 6))}</text>`);
+    // By the title: a Tat-Aluf one leaf, an Aluf two (whether or not he sits on the General Staff), the
+    // Rav-Aluf three; counting rungs gave the General Staff's Aluf the Chief of Staff's badge.
+    const leaves = /^Rav-Aluf/.test(title) ? 3 : /^Aluf\b/.test(title) ? 2 : /^Tat-Aluf/.test(title) ? 1 : Math.min(3, n - 6);
+    return swordBaton(`<text x="19" y="33" font-size="9" text-anchor="middle" fill="${GOLD}">${'❦'.repeat(leaves)}</text>`);
   },
   // South Korea: bars for private to sergeant, diamonds for company officers, mugunghwa for field
   // officers, stars for generals.
@@ -478,6 +481,15 @@ const anchors = (crossed, crown = '') => svg(34, `${crown ? `<text x="17" y="10"
  * corbeta, de fragata, de navío) has its lieutenant on two stripes and its capitán de navío on four,
  * and one without a commodore (Poland's, Argentina's) has its rear admiral on a broad stripe and one.
  */
+/**
+ * A Commonwealth air officer's lace by the title (the RAF's pattern): a pilot officer's thin stripe, a
+ * flying officer's one, a flight lieutenant's two, a squadron leader's two and a half, then three and
+ * four; the air commodore's broad band, with one, two and three stripes above it for the air marshals.
+ * Read off the title so a ladder that starts at flying officer (India's) keeps the air commodore's
+ * broad band apart from the air vice-marshal's. null where the title is not one of these.
+ */
+const AIR_LACE = [[/^Pilot Officer$/, 0], [/^Flying Officer$/, 1], [/^Flight Lieutenant$/, 3], [/^Squadron Leader$/, 4], [/^Wing Commander$/, 5], [/^Group Captain$/, 6], [/^Air Commodore$/, 7], [/^Air Vice[- ]Marshal$/, 8], [/^Air Marshal$/, 9], [/^Air Chief Marshal$/, 10], [/^Marshal of the .*Air Force$/, 11]];
+const airLace = (title) => (title ? AIR_LACE.find(([re]) => re.test(String(title).replace(/^(Acting|Temporary|Local) /, '').replace(/\s*\(Brevet [^)]*\)\s*$/, '').trim()))?.[1] ?? null : null);
 function laceGrade(nation, branch, n) {
   const sh = nation ? ladderShape(nation, branch) : null;
   if (!sh || sh.f !== 3) return n;
@@ -506,7 +518,7 @@ function laceGrade(nation, branch, n) {
   if (kv >= 0) return Math.min(11, Math.max(7, 9 + step - flagStep(sh, kv)));
   return Math.min(11, (sh.commodore ? 6 : 7) + step);
 }
-function navalInsignia(kind, n, nation, branch) {
+function navalInsignia(kind, n, nation, branch, title = null) {
   const commonwealth = COMMONWEALTH.includes(nation ?? '');
   if (kind === 'W') return warrant(Math.max(1, n));
   if (kind === 'O') { const g = laceGrade(nation, branch, n); return g < 0 ? '' : navalLace(g, nation ? '' : DEVICE[branch] ?? '★', Boolean(nation)); }
@@ -518,7 +530,8 @@ function navalInsignia(kind, n, nation, branch) {
     // where it names the rate: a ladder without an ordinary rate (South Africa's) would otherwise give
     // its leading seaman nothing, and Australia's and New Zealand's Warrant Officer (their only one,
     // the coat of arms) the class-2 crown.
-    const t = ladderTitle(nation, branch, 'enlisted', n - 1).replace(/^Acting /, '').trim();
+    // (The rank's own title where it is given: a territory's ladder is not its sovereign's.)
+    const t = String(title ?? ladderTitle(nation, branch, 'enlisted', n - 1)).replace(/^Acting /, '').trim();
     const ring = svg(30, `<circle cx="15" cy="17" r="12" fill="none" stroke="#5fa35a" stroke-width="2"/><text x="15" y="22" font-size="13" text-anchor="middle" fill="${GOLD}">♛</text>`);
     const byTitle = [[/^Leading (Rating|Rate|Seaman|Hand)$/, () => anchors(false)], [/^Petty Officer$/, () => anchors(true)], [/^Chief Petty Officer$/, () => anchors(true, '♛')],
       [/^Warrant Officer (Class 2|II)$/, () => ring], [/^Warrant Officer (Class 1|I)$/, () => royalArms()],
@@ -612,7 +625,7 @@ export function militaryInsignia(code, nation = null, { branch = null, title = n
   }
   const commonwealth = COMMONWEALTH.includes(nation ?? '');
   // Commonwealth air forces: officers wear pale-blue lace on the naval pattern, without the curl.
-  if (branch === 'airforce' && commonwealth && (m[1] === 'OF' || m[1] === 'O')) return navalLace(laceGrade(nation, 'airforce', n), '', false, AIR_BLUE);
+  if (branch === 'airforce' && commonwealth && (m[1] === 'OF' || m[1] === 'O')) return navalLace(airLace(title) ?? laceGrade(nation, 'airforce', n), '', false, AIR_BLUE);
   // The French navy's officers (and the navies of its pattern): the aspirant's thin ring, then one ring
   // for each grade from the enseigne de 2e classe to the capitaine de corvette's four; five for the
   // capitaine de frégate (three gold, two silver) and de vaisseau; stars for the admirals (five for an amiral).
@@ -622,7 +635,7 @@ export function militaryInsignia(code, nation = null, { branch = null, title = n
   }
   // A health corps abroad wears its army's rank (Defence Medical Services, Sanitätsdienst).
   if (NAVAL_BRANCHES.includes(branch) && !SHOULDER.includes(nation ?? '') && !(nation && branch === 'usphs')) {
-    const naval = navalInsignia(m[1] === 'OR' ? 'E' : m[1] === 'OF' ? 'O' : m[1], n, nation, branch);
+    const naval = navalInsignia(m[1] === 'OR' ? 'E' : m[1] === 'OF' ? 'O' : m[1], n, nation, branch, title);
     if (naval != null) return naval;
   }
   if (SHOULDER.includes(nation ?? '')) {
@@ -655,7 +668,7 @@ export function militaryInsignia(code, nation = null, { branch = null, title = n
     // Junior lieutenant one star, lieutenant two, captain four; a major's single big star on two stripes.
     return board([{ gaps: 1, small: 1 }, { gaps: 1, small: 2 }, { gaps: 1, small: 4 }, { gaps: 2, big: 1 }, { gaps: 2, big: 2 }, { gaps: 2, big: 3 }, { zigzag: true, big: 1 }, { zigzag: true, big: 2 }, { zigzag: true, big: 3 }, { zigzag: true, huge: true }, { zigzag: true, huge: true, small: 1 }][Math.min(10, n - 1)], army);
   }
-  const own = MIL_STYLES[nation ?? '']?.(m[1] === 'OR' || m[1] === 'E' ? 'E' : m[1] === 'W' ? 'W' : 'O', n, branch, nation);
+  const own = MIL_STYLES[nation ?? '']?.(m[1] === 'OR' || m[1] === 'E' ? 'E' : m[1] === 'W' ? 'W' : 'O', n, branch, nation, title ?? '');
   if (own !== undefined) return own;
   if (m[1] === 'OF' && commonwealth) {
     // Second lieutenant to brigadier: pips and crowns; generals: crossed sword and baton.
@@ -664,14 +677,16 @@ export function militaryInsignia(code, nation = null, { branch = null, title = n
     // A field marshal: crossed batons in a wreath under the crown.
     const em = cwEmblem(nation);
     if (n >= 11) return marshalWreath(em);
-    if (n >= 8) return swordBaton(`<text x="19" y="33" font-size="9" text-anchor="middle" fill="${GOLD}">${['✦', em, `${em}✦`][Math.min(2, n - 8)]}</text>`);
+    // (Where the republic's emblem is itself a pip, Ireland's, the general officers count pips.
+    // Approximation: the Defence Forces' own designs are not drawn.)
+    if (n >= 8) return swordBaton(`<text x="19" y="33" font-size="9" text-anchor="middle" fill="${GOLD}">${(em === '✦' ? ['✦', '✦✦', '✦✦✦'] : ['✦', em, `${em}✦`])[Math.min(2, n - 8)]}</text>`);
     return [pips(1), pips(1), pips(2), pips(3), pips(0, true, GOLD, em), pips(1, true, GOLD, em), pips(2, true, GOLD, em), pips(3, true, GOLD, em)][n];
   }
   // OR-/OF- codes here are the grade itself (OF-1 = second lieutenant), like E-/O-.
   const kind = m[1] === 'OR' ? 'E' : m[1] === 'OF' ? 'O' : m[1];
   const g = n;
   if (kind === 'E') {
-    if (commonwealth) return cwEnlisted(g, branch, nation);
+    if (commonwealth) return cwEnlisted(g, branch, nation, title);
     return ['', chevrons(1), chevrons(1, 1), chevrons(2), chevrons(3), chevrons(3, 1), chevrons(3, 2), chevrons(3, 3, 'diamond'), chevrons(3, 3, 'star')][Math.max(0, g - 1)] ?? chevrons(3, 3, 'star');
   }
   if (kind === 'W') return warrant(Math.max(1, g));
@@ -752,6 +767,8 @@ const ijaTabDrawn = (band, n) => {
   const field = band === 3 ? GOLD : '#b3202a';
   let b = `<rect x="2" y="7" width="36" height="20" rx="2" fill="${field}"/>`;
   if (band === 1) b += `<rect x="2" y="15" width="36" height="4" fill="${GOLD}"/>`;
+  // An NCO's narrow yellow stripe, and the lance corporal's (Heichō, 1940) thinner one.
+  if (band === 'nco' || band === 'lance') b += `<rect x="2" y="${band === 'lance' ? 24.4 : 15.6}" width="36" height="${band === 'lance' ? 1.4 : 2.6}" fill="#f1c40f"/>`;
   if (band === 2) b += `<rect x="2" y="11" width="36" height="3" fill="${GOLD}"/><rect x="2" y="20" width="36" height="3" fill="${GOLD}"/>`;
   for (let i = 0; i < n; i++) b += `<text x="${11 + i * 9}" y="21" font-size="9" text-anchor="middle" fill="${band === 3 ? '#b3202a' : '#f1c40f'}">★</text>`;
   return svg(40, b);
@@ -817,7 +834,35 @@ const royalArms = () => svg(30, `<text x="15" y="25" font-size="20" text-anchor=
 const anchorBadge = (k = 0, color = GOLD) => svg(34, `<text x="17" y="16" font-size="14" text-anchor="middle" fill="${color}">⚓</text>${Array.from({ length: k }, (_, i) => `<path d="M6 ${24 + i * 5} L17 ${18 + i * 5} L28 ${24 + i * 5}" fill="none" stroke="${color}" stroke-width="2.4"/>`).join('')}`, 40);
 /** Ranks that no longer exist, by title: [pattern, (ctx) => badge]. Checked before today's ladder. */
 const PERIOD_TITLE_BADGES = [
-  [/^(Landsman|Ordinary Seaman|Apprentice Seaman|Seaman Second Class|Seaman First Class|Matros 2nd Class|Matros 1st Class|Krasnoflotets|Krasnoarmeyets|Musketier|Nitōhei|Ittōhei|Nitō Hei|Ittō Hei|Jōtō Hei|Jōtōhei|Sepoy|Worker|Auxiliary)\b/, () => ''],
+  // The Imperial Japanese Army's collar tabs (1938–45; the shoulder boards of 1905–38 counted the same
+  // stars): privates one to three stars on red, NCOs a yellow stripe and one to three, the warrant
+  // officer the officer's gold stripe alone. Approximation: the Heichō's thin stripe and three stars.
+  [/^(Nitōhei|Ittōhei|Jōtōhei|Heichō|Gochō|Gunsō|Sōchō|Jun-i)$/, ({ title, y, naval }) => (naval || y >= 1946 ? undefined
+    : { Nitōhei: ijaTab(0, 1), Ittōhei: ijaTab(0, 2), Jōtōhei: ijaTab(0, 3), Heichō: ijaTab('lance', 3), Gochō: ijaTab('nco', 1), Gunsō: ijaTab('nco', 2), Sōchō: ijaTab('nco', 3), 'Jun-i': ijaTab(1, 0) }[title])],
+  // The Imperial Japanese Navy's seamen (1942 pattern): the cherry blossom, with a bar for a seaman first
+  // class and two for a superior seaman. Approximation: drawn as the rating badge with its chevrons.
+  [/^(Nitō Hei|Ittō Hei|Jōtō Hei)$/, ({ title, naval, y }) => (naval && y < 1946 ? overlay(svg(34, `<text x="17" y="16" font-size="13" text-anchor="middle" fill="#f1c40f">✿</text>`, 40), Array.from({ length: /Jōtō/.test(title) ? 2 : /Ittō/.test(title) ? 1 : 0 }, (_, i) => `<rect x="7" y="${24 + i * 5}" width="20" height="2.4" fill="#f1c40f"/>`).join('')) : undefined)],
+  // American seamen from 1886: white stripes on the cuff for the classes below petty officer (one for a
+  // landsman or apprentice, two for an ordinary seaman or seaman second class, three for a seaman or
+  // seaman first class; the group rate marks of 1941 on). None before 1886.
+  [/^(Landsman|Apprentice Seaman|Ordinary Seaman|Seaman Second Class|Seaman First Class)$/, ({ title, naval, y, nation }) => (naval && !nation && y >= 1886 ? navalInsignia('E', /^(Landsman|Apprentice)/.test(title) ? 1 : /^(Ordinary|Seaman Second)/.test(title) ? 2 : 3, null, 'navy') : undefined)],
+  // The Tsar's sailors: a seaman first class one stripe across the shoulder board, then the petty
+  // officers' two and three (approximation for the quartermaster's and the boatswain's mate's), the
+  // boatswain the wide stripe, the senior boatswain the stripe along the board.
+  [/^(Matros 1st Class|Kvartirmeyster|Botsmanmat|Botsman|Senior Botsman)$/, ({ title, naval, y, nation }) => (naval && nation === 'RU' && y < 1918 ? board({ 'Matros 1st Class': { cross: 1 }, Kvartirmeyster: { cross: 2 }, Botsmanmat: { cross: 3 }, Botsman: { wideCross: true }, 'Senior Botsman': { wide: true } }[title], NAVY) : undefined)],
+  // The Kaiser's Sergeant: the Unteroffizier's collar lace with the large button on the collar (the
+  // Sergeantenknopf); the Wehrmacht's Unterfeldwebel: the lace closed across the strap's foot.
+  [/^(Sergeant|Unterfeldwebel)$/, ({ title, nation, naval, y }) => (nation !== 'DE' || naval ? undefined : title === 'Sergeant' && y < 1919 ? overlay(germanStrap('tresse'), `<circle cx="16" cy="26" r="3.2" fill="${SILVER}"/>`) : title === 'Unterfeldwebel' && y >= 1935 && y < 1946 ? overlay(germanStrap('tresse'), `<rect x="8" y="30.4" width="16" height="2.6" fill="${SILVER}"/>`) : undefined)],
+  // The Kriegsmarine's Bootsmann: the petty officers' anchor gives way to the tresse on the shoulder strap.
+  [/^Bootsmann$/, ({ nation, naval, y }) => (nation === 'DE' && naval && y < 1946 ? germanStrap('tresse').replace('#5b6248', NAVY) : undefined)],
+  // An American first sergeant before 1920: three chevrons and a lozenge (point down to 1902); a sergeant
+  // major of the 1870s three chevrons and an arc of three bars.
+  [/^First Sergeant$/, ({ nation, y }) => (!nation && y < 1920 ? (y < 1902 ? pointDown : String)(chevrons(3, 0, 'diamond')) : undefined)],
+  [/^Sergeant Major$/, ({ nation, y, cw }) => (!nation && !cw && y < 1902 ? pointDown(chevrons(3, 3)) : undefined)],
+  // A Royal Navy chief warrant officer (later the commissioned officer from warrant rank): the
+  // sub-lieutenant's ring, where the warrant officer had the thin one. Approximation before 1920.
+  [/^Chief Warrant Officer$/, ({ naval, cw, y }) => (naval && cw && y < 1949 ? navalLace(1, '', true) : undefined)],
+  [/^(Landsman|Ordinary Seaman|Apprentice Seaman|Seaman Second Class|Seaman First Class|Matros 2nd Class|Matros 1st Class|Krasnoflotets|Krasnoarmeyets|Musketier|Sepoy|Worker|Auxiliary)\b/, () => ''],
   [/^Able Seaman$/, ({ naval, y }) => (naval && y < 1890 ? '' : undefined)],
   [/^Quartermaster$/, ({ naval }) => (naval ? anchorBadge(0) : undefined)],
   [/^(Coxswain|Boatswain's Mate|Kvartirmeyster|Botsmanmat)$/, () => anchorBadge(1)],
@@ -829,7 +874,8 @@ const PERIOD_TITLE_BADGES = [
   [/^(Master-at-Arms|Botsman|Senior Botsman)$/, () => anchorBadge(2)],
   [/^(Gunner|Boatswain|Deckoffizier|Konduktor|Heisōchō)\b|^Master$|^(Chief )?Warrant Officer$/, ({ naval, y, cw, nation, title }) => (naval && y < 1949 && (cw || !nation || !/Warrant/.test(title)) ? thinLace(1) : undefined)],
   [/^Fleet Chief Petty Officer$/, () => royalArms()],
-  [/^(Regimental|Garrison) Sergeant Major( of the Army)?$/, ({ cw, n }) => (cw ? (n >= 9 ? wreathedArms() : royalArms()) : chevrons(3, 3))],
+  // (Not Ireland's: its army has no royal arms, and its RSM keeps his own badge above the BQMS's.)
+  [/^(Regimental|Garrison) Sergeant Major( of the Army)?$/, ({ cw, n, nation }) => (nation === 'IE' ? undefined : cw ? (n >= 9 ? wreathedArms() : royalArms()) : chevrons(3, 3))],
   [/^Battalion Sergeant Major$/, () => chevrons(3, 2)],
   [/^Quartermaster Sergeant$/, () => chevrons(3, 1)],
   [/^Sergeant Major$/, ({ cw, y }) => (cw && y < 1881 ? chevrons(4) : cw && y < 1915 ? svg(30, `<text x="15" y="24" font-size="18" text-anchor="middle" fill="${GOLD}">♛</text>`) : undefined)],
@@ -849,6 +895,13 @@ const usAirArmyStripes = (n) => ['', chevrons(1), chevrons(2), chevrons(3), chev
 
 function periodTitleBadge(rawTitle, { prefix, n, nation, branch }) {
   const title = stripTitle(rawTitle);
+  // The rung's own name, qualifier kept: "Lieutenant (j.g.)" and "Rear Admiral (lower half)" are
+  // ranks of their own, not the Lieutenant and Rear Admiral a rung above (only a brevet is dropped).
+  const full = String(rawTitle).replace(/^(Acting|Temporary|Local) /, '').replace(/\s*\(Brevet [^)]*\)\s*$/, '').trim();
+  // (Other qualifiers name an appointment of the rank, "Général de division (commandant de corps
+  // d'armée)", and keep the rank's badge.)
+  const grade = /\((j\.g\.|junior grade|lower half|lower nine|upper half|LH|UH|PV\d)\)/i.test(full);
+  const rungOf = (list) => { const i = list.indexOf(full); return i >= 0 || grade ? i : list.findIndex((t) => stripTitle(t) === title); };
   const y = eraYear();
   const naval = NAVAL_BRANCHES.includes(branch);
   const cw = COMMONWEALTH.includes(nation ?? '');
@@ -865,16 +918,16 @@ function periodTitleBadge(rawTitle, { prefix, n, nation, branch }) {
   if (nation === 'CA' && y < 1968) {
     let gb = [];
     try { gb = branchOf({ nation: 'GB', branch: branch ?? 'army', track: enlisted ? 'enlisted' : 'officer' })?.[enlisted ? 'enlisted' : 'officer'] ?? []; } catch { gb = []; }
-    const g = gb.findIndex((t) => stripTitle(t) === title);
+    const g = rungOf(gb);
     if (g >= 0) return militaryInsignia(`${prefix}-${g + 1}`, 'GB', { branch });
   }
-  const at = ladder.findIndex((t) => stripTitle(t) === title);
+  const at = rungOf(ladder);
   if (at >= 0 && at !== n - 1) return militaryInsignia(`${prefix}-${at + 1}`, nation, { branch });
   // The dominions and India wore Britain's badges under Britain's titles (Canada until 1968).
   if (at < 0 && cw && nation !== 'GB') {
     let gb = [];
     try { gb = branchOf({ nation: 'GB', branch: branch ?? 'army', track: enlisted ? 'enlisted' : 'officer' })?.[enlisted ? 'enlisted' : 'officer'] ?? []; } catch { gb = []; }
-    const g = gb.findIndex((t) => stripTitle(t) === title);
+    const g = rungOf(gb);
     if (g >= 0) return militaryInsignia(`${prefix}-${g + 1}`, 'GB', { branch });
   }
   return undefined;
@@ -885,7 +938,7 @@ function periodTitleBadge(rawTitle, { prefix, n, nation, branch }) {
  * three for a staff sergeant; the crown alone for a warrant officer class 2; the royal arms for a
  * class 1. The RAF's aircraftmen wear a propeller (two blades, then three), then chevrons.
  */
-function cwEnlisted(g, branch, nation) {
+function cwEnlisted(g, branch, nation, title = null) {
   const crownTxt = (y = 9) => `<text x="17" y="${y}" font-size="9" text-anchor="middle" fill="${GOLD}">${cwEmblem(nation)}</text>`;
   const chev = (k, y0 = 6) => Array.from({ length: k }, (_, i) => `<path d="M4 ${y0 + 8 + i * 5} L17 ${y0 + i * 5} L30 ${y0 + 8 + i * 5}" fill="none" stroke="${GOLD}" stroke-width="3" stroke-linejoin="round"/>`).join('');
   const crownOverThree = svg(34, crownTxt() + chev(3, 12), 40);
@@ -898,13 +951,23 @@ function cwEnlisted(g, branch, nation) {
     const wreathed = svg(34, `<path d="M6 26 Q17 34 28 26" fill="none" stroke="${GOLD}" stroke-width="2"/><text x="17" y="22" font-size="15" text-anchor="middle" fill="${GOLD}">${cwEmblem(nation)}</text>`, 34);
     return ['', chevrons(1), chevrons(2), leaf(2), leaf(3), crownAlone, wreathed, arms, svg(34, `<text x="17" y="24" font-size="18" text-anchor="middle" fill="${GOLD}">⚜</text><path d="M6 28 Q17 34 28 28" fill="none" stroke="${GOLD}" stroke-width="2"/>`, 34)][Math.max(0, Math.min(8, g - 1))];
   }
+  if (branch !== 'airforce' && title) {
+    // An army's ranks by their title where it names one: a territory's or a dominion's ladder skips
+    // or doubles rungs (a Master Corporal, a Staff Sergeant), so counting rungs gave two ranks one badge.
+    const t = String(title).replace(/^(Acting|Temporary|Local) /, '').replace(/\s*\(Brevet [^)]*\)\s*$/, '').trim();
+    const named = [[/^(Private|Rifleman|Trooper|Gunner|Sapper|Signaller|Guardsman|Fusilier|Craftsman|Kingsman|Recruit)$/, () => ''], [/^Lance[- ](Corporal|Bombardier)$/, () => chevrons(1)], [/^(Corporal|Bombardier)$/, () => chevrons(2)], [/^Sergeant$/, () => chevrons(3)],
+      [/^Staff Sergeant$/, () => crownOverThree], [/^Warrant Officer (Class 2|II)$/, () => crownAlone], [/^Warrant Officer (Class 1|I)$/, () => arms]].find(([re]) => re.test(t));
+    if (named) return named[1]();
+  }
   if (branch === 'airforce') {
     // By the title where it names the rank: Australia's, New Zealand's and Nigeria's air forces have no
     // senior aircraftman, so by index their corporal wore his three-bladed propeller and their warrant
-    // officer a flight sergeant's crown.
-    const t = ladderTitle(nation, 'airforce', 'enlisted', g - 1).replace(/^Acting /, '').trim();
+    // officer a flight sergeant's crown. (The rank's own title where given: a territory's ladder is not its sovereign's.)
+    const t = String(title ? stripTitle(title) : ladderTitle(nation, 'airforce', 'enlisted', g - 1)).replace(/^Acting /, '').trim();
     const named = [[/^Leading Aircraft(man|woman)$/, () => prop(2)], [/^Senior Aircraft(man|woman)$/, () => prop(3)], [/^Lance Corporal$/, () => chevrons(1)], [/^Corporal$/, () => chevrons(2)],
-      [/^Sergeant$/, () => chevrons(3)], [/^(Flight|Staff) Sergeant$|^Junior Warrant Officer$/, () => crownOverThree], [/^Master Warrant Officer$/, () => overlay(arms, `<text x="15" y="9" font-size="7" text-anchor="middle" fill="${GOLD}">★</text>`)], [/^Warrant Officer (Class 2|II)$/, () => crownAlone], [/^Warrant Officer (Class 1|I)$/, () => arms], [/^Warrant Officer( \((Wing|Base|Command)\))?$/, () => arms]].find(([re]) => re.test(t));
+      [/^Sergeant$/, () => chevrons(3)], [/^(Flight|Staff) Sergeant$|^Junior Warrant Officer$/, () => crownOverThree],
+      // The Irish Air Corps' flight quartermaster sergeant, a step above the flight sergeant (approximation: his badge with a bar below).
+      [/^Flight Quartermaster Sergeant$/, () => overlay(crownOverThree, `<rect x="6" y="35" width="22" height="2.4" fill="${GOLD}"/>`)], [/^Master Warrant Officer$/, () => overlay(arms, `<text x="15" y="9" font-size="7" text-anchor="middle" fill="${GOLD}">★</text>`)], [/^Warrant Officer (Class 2|II)$/, () => crownAlone], [/^Warrant Officer (Class 1|I)$/, () => arms], [/^Warrant Officer( \((Wing|Base|Command)\))?$/, () => arms]].find(([re]) => re.test(t));
     if (named) return named[1]();
   }
   if (branch === 'airforce') return ['', prop(2), prop(3), chevrons(2), chevrons(3), crownOverThree, arms, overlay(arms, `<text x="15" y="9" font-size="7" text-anchor="middle" fill="${GOLD}">★</text>`), wreathedArms()][Math.max(0, Math.min(8, g - 1))];
@@ -1610,6 +1673,13 @@ export function jobInsignia(job, profession, country = 'US') {
   // The NYPD's inspectors, between captain and the chiefs: a Deputy Inspector's oak leaf, an Inspector's eagle.
   if (country === 'US' && /_insp1$/.test(job?.levelId ?? '')) return draw('major', country) || null;
   if (country === 'US' && /_insp2$/.test(job?.levelId ?? '')) return draw('col', country) || null;
+  // Above the Inspector's eagle the chiefs wear stars (the NYPD's pattern): a Deputy Chief one, an
+  // Assistant Chief two, the bureau chiefs (the Chief of Patrol among them) three, the Chief of
+  // Department four, the head of the force five. Without this the Deputy Chief wore the Inspector's eagle.
+  if (country === 'US' && profession?.levels?.some((l) => /_insp2$/.test(l.id))) {
+    const star = { deputyChief: '1star', chief_cmd1: '2star', chief_cmd2: '3star', chief_cmd3: '3star', chief_cmd4: '4star', chief: '5star' }[job?.acting?.levelId ?? job?.levelId];
+    if (star) return draw(star, country) || null;
+  }
   const own = AGENCY_RANKS[job?.employer?.agencyId];
   if (own && job?.levelId in own) return own[job.levelId]?.() ?? null;
   const raw = rawJobInsignia(job, profession, country) ?? servedRank(job, profession, country) ?? sergeantStripes(job, profession, country);

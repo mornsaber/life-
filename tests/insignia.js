@@ -245,7 +245,9 @@ const tests = {
           if (!s) continue;
           const prev = seen.get(s);
           const base = (x) => x.replace(/^det([A-Z])/, (q, c) => c.toLowerCase());
-          if (prev && base(prev.id) !== base(l.id) && (prev.grade ?? 0) < (l.grade ?? 0) && !SAME_BY_DESIGN.test(p.id)) dupes.push(`${cc} ${p.id}: ${prev.id} = ${l.id}`);
+          // (The NYPD's bureau chiefs, the Chief of Patrol among them, all wear three stars.)
+          const bureau = cc === 'US' && prev?.id === 'chief_cmd2' && l.id === 'chief_cmd3';
+          if (prev && !bureau && base(prev.id) !== base(l.id) && (prev.grade ?? 0) < (l.grade ?? 0) && !SAME_BY_DESIGN.test(p.id)) dupes.push(`${cc} ${p.id}: ${prev.id} = ${l.id}`);
           else if (!prev) seen.set(s, l);
         }
       }
