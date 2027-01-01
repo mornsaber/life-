@@ -23,7 +23,7 @@ const royal = (cc, level, gender = 'male', seed = 1, age = 0) => {
     engine = new Engine({ store: new Store(memory()), rng: new Random(sd), modules: MODULES });
     state = engine.newLife({ countryId: cc, royalLevel: level, gender, economy: 'historical' });
     for (let i = 0; i < age && state.character.alive; i++) { state.prompts = []; state.stats.health = 95; engine.ageUp(); }
-    if (state.character.alive) break;
+    if (state.character.alive && state.royal) break;
   }
   state.prompts = [];
   return { engine, state };
