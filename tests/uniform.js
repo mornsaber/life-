@@ -110,7 +110,10 @@ const tests = {
     assert.equal(wear('postal', 'carrier', 'US', 1850).spec, null, 'American letter carriers in uniform from 1868');
     assert.match(wear('postal', 'carrier', 'GB', 1840).spec.coat, /#b3202a/i, 'the GPO\'s scarlet');
     for (const [pid, lv] of [['culinary', 'exec'], ['domesticService', 'housemaid'], ['railroad', 'conductor'], ['merchantMarine', 'master'], ['gendarmerie', 'gendarme']]) assert.match(wear(pid, lv, 'FR', 1950).svg, /uniform-svg/, pid);
-    assert.equal(wear('corporate', 'analyst', 'US', 2000).svg, '', 'an office job has no uniform');
+    const office = wear('corporate', 'analyst', 'US', 2000);
+    assert.equal(office.spec, null, 'an office job has no uniform');
+    assert.match(office.svg, /data-work-dress="own"/, 'but it draws business dress');
+    assert.match(office.card, /Dress for Work/);
     // More careers, and rank showing on the clothes
     for (const [pid, lv, cc, y] of [['trades', 'journeyman', 'US', 1960], ['agriculture', 'hand', 'US', 1950], ['law', 'associate', 'GB', 1950], ['colonialService', 'districtOfficer', 'GB', 1920], ['hudsonsBay', 'voyageur', 'CA', 1830], ['antarctic', 'wintering', 'US', 1990], ['athletics', 'starter', 'US', 2000], ['icrc', 'delegate', 'CH', 2000]]) assert.match(wear(pid, lv, cc, y).svg, /uniform-svg/, pid);
     assert.equal(wear('law', 'associate', 'US', 1990).spec, null, 'no wigs in American courts');

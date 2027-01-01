@@ -99,7 +99,8 @@ const tests = {
             s.career.job = { professionId: pid, levelId: l.id, title: l.title, grade: l.grade, track: l.track, sector: P.sector, yearsAtEmployer: 3, employer: { name: `${pid} service`, size: 'large', sector: P.sector, benefits: {} } };
             const ins = jobInsignia(s.career.job, P, cc) ?? '';
             const svg = uniformSvg(s, { mode: 'job' }) + uniformSvg(s, { mode: 'job', dress: true });
-            if (!svg) { prev = null; continue; }
+            // (Ordinary business dress at the top of a service carries no rank: WorkDress.js ownDress.)
+            if (!svg || /data-work-dress="own"/.test(svg)) { prev = null; continue; }
             const base = (t) => t.replace(/\s*\(.*\)$/, '');
             if (prev && ins && prev.ins && base(prev.title) !== base(l.title) && (ins === prev.ins || svg === prev.svg) && !CIVIL_SAME.test(`${prev.title} / ${l.title}`)) bad.push(`${cc} ${y} ${pid}: "${prev.title}" and "${l.title}" ${svg === prev.svg ? 'draw alike' : 'share a badge'}`);
             prev = { title: l.title, ins, svg };
