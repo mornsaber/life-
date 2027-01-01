@@ -90,7 +90,8 @@ const tests = {
     const { engine, state, ctx } = chief();
     state.serviceBudget.police = 0.8;
     let p = null;
-    for (let i = 0; i < 40 && !p; i++) { state.world.seed += 1; state.prompts = []; chiefOf(state).lobbied = -99; chiefOf(state).inquiry = 9999; ChiefPoliticsModule.onAgeUp(ctx); p = state.prompts.find((x) => x.type === 'chiefPolitics.lobby'); }
+    for (let i = 0; i < 40 && !p; i++) { state.world.seed += 1; state.prompts = []; state.serviceBudget.police = 0.8; // (the master's line moves the budget each year: keep it short)
+      chiefOf(state).lobbied = -99; chiefOf(state).inquiry = 9999; ChiefPoliticsModule.onAgeUp(ctx); p = state.prompts.find((x) => x.type === 'chiefPolitics.lobby'); }
     assert.ok(p, 'the case for money');
     let moved = false;
     for (let i = 0; i < 30 && !moved; i++) { state.world.seed += 1; chiefOf(state).confidence = 100; const b = state.serviceBudget.police; ctx.state.prompts = []; ChiefPoliticsModule.resolvers.lobby(ctx, p.data, 'private'); moved = state.serviceBudget.police > b; }
