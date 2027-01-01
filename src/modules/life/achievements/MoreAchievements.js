@@ -165,7 +165,7 @@ add('ellisIsland', 'places', 'silver', '🗽', 'Through Ellis Island', 'Emigrate
 add('windrush', 'places', 'silver', '🚢', 'The Windrush Generation', 'Come to Britain from the Caribbean between 1948 and 1971.', (s) => movedTo(s, ['GB'], list('JM TT BB GY LC VC GD DM AG KN BS BZ MS'), 1948, 1971));
 add('tenPoundPom', 'places', 'bronze', '🦘', 'Ten Pound Pom', 'Emigrate from Britain to Australia under the assisted-passage years, 1945 to 1982.', (s) => movedTo(s, ['AU'], ['GB'], 1945, 1982));
 add('gastarbeiter', 'places', 'bronze', '🏭', 'Gastarbeiter', 'Come to work in West Germany in the guest-worker years, 1955 to 1973, from Italy, Spain, Greece, Turkey, Portugal, Yugoslavia, Morocco or Tunisia.', (s) => movedTo(s, ['DE'], list('IT ES GR TR PT RS HR BA SI MK ME MA TN'), 1955, 1973));
-add('gulfYears', 'places', 'bronze', '🏗️', 'The Gulf Years', 'Go to work in the Gulf after the oil boom of 1973, from South Asia, the Philippines or Egypt.', (s) => movedTo(s, list('AE SA QA KW BH OM'), list('IN PK BD NP LK PH EG'), 1973));
+add('gulfYears', 'places', 'bronze', '🏗️', 'The Gulf Years', 'Go to work in the Gulf after the oil boom of 1973, from South or Southeast Asia, or Egypt.', (s) => movedTo(s, list('AE SA QA KW BH OM'), list('IN PK BD NP LK PH EG'), 1973));
 add('aliyah', 'places', 'bronze', '✡️', 'Aliyah', 'Settle in Israel, after its founding in 1948.', (s) => movedTo(s, ['IL'], null, 1948));
 const BLOC = { PL: [1948, 1989], CZ: [1948, 1989], SK: [1948, 1989], HU: [1948, 1989], RO: [1948, 1989], BG: [1948, 1989], AL: [1946, 1990], RU: [1945, 1991], UA: [1945, 1991], BY: [1945, 1991], EE: [1945, 1991], LV: [1945, 1991], LT: [1945, 1991], MD: [1945, 1991] };
 const FREE_WEST = list('US CA GB IE FR DE AT CH SE NO DK FI NL BE LU IT AU NZ IL');

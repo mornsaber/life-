@@ -156,7 +156,8 @@ function life(cc, seed) {
   // A life that emigrated reads its new country's words, rightly: scan only while still at home.
   const render = (where) => (state.character.countryId ?? 'US') !== cc ? undefined : tryDo(() => {
     // (The move screen lists every other country, base included.)
-    for (const [name, view] of Object.entries(VIEWS).filter(([n]) => n !== 'move')) {
+    // (Not the move screen, nor the achievements gallery: it lists the whole game's feats, the Ten Pound Poms and Olympic host cities included.)
+    for (const [name, view] of Object.entries(VIEWS).filter(([n]) => n !== 'move' && n !== 'achievements')) {
       const text = strip(localizeHtml(view(state, {}), country));
       for (const chunk of text.split(/(?<=[.!?])\s|\s{2,}/)) scan(cc, chunk, `${where} ${name} view`, seen);
     }
@@ -179,7 +180,7 @@ function life(cc, seed) {
     tryDo(() => { state.prompts = []; engine.ageUp(); }, `ageUp ${cc} @${age} seed ${seed}`);
     for (const p of state.prompts) scan(cc, localizeTerms([p.title, p.text, ...p.options.map((o) => `${o.label} ${o.hint ?? ''}`)].join(' | '), country), `${cc} prompt ${p.type} @${age}`, seen);
     tryDo(solve, `solve ${cc} @${age}`);
-    for (const block of state.log.slice(-2)) for (const e of block.entries ?? []) if (typeof e?.text === 'string') scan(cc, localizeTerms(e.text, country), `${cc} log @${state.character.age} seed ${seed}`, seen);
+    for (const block of state.log.slice(-2)) for (const e of block.entries ?? []) if (typeof e?.text === 'string' && e.icon !== '🏆' && !/Achievements? unlocked/.test(e.text)) scan(cc, localizeTerms(e.text, country), `${cc} log @${state.character.age} seed ${seed}`, seen);
   }
   render(`${cc} end seed ${seed}`);
 }
