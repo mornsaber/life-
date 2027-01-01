@@ -738,7 +738,9 @@ const TIMELINES = {
   PH: [[1965, DEMO('the Third Philippine Republic')], [1972, DEMO('the Third Republic under President Marcos', 'President Marcos')], [1981, DICTATOR('Marcos\'s martial-law dictatorship', 'President Marcos')],
     [1986, AUTH('Marcos\'s "New Society", still ruling by decree after martial law', 'President Marcos')]],
   KR: [[1897, MONARCH('the Joseon kingdom', 'the King', { exit: 'closed' })], [1910, MONARCH('the Korean Empire', 'the Emperor')]],
-  KP: [[1897, MONARCH('the Joseon kingdom', 'the King', { exit: 'closed' })], [1910, MONARCH('the Korean Empire', 'the Emperor')], [1948, G({ kind: 'colony', name: 'Korea north of the 38th parallel, under Soviet occupation', elections: 'none', press: 'state', leader: 'the Soviet Civil Administration', colony: 'RU' })]],
+  KP: [[1897, MONARCH('the Joseon kingdom', 'the King', { exit: 'closed' })], [1910, MONARCH('the Korean Empire', 'the Emperor')], [1948, G({ kind: 'colony', name: 'Korea north of the 38th parallel, under Soviet occupation', elections: 'none', press: 'state', leader: 'the Soviet Civil Administration', colony: 'RU' })],
+    // The DPRK from 1948: a closed state (the regime data reads it as an ordinary dictatorship that lets people leave).
+    [PRESENT + 1, TOTAL('the Democratic People\'s Republic of Korea, a totalitarian one-party state', 'the Supreme Leader', { religion: 'banned', internet: 'none', surveillance: 0.45, songbun: true, foreignMedia: true, party: true })]],
   // Vietnam: the Nguyễn emperors; partition (1954); the reunified state of collective farms, re-education camps and
   // rationing until Đổi Mới (1986), after which today's government applies.
   VN: [[1945, MONARCH('the Nguyễn empire', 'the Emperor')], [1976, ONE('a divided Vietnam: the communist North and the authoritarian South at war', 'the President')],
