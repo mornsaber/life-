@@ -27,6 +27,8 @@ import { COUNTRIES } from '../world/Countries.js';
 import { STOCK_INDEX } from '../world/CountryLaw.js';
 import { yearNow, eraYear } from '../world/Eras.js';
 import { stockBlock } from '../world/Regimes.js';
+import { currentCountry } from '../../core/Locale.js';
+import { exchangeAt, juniorMarket } from './Exchanges.js';
 
 export const COMPANIES = {
   novaq: { name: 'Novaq Systems', ticker: 'NVQ', sector: 'tech', vol: 0.35, div: 0, price: 180 },
@@ -78,16 +80,40 @@ const LOCAL_KINDS = {
   retail: { suffix: 'Retail Group', ticker: 'RTL', sector: 'consumer', vol: 0.15, div: 0.03, price: 25 },
 };
 export const localIds = (cc) => (cc && cc !== 'US' ? Object.keys(LOCAL_KINDS).map((k) => `local_${cc}_${k}`) : []);
+/**
+ * The legal form a listed company carries where you live, in its day: Britain's "Ltd" became
+ * "plc" under the Companies Act 1980 (in force 1981), Italy's S.A. the S.p.A. under the 1942
+ * Civil Code, Russia's OAO the PJSC in 2014.
+ */
+function legalForm(cc, y) {
+  if (cc === 'GB') return y >= 1981 ? 'plc' : 'Ltd';
+  if (['IE', 'AU', 'NZ', 'IN', 'PK', 'BD', 'KE', 'NG', 'ZA', 'LK', 'HK', 'SG', 'GH'].includes(cc)) return 'Ltd';
+  if (['DE', 'AT', 'CH'].includes(cc)) return 'AG';
+  if (cc === 'IT') return y >= 1942 ? 'S.p.A.' : 'S.A.';
+  if (['FR', 'BE', 'ES', 'PT', 'MX', 'AR', 'CO', 'CL', 'PE', 'BR', 'PL', 'GR'].includes(cc)) return 'S.A.';
+  if (cc === 'NL') return 'N.V.';
+  if (['SE', 'NO', 'DK'].includes(cc)) return cc === 'SE' ? 'AB' : 'ASA';
+  if (cc === 'JP') return 'K.K.';
+  if (['KR', 'CN', 'TW', 'VN'].includes(cc)) return 'Co., Ltd.';
+  if (cc === 'RU') return y >= 2014 ? 'PJSC' : 'OAO';
+  if (cc === 'TR') return 'A.Ş.';
+  if (cc === 'EG') return 'S.A.E.';
+  return null;
+}
+const withForm = (def) => {
+  const form = legalForm(currentCountry(), eraYear());
+  return form ? { ...def, name: `${def.name} ${form}` } : def;
+};
 /** A company's listing details, named or local (local_<CC>_<kind>). */
 export function companyDef(id) {
-  if (ALL_COMPANIES[id]) return ALL_COMPANIES[id];
+  if (ALL_COMPANIES[id]) return withForm(ALL_COMPANIES[id]);
   const m = /^local_([A-Z]{2})_(\w+)$/.exec(id);
   const k = m && LOCAL_KINDS[m[2]];
   if (!k || !COUNTRIES[m[1]]) return null;
-  return { ...k, name: `${COUNTRIES[m[1]].name} ${k.suffix}`, ticker: `${m[1]}.${k.ticker}`, local: m[1] };
+  return withForm({ ...k, name: `${COUNTRIES[m[1]].name} ${k.suffix}`, ticker: `${m[1]}.${k.ticker}`, local: m[1] });
 }
 /** The exchange where you live. */
-export const exchangeName = (state) => (STOCK_INDEX[state.character.countryId ?? 'US'] ? `${STOCK_INDEX[state.character.countryId ?? 'US']} exchange` : `${COUNTRIES[state.character.countryId ?? 'US']?.name ?? 'Local'} stock exchange`);
+export const exchangeName = (state) => exchangeAt(state.character.countryId ?? 'US', yearNow(state))?.name ?? (STOCK_INDEX[state.character.countryId ?? 'US'] ? `${COUNTRIES[state.character.countryId ?? 'US']?.name ?? 'Local'} stock exchange (shut)` : 'no stock exchange');
 export const SHORT_FEE = 0.03;
 /** An option premium as a share of the stock price (one year, at the money). */
 export const premiumRate = (id) => Math.round((0.06 + companyDef(id).vol * 0.3) * 1000) / 1000;
@@ -158,9 +184,13 @@ function coverShort(ctx, id, forced = false) {
 
 /** The new technology of its day that a mania gathers round: railways, radio, electronics, computers. */
 function bubbleName(state, sector) {
-  if (sector !== 'tech') return SECTORS[sector].name;
   const y = yearNow(state);
-  return y < 1905 ? 'Railway' : y < 1922 ? 'Motor car' : y < 1940 ? 'Radio' : y < 1960 ? 'Aircraft' : y < 1975 ? 'Electronics' : y < 1999 ? 'Computer' : SECTORS[sector].name;
+  const cc = state.character.countryId ?? 'US';
+  if (sector === 'tech') return y < 1905 ? 'Railway' : y < 1922 ? 'Motor car' : y < 1940 ? 'Radio' : y < 1960 ? 'Aircraft' : y < 1975 ? 'Electronics' : y < 1995 ? 'Computer' : y < 2003 ? 'Dot-com' : y < 2023 ? 'Tech' : 'AI';
+  if (sector === 'energy') return y < 1900 ? 'Coal and iron' : cc === 'AU' && y < 1975 ? 'Mining' : y < 2005 ? 'Oil' : 'Clean-energy';
+  if (sector === 'finance') return cc === 'JP' && y >= 1985 && y < 1991 ? 'Land and bank' : y < 1900 ? 'Bank and finance-company' : 'Bank';
+  if (sector === 'health') return y < 1940 ? 'Patent-medicine' : y >= 1980 ? 'Biotech' : 'Pharmaceutical';
+  return cc === 'CN' && y < 1915 ? 'Rubber' : y < 1900 ? 'Mining and land' : y < 1940 ? 'Chain-store' : 'Retail';
 }
 
 /** The year on the exchange: bubbles, prices, earnings, collapses and IPOs. */
@@ -170,22 +200,30 @@ export function stocksTick(ctx) {
   const e = state.economy;
   const rng = sideRng(state, 0x570c);
   const held = (id) => s.positions[id] || s.shorts[id] || s.options.some((o) => o.companyId === id);
+  // No exchange here this year (none yet, or shut by war or revolution): only what you already hold moves.
+  const ex = exchangeAt(state.character.countryId ?? 'US', yearNow(state));
+  if (!ex && !Object.keys(s.positions).length && !Object.keys(s.shorts).length && !s.options.length) return;
 
   // Your country's own exchange lists its blue chips.
-  for (const id of localIds(state.character.countryId)) s.companies[id] ??= { price: companyDef(id).price, eps: round2(companyDef(id).price / 15), listedAge: state.character.age };
+  if (ex) for (const id of localIds(state.character.countryId)) s.companies[id] ??= { price: companyDef(id).price, eps: round2(companyDef(id).price / 15), listedAge: state.character.age };
 
   // Manias start in good times and end badly.
   let bubbleMove = null;
-  if (!s.bubble && ['expansion', 'peak'].includes(e.phase) && rng.chance(0.07)) {
+  // The real manias (MarketHistory) start on their dates; an invented one only where an exchange is open, and rarely.
+  const invested = Object.keys(s.positions).length > 0;
+  if (!s.bubble && ex && ['expansion', 'peak'].includes(e.phase) && rng.chance(0.04)) {
     const sector = rng.chance(0.55) ? 'tech' : rng.pick(Object.keys(SECTORS));
     s.bubble = { sector, years: 0 };
-    ctx.log(`📈 ${bubbleName(state, sector)} mania: every ${bubbleName(state, sector).toLowerCase()} stock is "the next big thing", and valuations have stopped making sense.`, '🫧', 'warn');
+  }
+  if (s.bubble && s.bubble.years === 0 && ex && (invested || s.bubble.real)) {
+    const name = bubbleName(state, s.bubble.sector);
+    ctx.log(`📈 ${name} mania on the ${ex.name}: every ${name.toLowerCase()} share is "the next big thing", and prices have stopped making sense.`, '🫧', 'warn');
   }
   if (s.bubble) {
     s.bubble.years += 1;
-    if (e.phase === 'recession' || s.bubble.years > 4 || (s.bubble.years >= 2 && rng.chance(0.35))) {
+    if (s.bubble.pop || (!s.bubble.real && (e.phase === 'recession' || s.bubble.years > 4 || (s.bubble.years >= 2 && rng.chance(0.35)))) || s.bubble.years > 6) {
       bubbleMove = { sector: s.bubble.sector, ret: -rng.float(0.45, 0.7) };
-      ctx.log(`💥 The ${bubbleName(state, s.bubble.sector).toLowerCase()} bubble burst. Paper fortunes vanished in weeks.`, '💥', 'bad');
+      if (invested || s.bubble.real) ctx.log(`💥 The ${bubbleName(state, s.bubble.sector).toLowerCase()} bubble burst${ex ? ` on the ${ex.name}` : ''}. Paper fortunes vanished in weeks.`, '💥', 'bad');
       s.bubble = null;
     } else bubbleMove = { sector: s.bubble.sector, ret: rng.float(0.25, 0.7) };
   }
@@ -203,7 +241,8 @@ export function stocksTick(ctx) {
     c.price = round2(Math.max(0.05, c.price * (1 + realReturn(e, Math.max(-0.97, ret)))));
     if (held(id)) {
       if (collapse) ctx.log(`💀 ${def.name} (${def.ticker}) collapsed after an accounting scandal and was delisted.`, '💀', 'bad');
-      else if (Math.abs(surprise) > def.vol * 0.5) ctx.log(`${def.ticker} earnings ${surprise > 0 ? 'beat' : 'missed'} expectations: the stock ${ret >= 0 ? 'rose' : 'fell'} ${Math.abs(Math.round(ret * 100))}% to $${c.price.toLocaleString()}.`, surprise > 0 ? '📈' : '📉', surprise > 0 ? 'good' : 'warn');
+      // Quarterly earnings seasons are postwar; before the 1930s a company told its shareholders once a year, at the annual meeting.
+      else if (Math.abs(surprise) > def.vol * 0.5) ctx.log(`${yearNow(state) < 1934 ? `${def.name}'s annual report ${surprise > 0 ? 'pleased' : 'disappointed'} the shareholders` : `${def.name} earnings ${surprise > 0 ? 'beat' : 'missed'} expectations`}: the shares ${ret >= 0 ? 'rose' : 'fell'} ${Math.abs(Math.round(ret * 100))}% to $${c.price.toLocaleString()}.`, surprise > 0 ? '📈' : '📉', surprise > 0 ? 'good' : 'warn');
     }
     if (collapse) c.delisted = true;
   }
@@ -233,15 +272,20 @@ export function stocksTick(ctx) {
   // A new listing.
   const next = Object.keys(IPO_POOL).find((id) => !s.ipos.includes(id) && !(IPO_FROM[id] > yearNow(state)));
   const failed = Object.keys(COMPANIES).filter((id) => s.companies[id]?.delisted).length;
-  if (next && rng.chance(['expansion', 'peak'].includes(e.phase) ? 0.2 + failed * 0.05 : 0.05)) {
+  if (next && ex && rng.chance(['expansion', 'peak'].includes(e.phase) ? 0.2 + failed * 0.05 : 0.05)) {
     s.ipos.push(next);
     const def = IPO_POOL[next];
     const pop = rng.float(-0.25, 0.9) + (s.bubble?.sector === def.sector ? 0.5 : 0);
     s.companies[next] = { price: round2(def.price * (1 + pop)), eps: round2(def.price / 60), listedAge: state.character.age };
     if (state.character.age >= 18 && state.finances.cash >= 5000 && !state.legal?.incarceration) {
+      const y = yearNow(state);
+      const cc = state.character.countryId ?? 'US';
+      // "IPO" is American usage from the 1960s; elsewhere, and earlier, it was a flotation or a new issue.
+      const word = cc === 'US' && y >= 1965 ? 'IPO' : ['GB', 'IE', 'AU', 'NZ', 'IN', 'ZA', 'KE', 'NG'].includes(cc) ? 'Flotation' : 'New issue';
+      const venue = juniorMarket(cc, y) && ['tech', 'health'].includes(def.sector) && y >= 1971 ? juniorMarket(cc, y) : `the ${ex.name}`;
       ctx.prompt({
-        type: 'stocks.ipo', icon: '🔔', title: `IPO: ${def.name}`,
-        text: `${def.name} (${def.ticker}) is going public at $${def.price} a share. Your broker can get you a small allocation at the offer price before it starts trading.`,
+        type: 'stocks.ipo', icon: '🔔', title: `${word}: ${companyDef(next).name}`,
+        text: `${companyDef(next).name} (${def.ticker}) is coming to ${venue} at ${def.price} a share. Your broker can get you a small allocation at the offer price before dealing starts.`,
         options: [
           { id: 'small', label: '🎟️ Ask for $5,000 worth' },
           { id: 'big', label: '🔔 Ask for $25,000 worth', disabled: state.finances.cash < 25000 },
@@ -249,7 +293,7 @@ export function stocksTick(ctx) {
         ],
         data: { id: next, offer: def.price, pop: round2(pop) },
       });
-    } else ctx.log(`🔔 ${def.name} (${def.ticker}) went public and ${pop >= 0 ? 'rose' : 'fell'} ${Math.abs(Math.round(pop * 100))}% on its first day.`, '🔔', 'info');
+    } else if (held(next) || Object.keys(s.positions).length) ctx.log(`🔔 ${companyDef(next).name} (${def.ticker}) listed on the ${ex.name} and ${pop >= 0 ? 'rose' : 'fell'} ${Math.abs(Math.round(pop * 100))}% on its first day.`, '🔔', 'info');
   }
 }
 
@@ -327,7 +371,7 @@ export const StockMarketModule = {
   resolvers: {
     ipo(ctx, data, optionId) {
       const { state } = ctx;
-      if (optionId === 'pass') return ctx.log(`You passed on the ${IPO_POOL[data.id].name} IPO. It ${data.pop >= 0 ? 'rose' : 'fell'} ${Math.abs(Math.round(data.pop * 100))}% on day one.`, '🔔');
+      if (optionId === 'pass') return ctx.log(`You passed on the ${companyDef(data.id).name} issue. It ${data.pop >= 0 ? 'rose' : 'fell'} ${Math.abs(Math.round(data.pop * 100))}% on day one.`, '🔔');
       const want = optionId === 'big' ? 25000 : 5000;
       // Hot deals are oversubscribed: you get less than you asked for.
       const amount = Math.min(Math.floor(state.finances.cash), Math.round(want * (data.pop > 0.3 ? 0.4 : 1)));
@@ -337,7 +381,7 @@ export const StockMarketModule = {
       p.shares += amount / data.offer;
       p.basis += amount;
       state.finances.cash -= amount;
-      ctx.log(`You got $${amount.toLocaleString()} of ${IPO_POOL[data.id].ticker} at the offer price${amount < want ? ' (the deal was oversubscribed)' : ''}. It ${data.pop >= 0 ? 'popped' : 'slid'} ${Math.abs(Math.round(data.pop * 100))}% on its first day.`, '🔔', data.pop >= 0 ? 'good' : 'warn');
+      ctx.log(`You got $${amount.toLocaleString()} of ${companyDef(data.id).name} at the offer price${amount < want ? ' (the deal was oversubscribed)' : ''}. It ${data.pop >= 0 ? 'popped' : 'slid'} ${Math.abs(Math.round(data.pop * 100))}% on its first day.`, '🔔', data.pop >= 0 ? 'good' : 'warn');
     },
   },
 };
