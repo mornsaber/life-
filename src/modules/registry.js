@@ -501,6 +501,7 @@ import { NineteenthCenturyModule } from './life/NineteenthCentury.js';
 import { YearsAheadModule } from './life/YearsAhead.js';
 import { EarnedWingsModule } from './military/EarnedWings.js';
 import { LivedModule } from './world/lived/Lived.js';
+import { MarketHistoryModule } from './investing/MarketHistory.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -642,4 +643,5 @@ export const MODULES = [
   YearsAheadModule,
   EarnedWingsModule,
   LivedModule,
+  MarketHistoryModule,
 ];

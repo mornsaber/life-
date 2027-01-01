@@ -161,7 +161,7 @@ function collarExtras(pl, { arm, corpsBadge }) {
  * and the fire helmet's front piece. `coat` is the coat's colour (for straps and shirt collars); `piping`
  * the arm's colour round the straps.
  */
-export function drawRank(badge, pl, { coat, metal = GOLD, arm = null, corpsBadge = null, straps = true, piping = null } = {}) {
+export function drawRank(badge, pl, { coat, metal = GOLD, arm = null, corpsBadge = null, straps = true, piping = null, hatLocal = null } = {}) {
   let out = '';
   if (straps && pl.at.includes('shoulder')) out += strapsSvg(coat, metal);
   // The strap piped in the arm's colour (Waffenfarbe; the Soviet and Warsaw Pact armies).
@@ -176,7 +176,11 @@ export function drawRank(badge, pl, { coat, metal = GOLD, arm = null, corpsBadge
       out += `<g data-rank-at="${place}">${tab}${boxes.map((b) => fitTurned(badge, place === 'chest' ? [b[0] + 1.8, b[1] + 0.4, b[2] - 3.6, b[3] - 0.8, 0] : b)).join('')}</g>`;
     }
     // On the helmet's leather front piece: the rank device on a black boss, as the frontpiece's centre carries it.
-    if (pl.helmet) out += `<g data-rank-at="helmet"><ellipse cx="60" cy="11.6" rx="3.6" ry="3.2" fill="#141414" stroke="${GOLD}" stroke-width=".35"/>${fitTurned(badge, [57, 9.1, 6, 5, 0])}</g>`;
+    if (pl.helmet) {
+      const front = `<ellipse cx="60" cy="11.6" rx="3.6" ry="3.2" fill="#141414" stroke="${GOLD}" stroke-width=".35"/>${fitTurned(badge, [57, 9.1, 6, 5, 0])}`;
+      // (In the hat's own frame, so it follows the head: written with a comma, not the cap wrapper's exact string.)
+      out += `<g data-rank-at="helmet">${hatLocal ? `<g transform="translate(0,-9)"><g transform="${hatLocal}"><g transform="translate(0,9)">${front}</g></g></g>` : front}</g>`;
+    }
   }
   return out;
 }

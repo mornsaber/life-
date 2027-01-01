@@ -312,7 +312,7 @@ function police(x) {
   if (cc === 'GB' || cc === 'AU' || cc === 'NZ') {
     const ulster = /Ulster|RUC|PSNI/.test(name);
     const star = EMBLEMS.brunswick();
-    if (y < 1919 && !ulster) return out({ kind: 'work', coat: '#3a3530', legs: '#3a3530', hat: female ? '' : `<path d="M47 31 Q47 16 60 16 Q73 16 73 31 Z" fill="#1a1a1a"/><rect x="43" y="29" width="34" height="4" rx="2" fill="#1a1a1a"/>`, over: O.shirt(WHITE, '#3a2a2a') + O.armband('#1d3f8a', 'SC') + `<path d="M80.6 62 H91.2 M80.6 65 H91.2" stroke="#fff" stroke-width=".6"/>`, rank: null, emblem: { svg: EMBLEMS.letters('SC', '#1d2540', SILVER, 'circle'), label: 'The duty armband' }, note: 'A special constable of the Great War: his own suit, the blue-and-white duty armband, a truncheon and a warrant card.' });
+    if (y < 1919 && !ulster) return out({ kind: 'work', coat: '#3a3530', legs: '#3a3530', skirt: female, hat: female ? '' : `<path d="M47 31 Q47 16 60 16 Q73 16 73 31 Z" fill="#1a1a1a"/><rect x="43" y="29" width="34" height="4" rx="2" fill="#1a1a1a"/>`, over: O.shirt(WHITE, '#3a2a2a') + O.armband('#1d3f8a', 'SC') + `<path d="M80.6 62 H91.2 M80.6 65 H91.2" stroke="#fff" stroke-width=".6"/>`, rank: null, emblem: { svg: EMBLEMS.letters('SC', '#1d2540', SILVER, 'circle'), label: 'The duty armband' }, note: 'A special constable of the Great War: his own suit, the blue-and-white duty armband, a truncheon and a warrant card.' });
     const collar = `${txt('SC', 51.5, 45.6, 3.2, SILVER)}${txt('SC', 68.5, 45.6, 3.2, SILVER)}`;
     // The chequered (Sillitoe) cap band: Scotland's from the 1930s, England's and Wales's forces from the 1990s.
     const chequer = !ulster && (y >= 1995 || (x.stateId === 'GB-SCT' && y >= 1932)) && cc === 'GB';

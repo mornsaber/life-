@@ -23,6 +23,7 @@ import { showResult } from '../life/ResultCards.js';
 import { familyOf, planOf } from './CareerPlay.js';
 import { chainOfCommand } from '../org/Organizations.js';
 import { yearNow } from '../world/Eras.js';
+import { vary } from '../../core/Variants.js';
 
 /** The job's family for projects and crises: computing work only once there were computers to run. */
 export const storyKind = (state, job) => { const k = familyOf(job); return k === 'tech' && yearNow(state) < 1960 ? 'general' : k; };
@@ -294,7 +295,7 @@ export const CRISES = {
     W('work', '🎨 Say nothing and make the next thing', 'design', 0.15, { perf: 5, happiness: 3, log: 'You made the next thing, and it was better.' }, { happiness: -3, log: 'The review stuck. The next thing was harder to make.' }),
     W('hide', '🛋️ Lie low for a while', null, 0, { perf: -2, log: 'You lay low. It blew over, mostly.' }, null) ] },
   general: { icon: '⚠️', title: 'A Crisis at Work', text: 'Something has gone badly wrong, it\'s your area, and everyone is waiting to see what you do.', ways: [
-    W('lead', '🧭 Take charge', 'leadership', -0.05, { perf: 10, boss: 5, log: 'You took charge and sorted it out. People noticed.' }, { perf: -6, stress: 8, log: 'You took charge, and it went wrong with your name on it.' }),
+    W('lead', '🧭 Take charge', 'leadership', -0.05, { perf: 10, boss: 5, log: ['You took charge and sorted it out. People noticed.', 'You took charge, and by the end of the week it was fixed. People noticed.', 'You stepped up, cut through it, and sorted it out. The right people saw.', 'You took it on yourself and it came right. You were thanked, for once.'] }, { perf: -6, stress: 8, log: ['You took charge, and it went wrong with your name on it.', 'You took charge and it fell apart, with everyone watching.', 'You stepped up and it went badly; the post-mortem had your name all over it.', 'You led from the front, and the front collapsed.'] }),
     W('careful', '📋 Do it carefully, by the rules', 'data', 0.15, { perf: 4, log: 'Careful work, a careful outcome.' }, { perf: -3, log: 'Careful wasn\'t fast enough.' }),
     W('up', '📣 Pass it up the line', null, 0, { perf: -2, log: 'You passed it up. Someone else sorted it.' }, null) ] },
 };
@@ -364,8 +365,10 @@ export const CareerStoryModule = {
       const fx = ok ? way.pass : way.fail;
       applyFx(ctx, job, fx);
       if (way.skill) practise(ctx.state, way.skill, ok ? 5 : 3);
-      ctx.log(fx.log, c.icon, ok ? (way.skill ? 'good' : 'info') : 'bad');
-      showResult(ctx, { icon: c.icon, title: c.title, big: ok ? (way.skill ? 'It worked' : 'Handled') : 'It went wrong', sub: fx.log, tone: ok ? 'good' : 'bad', popup: false });
+      // A pool of wordings for the crises that come round most (core/Variants.js).
+      const said = Array.isArray(fx.log) ? vary(ctx.state, `crisis.${data?.kind ?? 'general'}.${way.id}.${ok ? 'pass' : 'fail'}`, fx.log) : fx.log;
+      ctx.log(said, c.icon, ok ? (way.skill ? 'good' : 'info') : 'bad');
+      showResult(ctx, { icon: c.icon, title: c.title, big: ok ? (way.skill ? 'It worked' : 'Handled') : 'It went wrong', sub: said, tone: ok ? 'good' : 'bad', popup: false });
     },
   },
 };

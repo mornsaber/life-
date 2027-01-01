@@ -4,14 +4,15 @@
  */
 import { esc, money, button, card, chip, kv, empty, select, disclosure } from '../Components.js';
 import { accountsHere, accountRoom } from '../../modules/investing/Brokerage.js';
-import { STOCK_INDEX } from '../../modules/world/CountryLaw.js';
 import { ASSETS, PROFILES, DC_FUNDS, IRA_LIMIT, portfolioValue } from '../../modules/investing/index.js';
-import { assetExists, periodAssetName, iraExists, rothExists, dcExists, hasTech, yearNow } from '../../modules/world/Eras.js';
+import { assetExists, iraExists, rothExists, dcExists, hasTech, yearNow } from '../../modules/world/Eras.js';
 import { yearlyCount } from '../../core/State.js';
 import { stocksCard } from './StocksView.js';
 import { CAPITAL_GAINS } from '../../modules/life/Finances.js';
 import { DC_RATES, DEFAULT_DC_RATE } from '../../modules/retirement/RetirementEngine.js';
 import { stockBlock } from '../../modules/world/Regimes.js';
+import { assetNameHere, indexAt } from '../../modules/investing/Exchanges.js';
+import { marketEraCard } from './MarketEraCard.js';
 
 const pct = (x) => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(1)}%`;
 
@@ -26,7 +27,7 @@ export function investView(state) {
   const rows = Object.entries(inv.holdings).map(([id, h]) => {
     const a = ASSETS[id];
     const gain = h.value - h.basis;
-    return `<li class="region-row"><span>${a.icon} <b>${esc(periodAssetName(state, id, a.name))}</b></span>
+    return `<li class="region-row"><span>${a.icon} <b>${esc(assetNameHere(state, id, a.name))}</b></span>
       <small>${money(h.value)} · basis ${money(h.basis)} · <span class="${gain >= 0 ? 'pos' : 'neg'}">${gain >= 0 ? '+' : ''}${money(gain)}</span>${age - h.lastBuyAge < 1 ? ' · short-term' : ''}</small>
       ${button('Sell', 'investing.sell', { arg: id, variant: 'tiny' })}</li>`;
   }).join('');
@@ -34,7 +35,7 @@ export function investView(state) {
 
   const amounts = [1000, 5000, 10000, 25000, 100000].map((v) => ({ value: String(v), label: money(v), disabled: state.finances.cash < v }));
   const buyForm = age >= 18 ? `<div class="toggle-row" data-collect-root>
-      ${select('asset', Object.entries(ASSETS).filter(([id]) => assetExists(state, id)).map(([id, a]) => ({ value: id, label: `${a.icon} ${periodAssetName(state, id, a.name)} (last yr ${pct(id === 'treasuries' ? e.interestRate : a.ret(e))})` })), { label: 'Buy' })}
+      ${select('asset', Object.entries(ASSETS).filter(([id]) => assetExists(state, id)).map(([id, a]) => ({ value: id, label: `${a.icon} ${assetNameHere(state, id, a.name)} (last yr ${pct(id === 'treasuries' ? e.interestRate : a.ret(e))})` })), { label: 'Buy' })}
       ${select('amount', amounts, { label: 'Amount' })}
       ${button('🛒 Buy', 'investing.buy', { variant: 'small', collect: true, disabled: state.finances.cash < 1000 })}
     </div>` : '<p class="muted">You can open a brokerage account at 18.</p>';
@@ -54,8 +55,9 @@ export function investView(state) {
     <p class="fine">Pre-tax, from each paycheck. Employers match what you put in, up to their match rate.</p>
     <h4 class="sub">${esc(acc.dc)} fund</h4><div class="toggle-row">${funds}</div>`;
   return card('Invest', `
-    <p>${chip(`Market: ${e.phase}`, e.phase === 'recession' ? 'bad' : e.phase === 'expansion' ? 'good' : '')} ${chip(`${STOCK_INDEX[state.character.countryId ?? 'US'] ?? 'S&P'} last yr ${pct(e.returns.index)}`, e.returns.index >= 0 ? 'green' : 'bad')} ${e.cryptoMania && hasTech(state, 'crypto') ? chip('🪙 Crypto mania', 'warn') : ''}</p>
+    <p>${chip(`Market: ${e.phase}`, e.phase === 'recession' ? 'bad' : e.phase === 'expansion' ? 'good' : '')} ${chip(`${indexAt(state.character.countryId ?? 'US', yearNow(state)) ?? 'Shares'} last yr ${pct(e.returns.index)}`, e.returns.index >= 0 ? 'green' : 'bad')} ${e.cryptoMania && hasTech(state, 'crypto') ? chip('🪙 Crypto mania', 'warn') : ''}</p>
     ${kv([['Brokerage', money(pv.brokerage)], [iraExists(state) ? (acc.shared ? 'IRAs' : 'Tax-free & pension savings') : 'Savings accounts', `${money(pv.ira)}${iraExists(state) ? ` <small>(${[(acc.roth && rothExists(state)) || inv.ira.roth.value ? `${esc(acc.roth?.short ?? 'Tax-free')} ${money(inv.ira.roth.value)}` : '', acc.traditional ? `${esc(acc.traditional.short)} ${money(inv.ira.traditional.value)}` : ''].filter(Boolean).join(' · ')})</small>` : ''}`], ['Total invested', `<b>${money(pv.total)}</b>`]])}
+    ${marketEraCard(state)}
     <h4 class="sub">Holdings</h4>${rows ? `<ul class="history">${rows}</ul>` : empty('No investments yet.')}
     ${spec ? `<h4 class="sub">Speculative bets</h4><ul class="history">${spec}</ul>` : ''}
     ${buyForm}

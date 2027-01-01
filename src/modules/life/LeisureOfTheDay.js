@@ -27,6 +27,8 @@ import { yearNow } from '../world/Eras.js';
 import { priceLevel } from '../world/Countries.js';
 import { prohibitionHere } from '../legal/LawOfTheDay.js';
 import { HOLIDAY_ERA } from './Activities.js';
+import { vary } from '../../core/Variants.js';
+import { LEISURE_OUTCOMES, leisureTier } from './LeisureOutcomes.js';
 
 const cc = (state) => state.character.countryId ?? 'US';
 const NORTH_EUROPE = ['GB', 'IE', 'DE', 'NL', 'BE', 'DK', 'SE', 'NO', 'FI'];
@@ -80,7 +82,10 @@ function go(ctx, id) {
   state.yearly[`leisure.${id}`] = 1;
   if (l.cost && !ctx.spend(leisureCost(state, l), l.label, { allowDebt: l.cost <= 100 })) { delete state.yearly[`leisure.${id}`]; return ctx.toast(`It costs ${leisureCost(state, l).toLocaleString()}`, 'warn'); }
   for (const [k, v] of Object.entries(l.stats)) ctx.stat(k, v);
-  ctx.log(typeof l.text === 'function' ? l.text(yearNow(state), state) : l.text, l.icon, 'good');
+  // How it went (life/LeisureOutcomes.js): the line of its day is the ordinary evening.
+  const said = typeof l.text === 'function' ? l.text(yearNow(state), state) : l.text;
+  const tier = leisureTier(state, id, yearNow(state));
+  ctx.log(LEISURE_OUTCOMES[id] ? vary(state, `leisure.${id}.${tier}`, LEISURE_OUTCOMES[id][tier], { base: said }) : said, l.icon, tier === 'bad' ? 'info' : 'good');
   if (l.risk && rng.chance(l.risk[0])) { for (const [k, v] of Object.entries(l.risk[2] ?? {})) ctx.stat(k, v); ctx.log(l.risk[1], '🚓', 'warn'); }
 }
 

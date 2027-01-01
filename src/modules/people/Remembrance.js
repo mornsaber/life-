@@ -29,6 +29,24 @@ import { yearNow } from '../world/Eras.js';
 import { living } from './People.js';
 import { cc, ANGLO, WESTERN, faithGroup } from './LoveCustoms.js';
 import { causeKind } from './Obituary.js';
+import { vary } from '../../core/Variants.js';
+
+/** Wordings taken in turn (core/Variants.js), so a life does not hear the same one twice running. */
+const ALL_SOULS = [
+  (v) => `On All Souls' Day the priest read out the names of the parish dead; ${v.name}'s among them.`,
+  (v) => `On All Souls' Day you lit a candle for ${v.name} and heard the name read at Mass.`,
+  (v) => `All Souls': a Mass for the parish dead, ${v.name} among them, and flowers on the grave after.`,
+  (v) => `In November, the month of the dead, you had a Mass said for ${v.name}.`,
+  { t: (v) => `On the Day of the Dead you took chrysanthemums to ${v.name}'s grave and lit a lamp.`, in: ['IT', 'ES', 'PT'] },
+];
+// Approximation: grave visits at Eid, and on Thursdays, are custom in some lands, frowned on in others.
+const ZIYARA = [
+  (v) => `After the Eid prayers you visited ${v.name}'s grave, read al-Fatiha and scattered rose water.`,
+  (v) => `On the morning of Eid you stood at ${v.name}'s grave and read al-Fatiha.`,
+  (v) => `After the Eid prayers the family went out to the cemetery to pray for ${v.name}.`,
+  (v) => `At Eid you tidied ${v.name}'s grave, watered the plants on it, and prayed.`,
+  (v) => `A Thursday visit to ${v.name}'s grave: al-Fatiha, and a few words for the soul.`,
+];
 
 const rm = (state) => (state.remembrance ??= { seen: {}, dead: [], donor: null, legacy: null });
 const once = (state, id) => { const s = rm(state).seen; if (s[id]) return false; s[id] = true; return true; };
@@ -167,13 +185,13 @@ export function anniversaryLine(state, y = yearNow(state)) {
   if (c === 'FR') return { id: 'toussaint', icon: '🌼', text: `At Toussaint you took chrysanthemums to ${d.name}'s grave, like every family in France.` };
   if (c === 'PH') return { id: 'undas', icon: '🕯️', text: `For Undas the family camped overnight at ${d.name}'s tomb, with candles, food and a radio.` };
   if (c === 'IE' && f === 'catholic' && y >= 1900) return { id: 'cemeterySunday', icon: '⛪', text: `Cemetery Sunday: the grave weeded and washed, the priest blessing the graves, and ${d.name}'s name read out.` };
-  if (f === 'catholic' && c !== 'MX') return { id: 'allSouls', icon: '⛪', text: `On All Souls' Day the priest read out the names of the parish dead; ${d.name}'s among them.` };
+  if (f === 'catholic' && c !== 'MX') return { id: 'allSouls', icon: '⛪', text: `On All Souls' Day the priest read out the names of the parish dead; ${d.name}'s among them.`, pool: ALL_SOULS, vars: { name: d.name } };
   if (f === 'orthodox' && ['RU', 'UA', 'BY'].includes(c)) return { id: 'radonitsa', icon: '🥚', text: `At Radonitsa, after Easter, you took painted eggs and vodka to ${d.name}'s grave, and ate there with the dead${y >= 1920 && y < 1990 ? ', as the Soviets never quite stopped people doing' : ''}.` };
   if (f === 'orthodox') return { id: 'psycho', icon: '🌾', text: `On the Saturday of Souls you took koliva to church for ${who}.` };
   if (c === 'KR') return { id: 'seongmyo', icon: '🌾', text: `Before Chuseok you cut the grass on ${d.name}'s grave mound (beolcho), and on the day bowed there with food and rice wine.` };
   if (c === 'JP') return { id: 'higan', icon: '🌸', text: `At the equinox (ohigan) you washed ${d.name}'s grave stone and left flowers and incense.` };
   if (f === 'hindu') return { id: 'shraddha', icon: '🍚', text: `In the fortnight of the ancestors (pitru paksha) you offered rice balls (pinda) to ${d.name}, and fed the crows and a Brahmin.` };
-  if (f === 'muslim') return { id: 'ziyara', icon: '🌿', text: `After the Eid prayers you visited ${d.name}'s grave, read al-Fatiha and scattered rose water.` }; // Approximation: grave visits at Eid are custom in some lands, frowned on in others.
+  if (f === 'muslim') return { id: 'ziyara', icon: '🌿', text: `After the Eid prayers you visited ${d.name}'s grave, read al-Fatiha and scattered rose water.`, pool: ZIYARA, vars: { name: d.name } }; // Approximation: grave visits at Eid are custom in some lands, frowned on in others.
   if (y >= 2010) return { id: 'facebook', icon: '💬', text: `Facebook reminded you of ${d.name}'s birthday again. You wrote on the page anyway.` };
   if (ANGLO.includes(c)) return { id: 'flowers', icon: '💐', text: `On the anniversary you put flowers on ${d.name}'s grave${c === 'US' && y < 1971 ? ' on Decoration Day' : ''}.` };
   return null;
@@ -189,7 +207,7 @@ function yearly(ctx) {
   const a = anniversaryLine(state, y);
   if (a && (a.id === 'stone' || y - (R.seen[`a.${a.id}`] ?? -99) >= 5) && rng.chance(0.35)) {
     R.seen[`a.${a.id}`] = y;
-    return void ctx.log(a.text, a.icon, 'info');
+    return void ctx.log(a.pool ? vary(state, `anniv.${a.id}`, a.pool, a.vars) : a.text, a.icon, 'info');
   }
   // Organ donation: presumed, or a donor card.
   if (age >= 18 && R.donor == null) {

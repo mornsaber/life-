@@ -33,6 +33,16 @@ import { aidName } from '../life/Disasters.js';
 import { propertyBlock } from '../world/Regimes.js';
 import { periodHomeName } from './HomesOfTheDay.js';
 import { priceLevel } from '../world/Countries.js';
+import { vary } from '../../core/Variants.js';
+
+/** Wordings taken in turn (core/Variants.js), so a life does not hear the same one twice running. */
+const DISPLACED = [
+  (v) => `You were displaced for weeks and lost belongings ($${v.cost}).`,
+  (v) => `Weeks away from home, and belongings lost ($${v.cost}).`,
+  (v) => `You couldn't go home for weeks; replacing what was ruined cost $${v.cost}.`,
+  (v) => `The place was unliveable for weeks. Lost belongings: $${v.cost}.`,
+  { t: (v) => `Weeks in a church hall or with relatives, and belongings lost ($${v.cost}).`, until: 1950 },
+];
 
 export const STATUS_LABEL = {
   incarcerated: { label: 'Incarcerated', icon: '🔒' },
@@ -242,7 +252,7 @@ function disasterDamage(ctx, { type, severity, stateId, name, stance }) {
   if (status === 'renting' || status === 'homeless') {
     const cost = Math.round(rng.int(500, 3000) * severity * (stance === 'evacuate' ? 0.6 : 1) * priceLevel(state));
     ctx.spend(cost, 'Disaster displacement', { allowDebt: true });
-    ctx.log(`You were displaced for weeks and lost belongings ($${cost.toLocaleString()}).`, '🧳', 'warn');
+    ctx.log(vary(state, 'housing.displaced', DISPLACED, { cost: cost.toLocaleString() }), '🧳', 'warn');
   }
 }
 

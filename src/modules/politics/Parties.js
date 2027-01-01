@@ -21,7 +21,12 @@ import { realElectionsHere } from './VoterLife.js';
 import { compulsoryVoting } from './RealElections.js';
 
 /** The chamber's name of the day: under one-party rule, the Party's own (the Supreme Soviet, not the State Duma). */
-const chamberName = (state, body) => { const c = electionsHere(state) === 'sham' ? partyHere(state)?.congress : null; return c ? c.replace(/^the /, '') : body.name; };
+const chamberName = (state, body) => {
+  const c = electionsHere(state) === 'sham' ? partyHere(state)?.congress : null;
+  // The Supreme Soviet was first elected in 1937; before it, the Congress of Soviets (All-Russian to 1922, then All-Union).
+  if (c === 'the Supreme Soviet' && eraYear() < 1937) return eraYear() < 1922 ? 'All-Russian Congress of Soviets' : 'All-Union Congress of Soviets';
+  return c ? c.replace(/^the /, '') : body.name;
+};
 
 /** Each country's main center-left (labor bloc) and center-right (business bloc) parties. */
 export const PARTY_NAMES = {

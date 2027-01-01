@@ -20,6 +20,7 @@ import { ASSETS, PROFILES, profileReturn, realReturn, IRA_LIMIT, ROTH_INCOME_LIM
 import { ACCOUNTS } from '../world/CountryLaw.js';
 import { hasTech, assetExists, iraExists, rothExists } from '../world/Eras.js';
 import { stockBlock } from '../world/Regimes.js';
+import { exchangeAt, regulatorAt, assetNameHere } from './Exchanges.js';
 
 /** The tax-advantaged accounts where you live: names and yearly limits (the US IRAs share one limit). */
 export function accountsHere(state) {
@@ -68,7 +69,7 @@ export function sell(ctx, asset, fraction = 1) {
   if (h.value < 1) delete state.investing.holdings[asset];
   if (gain > 0) {
     state.finances.cash += basis;
-    ctx.earn(gain, `${longTerm ? 'Long' : 'Short'}-term capital gain — ${ASSETS[asset].name}`, { ltcg: longTerm });
+    ctx.earn(gain, `${longTerm ? 'Long' : 'Short'}-term capital gain — ${assetNameHere(state, asset, ASSETS[asset].name)}`, { ltcg: longTerm });
   } else {
     state.finances.cash += value;
     if (gain < 0) ctx.deduct(Math.min(3000, -gain), 'Capital loss', { nonCash: true });
@@ -93,8 +94,10 @@ function buyProfile(ctx, profileId, amount) {
 function marketEvent(ctx) {
   const { state, rng } = ctx;
   if (state.character.age < 18 || !rng.chance(0.12)) return;
-  // Meme stocks are a thing of the 2020s (and of crypto manias); before that, the tip is a share from a tipster.
-  if (yearNow(state) >= 2020 && (rng.chance(0.5) || state.economy.cryptoMania)) {
+  // Nothing to tip where no exchange is open.
+  if (!exchangeAt(state.character.countryId ?? 'US', yearNow(state))) return;
+  // Meme stocks date from the GameStop squeeze of January 2021 (and crypto manias); before that, the tip is a share from a tipster.
+  if (yearNow(state) >= 2021 && (rng.chance(0.5) || state.economy.cryptoMania)) {
     const ticker = rng.pick(MEME_TICKERS);
     ctx.prompt({
       type: 'investing.meme',
@@ -119,7 +122,7 @@ function marketEvent(ctx) {
       options: [
         { id: 'buy', label: '💸 Buy $3,000 worth', tone: 'danger' },
         { id: 'promote', label: '📣 Join as a paid promoter', hint: 'Securities fraud', tone: 'danger' },
-        { id: 'report', label: `🚩 Report it to ${(state.character.countryId ?? 'US') === 'US' ? 'the SEC' : 'the financial regulator'}` },
+        { id: 'report', label: `🚩 Report it to ${regulatorAt(state.character.countryId ?? 'US', yearNow(state))}` },
         { id: 'pass', label: '🙅 Ignore it' },
       ],
     });
@@ -135,12 +138,12 @@ export const BrokerageEngine = {
   },
 
   setup(engine) {
-    // The SEC claws back insider-trading profits on conviction.
+    // The regulator claws back insider-trading profits on conviction.
     engine.bus.on('legal:convicted', ({ ctx, offenseId }) => {
       if (offenseId !== 'insiderTrading') return;
       const h = ctx.state.investing.holdings.finance;
       if (h) {
-        ctx.log(`The SEC ordered disgorgement of $${Math.round(h.value).toLocaleString()} from your brokerage account.`, '⚖️', 'bad');
+        ctx.log(`${regulatorAt(ctx.state.character.countryId ?? 'US', yearNow(ctx.state)).replace(/^t/, 'T')} ordered disgorgement of $${Math.round(h.value).toLocaleString()} from your brokerage account.`, '⚖️', 'bad');
         delete ctx.state.investing.holdings.finance;
       }
     });
@@ -234,11 +237,11 @@ export const BrokerageEngine = {
       if (ctx.state.character.age < 18) return ctx.toast('You need to be 18 to open a brokerage account.', 'warn');
       if (ctx.state.finances.cash < amount) return ctx.toast(`You need $${amount.toLocaleString()} in cash.`, 'warn');
       buy(ctx, asset, amount);
-      ctx.log(`You bought $${amount.toLocaleString()} of ${ASSETS[asset].name}.`, ASSETS[asset].icon);
+      ctx.log(`You bought $${amount.toLocaleString()} of ${assetNameHere(ctx.state, asset, ASSETS[asset].name)}.`, ASSETS[asset].icon);
     },
     sell(ctx, asset) {
       const proceeds = sell(ctx, asset, 1);
-      if (proceeds) ctx.log(`You sold your ${ASSETS[asset].name} for $${proceeds.toLocaleString()}.`, ASSETS[asset].icon);
+      if (proceeds) ctx.log(`You sold your ${assetNameHere(ctx.state, asset, ASSETS[asset].name)} for $${proceeds.toLocaleString()}.`, ASSETS[asset].icon);
     },
     rebalance(ctx) {
       const { state } = ctx;
@@ -326,7 +329,7 @@ export const BrokerageEngine = {
         ctx.emit('legal:offense', { offenseId: 'securitiesFraud', context: 'pump-and-dump promotion', discovery: 0.3, evidence: 0.8 });
         ctx.log('You hyped the stock to strangers and got paid as they bought.', '📣', 'warn');
       } else if (optionId === 'report') {
-        ctx.log(`You tipped off ${(state.character.countryId ?? 'US') === 'US' ? 'the SEC' : 'the financial regulator'}. The ring was charged months later.`, '🚩', 'good');
+        ctx.log(`You tipped off ${regulatorAt(state.character.countryId ?? 'US', yearNow(state))}. The ring was charged months later.`, '🚩', 'good');
         ctx.stat('happiness', 2);
       }
     },
