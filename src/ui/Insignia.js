@@ -2019,37 +2019,111 @@ const roleTab = (word, color, text = '#111') => svg(46, `<rect x="2" y="10" widt
 const csoEp = (n) => (['GB', 'IE'].includes(getEraState()?.character?.countryId) ? bandEp(n, '#1d2540', '#8fc0ee', 'PCSO') : epaulette(n));
 const bandEp = (n, base, bar = SILVER, mark = '') => svg(26, `<rect x="5" y="2" width="16" height="32" rx="3" fill="${base}" stroke="#666"/>${mark ? `<text x="13" y="11" font-size="5.5" font-weight="700" text-anchor="middle" fill="${bar}" font-family="sans-serif">${mark}</text>` : ''}${Array.from({ length: n }, (_, i) => `<rect x="7" y="${28 - i * 5}" width="12" height="3" fill="${bar}"/>`).join('')}`, 36);
 const thw = (bars, stars = 0) => svg(26, `<rect x="5" y="2" width="16" height="32" rx="3" fill="#1d3a8b"/>${Array.from({ length: bars }, (_, i) => `<rect x="7" y="${28 - i * 4.5}" width="12" height="2.4" fill="${SILVER}"/>`).join('')}${Array.from({ length: stars }, (_, i) => `<text x="13" y="${12 + i * 7}" font-size="7" text-anchor="middle" fill="${SILVER}">✶</text>`).join('')}`, 36);
-const helmetTop = (color, stripe = null) => svg(36, `<path d="M4 26 Q4 8 18 7 Q32 8 32 26 Z" fill="${color}" stroke="#333" stroke-width=".8"/><rect x="2" y="25" width="32" height="4" rx="1.5" fill="${color}" stroke="#333" stroke-width=".8"/>${stripe ? `<path d="M5 20 H31" stroke="${stripe}" stroke-width="2.6"/>` : ''}`, 32);
+const helmetTop = (color, stripe = null) => wornOn('helmet', svg(36, `<path d="M4 26 Q4 8 18 7 Q32 8 32 26 Z" fill="${color}" stroke="#333" stroke-width=".8"/><rect x="2" y="25" width="32" height="4" rx="1.5" fill="${color}" stroke="#333" stroke-width=".8"/>${stripe ? `<path d="M5 20 H31" stroke="${stripe}" stroke-width="2.6"/>` : ''}`, 32));
 const stJohn = (bars, crest = false) => svg(26, `<rect x="5" y="2" width="16" height="32" rx="3" fill="#141414"/><path d="M13 6 L15.5 9 L13 12 L10.5 9 Z M9 9 L13 9 L13 13 L9 11 Z" fill="#f4f4f4"/>${Array.from({ length: bars }, (_, i) => `<rect x="7" y="${28 - i * 5}" width="12" height="3" fill="${SILVER}"/>`).join('')}${crest ? `<circle cx="13" cy="18" r="3.4" fill="none" stroke="${SILVER}" stroke-width="1.2"/>` : ''}`, 36);
 const skiCross = (gold = false, bars = 0) => svg(30, `<rect x="3" y="3" width="24" height="24" rx="4" fill="#c0242f"/><path d="M15 6 V24 M6 15 H24" stroke="${gold ? GOLD : '#fff'}" stroke-width="5"/>${Array.from({ length: bars }, (_, i) => `<rect x="5" y="${29 + i * 3}" width="20" height="2" fill="${GOLD}"/>`).join('')}`, 36);
 const redCross = (word) => svg(46, `<rect x="2" y="9" width="42" height="16" rx="2" fill="#f4f4f4" stroke="#c0242f"/><path d="M9 13 V21 M5 17 H13" stroke="#c0242f" stroke-width="2.6"/><text x="29" y="19.6" font-size="${word.length > 6 ? 4.6 : 5.6}" font-weight="700" text-anchor="middle" fill="#c0242f" font-family="sans-serif">${word}</text>`);
 
-function volunteerFor(serviceId, i, cc) {
-  if (!i) return '';
+/**
+ * Volunteer ranks, by service, country and era, read off the rank's title where the ladders differ
+ * (the Special Constabulary's old and new grades, the Feuerwehr's, St John's Brigade and its later
+ * ladder). Rungs that wore no badge in their day return '' (a probationer and a firefighter alike).
+ *   US and Canadian fire     a lieutenant's one bugle, a captain's two, a chief's five crossed
+ *   Freiwillige Feuerwehr    (Approximation: the Länder's patterns differ in detail) silver bars for the
+ *                            Feuerwehrmann grades, silver stars for the Löschmeister, a gold star for
+ *                            the Brandmeister and gold for the Wehrführer, on the shoulder (Bavaria's on
+ *                            the upper arm); Austria's on the red collar patch
+ *   Special Constabulary     "SC" on the epaulette, bars by grade (a crown for the Chief Officer)
+ *   St John Ambulance        the Brigade's chevrons for corporals and sergeants, the officers' pips
+ *                            (the divisional superintendent's three, the county commissioner's crown
+ *                            and pip, as the army's); from 1974 the slides with bars
+ *   RNLI                     the helmet: a crew member's yellow, the helm's and coxswain's white, the
+ *                            coxswain's with a blue band (Approximation); the operations manager's
+ *                            epaulette
+ *   CFA and RFS              the epaulette's bars (a Group Captain's three); the SES's orange ones
+ *   THW                      the blue epaulettes, bars for the leaders, a star for the Ortsbeauftragter
+ */
+const ffSlide = (bars = 0, stars = 0, color = SILVER, base = '#1d2433', oak = false) => svg(26, `<rect x="5" y="2" width="16" height="32" rx="3" fill="${base}" stroke="#6a7280" stroke-width=".6"/>${Array.from({ length: bars }, (_, i) => `<rect x="7" y="${28 - i * 4}" width="12" height="2.4" fill="${color}"/>`).join('')}${Array.from({ length: stars }, (_, i) => `<text x="13" y="${(bars ? 16 : 27) - i * 7}" font-size="7.4" text-anchor="middle" fill="${color}">✶</text>`).join('')}${oak ? `<path d="M8 31 Q13 26 18 31" fill="none" stroke="${GOLD}" stroke-width="1.6"/>` : ''}`, 36);
+const atKragen = (stars = 0, color = SILVER, bar = false) => wornOn('collar', svg(34, `<rect x="3" y="9" width="28" height="16" rx="2" fill="#b3202a"/>${bar ? `<rect x="5" y="21" width="24" height="2" fill="${color}"/>` : ''}${Array.from({ length: stars }, (_, i) => `<text x="${17 - (stars - 1) * 5 + i * 10}" y="20" font-size="9" text-anchor="middle" fill="${color}">✶</text>`).join('')}`));
+const DE_FF = [
+  [/anwärter|^Anwärter$|Probe/i, () => ''],
+  [/^Feuerwehrmann$|^Feuerwehrfrau$/, () => ffSlide(1)], [/^Oberfeuerwehr/, () => ffSlide(2)], [/^Hauptfeuerwehr/, () => ffSlide(3)],
+  [/^Löschmeister/, () => ffSlide(0, 1)], [/^Oberlöschmeister/, () => ffSlide(0, 2)], [/^Hauptlöschmeister/, () => ffSlide(0, 3)],
+  [/^Brandmeister/, () => ffSlide(1, 1, GOLD)], [/^Oberbrandmeister/, () => ffSlide(1, 2, GOLD)],
+  [/^Wehrführer|^Kommandant/, () => ffSlide(0, 2, GOLD, '#1d2433', true)],
+];
+const AT_FF = [
+  [/^Probe|anwärter/i, () => ''], [/^Feuerwehrmann$/, () => atKragen(1)], [/^Oberfeuerwehr/, () => atKragen(2)], [/^Hauptfeuerwehr/, () => atKragen(3)],
+  [/^Löschmeister/, () => atKragen(1, SILVER, true)], [/^Oberbrandinspektor/, () => atKragen(2, GOLD, true)], [/^Hauptbrandinspektor/, () => atKragen(3, GOLD, true)],
+];
+const SPECIALS = [
+  [/Commandant|Chief Officer/, () => bandEp(4, '#1d2540', GOLD, 'SC')], [/Sub-Divisional/, () => bandEp(3, '#1d2540', SILVER, 'SC')], [/Divisional Officer|Chief Inspector/, () => bandEp(4, '#1d2540', SILVER, 'SC')],
+  [/Inspector/, () => bandEp(3, '#1d2540', SILVER, 'SC')], [/Section Officer|Sergeant/, () => bandEp(2, '#1d2540', SILVER, 'SC')],
+  [/Leading|Independent Patrol/, () => bandEp(1, '#1d2540', SILVER, 'SC')], [/^Special Constable$/, () => bandEp(0, '#1d2540', SILVER, 'SC')],
+];
+const ST_JOHN_BRIGADE = [
+  [/^Corporal/, () => chevrons(2, 0, '', SILVER)], [/^Sergeant/, () => chevrons(3, 0, '', SILVER)], [/Ambulance Officer|Divisional Officer/, () => pips(1, false, SILVER)],
+  [/Divisional Superintendent|Superintendent/, () => pips(3, false, SILVER)], [/Commissioner/, () => pips(1, true, SILVER)],
+];
+const hitT = (table, t) => table.find(([re]) => re.test(t))?.[1]?.() ?? null;
+function volunteerFor(serviceId, i, cc, title = '') {
   const y = eraYear();
+  const t = String(title ?? '');
   switch (serviceId) {
     case 'fire':
-      // Australia's Rural Fire Service: a Deputy Captain one bar, a Captain two, a Group Captain three.
+      // Australia's Rural Fire Service and the CFA: a Deputy Captain one bar, a Captain two, a Group Captain three.
       if (cc === 'AU') return [null, null, null, null, () => bandEp(1, '#1d1d1d', SILVER), () => bandEp(2, '#1d1d1d', SILVER), () => bandEp(3, '#1d1d1d', SILVER)][i]?.() ?? '';
       if (cc === 'US' || cc === 'CA') return { 4: () => FIRE_DRAW.f1(), 5: () => FIRE_DRAW.f2(), 6: () => FIRE_DRAW.f5() }[i]?.() ?? '';
-      if (cc === 'FR' && i === 3) return chevrons(3, 0, '', RED_CHEVRON);
-      { const id = (['DE', 'AT', 'CH', 'JP'].includes(cc) ? FIRE_IDS_LONG : FIRE_IDS)[i]; return id ? fireInsignia(id, cc) ?? '' : ''; }
+      if (cc === 'DE' && y >= 1945) {
+        const r = hitT(DE_FF, t);
+        if (r != null) { let st = null; try { st = stateIdHook.of(getEraState()); } catch { st = null; } return r && st === 'DE-BY' ? wornOn('sleeve', r) : r; }
+      }
+      if (cc === 'AT' && y >= 1945) { const r = hitT(AT_FF, t); if (r != null) return r; }
+      // The National Fire Service (1941–48): bars for the leading fireman and section leader, then the officers' impellers (Approximation).
+      if (cc === 'GB' && y >= 1941 && y < 1948) { const r = hitT([[/^Leading Fireman/, () => epaulettebars(1)], [/^Section Leader/, () => epaulettebars(2)], [/^Company Officer/, () => impellers(1)], [/^Column Officer/, () => impellers(2)]], t); if (r) return r; }
+      if (cc === 'FR' && i === 3 && !t) return chevrons(3, 0, '', RED_CHEVRON);
+      { const id = (['DE', 'AT', 'CH', 'JP'].includes(cc) ? FIRE_IDS_LONG : FIRE_IDS)[i]; return id || t ? fireInsignia(id ?? 'engineer', cc, null, t) ?? '' : ''; }
     case 'police':
       // Britain's Special Constabulary: "SC" on the epaulette, bars by grade.
-      if (['GB', 'IE', 'AU', 'NZ'].includes(cc)) return [null, null, null, () => bandEp(2, '#1d2540', SILVER, 'SC'), () => bandEp(3, '#1d2540', SILVER, 'SC'), () => bandEp(4, '#1d2540', SILVER, 'SC'), () => bandEp(4, '#1d2540', GOLD, 'SC')][i]?.() ?? '';
+      if (['GB', 'IE', 'AU', 'NZ'].includes(cc)) {
+        if (cc === 'GB' && y < 1919) return '';
+        const r = t ? hitT(SPECIALS, t) : null;
+        if (r) return r;
+        // (A probationer's epaulette is drawn bare: the entry rank wears no badge of rank.)
+        return [null, () => bandEp(0, '#1d2540', SILVER, 'SC'), () => bandEp(1, '#1d2540', SILVER, 'SC'), () => bandEp(2, '#1d2540', SILVER, 'SC'), () => bandEp(3, '#1d2540', SILVER, 'SC'), () => bandEp(4, '#1d2540', SILVER, 'SC'), () => bandEp(4, '#1d2540', GOLD, 'SC')][i]?.() ?? '';
+      }
       if (cc === 'FR') return draw([null, null, 'cpl', 'sgt', 'ssgt', 'lt', 'capt'][i], 'FR') || '';
       return draw([null, null, null, 'cpl', 'sgt', 'lt', 'capt'][i], cc) || '';
     case 'sar':
       if (cc === 'AU') return [null, null, () => bandEp(1, '#e8731a', '#fff'), () => bandEp(2, '#e8731a', '#fff'), () => bandEp(3, '#e8731a', '#fff'), () => bandEp(4, '#e8731a', '#fff'), () => bandEp(4, '#e8731a', GOLD)][i]?.() ?? '';
       return [null, null, null, () => roleTab('TEAM LEADER', '#e8c21a'), () => roleTab('FIELD COORD', '#e8731a'), () => roleTab('OPERATIONS', '#c0242f', '#fff'), () => roleTab('COMMAND', '#1d1d1d', '#fff')][i]?.() ?? '';
     case 'ambulance':
-      if (['GB', 'AU', 'NZ', 'IE', 'ZA', 'MT'].includes(cc)) return [null, null, null, () => stJohn(1), () => stJohn(2), () => stJohn(3), () => stJohn(3, true)][i]?.() ?? '';
+      if (['GB', 'AU', 'NZ', 'IE', 'ZA', 'MT'].includes(cc)) {
+        // St John Ambulance Brigade (to 1974 in Britain): the army's chevrons and pips.
+        const brigade = t ? hitT(ST_JOHN_BRIGADE, t) : null;
+        if (brigade) return brigade;
+        return [null, null, null, () => stJohn(1), () => stJohn(2), () => stJohn(3), () => stJohn(3, true)][i]?.() ?? '';
+      }
+      // American squads wear the fire service's pattern: a crew chief's chevrons, then the bugles.
+      if (cc === 'US' || cc === 'CA') return { 3: () => chevrons(3, 0, '', SILVER), 4: () => FIRE_DRAW.f1(), 5: () => FIRE_DRAW.f2(), 6: () => FIRE_DRAW.f5() }[i]?.() ?? '';
+      // The German services' slides (ASB, DRK): bars for the leaders (Approximation: each organisation's own pattern).
+      if (['DE', 'AT', 'CH'].includes(cc)) return [null, null, null, () => bandEp(1, '#7a1f2a', SILVER), () => bandEp(2, '#7a1f2a', SILVER), () => bandEp(3, '#7a1f2a', SILVER), () => bandEp(3, '#7a1f2a', GOLD)][i]?.() ?? '';
       return draw([null, null, null, 'sgt', 'lt', 'capt', 'major'][i], cc) || '';
     case 'wildland':
+      // (No hard hats before the 1930s: felt hats, whatever the job.)
+      if (cc !== 'AU' && y < 1935) return '';
       if (cc === 'AU') return [null, null, null, () => bandEp(1, '#1d1d1d', SILVER), () => bandEp(2, '#1d1d1d', SILVER), () => bandEp(3, '#1d1d1d', SILVER), () => bandEp(3, '#1d1d1d', GOLD)][i]?.() ?? '';
       // Hard hats: yellow for the crews, a stripe for squad bosses, white for crew bosses and above.
       return [null, null, () => helmetTop('#e8c21a', '#1d1d1d'), () => helmetTop('#e8c21a', '#c0242f'), () => helmetTop('#f4f4f4'), () => helmetTop('#f4f4f4', '#c0242f'), () => helmetTop('#f4f4f4', GOLD)][i]?.() ?? '';
     case 'auxiliary':
+      if (cc === 'GB' || cc === 'IE') {
+        if (/Operations Manager/.test(t)) return bandEp(1, '#1d2540', GOLD, 'RNLI');
+        // (Helmets from the 1970s; before, the sou'wester for all. A trainee and a crew member wear the same yellow.)
+        if (y < 1970) return '';
+        if (/Coxswain/.test(t)) return helmetTop('#f4f4f4', '#1d3f8a');
+        if (/Helm/.test(t)) return helmetTop('#f4f4f4');
+        return '';
+      }
       if (cc !== 'US' && cc !== 'CA') return '';
       return { 3: () => sleeve(2, SILVER), 4: () => sleeve(3, SILVER) }[i]?.() ?? '';
     case 'cap':
@@ -2057,9 +2131,13 @@ function volunteerFor(serviceId, i, cc) {
       // Cadets wear Air Force-style stripes; senior members Air Force officer grades.
       return [null, () => chevrons(3, 1, '', SILVER), () => bars(1, GOLD), () => bars(1, SILVER), () => bars(2, SILVER), () => leaf(GOLD)][i]?.() ?? '';
     // Germany's THW: blue epaulettes, bars for the leaders, stars for the local and regional heads.
-    case 'cert': if (cc === 'DE') return [null, () => thw(1), () => thw(3), () => thw(0, 1)][i]?.() ?? '';
+    case 'cert':
+      if (cc === 'DE') return [null, () => thw(1), () => thw(3), () => thw(0, 1)][i]?.() ?? '';
       // Australia's SES: orange epaulettes with white bars.
       if (cc === 'AU') return [null, () => bandEp(1, '#e8731a', '#fff'), () => bandEp(2, '#e8731a', '#fff'), () => bandEp(3, '#e8731a', '#fff')][i]?.() ?? '';
+      // Britain's wardens and the Civil Defence Corps: white bars on the shoulder (Approximation: a senior warden one, a post warden two, the head warden three).
+      if (cc === 'GB' && y >= 1937 && y < 1946) return [null, () => bandEp(1, '#1d2540', '#f4f4f4'), () => bandEp(2, '#1d2540', '#f4f4f4'), () => bandEp(3, '#1d2540', '#f4f4f4')][i]?.() ?? '';
+      if (cc === 'GB' && y >= 1949 && y < 1968) return [null, () => bandEp(1, '#1d2540', GOLD, 'CD'), () => bandEp(2, '#1d2540', GOLD, 'CD'), () => bandEp(3, '#1d2540', GOLD, 'CD')][i]?.() ?? '';
       return [null, () => roleTab('TEAM LEAD', '#3f9b3f', '#fff'), () => roleTab('SECTION', '#e8731a'), () => roleTab('COORDINATOR', '#1d1d1d', '#fff')][i]?.() ?? '';
     case 'redcross': return y < 1863 ? '' : [null, () => redCross('LEAD'), () => redCross('SHELTER'), () => redCross('MANAGER')][i]?.() ?? '';
     case 'mrc': return [null, () => roleTab('CLINIC LEAD', '#2f6b9b', '#fff'), () => roleTab('MED BRANCH', '#7a1f3d', '#fff'), () => roleTab('COORDINATOR', '#1d1d1d', '#fff')][i]?.() ?? '';
@@ -2067,9 +2145,10 @@ function volunteerFor(serviceId, i, cc) {
     default: return '';
   }
 }
-export function volunteerInsignia(serviceId, rankIndex, cc = 'US') {
+/** A volunteer's badge of rank (the rank's title, where given, picks it out on ladders that changed). */
+export function volunteerInsignia(serviceId, rankIndex, cc = 'US', title = '') {
   syncCrown(cc);
-  try { return volunteerFor(serviceId, rankIndex, insigniaNation(cc, { police: true }) ?? cc) || ''; } catch { return ''; }
+  try { return volunteerFor(serviceId, rankIndex, insigniaNation(cc, { police: true }) ?? cc, title) || ''; } catch { return ''; }
 }
 
 /** For the insignia sheet: a rank key drawn in a country's style. */

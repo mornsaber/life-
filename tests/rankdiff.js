@@ -15,12 +15,14 @@ import { militaryInsignia } from '../src/ui/Insignia.js';
 import { rankOf } from '../src/modules/military/MilitaryEngine.js';
 import { nationalBranchIds } from '../src/modules/world/NationalForces.js';
 import { sync } from '../src/modules/world/History.js';
-import { branchExists, getEraState, setEraState } from '../src/modules/world/Eras.js';
+import { branchExists, getEraState, setEraState, setEraYear } from '../src/modules/world/Eras.js';
 import { colonialRuler } from '../src/modules/world/ColonialForces.js';
 import { setCurrentCountry } from '../src/core/Locale.js';
 import { getProfession } from '../src/modules/career/JobTrees.js';
 import { benchDress, clergyRankDress } from '../src/ui/RankVestments.js';
-import { jobInsignia } from '../src/ui/Insignia.js';
+import { jobInsignia, volunteerInsignia } from '../src/ui/Insignia.js';
+import { SERVICES } from '../src/modules/emergency/EmergencyEngine.js';
+import { serviceOpen } from '../src/modules/emergency/abroad/index.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 const life = (cc, y) => {
@@ -106,6 +108,28 @@ const tests = {
           }
         }
       } finally { setCurrentCountry('US'); setEraState(null); }
+    }
+    assert.deepEqual(bad.slice(0, 12), []);
+  },
+  'every volunteer ladder: a rank with a badge of its own draws apart from the next, on duty or on parade'() {
+    const REGION = { US: 'smalltown', GB: 'kendal', DE: 'munich', AU: 'melbourne', CA: null, AT: 'innsbruck' };
+    const bad = [];
+    for (const cc of ['US', 'GB', 'DE', 'AU', 'CA', 'AT']) for (const y of [1890, 1943, 1965, 1990, 2020]) for (const svcId of Object.keys(SERVICES)) {
+      setCurrentCountry(cc);
+      const s = { character: { firstName: 'Sam', lastName: 'Reyes', countryId: cc, gender: 'male', age: 40, birthYear: y - 40, alive: true, regionId: svcId === 'auxiliary' && cc === 'GB' ? 'cornwall' : REGION[cc] }, career: {}, military: {}, honors: [], world: { year: y }, emergency: {}, prompts: [] };
+      setEraState(s); setEraYear(y);
+      try {
+        if (!serviceOpen(s, svcId).ok) continue;
+        const ranks = SERVICES[svcId].ranks; const top = ranks.length - 1;
+        let prev = null;
+        for (let i = 0; i <= top; i++) {
+          const vol = { serviceId: svcId, rankIndex: i, top };
+          const svg = uniformSvg(s, { volunteer: vol }) + uniformSvg(s, { volunteer: vol, dress: true });
+          const ins = volunteerInsignia(svcId, i, cc, ranks[i].title);
+          if (prev && (prev.ins || ins) && (prev.svg === svg || (prev.ins && prev.ins === ins))) bad.push(`${cc} ${y} ${svcId}: "${prev.title}" and "${ranks[i].title}" ${prev.svg === svg ? 'draw alike' : 'share a badge'}`);
+          prev = { title: ranks[i].title, svg, ins };
+        }
+      } finally { setEraYear(null); setEraState(null); setCurrentCountry('US'); }
     }
     assert.deepEqual(bad.slice(0, 12), []);
   },

@@ -740,6 +740,8 @@ export function skirtWorn(cc, service, y, dress = false) {
  */
 const TROUSERED = new Set(['aviation', 'charterAviation', 'coalMining', 'svalbardCoal', 'ironworking', 'carpentry', 'craneOperator', 'lineworker', 'oilGas', 'welding', 'trades', 'plumbing', 'hvac', 'automotive', 'transitMaintenance', 'renewableEnergy', 'manufacturing', 'publicWorks', 'waterUtility', 'dot', 'docks', 'steamRailway', 'fishing', 'whaling', 'hudsonsBay', 'klondike', 'sheepStation', 'antarctic', 'athletics', 'fitness', 'negroLeagues', 'colonialTroops', 'gurkhaContingent', 'swissGuard', 'privateMilitary', 'spaceIndustry', 'forester', 'gameWarden', 'lamplighter', 'blacksmith', 'agriculture', 'armed', 'tactical', 'bortac', 'cert', 'rescue', 'hazmat', 'air']);
 /** The service whose trousers rule a volunteer's dress (none for fire, rescue and the hills: slacks or turnout from the first). */
+/** The paid service whose rules say where a volunteer's rank is worn (collar brass for an American fire officer). */
+const VOL_PLACE = { fire: 'fire', wildland: 'fire', police: 'police', ambulance: 'ems' };
 const VOL_CUT = { police: 'police', ambulance: 'ems', redcross: 'civil', auxiliary: 'civil', cap: 'civil', mrc: 'civil' };
 /** Overalls and dungarees (kind 'work') that stay trousers where the same trade's uniform takes the skirt. */
 const OVERALLS = new Set(['railroad', 'merchantMarine']);
@@ -787,7 +789,9 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   // Detectives' ranks are plain-clothes posts: the CID suit, whatever the assignment.
   const plainRank = civil === 'police' && /^(detective|seniorDetective|detSergeant|detLieutenant|detCaptain|investigator|majorCrimes)$/.test(job?.acting?.levelId ?? job?.levelId ?? '');
   const posting = !vol && !last && civil && (job?.assignment?.id || plainRank) && !dress ? assignmentOutfit(job.assignment?.id ?? 'cid', { y, cc: state.character.countryId ?? 'US', female: state.character.gender === 'female', coat: cloth(state.character.countryId ?? 'US', null, y, civil).coat, service: civil }) : null;
-  const work = womensCut(vol ? volunteerDress(state, vol, y) : posting ?? (!last && !civil ? workOutfit(state, job) : null), {
+  // (The rank's title and the parade dress travel with the request: ui/VolunteerDress.js.)
+  const volReq = vol ? { title: VOL_SERVICES[vol.serviceId]?.ranks[vol.rankIndex]?.title ?? '', ...vol, ...(dress ? { dress: true } : {}) } : null;
+  const work = womensCut(vol ? volunteerDress(state, volReq, y) : posting ?? (!last && !civil ? workOutfit(state, job) : null), {
     female: state.character.gender === 'female', key: vol ? vol.serviceId : posting ? job?.assignment?.id ?? 'cid' : pid,
     service: vol ? VOL_CUT[vol.serviceId] ?? null : posting ? civil : 'civil', cc: vol ? vol.cc ?? state.character.countryId ?? 'US' : state.character.countryId ?? 'US', y, dress: dress && Boolean(vol || posting), volunteer: Boolean(vol),
   });
@@ -841,7 +845,7 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   try {
     badge = last ? (svc ? militaryInsignia(rankOf(svc).code, svc.nation ?? null, { branch: svc.branch, title: rankOf(svc).title }) : militaryInsignia(last.rankCode, last.nation ?? null, { branch: last.branch, title: last.rankTitle })) : jobInsignia(job.acting?.levelId ? { ...job, levelId: job.acting.levelId } : job, getProfession(job.professionId), state.character.countryId ?? 'US');
   } catch { badge = ''; }
-  if (vol) { try { badge = volunteerInsignia(vol.serviceId, vol.rankIndex, cc); } catch { badge = ''; } }
+  if (vol) { try { badge = volunteerInsignia(vol.serviceId, vol.rankIndex, cc, volReq.title); } catch { badge = ''; } }
   if (field && badge && (cc === 'US' ? y >= 1968 : y >= 1990)) badge = subdued(badge);
   // The WRNS wore their rank in light blue (the curl a diamond) until the 1990s, not the navy's gold.
   const wrns = last?.female && /Women's Royal (Australian )?(Naval|Canadian Naval|New Zealand Naval)? ?Service|Women's Royal Naval Service/.test(womensService(last.nation ?? 'US', last.branch, y)?.name ?? '');
@@ -849,9 +853,11 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   // Where rank is worn, by service, country and era (ui/RankPlacement.js): shoulder straps, sleeves,
   // cuffs, collar points, the chest tab of combat dress, the fire helmet; with the collar's own brass.
   const cutCollar = { high: 'stand', open: 'open', shirt: 'shirt' }[rd?.cut] ?? null;
-  const placement = rankPlacement({ cc: md?.capCc ?? cc, service: last ? (branch === 'guard' ? 'army' : branch ?? 'army') : civil ?? 'work', y, officer: Boolean(officer), flag: ['general', 'marshal'].includes(md?.band), field, dress, worn: /data-worn="(\w+)"/.exec(badge)?.[1] ?? null, chevron: CHEVRON.test(badge), collar: field ? 'field' : md?.spec?.collar ?? cutCollar ?? (civil ? 'shirt' : 'closed'), turnout: Boolean(c.turnout), vest: Boolean(c.vest), mdCuff: md?.rankAt === 'cuff' });
+  const placement = rankPlacement({ cc: md?.capCc ?? cc, service: last ? (branch === 'guard' ? 'army' : branch ?? 'army') : civil ?? (vol ? VOL_PLACE[vol.serviceId] : null) ?? 'work', y, officer: Boolean(officer), flag: ['general', 'marshal'].includes(md?.band), field, dress, worn: /data-worn="(\w+)"/.exec(badge)?.[1] ?? null, chevron: CHEVRON.test(badge), collar: field ? 'field' : md?.spec?.collar ?? cutCollar ?? (civil ? 'shirt' : 'closed'), turnout: Boolean(c.turnout), vest: Boolean(c.vest), mdCuff: md?.rankAt === 'cuff' });
   const straps = '';
-  const rankOn = (b) => (work?.rank === 'cuff' ? (b ? `${fitInto(b, 28.4, 82, 11.2, 7)}${fitInto(b, 80.4, 82, 11.2, 7)}` : '') : work?.rank === 'cap' ? (b ? fitInto(b, 50, 20, 20, 5) : '') : work && !work.rank ? ''
+  // A volunteer's work kit (a SAR jacket, a CERT vest, a patroller's parka) carries the rank as a tab on the chest; a helmet's colour stays on the helmet.
+  const volChest = Boolean(vol && work && !work.rank && !work.long && vol.serviceId !== 'fire' && badge && !/data-worn="helmet"/.test(badge));
+  const rankOn = (b) => (volChest ? (b ? `<g data-vol-rank="chest">${fitInto(b, 42.6, 51.6, 12.4, 8)}</g>` : '') : work?.rank === 'cuff' ? (b ? `${fitInto(b, 28.4, 82, 11.2, 7)}${fitInto(b, 80.4, 82, 11.2, 7)}` : '') : work?.rank === 'cap' ? (b ? fitInto(b, 50, 20, 20, 5) : '') : work && !work.rank ? ''
     : drawRank(b, placement, { coat: c.coat, metal: rd?.buttons ?? GOLD, arm: armHex, corpsBadge: corps?.badge ?? null, straps: !field, piping: armHex && !field && PIPED.includes(cc) && y >= 1902 ? armHex : null, hatLocal: wearer.hatLocal ?? null }));
   // The service badge (not rank) on the breast, or the cap plate on the cap.
   let sb = null;
