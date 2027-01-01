@@ -17,6 +17,7 @@
  */
 import { Random, clamp } from '../../core/Random.js';
 import { addHonor, yearlyCount, bumpYearly } from '../../core/State.js';
+import { isOrderKnight, isKnightBachelor } from '../world/HonoursRules.js';
 import { getProfession } from '../career/JobTrees.js';
 import { regimeHere } from '../world/Regimes.js';
 import { JUDGE_CASES, leaveBench } from './Judiciary.js';
@@ -65,8 +66,9 @@ function benchHonours(ctx) {
   if (!cj || (state.character.countryId ?? 'US') !== 'GB') return;
   const title = String(cj.job.title ?? cj.level?.title ?? '');
   const female = state.character.gender === 'female';
-  if (/High Court|Lord Justice|Lady Justice|Supreme Court|Lord of Appeal|Senator of the College|Lord Chief/i.test(title) && !state.honors.some((h) => h.id === 'judiciary.knighthood')) {
-    addHonor(state, { id: 'judiciary.knighthood', source: 'order', country: 'GB', name: female ? 'Dame Commander of the Order of the British Empire (DBE)' : 'Knight Bachelor', icon: '👑', ribbon: [['#c8102e', 2], ['#fff', 1], ['#c8102e', 2]], prestige: 30, precedence: 5, citation: `On appointment as ${title}.` });
+  // (A judge already knighted in an order of chivalry, or already a Knight Bachelor, is not knighted again: HonoursRules.js.)
+  if (/High Court|Lord Justice|Lady Justice|Supreme Court|Lord of Appeal|Senator of the College|Lord Chief/i.test(title) && !state.honors.some((h) => h.id === 'judiciary.knighthood') && (female || !(isOrderKnight(state) || isKnightBachelor(state)))) {
+    addHonor(state, { id: 'judiciary.knighthood', source: 'order', country: 'GB', name: female ? 'Dame Commander of the Order of the British Empire (DBE)' : 'Knight Bachelor', ...(female ? { order: 'Order of the British Empire', grade: 3, post: 'DBE' } : {}), icon: '👑', ribbon: [['#c8102e', 2], ['#fff', 1], ['#c8102e', 2]], prestige: 30, precedence: 5, citation: `On appointment as ${title}.` });
     state.character.style = { ...(state.character.style ?? {}), prefix: female ? 'Dame' : 'Sir' };
     ctx.log(`As is the custom for ${title.replace(/^the /i, '')}, you were ${female ? 'made a dame' : 'knighted'}.`, '👑', 'milestone');
   }

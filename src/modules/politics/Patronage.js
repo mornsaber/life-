@@ -18,6 +18,7 @@
  */
 import { OFFICES } from './Offices.js';
 import { award, tierName, tierPrefix } from '../world/Honours.js';
+import { mayBeKnightBachelor, honoursListName } from '../world/HonoursRules.js';
 import { ordersAt, honoursSystem } from '../world/HonoursOfTheDay.js';
 import { currentYear, yearlyCount, bumpYearly, randomName } from '../../core/State.js';
 import { clamp } from '../../core/Random.js';
@@ -154,8 +155,11 @@ export function leavingHonours(ctx, officeId, reason, years) {
   if (peer && (head || (level >= 4 && years >= 8)) && rng.chance(head ? 0.6 : 0.25) && !state.character.peerage) t = peer;
   const held = state.honors.filter((h) => h.source === 'order' && h.country === via).map((h) => tiers.findIndex((x) => x.id === h.tier));
   if (held.some((i) => i >= tiers.indexOf(t))) return;
+  // Knight Bachelor only for a man not already knighted (HonoursRules.js).
+  if (via === 'GB' && t.id === 'knight' && state.character.gender !== 'female' && !mayBeKnightBachelor(state)) return;
   ctx.log(`In recognition of your service as ${def.name}${reason === 'Resigned' ? ', on your resignation' : ''}:`, '🎗️', 'honor');
-  award(ctx, via, t, tiers);
+  // A member leaving the Commons at an election is on the Dissolution Honours.
+  award(ctx, via, t, tiers, undefined, via === 'GB' && officeId === 'gb_mp' ? { list: honoursListName(state, 'GB', { dissolution: true }) } : {});
 }
 
 export const PatronageModule = {

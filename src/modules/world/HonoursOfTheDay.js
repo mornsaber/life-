@@ -29,6 +29,10 @@
  *               Tuvalu still do. A new republic gave nothing until its first order: Kenya's
  *               Burning Spear (1966), Nigeria's Niger (1963), Ghana's Volta (1960), Sri Lanka's
  *               honours (stopped 1956, its own from 1986).
+ *   India       the Padma awards and Bharat Ratna were suspended by the Janata government (July
+ *               1977 to January 1980: no lists for 1978 or 1979) and again while the courts heard the
+ *               challenge to them (1992 to the Supreme Court's judgment of December 1995; no Padma
+ *               lists again until 1998, though the Bharat Ratna was given in 1997).
  *   Elsewhere   each order from its founding: Rising Sun (1875), Légion d'honneur (1802),
  *               Ordre national du Mérite (1963), Prussia's Red Eagle until 1918 and the
  *               Bundesverdienstkreuz from 1951, the Crown of Italy (1868–1946) and the Italian
@@ -119,6 +123,9 @@ const TIER_FROM = {
   MX: { premio: 1945, belisario: 1953 },
   PH: { merit: 1946, lakandula: 2003 },
 };
+/** Years a country's awards were suspended: [from, until, tiers still given in one year, that year]. */
+const SUSPENDED = { IN: [[1978, 1980], [1993, 1998, ['bharatratna'], 1997]] };
+export const honoursSuspended = (cc, y) => Boolean(SUSPENDED[cc]?.some(([a, b]) => y >= a && y < b));
 /** Whole orders, from their founding. */
 const ORDER_FROM = { TR: 1988, GL: 1989, HK: 1997, MO: 2001, CN: 1950, DE: 1951, IT: 1952, JP: 1875, KR: 1963, IN: 1954, NZ: 1996, ZA: 2002, CA: 1967, AU: 1975, IE: 9999 };
 
@@ -182,7 +189,8 @@ function ownOrders(cc, y) {
   const base = ORDERS[cc];
   if (!base?.tiers?.length || y < (ORDER_FROM[cc] ?? 0)) return null;
   const from = TIER_FROM[cc] ?? {};
-  const tiers = base.tiers.filter((t) => !(from[t.id] > y) && !(t.from > y) && !(t.until <= y));
+  const paused = SUSPENDED[cc]?.find(([a, b]) => y >= a && y < b);
+  const tiers = base.tiers.filter((t) => !(from[t.id] > y) && !(t.from > y) && !(t.until <= y) && !(paused && !(paused[2] ?? []).some((k) => k === t.id && y === paused[3])));
   return tiers.length ? { ...base, tiers } : null;
 }
 
@@ -273,7 +281,7 @@ const NONE_WHY = {
   CA: (y) => (y < 1967 ? 'Since the Nickle Resolution (1919) Canada asks for no British honours; the Order of Canada comes in 1967.' : null),
   ZA: () => 'South Africa stopped British honours in 1925; its own national orders come in 2002.',
   IE: () => 'The Irish state gives no honours.',
-  IN: () => 'India gave up British honours at independence; the Padma awards come in 1954.',
+  IN: (y) => (y >= 1978 && y < 1980 ? 'The Janata government has suspended the Padma awards and the Bharat Ratna (from July 1977); they return in 1980.' : y >= 1993 && y < 1998 ? 'The national awards are suspended while the courts hear the challenge to them; the Padma lists return in 1998.' : 'India gave up British honours at independence; the Padma awards come in 1954.'),
 };
 /** A new state between independence and its first order. */
 function noneYet(cc, y) {
