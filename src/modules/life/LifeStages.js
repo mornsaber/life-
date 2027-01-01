@@ -127,6 +127,81 @@ const CARDS = [
   C('mxMuertos', [8, 85], 'Día de Muertos', 'The ofrenda is going up: marigolds, candles, sugar skulls and photographs of those who have gone.', [O('build', '🕯️ Help build the ofrenda', 'You placed your grandmother\'s photo yourself.', { happiness: 4 }), O('cemetery', '🌼 Keep vigil at the cemetery', 'A night of candles, music and stories.', { happiness: 3 })], (s) => cc(s) === 'MX'),
   C('brCarnaval', [16, 70], 'Carnaval', 'Your neighbourhood samba school is rehearsing for Carnaval.', [O('parade', '🥁 Parade with them', 'Four days you won\'t forget, and feet that will.', { happiness: 6, fitness: 2 }), O('watch', '🎉 Watch from the street', 'You danced on the pavement until dawn.', { happiness: 4 })], (s, y) => cc(s) === 'BR' && y >= 1930),
 ];
+
+/* ---- Third choices and local wording for the cards seen most (a survey of simulated lives) ---- */
+const EXTRA = {
+  measles: [O('doctor', '🩺 Send for the doctor', 'The doctor came, looked grave and said to keep you dark and cool. You recovered.', { health: -5, stress: 1 })],
+  lost: [O('stall', '🧑‍🍳 Go to the nearest stallholder', 'The stallholder sat you on a crate and shouted for your parent until they came running.', { stress: 1, smarts: 1 })],
+  window: [O('pay', '🪙 Leave your pocket money on their step', 'You never owned up, but you paid. It felt almost right.', { stress: 1 })],
+  pet: [O('wait', '⏳ Wait until you\'re older', 'You were promised "when you\'re older". It came true, eventually.', {})],
+  comingOfAge: [O('wait', '⏳ Ask to wait a year', 'You were given another year of lessons, and took them seriously.', { smarts: 1 })],
+  party: [O('early', '🕙 Go, but leave early', 'You left before it got out of hand, and heard the rest on Monday.', { happiness: 2 })],
+  pilgrimage: [O('send', '🙏 Send an offering with someone who is going', 'A neighbour carried your offering and your prayers. It wasn\'t the same, but it was something.', { happiness: 2 })],
+  doubt: [O('read', '📖 Read and think it through alone', 'You read everything you could find, and came out believing something, if not quite the same thing.', { smarts: 2, stress: 1 })],
+  congregation: [O('quiet', '🤐 Keep your head down', 'You kept to your seat and out of it.', {})],
+  credit: [O('paper', '🗂️ Make sure your name is on everything from now on', 'From then on, every report went out with your name at the top.', { smarts: 1, stress: 1 })],
+  overtime: [O('half', '⏱️ Offer the Saturday morning only', 'You did the morning and were home for lunch. Nobody complained much.', { stress: 2, happiness: 1 })],
+  festival: [O('quiet', '🕯️ Keep it quietly at home this year', 'A smaller festival than most years, and a restful one.', { happiness: 2, stress: -2 })],
+};
+for (const [id, extra] of Object.entries(EXTRA)) CARDS.find((c) => c.id === id)?.options.push(...extra);
+
+const faithOf = (s) => {
+  const c = cc(s);
+  if (MUSLIM.includes(c)) return 'muslim';
+  if (['IN', 'NP'].includes(c)) return 'hindu';
+  if (['RU', 'UA', 'BY', 'GR', 'RS', 'BG', 'RO', 'GE'].includes(c)) return 'orthodox';
+  if (CATHOLIC.includes(c)) return 'catholic';
+  if (c === 'IL') return 'jewish';
+  if (['JP', 'CN', 'KR', 'VN', 'TH', 'TW', 'LK', 'MM', 'KH'].includes(c)) return 'eastern';
+  return 'protestant';
+};
+/** The great festival of the year, by country. */
+function festivalOf(s, y) {
+  const c = cc(s);
+  if (c === 'CN' || c === 'TW' || c === 'HK' || c === 'SG') return { name: 'Spring Festival', travel: c === 'CN' && y >= 1980 ? 'The Spring Festival rush: thirty hours standing on the train, and your mother\'s dumplings at the end of it.' : null };
+  if (c === 'VN') return { name: 'Tết' };
+  if (c === 'KR') return { name: 'Chuseok' };
+  if (c === 'JP') return { name: 'Obon', travel: y >= 1960 ? 'The Obon rush on the Shinkansen and the roads, and the family graves to tend at the end of it.' : null };
+  if (c === 'IL') return { name: 'Passover' };
+  if (c === 'NG') return { name: 'Christmas or Sallah, as your family keeps it' };
+  if (c === 'US' && y >= 1863) return { name: 'Thanksgiving' };
+  const f = faithOf(s);
+  if (f === 'muslim') return { name: 'Eid' };
+  if (f === 'hindu') return { name: 'Diwali' };
+  if (f === 'orthodox') return { name: 'Easter' };
+  if (f === 'eastern') return { name: 'New Year' };
+  return { name: 'Christmas' };
+}
+const FLAVOUR = {
+  festival: (s, y) => {
+    const f = festivalOf(s, y);
+    return { text: `${f.name} is coming, the great festival of the year, and the family is gathering.`, options: { travel: f.travel ?? (y < 1880 ? 'Days on the road, and your mother\'s cooking at the end of them.' : null) } };
+  },
+  pilgrimage: (s, y) => {
+    const f = faithOf(s);
+    const where = f === 'muslim' ? 'the Hajj to Mecca' : f === 'hindu' ? 'the journey to bathe at Varanasi' : f === 'catholic' ? (y >= 1860 ? 'the pilgrimage to Lourdes' : 'the pilgrimage to Rome') : f === 'orthodox' ? 'the pilgrimage to the Lavra monastery in Kyiv' : cc(s) === 'JP' ? 'the eighty-eight temples of Shikoku' : f === 'eastern' ? 'the pilgrimage to the great temple' : 'a pilgrimage to the holy places';
+    return { text: `You have saved for the journey of a lifetime: ${where}.` };
+  },
+  doubt: (s) => {
+    const f = faithOf(s);
+    const who = f === 'muslim' ? 'the imam' : f === 'catholic' || f === 'orthodox' ? 'the priest' : f === 'hindu' ? 'the family\'s pandit' : f === 'eastern' ? 'a monk at the temple' : f === 'jewish' ? 'the rabbi' : 'your minister';
+    return { labels: { talk: `🗣️ Talk to ${who}` } };
+  },
+  comingOfAge: (s, y) => {
+    const f = faithOf(s);
+    if (f === 'jewish' || (cc(s) === 'US' && y >= 1922 && s.character.faith === 'jewish')) return { title: 'Bar or Bat Mitzvah', text: 'You\'re to read from the Torah in front of the whole congregation, and there are months of lessons first.' };
+    if (f === 'catholic' || f === 'protestant' || f === 'orthodox') return { title: 'Confirmation', text: f === 'orthodox' ? 'The priest wants to see you at confession and the long services before your first adult Easter.' : 'Confirmation is coming: classes with the priest first, then the bishop\'s hand on your head.' };
+    return null;
+  },
+};
+/** A card as it reads here and now. */
+function cardFor(state, card) {
+  const f = FLAVOUR[card.id]?.(state, yearNow(state));
+  if (!f) return { title: card.title, text: card.text, options: card.options.map(({ id, label }) => ({ id, label })) };
+  return { title: f.title ?? card.title, text: f.text ?? card.text, options: card.options.map(({ id, label }) => ({ id, label: f.labels?.[id] ?? label })) };
+}
+/** An option's outcome text as it reads here and now. */
+const outcomeFor = (state, card, o) => FLAVOUR[card.id]?.(state, yearNow(state))?.options?.[o.id] ?? o.text;
 const BY_ID = Object.fromEntries(CARDS.map((c) => [c.id, c]));
 
 /** How often a card comes, by age: the quiet years get more. */
@@ -158,7 +233,7 @@ export const LifeStagesModule = {
     const card = rng.pick(list);
     state.stages ??= { seen: {} };
     state.stages.seen[card.id] = state.character.age;
-    ctx.prompt({ type: 'stages.card', icon: '📖', title: card.title, text: card.text, options: card.options.map(({ id, label }) => ({ id, label })), data: { id: card.id } });
+    ctx.prompt({ type: 'stages.card', icon: '📖', ...cardFor(state, card), data: { id: card.id } });
   },
   actions: {},
   resolvers: {
@@ -172,7 +247,7 @@ export const LifeStagesModule = {
         ctx.state.stages ??= { seen: {} };
         ctx.state.stages.later = [...(ctx.state.stages.later ?? []), { due: ctx.state.character.age + o.later.years, text: o.later.text, fx: o.later.fx }];
       }
-      return ctx.log(o.text, '📖', (o.fx.happiness ?? 0) < 0 || (o.fx.health ?? 0) < -3 ? 'warn' : 'info');
+      return ctx.log(outcomeFor(ctx.state, card, o), '📖', (o.fx.happiness ?? 0) < 0 || (o.fx.health ?? 0) < -3 ? 'warn' : 'info');
     },
   },
 };

@@ -11,6 +11,7 @@
  */
 import { eraSum, wageScale } from '../economy/EraEconomy.js';
 import { yearNow } from '../world/Eras.js';
+import { ccOf, yearOf, homePhone, familyCar } from '../life/PromptFlavour.js';
 import { yearlyCount, isIncarcerated, netWorth } from '../../core/State.js';
 import { living, ageOf, partnerOf, clampRel } from './People.js';
 import { makePerson } from './PeopleEngine.js';
@@ -138,10 +139,19 @@ function connectionTick(ctx) {
   } else if (close >= 3) ctx.stat('happiness', 2);
 }
 
+/** Who you'd put a friend in crisis through to (Samaritans from 1953; America's 988 from 2022). */
+const crisisLine = (state) => {
+  const c = ccOf(state), y = yearOf(state);
+  if (c === 'US') return y >= 2022 ? '988' : y >= 1970 ? 'a crisis hotline' : 'the family doctor';
+  if (['GB', 'IE'].includes(c) && y >= 1953) return 'the Samaritans';
+  if (c === 'AU' && y >= 1963) return 'Lifeline';
+  if (c === 'CA' && y >= 1970) return 'a crisis line';
+  return y >= 1990 ? 'a helpline' : 'a doctor';
+};
 const HELP = [
   { id: 'loan', icon: '💵', title: 'A Friend Needs Money', text: (f, d) => `${f.firstName} lost their job and asks to borrow $${d.amount.toLocaleString()} for rent.` },
-  { id: 'crisis', icon: '📞', title: 'A 2 A.M. Call', text: (f) => `${f.firstName} calls in the middle of the night. They're not okay, and they don't know who else to call.` },
-  { id: 'moving', icon: '📦', title: 'Moving Day', text: (f) => `${f.firstName} is moving and needs a hand with the heavy stuff this weekend.` },
+  { id: 'crisis', icon: '📞', title: 'A 2 A.M. Call', text: (f) => `${f.firstName} calls in the middle of the night. They're not okay, and they don't know who else to call.`, phone: true },
+  { id: 'moving', icon: '📦', title: 'Moving Day', text: (f, d, y = 2026) => `${f.firstName} is moving and needs a hand with the heavy stuff ${y < 1920 ? 'on Saturday: a borrowed cart, and everything they own' : y < 1960 ? 'on Saturday: a borrowed van, and the piano' : 'this weekend'}.` },
   { id: 'sick', icon: '🏥', title: 'Bad News', text: (f) => `${f.firstName} was diagnosed with cancer and starts chemo next month.` },
   { id: 'wedding', icon: '💐', title: 'Wedding Party', text: (f, d, y = 2026) => `${f.firstName} is getting married and wants you in the wedding party (${y >= 1980 ? `travel, outfit and the bachelor/bachelorette weekend: ≈${eraSum(1500)}` : 'the journey, a new outfit and a wedding present'}).` },
 ];
@@ -152,13 +162,13 @@ function helpTick(ctx) {
   const pool = friendsOf(state).filter((f) => f.relationship >= 35 && ageOf(state, f) >= 16);
   if (!pool.length || !rng.chance(0.08)) return;
   const friend = rng.pick(pool);
-  const kinds = HELP.filter((h) => (h.id !== 'loan' || ageOf(state, friend) >= 21) && (h.id !== 'sick' || ageOf(state, friend) >= 30) && (h.id !== 'wedding' || ageOf(state, friend) <= 45));
+  const kinds = HELP.filter((h) => (!h.phone || homePhone(state)) && (h.id !== 'loan' || ageOf(state, friend) >= 21) && (h.id !== 'sick' || ageOf(state, friend) >= 30) && (h.id !== 'wedding' || ageOf(state, friend) <= 45));
   const kind = rng.pick(kinds);
   const data = { personId: friend.id, kind: kind.id, amount: kind.id === 'loan' ? rng.int(10, 60) * 100 : 0 };
   const options = {
     loan: [{ id: 'help', label: `🤝 Lend $${data.amount.toLocaleString()}`, hint: 'Maybe you\'ll see it again' }, { id: 'gift', label: '🎁 Give $500, no strings' }, { id: 'no', label: '🙅 Say no' }],
-    crisis: [{ id: 'help', label: '🚗 Drive over and stay with them', hint: 'Exhausting, but it matters' }, { id: 'refer', label: '☎️ Stay on the phone and connect them with 988' }, { id: 'no', label: '😴 Let it go to voicemail' }],
-    moving: [{ id: 'help', label: '💪 Show up with gloves on' }, { id: 'gift', label: '🚚 Pay for movers ($500)' }, { id: 'no', label: '🙅 You\'re busy that weekend' }],
+    crisis: [{ id: 'help', label: familyCar(state) ? '🚗 Drive over and stay with them' : '🏃 Go to them and stay the night', hint: 'Exhausting, but it matters' }, { id: 'refer', label: `☎️ Stay on the phone and connect them with ${crisisLine(state)}` }, { id: 'no', label: yearNow(state) >= 1985 ? '😴 Let it go to voicemail' : '😴 Let it ring' }],
+    moving: [{ id: 'help', label: '💪 Show up with gloves on' }, { id: 'gift', label: yearNow(state) < 1920 ? '🐴 Pay for a carter and his horse ($500)' : '🚚 Pay for movers ($500)' }, { id: 'no', label: '🙅 You\'re busy that weekend' }],
     sick: [{ id: 'help', label: '🫶 Drive them to treatments' }, { id: 'refer', label: '💌 Send a card and a meal train' }, { id: 'no', label: '😶 Keep your distance' }],
     wedding: [{ id: 'help', label: '🥂 Of course — I\'m in', hint: `≈${eraSum(1500)}` }, { id: 'no', label: '🙅 Decline (just attend)' }],
   }[kind.id];
@@ -259,7 +269,7 @@ export const Friends = {
       }
       if (optionId === 'refer') {
         bump(data.kind === 'crisis' ? 6 : 4);
-        return ctx.log(data.kind === 'crisis' ? `You stayed on the line until ${f.firstName} was talking to a 988 counselor.` : `You organized a meal train for ${f.firstName}.`, data.kind === 'crisis' ? '☎️' : '💌', 'good');
+        return ctx.log(data.kind === 'crisis' ? `You stayed on the line until ${f.firstName} was talking to ${crisisLine(state)}.` : `You organized a meal train for ${f.firstName}.`, data.kind === 'crisis' ? '☎️' : '💌', 'good');
       }
       bump(rng.int(10, 15));
       if (data.kind === 'crisis') ctx.stat('stress', 4);

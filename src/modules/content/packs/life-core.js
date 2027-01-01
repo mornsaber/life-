@@ -71,7 +71,7 @@ export default {
     ] },
 
     /* ---------------- Adult life ---------------- */
-    { id: 'lottery', title: 'Lottery Fever', when: { age: [18, 120] }, text: 'The jackpot is $640 million. Everyone at work is buying tickets.', options: [
+    { id: 'lottery', title: 'Lottery Fever', when: { age: [18, 120], year: [1990, null] }, text: 'The jackpot is $640 million. Everyone at work is buying tickets.', options: [
       { id: 'buy', label: '🎟️ Buy $20 of tickets', run: (ctx) => {
         if (!ctx.spend(20, 'Lottery tickets', { credit: true })) return 'Card declined. Not even for a lottery ticket.';
         const roll = ctx.rng.next();
@@ -80,14 +80,16 @@ export default {
         if (roll < 0.06) { const won = Math.max(1, Math.round(100 * wageScale(ctx.state))); ctx.earn(won, 'Lottery prize'); return `You won $${won.toLocaleString()}. You'll take it.`; }
         return 'Not even close.';
       } },
+      { id: 'pool', label: '🤝 Go in on the office pool, $5 a share', spend: 5, reason: 'Lottery pool', check: { chance: 0.01 }, pass: { earn: 2000, source: 'Lottery pool share', stat: { happiness: 5 }, log: 'The office pool hit four numbers. Your share: ${earned}.' }, fail: { stat: { happiness: 1 }, log: 'The pool won nothing. Everyone agreed to go again next week.' } },
       { id: 'skip', label: '🙄 Keep your $20', log: 'You did the math. Nobody thanked you for it.' },
     ] },
     { id: 'fenderBender', title: 'Sued After a Fender Bender', when: { age: [17, 120] }, text: 'The other driver from a minor parking-lot accident is suing you for "chronic neck pain."', options: [
       { id: 'settle', label: '🤝 Let your insurer settle', spend: 1000, reason: 'Insurance deductible', log: 'Your insurer settled. You paid the $1,000 deductible and your premiums went up.' },
       { id: 'fight', label: '⚖️ Fight it in court ($4,000 legal fees)', spend: 4000, reason: 'Legal fees', check: { chance: 0.65 }, pass: { stat: { happiness: 4 }, log: 'Surveillance showed him moving furniture. Case dismissed.' }, fail: { spend: 15000, reason: 'Civil judgment', stat: { happiness: -6 }, log: 'The court sided with him. $15,000 judgment.' } },
     ] },
-    { id: 'slipFall', title: 'Wet Floor', when: { age: [18, 120] }, text: 'You slipped on an unmarked wet floor at a big-box store and hurt your wrist.', options: [
+    { id: 'slipFall', title: 'Wet Floor', when: { age: [18, 120], year: [1990, null] }, text: 'You slipped on an unmarked wet floor at a big-box store and hurt your wrist.', options: [
       { id: 'sue', label: '⚖️ Hire a lawyer', check: { chance: 0.55 }, pass: { earn: 18000, source: 'Personal-injury settlement', log: 'The store settled for $18,000 (after your lawyer\'s third).' }, fail: { stat: { stress: 6 }, log: 'Their cameras showed a sign. You got nothing.' } },
+      { id: 'claim', label: '📝 Fill in the store\'s incident form and ask for a goodwill payment', check: { chance: 0.6 }, pass: { earn: 500, source: 'Goodwill payment', log: 'The store sent a letter of apology and ${earned} for your trouble.' }, fail: { log: 'The store sent a letter of apology, and nothing else.' } },
       { id: 'let', label: '🤷 Let it go', stat: { health: -2 }, log: 'Your wrist healed in a month.' },
     ] },
     { id: 'viral', title: 'Going Viral', when: { age: [14, 120] }, text: 'A video you posted is suddenly at 8 million views.', options: [
@@ -110,17 +112,20 @@ export default {
     ] },
     { id: 'contest', title: 'Contest Win', icon: '🏆', kind: 'good', when: { age: [12, 120], free: false }, run: { earn: [250, 3000], source: 'Contest prize', stat: { happiness: 5 }, log: ['You won a radio call-in contest.', 'You won a photography contest.', 'You won the chili cook-off.', 'You won a pub trivia jackpot.', 'You won a short-story contest.'] } },
     { id: 'celebrity', title: 'Celebrity Sighting', icon: '⭐', when: { age: [12, 120] }, run: { stat: { happiness: 4 }, log: ['You ended up next to a famous actor at a coffee shop. They were nice.', 'A pop star held the door for you. You didn\'t recover all day.', 'You shared a lift with an astronaut. They were shorter than you expected.'] } },
-    { id: 'marathon', title: 'Marathon', when: { age: [18, 75], stat: { fitness: [55, 100] } }, text: 'A friend dares you to run the city marathon.', options: [
+    { id: 'marathon', title: 'Marathon', when: { age: [18, 75], stat: { fitness: [55, 100] }, year: [1970, null] }, text: 'A friend dares you to run the city marathon.', options: [
       { id: 'run', label: '🏃 Train and run it', check: { stat: 'fitness', difficulty: 70 }, pass: { stat: { fitness: 5, happiness: 8 }, skill: { athletics: 6 }, log: 'You finished in 4:12 and cried at the finish line.' }, fail: { stat: { health: -4, happiness: -2 }, skill: { athletics: 3 }, log: 'Mile 19 broke you. You walked it in.' } },
+      { id: 'half', label: '🏃 Run the half marathon instead', stat: { fitness: 3, happiness: 4 }, skill: { athletics: 3 }, log: 'You ran the half, finished strong and were glad you had.' },
       { id: 'cheer', label: '📣 Cheer from mile 20', stat: { happiness: 2 }, log: 'Your sign said "Run like you stole something."' },
     ] },
-    { id: 'stranger', title: 'Stranger in Need', when: { age: [16, 120] }, text: 'A woman\'s car is broken down on the shoulder in the rain, kids in the back.', options: [
+    { id: 'stranger', title: 'Stranger in Need', when: { age: [16, 120], year: [1930, null] }, text: 'A woman\'s car is broken down on the shoulder in the rain, kids in the back.', options: [
       { id: 'help', label: '🛞 Pull over and help', stat: { happiness: 5 }, skill: { mechanics: 2 }, rep: { neighbourhood: 2 }, check: { chance: 0.9 }, pass: { log: 'You changed her tire in the rain. She hugged you.' }, fail: { log: 'Her husband turned out to own a business — he offered you a job lead.' } },
+      { id: 'wait', label: '☂️ Stop and wait with her until help comes', stat: { happiness: 3 }, rep: { neighbourhood: 1 }, log: 'You stood in the rain with her until the tow truck came. The kids waved as they left.' },
       { id: 'call', label: '📞 Call it in and keep driving', log: 'The police were there in ten minutes.' },
     ] },
     { id: 'dogBite', title: 'Dog Bite', icon: '🐕', kind: 'warn', when: { age: [4, 120] }, run: { stat: { health: -5 }, spend: 400, reason: 'Urgent care', log: 'A neighbour\'s dog bit your calf. Six stitches.' } },
-    { id: 'friendLoan', title: 'A Friend Needs Money', when: { age: [22, 120] }, text: 'Your college friend needs $5,000 to cover rent after a layoff.', options: [
+    { id: 'friendLoan', title: 'A Friend Needs Money', when: { age: [22, 120] }, text: 'An old friend needs $5,000 to cover the rent after losing work.', options: [
       { id: 'lend', label: '🤝 Lend it', run: (ctx) => { if (!ctx.spend(ctx.today(5000), 'Loan to a friend', { credit: true })) return 'You didn\'t have $5,000 to lend, even on credit.'; if (ctx.rng.chance(0.55)) { ctx.state.finances.cash += 5000; return 'They paid you back within a year, with a bottle of something good.'; } ctx.stat('happiness', -4); return 'They never paid it back. The friendship cooled.'; } },
+      { id: 'part', label: '🤏 Lend half, and say it\'s what you can spare', run: (ctx) => { if (!ctx.spend(ctx.today(2500), 'Loan to a friend', { credit: true })) return 'You didn\'t have even half of it to lend.'; if (ctx.rng.chance(0.7)) { ctx.state.finances.cash += ctx.today(2500); return 'They found the rest elsewhere, and paid you back by the spring.'; } ctx.stat('happiness', -2); return 'You never saw the money again, but you\'d only lent what you could lose.'; } },
       { id: 'no', label: '🙅 Say no kindly', stat: { happiness: -2 }, log: 'They understood. Mostly.' },
     ] },
   ],

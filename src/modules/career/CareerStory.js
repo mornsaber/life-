@@ -306,6 +306,20 @@ export function crisisOdds(state, way) {
   return clamp(0.35 + way.edge + skillOf(state, way.skill) / 160 + ((job.performance ?? 55) - 55) / 200 - (job.burnout ?? 0) / 400, 0.1, 0.92);
 }
 
+/**
+ * What a general crisis at work looked like, by era (picked by age, so no extra dice): the ledger
+ * and the lost consignment, the telephone and the wrong order, the system down in the busy week.
+ */
+function generalCrisis(state) {
+  const y = yearNow(state), a = state.character.age;
+  const at = (xs) => xs[a % xs.length];
+  const tail = ' It\'s your area, and everyone is waiting to see what you do.';
+  if (y < 1900) return at(['The ledgers don\'t balance, and the partners want to know why by Saturday.', 'A consignment has gone astray between the railway and the warehouse.', 'An order went out short, and the customer has come in person to complain.']) + tail;
+  if (y < 1960) return at(['An order went out wrong, and the customer is on the telephone to the manager.', 'The books don\'t balance at the quarter, and the auditors arrive on Monday.', 'A shipment has been held at the docks, and the contract has a penalty clause.']) + tail;
+  if (y < 1995) return at(['A big order went out wrong, and the customer is threatening to go elsewhere.', 'The figures in the report to head office were wrong, and it went out under your department\'s name.', 'A supplier has let you down in the busiest month of the year.']) + tail;
+  return at(['The system went down in the busiest week of the year.', 'A mistake in a report went out to the client under your team\'s name.', 'A supplier has failed, and the launch date is in ten days.']) + tail;
+}
+
 function maybeCrisis(ctx, rng) {
   const { state } = ctx;
   const job = state.career.job;
@@ -316,7 +330,7 @@ function maybeCrisis(ctx, rng) {
   const c = CRISES[kind] ?? CRISES.general;
   state.career.lastCrisis = state.character.age;
   ctx.prompt({
-    type: 'careerStory.crisis', icon: c.icon, title: c.title, text: c.text,
+    type: 'careerStory.crisis', icon: c.icon, title: c.title, text: kind === 'general' || !CRISES[kind] ? generalCrisis(state) : c.text,
     options: c.ways.map((w) => ({ id: w.id, label: `${w.label}${w.skill ? ` · ${Math.round(crisisOdds(state, w) * 100)}%` : ''}`, hint: w.skill ? `Uses your ${w.skill.replace(/([A-Z])/g, ' $1').toLowerCase()}` : 'Safe, at a small cost' })),
     data: { kind },
   });
