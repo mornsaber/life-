@@ -1070,6 +1070,15 @@ img.flag { object-fit: cover; }
 .avatar-figure { line-height: 1; }
 .avatar-in-uniform { padding: 0; overflow: visible; }
 .avatar-in-uniform .avatar-uniform { display: block; width: 100%; height: 100%; border-radius: 10px; overflow: hidden; background: linear-gradient(180deg, #cfe3f2 0%, #a9c4d8 100%); }
+/* The drawn figure in its own clothes (ui/Civilian.js): the avatar, the people list, the family tree. */
+.avatar-in-uniform .avatar-figure-svg, .tomb-portrait .avatar-figure-svg { display: block; width: 100%; height: 100%; border-radius: 10px; overflow: hidden; background: linear-gradient(180deg, #e8dfcf 0%, #cdbfa6 100%); }
+.tomb-portrait .avatar-figure-svg { border-radius: 0; }
+.person-icon .person-fig { display: block; width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(180deg, #e8dfcf, #cdbfa6); }
+.ft-face { display: block; width: 36px; height: 36px; margin: 0 auto 2px; border-radius: 50%; overflow: hidden; background: linear-gradient(180deg, #e8dfcf, #cdbfa6); }
+.ft-node.gone .ft-face { filter: grayscale(.8); }
+.ft-portrait { float: right; width: 96px; height: 96px; margin: 0 0 .5rem .75rem; border-radius: 12px; background: linear-gradient(180deg, #e8dfcf, #cdbfa6); }
+.wardrobe-figure { float: right; margin: 0 0 .5rem .75rem; }
+@media (max-width: 560px) { .person-icon .person-fig { width: 28px; height: 28px; } }
 .avatar-hat, .avatar-badge { position: absolute; font-size: 18px; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
 .avatar-hat { top: -9px; left: -7px; transform: rotate(-12deg); }
 .avatar-badge { bottom: -7px; right: -7px; }

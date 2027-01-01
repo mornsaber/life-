@@ -3,6 +3,7 @@ import { card, kv, button, esc, money } from '../Components.js';
 import { plateNow, rationLine, treatsNow, treatCost } from '../../modules/life/FoodOfTheDay.js';
 import { dressNow, garmentsNow, smartness, smartWord } from '../../modules/life/DressOfTheDay.js';
 import { shoppingCard } from './ShoppingCard.js';
+import { civilianSvg, figuresOn } from '../Civilian.js';
 
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
@@ -21,7 +22,9 @@ function wardrobeCard(state) {
   const d = dressNow(state);
   const n = smartness(state);
   const items = garmentsNow(state);
-  const body = `${kv([
+  let fig = '';
+  try { fig = figuresOn() && !state.legal?.incarceration ? `<div class="wardrobe-figure">${civilianSvg(state, { small: true })}</div>` : ''; } catch { fig = ''; }
+  const body = `${fig}${kv([
     ['👕 You wear', esc(cap(d.everyday))],
     d.hat ? ['🎩 Outdoors', `${esc(cap(d.hat))}: everyone wears a hat`] : null,
     d.fashion ? ['✨ In fashion', esc(cap(d.fashion))] : null,

@@ -15,6 +15,8 @@ import { COUNTRIES } from '../../modules/world/Countries.js';
 import { buildFamilyTree, familyTreeSize } from '../../modules/people/FamilyTree.js';
 import { armsOf } from '../../modules/world/Heraldry.js';
 import { armsSvg } from '../Arms.js';
+import { personPortrait, civilianPortrait, figuresOn } from '../Civilian.js';
+import { people } from '../../modules/people/People.js';
 
 export const TREE_CAPS = { lineage: 5, row: 8, grandkids: 4 };
 const TAB = 'people';
@@ -30,12 +32,24 @@ const marks = (n) => [
   n.ended === 'divorced' ? '<span class="ft-tag">divorced</span>' : n.ended === 'widowed' ? '<span class="ft-tag">widowed</span>' : '',
 ].join('');
 
+/** Their face, for someone in your life (the dead as they were at the end), or ''. */
+function faceOf(state, n, cls = 'ft-face') {
+  if (!state || !figuresOn()) return '';
+  if (n.you) { const svg = civilianPortrait(state); return svg ? `<span class="${cls}">${svg}</span>` : ''; }
+  const p = people(state).find((x) => x.id === n.id);
+  if (!p) return '';
+  const now = state.character.birthYear + state.character.age;
+  const age = p.alive ? null : p.diedAge ?? n.age ?? null;
+  const y = p.alive ? now : n.died ?? (age != null && n.born != null ? n.born + age : now);
+  return personPortrait(state, p, { y, age, cls });
+}
+
 /** One person: a tap target. */
-function nodeHtml(n, flags) {
+function nodeHtml(n, flags, state = null) {
   flags[n.country] ??= flagImg(n.country) || '';
   const cls = ['ft-node', n.played ? 'played' : '', n.you ? 'you' : '', n.alive ? '' : 'gone'].filter(Boolean).join(' ');
   return `<button class="${cls}" data-action="ui.sub" data-arg="${esc(subArg(TAB, ROW_ID, n.id))}" aria-label="${esc(`${n.name}, ${n.relation}`)}">
-    <span class="ft-name">${flags[n.country]} ${esc(n.you ? n.name : n.plain ?? n.name)}${n.alive ? '' : ' 🕯️'}</span>
+    ${faceOf(state, n)}<span class="ft-name">${flags[n.country]} ${esc(n.you ? n.name : n.plain ?? n.name)}${n.alive ? '' : ' 🕯️'}</span>
     <small class="ft-rel">${esc(n.relation)}${n.married ? ` · ⚭ ${n.married}` : ''}</small>
     <small class="ft-years">${esc(years(n))}</small>
     ${n.occupation ? `<small class="ft-job">${esc(n.occupation)}</small>` : ''}
@@ -54,19 +68,19 @@ export function familyTreeHtml(state, { all = false } = {}) {
   const lin = all ? t.lineage : t.lineage.slice(-TREE_CAPS.lineage);
   const earlier = t.lineage.length - lin.length;
   const line = t.lineage.length > 1 ? `<h4 class="sub">The line of lives you played</h4>
-    <div class="ft-row ft-line">${earlier ? more(earlier, earlier === 1 ? 'earlier life' : 'earlier lives') : ''}${lin.map((n) => nodeHtml(n, flags)).join('<span class="ft-arrow" aria-hidden="true">→</span>')}</div>` : '';
+    <div class="ft-row ft-line">${earlier ? more(earlier, earlier === 1 ? 'earlier life' : 'earlier lives') : ''}${lin.map((n) => nodeHtml(n, flags, state)).join('<span class="ft-arrow" aria-hidden="true">→</span>')}</div>` : '';
   const rows = t.rows.map((r) => {
     if (r.id === 'kids') {
       const shown = cap(r.people, TREE_CAPS.row);
       const branches = shown.map((k) => {
         const gks = cap(k.kids ?? [], TREE_CAPS.grandkids);
         const hiddenGk = (k.kids?.length ?? 0) - gks.length;
-        return `<div class="ft-branch">${nodeHtml(k, flags)}${k.otherParent && k.halfLine ? `<small class="ft-with">with ${esc(k.otherParent.name)}</small>` : ''}${gks.length ? `<div class="ft-sub">${gks.map((g) => nodeHtml(g, flags)).join('')}${more(hiddenGk, 'grandchildren')}</div>` : ''}</div>`;
+        return `<div class="ft-branch">${nodeHtml(k, flags, state)}${k.otherParent && k.halfLine ? `<small class="ft-with">with ${esc(k.otherParent.name)}</small>` : ''}${gks.length ? `<div class="ft-sub">${gks.map((g) => nodeHtml(g, flags, state)).join('')}${more(hiddenGk, 'grandchildren')}</div>` : ''}</div>`;
       }).join('');
       return `<h4 class="sub">${esc(r.label)}</h4><div class="ft-row ft-branches">${branches}${more(r.people.length - shown.length, 'children')}</div>`;
     }
     const shown = cap(r.people, TREE_CAPS.row);
-    return `<h4 class="sub">${esc(r.label)}</h4><div class="ft-row">${shown.map((n) => nodeHtml(n, flags)).join('')}${more(r.people.length - shown.length, 'relatives')}</div>`;
+    return `<h4 class="sub">${esc(r.label)}</h4><div class="ft-row">${shown.map((n) => nodeHtml(n, flags, state)).join('')}${more(r.people.length - shown.length, 'relatives')}</div>`;
   }).join('<div class="ft-link" aria-hidden="true"></div>');
   const legend = '<p class="fine">▶ a life you played · 🛡️ bore arms · 🕯️ died · tap anyone for more. Half-siblings share one parent; step-relations came by marriage.</p>';
   return `<div class="ftree">${line}${rows}</div>${legend}`;
@@ -131,5 +145,6 @@ function personDetail(state, n, t) {
   ]);
   const facts = n.facts?.length ? `<ul class="history">${n.facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : '';
   const also = ancestor ? `<p class="fine">${rel(ancestor)} in the line of lives you played.</p>` : '';
-  return `${shield}${body}${facts}${also}`;
+  const face = faceOf(state, n, 'ft-portrait');
+  return `${face}${shield}${body}${facts}${also}`;
 }

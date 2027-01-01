@@ -72,6 +72,7 @@ import { petsOf, SPECIES } from '../../modules/people/Pets.js';
 import { familyDepthCards } from './FamilyDepthView.js';
 import { carrierOf, ivfCost, surrogacyLaw, surrogacyCost, ADOPTION } from '../../modules/people/Fertility.js';
 import { toned, personTone } from '../../modules/people/SkinTone.js';
+import { personPortrait, figuresOn } from '../Civilian.js';
 import { familyPrestige, prestigeTier } from '../../modules/people/FamilyLegacy.js';
 import { TEMPERAMENTS, epithetOf, standing, memoirEligibility } from '../../modules/people/Remembered.js';
 import { flagImg } from '../Flags.js';
@@ -87,6 +88,9 @@ import { hasTech, eraYear, yearNow, dcExists, periodText } from '../../modules/w
 const ICON = { mother: '👩', father: '👨', sibling: '🧑', partner: '💘', fiance: '💍', spouse: '💑', ex: '💔', child: '🧒', friend: '🤝' };
 /** A person's face: their relation's icon, or one for their age and gender, in their skin tone. */
 function personIcon(state, p) {
+  // Drawn, in their clothes of the day (a small memoised <img>); the emoji when the setting says so.
+  const drawn = figuresOn() ? personPortrait(state, p) : '';
+  if (drawn) return drawn;
   const icon = ICON[p.relation];
   const face = (() => {
     if (icon && !['🧑', '🧒', '👩', '👨'].includes(icon)) return icon;

@@ -11,6 +11,7 @@
  *     headLocal, hatLocal  the head's and cap's transforms inside the body's: the head keeps its size
  *     belly(coat)      a heavy figure's belly or a pregnancy, in the coat's cloth
  *     dy               how far the head sits below the usual (a short figure, a stoop)
+ *   veil             a colour: cover the hair in it (the dress calls for it: a chador, an abaya)
  *   regulated: 'military' | 'navy' | 'police' | 'fire' | 'work' (a work uniform) | null (own clothes)
  *
  * Coordinates are the figure's 120×160 box: the head a circle of radius 11 at (60, 30); the cap
@@ -96,6 +97,8 @@ const MEN = {
   topknot: (c) => [`<rect x="58.4" y="12.4" width="3.2" height="8.6" rx="1.5" fill="${c}"/>`, P('M49.2 29.5 Q48.6 22 52 20.6 L53.4 22.4 Q50.8 24.6 50.6 29.6 Z', c) + P('M70.8 29.5 Q71.4 22 68 20.6 L66.6 22.4 Q69.2 24.6 69.4 29.6 Z', c)],
   receding: (c) => ['', P('M49.2 29.5 Q48.6 21.4 52.8 20.2 Q56.4 22.6 60 21.8 Q63.6 22.6 67.2 20.2 Q71.4 21.4 70.8 29.5 L69.6 27.6 Q69.2 24.4 66.6 24 Q60 24.8 53.4 24 Q50.8 24.4 50.4 27.6 Z', c)],
   thinning: (c) => ['', P(SHORT, c, ' fill-opacity=".38"') + P('M49.2 29.5 Q48.8 24 51 22.4 L53 23.6 Q51 25.6 50.6 29.6 Z M70.8 29.5 Q71.2 24 69 22.4 L67 23.6 Q69 25.6 69.4 29.6 Z', c)],
+  // A baby's first hair: a few wisps.
+  baby: (c) => ['', line('M55 20.6 Q57 18.4 59 20 M59.6 19.6 Q61.4 17.6 63.4 19.8 M63.6 20.4 Q65.6 19.4 66.6 21.4', c, 0.8, 0.9)],
   horseshoe: (c) => ['', P('M48.8 31 Q48.4 25 50.6 23.4 L51.6 24.6 Q50.6 27 50.8 31 Z M71.2 31 Q71.6 25 69.4 23.4 L68.4 24.6 Q69.4 27 69.2 31 Z', c)],
 };
 
@@ -122,6 +125,9 @@ const WOMEN = {
   puff: (c) => [`<circle cx="60" cy="15.4" r="6.4" fill="${c}"/>${curls(c, [[56, 11], [60, 9.6], [64, 11]], 1.2)}`, P(SWEPT, c) + curls(c, HAIRLINE, 0.9)],
   braids: (c) => [P(falls(57), c) + [48, 50, 52, 68, 70, 72].map((x) => line(`M${x} 34 V54`, dark(c), 0.6, 0.55)).join(''), P(CENTRE_LONG, c) + [51, 54, 66, 69].map((x) => line(`M${x} ${x < 60 ? 24.6 : 24.6} L${x < 60 ? x - 1 : x + 1} 34`, dark(c), 0.5, 0.45)).join('')],
   locs: (c) => MEN.locs(c),
+  baby: (c) => MEN.baby(c),
+  // A girl's hair worn down, tied with a ribbon (children before the 1920s).
+  ribbon: (c) => [P(falls(50), c), P(CENTRE_LONG, c) + '<path d="M64.6 19.6 L68.8 16.8 L69 21.6 Z M64.6 19.6 L67.6 23.8 L63.8 22.8 Z" fill="#c0392b"/>'],
   cornrowBun: (c) => [LOW_BUN(c), P(SWEPT, c) + [53, 56.5, 60, 63.5, 67].map((x) => line(`M${x} ${x === 60 ? 20 : 21} Q${x + (x < 60 ? 0.6 : x > 60 ? -0.6 : 0)} 23 ${x} 25.2`, dark(c), 0.55, 0.55)).join('')],
 };
 
@@ -182,6 +188,8 @@ const allowed = (table, cc, y, muslimLand = false) => (muslimLand && MUSLIM_LAND
 function manStyle(a, { key, age, y, cc, born, regulated, hatOn, tex }) {
   const r = roll(key, `m${Math.floor(y / 10)}`);
   const coily = tex === 'coily';
+  if (age < 2) return 'baby';
+  if (age < 13 && !regulated) return coily ? 'shortCoily' : y >= 1964 && y < 1980 ? choose(r, ['mop', 'short']) : y >= 1990 && y < 2005 ? choose(r, ['short', 'curtains', 'spiky']) : tex === 'curly' ? 'tousled' : choose(r, ['short', 'sidePart']);
   // The queue under the Qing; the topknot in Japan to the Dampatsurei (1871) and Korea to 1895.
   if (['CN', 'HK', 'TW'].includes(born) && y < 1912 && age >= 14) return 'queue';
   if (born === 'JP' && y < 1872 && age >= 15) return 'topknot';
@@ -226,6 +234,9 @@ function manStyle(a, { key, age, y, cc, born, regulated, hatOn, tex }) {
 function womanStyle(a, { key, age, y, born, regulated, hatOn, tex }) {
   const r = roll(key, `w${Math.floor(y / 10)}`);
   const coily = tex === 'coily';
+  if (age < 2) return 'baby';
+  // Girls: hair down with a ribbon before the bob; then bobs, plaits and ponytails.
+  if (age < 13 && !regulated) return coily ? choose(r, ['puff', 'braids', 'cornrowBun']) : y < 1920 ? 'ribbon' : y < 1945 ? choose(r, ['bob', 'bob', 'ribbon']) : choose(r, ['ponytail', 'bob', 'longStraight', 'ponytail']);
   if (regulated) {
     // Pinned up off the collar, whatever the decade: braids and cornrows allowed in the American forces from 2014.
     if (coily && y >= 2014 && r < 0.5) return 'cornrowBun';
@@ -322,7 +333,7 @@ export const headShift = (state) => { try { return shapeOf(state).dy; } catch { 
 const VEIL = ['#1d1d1f', '#2b3550', '#5a2a3a', '#3d4a3a', '#6a5a4a', '#e8e2d6', '#7a2a2a'];
 const WRAP = [['#c0392b', '#f1c40f'], ['#1f6f8b', '#e67e22'], ['#6c3483', '#f4d03f'], ['#117a65', '#f5b041'], ['#d4ac0d', '#7b241c']];
 
-export function figureLook(state, { y = 2000, cc = state.character.countryId ?? 'US', regulated = null, branch = null, hatOn = false, cloth = '#1d2540' } = {}) {
+export function figureLook(state, { y = 2000, cc = state.character.countryId ?? 'US', regulated = null, branch = null, hatOn = false, cloth = '#1d2540', veil = null } = {}) {
   const c = state.character;
   const a = appearanceOf(state);
   const age = c.age ?? 30;
@@ -346,7 +357,11 @@ export function figureLook(state, { y = 2000, cc = state.character.countryId ?? 
   let style = null;
   // Headwear that replaces the hair where worn: the hijab, the dastar.
   const inUniform = Boolean(regulated);
-  if (female && faith === 'Muslim' && age >= 12 && roll(key, `hijab${Math.floor(y / 10)}`) < hijabShare(cc, y, age) && (!inUniform || allowed(HIJAB_UNIFORM, cc, y, true))) {
+  if (veil && female && age >= 12 && !inUniform) {
+    // A veil the dress itself calls for (the chador, the abaya's shayla): this colour, whatever the faith's share.
+    [back, front] = hijab(veil);
+    style = 'hijab';
+  } else if (female && faith === 'Muslim' && age >= 12 && roll(key, `hijab${Math.floor(y / 10)}`) < hijabShare(cc, y, age) && (!inUniform || allowed(HIJAB_UNIFORM, cc, y, true))) {
     [back, front] = hijab(inUniform ? (regulated === 'work' ? cloth : '#1d1d1f') : VEIL[hash(key) % VEIL.length]);
     style = 'hijab';
   } else if (!female && faith === 'Sikh' && age >= 12 && (!inUniform || allowed(DASTAR_UNIFORM, cc, y))) {
@@ -385,3 +400,5 @@ export function figureLook(state, { y = 2000, cc = state.character.countryId ?? 
 
 /** Every hairstyle and beard by name (for the tests and the look book). */
 export const STYLES = { men: Object.keys(MEN), women: Object.keys(WOMEN), beards: Object.keys(FACIAL) };
+/** The hairstyles themselves, [back, front] by colour (for the tests' geometry checks). */
+export const HAIRSTYLES = { men: MEN, women: WOMEN };
