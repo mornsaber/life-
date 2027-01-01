@@ -141,6 +141,7 @@ import { avatarHtml } from './Avatar.js';
 import { flagImg } from './Flags.js';
 import { sideWorkView } from './views/CareerView.js';
 import { eraCountryName } from '../modules/world/Eras.js';
+import { openingFor } from '../modules/life/OpeningsState.js';
 
 /** Eight sections across the top; related screens sit in a compact sub-tab row. */
 export const SECTIONS = [
@@ -722,7 +723,9 @@ export class Renderer {
       let sub = '';
       try { sub = i.sub?.(state) ?? ''; } catch { sub = ''; }
       const head = new Set(shown.map((x) => x.head)).size > 1 && i.head && i.head !== shown[n - 1]?.head ? `<li class="menu-head">${esc(tr(i.head))}</li>` : '';
-      return `${head}<li><button class="menu-row" data-action="${i.set ? 'ui.go' : 'ui.tab'}" data-arg="${i.set ? `${i.tab}|${i.set}` : i.tab}"><span class="menu-icon" aria-hidden="true">${i.icon}</span><span class="menu-text"><b>${esc(tr(i.label))}</b><small>${esc(sub)}</small></span><span class="menu-chev" aria-hidden="true">›</span></button></li>`;
+      const invite = openingFor(state, i.tab, i.set);
+      if (invite) sub = invite.label;
+      return `${head}<li><button class="menu-row${invite ? ' invited' : ''}" data-action="${i.set ? 'ui.go' : 'ui.tab'}" data-arg="${i.set ? `${i.tab}|${i.set}` : i.tab}"><span class="menu-icon" aria-hidden="true">${i.icon}</span><span class="menu-text"><b>${esc(tr(i.label))}</b><small>${esc(sub)}</small></span><span class="menu-chev" aria-hidden="true">›</span></button></li>`;
     }).join('');
     // Relationships lists the people themselves, as well as the screens.
     const close = g.people ? closestPeople(state) : [];
