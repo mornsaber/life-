@@ -27,7 +27,7 @@ import { SERVICES as VOL_SERVICES } from '../modules/emergency/EmergencyEngine.j
 import { womensService } from '../modules/military/WomensServices.js';
 import { emergent, techKnown, namedWars } from '../modules/industry/IndustryEngine.js';
 import { COMMONWEALTH_FORCES } from './Insignia.js';
-import { skinToneOf } from '../modules/people/SkinTone.js';
+import { figureLook, headShift } from './Figure.js';
 import { paradeBelt, paradeSword, ribbonsOnDuty, stripesOf, ribbonLayout, medalLayout } from './DressRules.js';
 import { wornHonours } from './WornHonours.js';
 import { medalArt } from './HonourPatterns.js';
@@ -61,8 +61,6 @@ export function dutyJob(state) {
   return duty;
 }
 
-/** Face and hands in the wearer's tone (the five emoji tones). */
-const SKIN = ['', '#f3d4b5', '#e8c39e', '#c99a6e', '#9c6b45', '#6b4428'];
 
 const born = (state) => state.character.birthYear ?? yearNow(state) - state.character.age;
 const GOLD = '#d4a017';
@@ -712,35 +710,7 @@ export function skirtWorn(cc, service, y, dress = false) {
   const from = t[cc] ?? t['*'];
   return y < from + (dress && from > 0 ? 25 : 0);
 }
-/**
- * Hair worn to regulation under the cap: pinned up off the collar in a bun (or a roll before the
- * 1960s) by women in uniform, whatever the decade; let down only in plain clothes.
- */
-/**
- * Hair: what shows behind the head (a woman's bun at the nape before 1960, a ponytail after; a
- * man's hair is short) and the hairline in front, under any cap. Drawn behind the face, so a bun
- * never sits on the chin.
- */
-function hairBack(female, y, colour) {
-  if (!female) return '';
-  return y < 1960
-    ? `<ellipse cx="60" cy="33" rx="12.6" ry="7.5" fill="${colour}"/>`
-    : `<path d="M68 24 Q77 27 74 41 Q71 35 67.5 31 Z" fill="${colour}"/>`;
-}
-function hairFront(female, colour) {
-  return female
-    ? `<path d="M48.6 31 Q48 21 60 19.6 Q72 21 71.4 31 L70 34 Q69.6 26 60 25.2 Q50.4 26 50 34 Z" fill="${colour}"/>`
-    : `<path d="M49.2 29.5 Q48.6 20.4 60 19.4 Q71.4 20.4 70.8 29.5 L69.6 27.6 Q68.8 23.4 60 23 Q51.2 23.4 50.4 27.6 Z" fill="${colour}"/>`;
-}
-/** A person's hair colour, steady through a life, greying after fifty-five. */
-const HAIR = ['#2a1d14', '#3b2a1e', '#4a3020', '#6b4a2b', '#8a6236', '#b8863b', '#1a1a1a'];
-function hairColour(state) {
-  const seed = [...String(state.character.firstName ?? '') + String(state.character.birthYear ?? '')].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
-  const base = HAIR[seed % HAIR.length];
-  const age = state.character.age ?? 30;
-  return age >= 70 ? '#d9d9d9' : age >= 55 ? '#9a9a9a' : base;
-}
-
+/** The wearer (skin, hair by sex, age, era and regulation, beard, dastar or hijab, build and height): ui/Figure.js. */
 /** The kind of uniformed service a job is (police, fire, ambulance), or null. Civilian staff wear none. */
 const civilOf = (pid) => (!pid || /Civilian|policeStaff|crimeScene/.test(pid) ? null : /police|sheriff|constable|trooper|marshal|corrections|jail|prison|gendarm|borderPatrol/i.test(pid) ? 'police' : /fire/i.test(pid) ? 'fire' : /^ems$|privateEms/i.test(pid) ? 'ems' : null);
 /** Whether the day job has a uniform or work clothes of its own. */
@@ -789,8 +759,8 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
   // the rank; it comes out for parades, funerals and ceremonies (dress uniform).
   const bareheaded = civil === 'police' && !dress && ['US', 'CA'].includes(cc) && y >= 1995;
   const female = state.character.gender === 'female';
-  const skin = SKIN[skinToneOf(state)] ?? SKIN[2];
-  const hc = hairColour(state);
+  const wearer = figureLook(state, { y, cc, branch, regulated: last ? (['navy', 'coastguard'].includes(branch) ? 'navy' : 'military') : civil ?? (work && work.kind !== 'work' ? 'work' : null), hatOn: work ? Boolean(dress && work.gala ? work.gala.hat : work.hat) : !bareheaded, cloth: work?.coat ?? cloth(cc, branch, y, civil).coat });
+  const skin = wearer.skin;
   // American and Canadian fire chiefs work in the station uniform (white shirt, tie, the chief's cap), not turnout gear.
   const stationChief = civil === 'fire' && !dress && !work && !last && y >= 1950 && /^(battalion|division|deputyChief|unitChief|district|chief(_cmd\d)?)$/.test(job?.acting?.levelId ?? job?.levelId ?? '');
   const whiteShirt = stationChief && ['US', 'CA'].includes(cc);
@@ -898,20 +868,21 @@ export function uniformSvg(state, { dress = false, volunteer = null, small = fal
     : md ? (md.spec.collar === 'square' || md.spec.battledress ? null : ['navy', 'coastguard'].includes(branch) ? 'lower' : 'four')
       : dress && !work && civil ? (civil === 'police' ? 'four' : 'lower') : null;
   const tailored = `${shading({ skirt, female: female && !work })}${pockets(pocketKind, { button: md || civil !== 'police' ? GOLD : SILVER })}`;
-  const legs = skirt ? `<path d="M44 104 L76 104 L80 134 L40 134 Z" fill="${c.coat}"/><rect x="47" y="134" width="8" height="18" fill="#d9c2a3"/><rect x="65" y="134" width="8" height="18" fill="#d9c2a3"/>` : `<rect x="45" y="104" width="13" height="48" fill="${c.legs}"/><rect x="62" y="104" width="13" height="48" fill="${c.legs}"/>`;
-  return rankFinish(rd, `<svg class="uniform-svg" viewBox="0 0 120 160" width="${small ? 75 : 150}" height="${small ? 100 : 200}" role="img" aria-label="Uniform">
+  const legs = skirt ? `<path d="M44 104 L76 104 L80 134 L40 134 Z" fill="${c.coat}"/><rect x="47" y="134" width="8" height="18" fill="${wearer.hosiery}"/><rect x="65" y="134" width="8" height="18" fill="${wearer.hosiery}"/>` : `<rect x="45" y="104" width="13" height="48" fill="${c.legs}"/><rect x="62" y="104" width="13" height="48" fill="${c.legs}"/>`;
+  const turbanHat = wearer.turban ? `${wearer.turban}${last ? `<g transform="translate(0 9)">${capBadge(md?.capCc ?? cc, branch, y, officer, corps)}</g>` : ''}` : null;
+  return rankFinish(rd, `<svg class="uniform-svg" viewBox="0 0 120 160" width="${small ? 75 : 150}" height="${small ? 100 : 200}" role="img" aria-label="Uniform"><g data-build="${wearer.build}" data-height="${wearer.height}"${wearer.outer ? ` transform="${wearer.outer}"` : ''}>
     ${legs}<rect x="44" y="152" width="14" height="6" rx="2" fill="#1d1d1d"/><rect x="62" y="152" width="14" height="6" rx="2" fill="#1d1d1d"/>
-    <path d="M40 46 Q60 38 80 46 L82 106 L38 106 Z" fill="${c.coat}" stroke="rgba(0,0,0,.3)" stroke-width=".5" stroke-linejoin="round"/>${work?.long ? `<path d="M38 104 L82 104 L${skirt ? 84 : 86} 140 L${skirt ? 36 : 34} 140 Z" fill="${c.coat}" stroke="rgba(0,0,0,.3)" stroke-width=".5"/>` : ''}${camo}
+    <path d="M40 46 Q60 38 80 46 L82 106 L38 106 Z" fill="${c.coat}" stroke="rgba(0,0,0,.3)" stroke-width=".5" stroke-linejoin="round"/>${work?.long ? `<path d="M38 104 L82 104 L${skirt ? 84 : 86} 140 L${skirt ? 36 : 34} 140 Z" fill="${c.coat}" stroke="rgba(0,0,0,.3)" stroke-width=".5"/>` : ''}${wearer.belly(c.coat)}${camo}
     ${hand === skin ? `<circle cx="34" cy="96.6" r="4.7" fill="${skin}"/><circle cx="86" cy="96.6" r="4.7" fill="${skin}"/>` : `${GLOVE(34)}${GLOVE(86)}`}
     <path d="M40.6 45.8 Q31.4 46 29 52.6 L28.6 93 L39.6 93 L40.4 52 Z" fill="${c.coat}" stroke="rgba(0,0,0,.3)" stroke-width=".5" stroke-linejoin="round"/><path d="M79.4 45.8 Q88.6 46 91 52.6 L91.4 93 L80.4 93 L79.6 52 Z" fill="${c.coat}" stroke="rgba(0,0,0,.3)" stroke-width=".5" stroke-linejoin="round"/>${tailored}<path d="M40.4 52 L39.6 93 M79.6 52 L80.4 93" stroke="rgba(0,0,0,.25)" stroke-width=".6"/>
     ${(work && !work.buttons) || field || md ? md?.under ?? '' : [60, 70, 80, 90].map((yy) => `<circle cx="60" cy="${yy}" r="1.4" fill="${work?.buttons ?? GOLD}"/>`).join('')}${dress && !work ? dressExtras(state, officer, c, civil, { cc, branch, drop: wingDrop(53.5) }) : ''}
-    <rect x="54" y="36" width="12" height="8" fill="${skin}"/>${work ? (dress && work.gala ? work.gala.over : work.over) : ''}${hairBack(female, y, hc)}<circle cx="60" cy="30" r="11" fill="${skin}"/>${hairFront(female, hc)}<circle cx="56" cy="31" r="1.1" fill="#2a1d14"/><circle cx="64" cy="31" r="1.1" fill="#2a1d14"/><path d="M57 35.5 Q60 37.3 63 35.5" stroke="#7a3f2c" stroke-width=".9" fill="none" stroke-linecap="round"/>
-    <g transform="translate(0 -9)">${work ? (dress && work.gala ? work.gala.hat : work.hat) : (bareheaded ? '' : field ? fieldCap(cc, branch, y) : `${(md?.hat ?? String)(seniorCap(headdress(cc, branch, y, civil === 'fire' && ['GB', 'IE', 'AU', 'NZ'].includes(cc) && /^(lieutenant|captain)$/.test(job?.acting?.levelId ?? job?.levelId ?? '') ? false : officer, whiteShirt ? 'fireDress' : stationChief ? 'fireDressDark' : look, female), senior, false))}${last ? `<g transform="translate(0 9)">${capBadge(md?.capCc ?? cc, branch, y, officer, corps)}</g>` : ''}`)}</g>
+    <rect x="54" y="36" width="12" height="8" fill="${skin}"/>${work ? (dress && work.gala ? work.gala.over : work.over) : ''}<g data-hair="${wearer.style}" data-beard="${wearer.beard}"${wearer.headLocal ? ` transform="${wearer.headLocal}"` : ''}>${wearer.back}<circle cx="60" cy="30" r="11" fill="${skin}"/>${wearer.front}<circle cx="56" cy="31" r="1.1" fill="#2a1d14"/><circle cx="64" cy="31" r="1.1" fill="#2a1d14"/><path d="M57 35.5 Q60 37.3 63 35.5" stroke="${wearer.mouth}" stroke-width=".9" fill="none" stroke-linecap="round"/>${wearer.face}</g>
+    <g transform="translate(0 -9)"><g${wearer.hatLocal ? ` transform="${wearer.hatLocal}"` : ''}>${turbanHat ?? (work ? (dress && work.gala ? work.gala.hat : work.hat) : (bareheaded ? '' : field ? fieldCap(cc, branch, y) : `${(md?.hat ?? String)(seniorCap(headdress(cc, branch, y, civil === 'fire' && ['GB', 'IE', 'AU', 'NZ'].includes(cc) && /^(lieutenant|captain)$/.test(job?.acting?.levelId ?? job?.levelId ?? '') ? false : officer, whiteShirt ? 'fireDress' : stationChief ? 'fireDressDark' : look, female), senior, false))}${last ? `<g transform="translate(0 9)">${capBadge(md?.capCc ?? cc, branch, y, officer, corps)}</g>` : ''}`))}</g></g>
     ${ribbons}${wings}
     ${armHex && !field && PIPED.includes(cc) && y >= 1902 ? `<path d="M41 47 L53 44" stroke="${armHex}" stroke-width="1.9"/><path d="M79 47 L67 44" stroke="${armHex}" stroke-width="1.9"/>` : ''}
-    ${armHex && !field && cc === 'US' && !officer && !work && y >= 1942 && y < 2001 ? `<g transform="translate(0 -9)"><path d="M48.6 22 H71.4" stroke="${armHex}" stroke-width="1.6"/><path d="M48.6 22 L48 35" stroke="${armHex}" stroke-width="1"/></g>` : ''}
+    ${armHex && !field && cc === 'US' && !officer && !work && y >= 1942 && y < 2001 ? `<g transform="translate(0 -9)"><g${wearer.hatLocal ? ` transform="${wearer.hatLocal}"` : ''}><path d="M48.6 22 H71.4" stroke="${armHex}" stroke-width="1.6"/><path d="M48.6 22 L48 35" stroke="${armHex}" stroke-width="1"/></g></g>` : ''}
     ${!work && !dress && c.tie ? '<path d="M58.6 45 L61.4 45 L62 62 L60 65 L58 62 Z" fill="#141414"/>' : ''}${!work && !dress && c.vest ? '<path d="M43 50 Q60 45 77 50 L77 90 L43 90 Z" fill="#0c0c0e"/><rect x="46" y="58" width="28" height="5" fill="#2a2a2a"/><text x="60" y="62.2" font-size="4" text-anchor="middle" fill="#d8d8d8" font-family="sans-serif">POLICE</text><rect x="43" y="84" width="34" height="2" fill="#d8e03a" opacity=".85"/>' : ''}${!work && !dress && c.turnout ? `<g fill="${c.coat === '#b59a5a' ? '#d8e03a' : '#e8d21a'}" opacity=".9"><rect x="40" y="92" width="42" height="2.6"/><rect x="40" y="98" width="42" height="1.4" fill="#c9ced6"/><rect x="28" y="82" width="12" height="2.4"/><rect x="80" y="82" width="12" height="2.4"/><rect x="45" y="136" width="13" height="2.4"/><rect x="62" y="136" width="13" height="2.4"/></g>` : ''}${dutyBelt}${stripes}${straps}${badge ? rankOn(badge) : ''}${sbSvg}${patches}${!last && !vol && !patch ? unitFlashes(state).slice(0, 1).map((f) => fitInto(f.svg, 28.8, 48.5, 10.4, 7)).join('') : ''}${md?.over ?? ''}${hero.svg}${dress && !work && !field ? neckSvg(placed.neck) : ''}
-  </svg>`);
+  </g></svg>`);
 }
 
 /**
@@ -926,7 +897,7 @@ export function uniformPortrait(state, { past = false } = {}) {
   let svg = '';
   try { svg = uniformSvg(state); } catch { svg = ''; }
   if (!svg) return '';
-  return svg.replace(/class="uniform-svg" viewBox="0 0 120 160" width="\d+" height="\d+"/, 'class="uniform-svg avatar-uniform" viewBox="31 3 58 58" width="100%" height="100%"').replace('aria-label="Uniform"', 'aria-label="In uniform"');
+  return svg.replace(/class="uniform-svg" viewBox="0 0 120 160" width="\d+" height="\d+"/, `class="uniform-svg avatar-uniform" viewBox="31 ${+(3 + headShift(state)).toFixed(2)} 58 58" width="100%" height="100%"`).replace('aria-label="Uniform"', 'aria-label="In uniform"');
 }
 
 /**
