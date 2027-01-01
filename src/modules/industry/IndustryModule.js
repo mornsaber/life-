@@ -15,6 +15,7 @@ import { settleBook, bindState, policyLabel } from './IndustryPolicy.js';
 import { LAWS } from '../politics/Laws.js';
 import { setAvailabilityFilter } from '../career/JobTrees.js';
 import { industryJobFilter } from './Sync.js';
+import { vary } from '../../core/Variants.js';
 let filterSet = false;
 
 const here = (state) => state.character?.countryId ?? 'US';
@@ -24,6 +25,15 @@ const CAUSE_TEXT = {
   trade: 'A crash abroad has come home along the trade routes: orders cancelled, ships idle',
   oil: 'The oil price has tripled and everything that moves costs more',
   industry: 'The industries the country lives on are closing',
+};
+/** The crises said most often, in turns (core/Variants.js); each pool leads with CAUSE_TEXT's line. */
+const CAUSE_POOLS = {
+  financial: [CAUSE_TEXT.financial, 'A run on the banks: doors shut, savings frozen, and nobody will lend', 'The banks are failing one after another, and credit has dried up',
+    { t: 'A financial panic: banks have stopped paying out and the lenders are calling in their loans', until: 1914 },
+    { t: 'A banking crisis: lending has stopped, and firms cannot meet their payrolls', from: 1914 }],
+  industry: [CAUSE_TEXT.industry, 'The mills, mines and works the country lives on are shutting one by one', 'The old industries are dying: whole towns have lost the works that fed them',
+    { t: 'The staple trades are failing: mills idle, pits flooded, shipyards empty', until: 1914 },
+    { t: 'Plant closures everywhere: the factories the country was built on are going', from: 1960 }],
 };
 
 /** Start a life's industry: the country from 1800 to the year before the start, and its law book. */
@@ -78,7 +88,7 @@ export const IndustryModule = {
       else if (ev.kind === 'cartel') news('The oil exporters have banded together: the price of oil has tripled', '🛢️', 'world', 8);
       else if (ev.kind === 'oilEnd') news('The oil exporters\' cartel has cracked; prices are falling', '🛢️', 'world', 4);
       else if (ev.kind === 'crisis' && ev.cc !== cc) news(`Crash in ${nameOf(ev.cc)}: banks and firms are failing`, '📉', 'world', 6);
-      else if (ev.kind === 'crisis') ctx.log(`📉 ${CAUSE_TEXT[ev.cause] ?? 'The economy has crashed'}.`, '📉', 'warn');
+      else if (ev.kind === 'crisis') ctx.log(`📉 ${CAUSE_POOLS[ev.cause] ? vary(ctx.state, `industry.${ev.cause}`, CAUSE_POOLS[ev.cause]) : CAUSE_TEXT[ev.cause] ?? 'The economy has crashed'}.`, '📉', 'warn');
       else if (ev.kind === 'law' && ev.cc === cc && ev.why !== 'settled') {
         const law = LAWS[ev.law];
         const what = law?.kind === 'choice' ? `${law.name}: now ${policyLabel(ev.law, ev.value)}` : `${law?.name ?? ev.law} ${ev.value ? 'enacted' : 'repealed'}`;

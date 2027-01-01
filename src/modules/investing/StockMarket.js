@@ -27,6 +27,17 @@ import { COUNTRIES } from '../world/Countries.js';
 import { STOCK_INDEX } from '../world/CountryLaw.js';
 import { yearNow, eraYear } from '../world/Eras.js';
 import { stockBlock } from '../world/Regimes.js';
+import { vary } from '../../core/Variants.js';
+
+/** Wordings taken in turn (core/Variants.js), so a life does not hear the same one twice running. */
+const EARNINGS = [
+  (v) => `${v.t} earnings ${v.beat ? 'beat' : 'missed'} expectations: the stock ${v.up ? 'rose' : 'fell'} ${v.pct}% to $${v.price}.`,
+  (v) => `${v.t} ${v.beat ? 'beat' : 'missed'} its earnings forecast; the shares ${v.up ? 'rose' : 'fell'} ${v.pct}% to $${v.price}.`,
+  (v) => `Results day for ${v.t}: ${v.beat ? 'a beat' : 'a miss'}, and the stock ${v.up ? 'climbed' : 'dropped'} ${v.pct}% to $${v.price}.`,
+  (v) => `${v.t} reported ${v.beat ? 'better' : 'worse'} results than expected: ${v.up ? 'up' : 'down'} ${v.pct}%, now $${v.price}.`,
+  { t: (v) => `${v.t} reported ${v.beat ? 'better' : 'worse'} numbers than the analysts had pencilled in; the stock ${v.up ? 'rose' : 'fell'} ${v.pct}% to $${v.price}.`, from: 1930 },
+  { t: (v) => `${v.t} declared ${v.beat ? 'a better' : 'a poorer'} dividend than the market looked for; the shares ${v.up ? 'rose' : 'fell'} ${v.pct}% to $${v.price}.`, until: 1950 },
+];
 
 export const COMPANIES = {
   novaq: { name: 'Novaq Systems', ticker: 'NVQ', sector: 'tech', vol: 0.35, div: 0, price: 180 },
@@ -203,7 +214,7 @@ export function stocksTick(ctx) {
     c.price = round2(Math.max(0.05, c.price * (1 + realReturn(e, Math.max(-0.97, ret)))));
     if (held(id)) {
       if (collapse) ctx.log(`💀 ${def.name} (${def.ticker}) collapsed after an accounting scandal and was delisted.`, '💀', 'bad');
-      else if (Math.abs(surprise) > def.vol * 0.5) ctx.log(`${def.ticker} earnings ${surprise > 0 ? 'beat' : 'missed'} expectations: the stock ${ret >= 0 ? 'rose' : 'fell'} ${Math.abs(Math.round(ret * 100))}% to $${c.price.toLocaleString()}.`, surprise > 0 ? '📈' : '📉', surprise > 0 ? 'good' : 'warn');
+      else if (Math.abs(surprise) > def.vol * 0.5) ctx.log(vary(ctx.state, 'stocks.earnings', EARNINGS, { t: def.ticker, beat: surprise > 0, up: ret >= 0, pct: Math.abs(Math.round(ret * 100)), price: c.price.toLocaleString() }), surprise > 0 ? '📈' : '📉', surprise > 0 ? 'good' : 'warn');
     }
     if (collapse) c.delisted = true;
   }

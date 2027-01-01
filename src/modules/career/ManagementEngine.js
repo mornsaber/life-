@@ -21,6 +21,16 @@ import { WORKFORCE_MODES, vendorTick } from './ContractingSystem.js';
 import { unionManagerTick } from './UnionsAndLabor.js';
 import { teamTick, weakestReport, removeFromTeam, hireOntoTeam, reportsOf } from '../org/Supervision.js';
 import { randomName } from '../../core/State.js';
+import { vary } from '../../core/Variants.js';
+
+/** Wordings taken in turn (core/Variants.js), so a life does not hear the same one twice running. */
+const DEPT_YEAR = [
+  (v) => `Your ${v.n}-person department: productivity ${v.p}, ${v.side} budget by $${v.by}${v.oh}.`,
+  (v) => `The department's year: ${v.n} people, productivity ${v.p}, $${v.by} ${v.side} budget${v.oh}.`,
+  (v) => `Your team of ${v.n} finished the year at productivity ${v.p}, $${v.by} ${v.side} budget${v.oh}.`,
+  (v) => `Year-end review of your ${v.n}-person department: productivity ${v.p}; spending $${v.by} ${v.side} budget${v.oh}.`,
+  (v) => `${v.n} people, productivity ${v.p}, $${v.by} ${v.side} budget${v.oh}: the department's numbers for the year.`,
+];
 
 export const DUTIES = {
   hiring: { label: 'Hiring', icon: '🤝', overhead: 0.025 },
@@ -96,7 +106,7 @@ export function departmentTick(ctx, job) {
   const variance = (dept.budget - dept.spent) / dept.budget;
   job.boss = Math.round(clamp(job.boss + variance * 40, 0, 100));
   dept.lastResult = { productivity: dept.productivity, budget: dept.budget, spent: dept.spent, overheadPct: Math.round(overhead * 100) };
-  ctx.log(`Your ${dept.headcount}-person department: productivity ${dept.productivity}, ${dept.spent <= dept.budget ? 'under' : 'over'} budget by $${Math.abs(dept.budget - dept.spent).toLocaleString()}${delegated.length ? ` (${Math.round(overhead * 100)}% overhead incl. delegation)` : ''}.`, '🏢', 'muted');
+  ctx.log(vary(state, 'dept.year', DEPT_YEAR, { n: dept.headcount, p: dept.productivity, side: dept.spent <= dept.budget ? 'under' : 'over', by: Math.abs(dept.budget - dept.spent).toLocaleString(), oh: delegated.length ? ` (${Math.round(overhead * 100)}% overhead incl. delegation)` : '' }), '🏢', 'muted');
 
   // Decisions land on your desk for every duty you haven't delegated.
   const duties = delegable ? micromanaged : Object.keys(DUTIES);

@@ -17,6 +17,18 @@ import { Random } from '../../core/Random.js';
 import { REGIONS, regionsHere } from '../life/Regions.js';
 import { yearNow } from '../world/Eras.js';
 import { lockdownText } from '../health/Outbreaks.js';
+import { vary } from '../../core/Variants.js';
+
+/** Wordings taken in turn (core/Variants.js), so a life does not hear the same one twice running. */
+const PRICES_ROSE = [
+  (v) => `Prices rose ${v.pct}% this year: your cash savings lost about $${v.lost} of buying power.`,
+  (v) => `Prices were up ${v.pct}% this year: the money you had put by is worth about $${v.lost} less.`,
+  (v) => `Everything cost ${v.pct}% more by December; your savings bought about $${v.lost} less than in January.`,
+  (v) => `${v.pct}% inflation this year quietly took about $${v.lost} from the cash you were holding.`,
+  { t: (v) => `Dearer bread, dearer coal: prices rose ${v.pct}%, and the money you had laid by lost about $${v.lost} of its worth.`, until: 1914 },
+  { t: (v) => `Inflation at ${v.pct}%: the money sitting in the bank lost about $${v.lost} of buying power.`, from: 1970 },
+  { t: (v) => `The cost of living rose ${v.pct}% this year and ate about $${v.lost} of your savings.`, in: ['GB', 'IE', 'AU', 'NZ', 'IN', 'ZA'] },
+];
 
 export const CAUSES = {
   financial: { label: 'a banking crisis', icon: '🏦', text: 'Banks that bet on bad loans are failing; credit has frozen.', sectors: { finance: 2.5, realestate: 2, insurance: 1.6, accounting: 1.3, corporate: 1.3 }, crash: [0.72, 0.82] },
@@ -121,7 +133,7 @@ export function shocksTick(main) {
   // Inflation eats savings.
   if (e.inflation >= 0.05 && state.finances.cash > 2000) {
     const lost = Math.round(state.finances.cash * e.inflation);
-    main.log(`Prices rose ${(e.inflation * 100).toFixed(1)}% this year: your cash savings lost about $${lost.toLocaleString()} of buying power.`, '🔥', 'warn');
+    main.log(vary(state, 'shocks.inflation', PRICES_ROSE, { pct: (e.inflation * 100).toFixed(1), lost: lost.toLocaleString() }), '🔥', 'warn');
     main.stat('stress', 3);
   }
   if (e.phase === 'expansion' && e.cause) e.cause = null;

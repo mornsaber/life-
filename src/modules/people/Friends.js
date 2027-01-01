@@ -14,6 +14,29 @@ import { yearNow } from '../world/Eras.js';
 import { yearlyCount, isIncarcerated, netWorth } from '../../core/State.js';
 import { living, ageOf, partnerOf, clampRel } from './People.js';
 import { makePerson } from './PeopleEngine.js';
+import { vary } from '../../core/Variants.js';
+
+/** Wordings taken in turn (core/Variants.js), so a life does not hear the same one twice running. */
+const NEW_FRIEND = [
+  (v) => `You became friends with ${v.n}${v.at}.`,
+  (v) => `You and ${v.n} hit it off${v.at}.`,
+  (v) => `${v.n} became a friend${v.at}.`,
+  (v) => `You and ${v.n} got to be friends${v.at}.`,
+  (v) => `${v.n} and you took to each other${v.at}.`,
+];
+const MOVED_BACK = [
+  (v) => `${v.n} moved back to town!`,
+  (v) => `${v.n} is back in town!`,
+  (v) => `${v.n} came back to live nearby.`,
+  (v) => `Good news: ${v.n} has moved back.`,
+  { t: (v) => `${v.n} moved back, and rang you the first week.`, from: 1920 },
+];
+const LOST_TOUCH = [
+  (v) => `You and ${v.n} lost touch.`,
+  (v) => `You and ${v.n} drifted apart.`,
+  (v) => `Somewhere along the way, you and ${v.n} stopped keeping in touch.`,
+  (v) => `You hadn't heard from ${v.n} in a long time, and then you stopped expecting to.`,
+];
 
 export const CIRCLES = {
   childhood: { label: 'Childhood friends', icon: '🧸' },
@@ -67,8 +90,7 @@ export function addFriend(ctx, circle, { relationship, ageSpread = 4, quiet = fa
   if (!quiet) {
     const where = circle !== 'neighborhood' ? CIRCLES[circle].label.toLowerCase().replace(/s$/, '') : null;
     const n = friend.firstName;
-    const lines = where ? [`You became friends with ${n} (${where}).`, `You and ${n} hit it off (${where}).`, `${n} became a friend (${where}).`] : [`You became friends with ${n}.`, `You and ${n} hit it off.`, `${n} became a friend.`];
-    ctx.log(lines[(n.length + ctx.state.character.age) % lines.length], '🤝', 'good');
+    ctx.log(vary(state, 'friends.new', NEW_FRIEND, { n, at: where ? ` (${where})` : '' }), '🤝', 'good');
   }
   return friend;
 }
@@ -98,7 +120,7 @@ function movesTick(ctx) {
       ctx.stat('happiness', f.relationship >= 60 ? -3 : -1);
     } else if (f.away && rng.chance(0.04)) {
       f.away = false;
-      ctx.log(`${f.firstName} moved back to town!`, '🏡', 'good');
+      ctx.log(vary(state, 'friends.back', MOVED_BACK, { n: f.firstName }), '🏡', 'good');
     }
   }
 }
@@ -121,7 +143,7 @@ function driftTick(ctx) {
         delete f.owes;
       }
     }
-    if (f.relationship <= 8 && !tended && dropFriend(state, f)) ctx.log(`You and ${f.firstName} lost touch.`, '🍂', 'muted');
+    if (f.relationship <= 8 && !tended && dropFriend(state, f)) ctx.log(vary(state, 'friends.lost', LOST_TOUCH, { n: f.firstName }), '🍂', 'muted');
   }
 }
 

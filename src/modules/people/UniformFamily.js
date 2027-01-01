@@ -23,6 +23,16 @@ import { enlist } from './RelativeService.js';
 import { startCareer } from './NpcCareers.js';
 import { serviceOfJob, uniformedRole } from '../publicsafety/Uniformed.js';
 import { branchOf } from '../military/MilitaryEngine.js';
+import { vary } from '../../core/Variants.js';
+
+/** Wordings taken in turn (core/Variants.js), so a life does not hear the same one twice running. */
+const MARCHED = [
+  (v) => `You marched on ${v.day} with ${v.assoc}, medals on your chest, for the ones who didn't come home.`,
+  (v) => `On ${v.day} you marched with ${v.assoc}, your medals up, for the ones who didn't come back.`,
+  (v) => `${v.day.charAt(0).toUpperCase() + v.day.slice(1)}: you fell in with ${v.assoc} at the memorial, medals on, and stood for the silence.`,
+  (v) => `You laid a wreath on ${v.day} for ${v.assoc}, and marched with the old comrades.`,
+  (v) => `Medals polished, you marched on ${v.day} with ${v.assoc}. There are fewer of you every year.`,
+];
 
 const sideRng = (state) => new Random((((state.world?.seed ?? 1) * 3371) ^ (state.character.age * 271 + 0xfa1)) >>> 0);
 const ccOf = (state) => state.character.countryId ?? 'US';
@@ -116,7 +126,7 @@ function after(ctx, rng) {
   if (bg.kind === 'military' && rng.chance(0.3)) {
     ctx.stat('happiness', 3);
     ctx.emit('health:trauma', { amount: -3, source: 'remembrance' });
-    ctx.log(`You marched on ${remembrance(state)} with ${uf.association}, medals on your chest, for the ones who didn't come home.`, '🌺', 'info');
+    ctx.log(vary(state, 'uniform.march', MARCHED, { day: remembrance(state), assoc: uf.association }), '🌺', 'info');
   } else if (rng.chance(0.15)) {
     uf.reunions += 1;
     ctx.stat('happiness', 4);

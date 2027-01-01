@@ -26,6 +26,25 @@ import { wageScale } from '../economy/EraEconomy.js';
 import { statuteIn } from '../politics/StatuteBook.js';
 import { emergent, worldTension } from '../industry/IndustryEngine.js';
 import { objectionRegime, evasionOptions, resolveEvasion, usDraftText, usStudentDeferment } from './NationalServiceChoice.js';
+import { vary } from '../../core/Variants.js';
+
+/** Wordings taken in turn (core/Variants.js), so a life does not hear the same one twice running. */
+const COOLED = [
+  '📰 The fighting cooled: both sides dug in and the front went quiet.',
+  '📰 The fighting died down: the armies dug in and waited.',
+  '📰 A lull in the war: the front hardly moved all year.',
+  '📰 The guns were quieter this year; both sides were worn out.',
+  { t: '📰 A ceasefire in all but name: the front lines froze where they stood.', from: 1950 },
+];
+const WAR_SLUMP = [
+  { t: '📉 The war has wrecked trade: ports blockaded, harvests requisitioned, merchants ruined.', until: 1914 },
+  { t: '📉 The war has choked trade: ships seized, markets closed, and merchants failing.', until: 1914 },
+  { t: '📉 Blockade and requisition: the war has ruined trade, and half the merchants in town with it.', until: 1914 },
+  { t: '📉 The war has thrown the economy into recession: factories bombed, ports closed, investors fleeing.', from: 1914 },
+  { t: '📉 The war has dragged the economy down: factories bombed or turned over to munitions, ports closed, money fleeing.', from: 1914 },
+  { t: '📉 The war has brought a slump: shortages, closed ports, and firms going under.', from: 1914 },
+  { t: '📉 Recession, because of the war: trade cut off, prices up, and factories short of everything.', from: 1914 },
+];
 
 /* ------------------------------------------------------------------ */
 /* Theaters: the wars each country could plausibly fight              */
@@ -221,7 +240,7 @@ function warYear(ctx, cc, war, rng) {
     log(`📰 The war escalated: ${rng.pick(['new fronts opened', 'the adversary called up its reserves', 'allies were drawn in', ...(yearNow(ctx.state) >= 1944 ? ['missiles struck military bases'] : []), ...(yearNow(ctx.state) >= 1915 ? ['the air war widened'] : [])])}. ${INTENSITY_LABEL[war.intensity].replace(/ war$/, '')} war now.`, '🔥', 'warn');
   } else if (war.intensity > 1 && (war.support < 35 || rng.chance(0.08))) {
     war.intensity -= 1;
-    log('📰 The fighting cooled: both sides dug in and the front went quiet.', '🌫️');
+    log(vary(ctx.state, 'war.cooled', COOLED), '🌫️');
   }
 
   // Manpower: the largest wars bring a draft or general mobilization.
@@ -291,7 +310,7 @@ function warEconomy(ctx, war) {
     if (e.phase !== 'recession') {
       e.phase = 'recession';
       e.phaseYears = 0;
-      ctx.log(yearNow(ctx.state) < 1914 ? '📉 The war has wrecked trade: ports blockaded, harvests requisitioned, merchants ruined.' : '📉 The war has thrown the economy into recession: factories bombed, ports closed, investors fleeing.', '📉', 'bad');
+      ctx.log(vary(ctx.state, 'war.slump', WAR_SLUMP), '📉', 'bad');
     }
     e.unemployment = Math.min(0.2, Math.round((e.unemployment + 0.02 * war.homeFront) * 1000) / 1000);
     e.returns.index = Math.round((e.returns.index - 0.08 * war.homeFront * war.intensity) * 1000) / 1000;

@@ -38,6 +38,17 @@ import { lawExistsHere } from './LawsByCountry.js';
 import { allocateSeats, assignMemberParties, electionMood, partySystem, bodyCountry, partyInfo } from './PartySystem.js';
 import { eraYear, PRESENT } from '../world/Eras.js';
 import { assentIsYours, awaitAssent } from './viceregal/Desk.js';
+import { vary } from '../../core/Variants.js';
+
+/** Wordings taken in turn (core/Variants.js), so a life does not hear the same one twice running. */
+const capFirst = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const NEW_LAW = [
+  (v) => `New ${v.kind}: ${v.title}.`,
+  (v) => `${capFirst(v.kind)} passed: ${v.title}.`,
+  (v) => `Now law (${v.kind}): ${v.title}.`,
+  (v) => `On the statute book, a new ${v.kind}: ${v.title}.`,
+  (v) => `${capFirst(v.kind)} enacted: ${v.title}.`,
+];
 
 /** What a new law is called where you live: an ordinance and a federal law in America, a by-law and an Act of Parliament in Britain. */
 function lawKind(state, level) {
@@ -665,7 +676,7 @@ function finish(ctx, bill, stage, outcome) {
     enact(state, { level: bill.level, where: bill.where === 'US' ? null : bill.where, lawId: bill.lawId, value: bill.value, sponsor: bill.sponsor, age });
     body.history = [...body.history.slice(-9), { age, text: `${billTitle(bill)} — ${outcome}${bill.sponsor === 'you' ? ' (your bill)' : ''}` }];
     const law = LAWS[bill.lawId];
-    ctx.log(`${law.icon} New ${lawKind(state, bill.level)}: ${billTitle(bill)}.${bill.sponsor === 'you' ? ' Your bill!' : ''}`, '🏛️', bill.sponsor === 'you' ? 'good' : undefined);
+    ctx.log(`${law.icon} ${vary(state, 'legislature.law', NEW_LAW, { kind: lawKind(state, bill.level), title: billTitle(bill) })}${bill.sponsor === 'you' ? ' Your bill!' : ''}`, '🏛️', bill.sponsor === 'you' ? 'good' : undefined);
     if (bill.sponsor === 'you') {
       state.politics.recognition = Math.min(100, state.politics.recognition + 5);
       if (state.politics.office) state.politics.office.approval = Math.min(100, state.politics.office.approval + 3);
