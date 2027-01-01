@@ -15,6 +15,7 @@ import { STATES } from '../../modules/life/States.js';
 import { yearNow } from '../../modules/world/Eras.js';
 import { flagImg } from '../Flags.js';
 import { euMemberIn } from '../../modules/world/EuMembership.js';
+import { morePapers, oldPapersCard, passportColour } from './PapersView.js';
 
 const as = (state, cc) => ({ ...state, character: { ...state.character, countryId: cc } });
 
@@ -136,16 +137,6 @@ function otherPapers(state) {
   return retired + paper({ bg: '#dfe9ee', head: 'Seafarer\'s Papers', lines: sea.map((id) => ['', CREDENTIALS[id].name]), note: 'A discharge book and certificates of competency.' });
 }
 
-/** Passport covers of their day: burgundy in the EU from 1985, America's blue from 1976. */
-function passportColour(cc, y, kind) {
-  if (kind === 'diplomatic') return '#5a1020';
-  if (kind === 'official') return '#1c3a5e';
-  if (kind === 'laissezPasser') return '#1f6fb5';
-  if (cc === 'US') return y < 1926 ? '#6b5a3a' : y < 1976 ? '#24553a' : '#1b2a4a';
-  if (cc === 'GB') return y >= 1988 && y < 2020 ? '#6b1a2a' : '#152241';
-  if (inEU(cc, y) && y >= 1985) return '#6b1a2a';
-  return { JP: '#7a1f2b', IN: '#1d2c55', CN: '#7a1f2b', BR: '#1d2c55', AU: '#1d2c55', CA: '#1d2c55', NZ: '#111', CH: '#b01b1b', RU: '#7a1f2b', MX: '#1f4d2b', ZA: '#1f4d2b', NG: '#1f4d2b' }[cc] ?? '#3a2a2a';
-}
 function passports(state) {
   const y = yearNow(state);
   if (y < 1915) return '';
@@ -158,8 +149,8 @@ function passports(state) {
 
 export function walletCard(state) {
   if (state.character.age < 15) return '';
-  const body = drivingLicence(state) + pilotLicence(state) + otherPapers(state);
+  const body = drivingLicence(state) + pilotLicence(state) + otherPapers(state) + morePapers(state);
   const pp = passports(state);
-  if (!body && !pp) return '';
-  return card('Your Papers', `${body}${pp ? `<h4 class="sub">Passports</h4><div>${pp}</div>` : ''}<p class="fine">Each drawn as its country issued it in ${yearNow(state)}.</p>`, { icon: '🪪' });
+  if (!body && !pp) return oldPapersCard(state);
+  return card('Your Papers', `${body}${pp ? `<h4 class="sub">Passports</h4><div>${pp}</div>` : ''}<p class="fine">Each drawn as its country issued it in ${yearNow(state)}.</p>`, { icon: '🪪' }) + oldPapersCard(state);
 }

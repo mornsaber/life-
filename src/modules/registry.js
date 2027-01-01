@@ -507,6 +507,7 @@ import { StreetLifeModule } from './life/StreetLife.js';
 import { JobDaysModule } from './career/JobDays.js';
 import { InvasionModule } from './military/Invasion.js';
 import { HonoursForfeitureModule } from './world/HonoursForfeiture.js';
+import { PapersModule } from './life/Papers.js';
 
 import { todayScale as eraMoneyScale } from './economy/EraEconomy.js';
 /** ctx.today(n): sums written in today's dollars, priced for the era and country. */
@@ -654,4 +655,5 @@ export const MODULES = [
   JobDaysModule,
   InvasionModule,
   HonoursForfeitureModule,
+  PapersModule,
 ];
