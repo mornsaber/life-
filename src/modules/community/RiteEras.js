@@ -13,6 +13,7 @@
  *   Bat mitzvah  the first, Judith Kaplan's, in 1922.
  */
 import { yearNow } from '../world/Eras.js';
+import { hajjBlock } from '../world/lived/Pilgrimage.js';
 
 /** riteId: [from, until?, why closed (for the window, or before 'from')] */
 export const RITE_ERAS = {
@@ -34,6 +35,7 @@ export const RITE_ERAS = {
 
 /** Why a rite can't be made in this year (null: it can). */
 export function riteEraBlock(state, riteId) {
+  if (riteId === 'hajj') return hajjBlock(state);
   const e = RITE_ERAS[riteId];
   if (!e || !state?.era) return null;
   const y = yearNow(state);

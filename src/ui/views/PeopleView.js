@@ -82,7 +82,7 @@ import { courtshipRow, quickDate, proposeButtons } from './CourtshipRow.js';
 import { grandchildrenOf, grandparentRights } from '../../modules/people/LateLife.js';
 import { familyTreeRow } from './FamilyTreeView.js';
 import { circlesNow } from '../../modules/life/Reputation.js';
-import { hasTech, eraYear, yearNow, dcExists } from '../../modules/world/Eras.js';
+import { hasTech, eraYear, yearNow, dcExists, periodText } from '../../modules/world/Eras.js';
 
 const ICON = { mother: '👩', father: '👨', sibling: '🧑', partner: '💘', fiance: '💍', spouse: '💑', ex: '💔', child: '🧒', friend: '🤝' };
 /** A person's face: their relation's icon, or one for their age and gender, in their skin tone. */
@@ -115,7 +115,7 @@ function personRow(state, p) {
     p.houseOrder ? `⚜️ ${p.houseOrder}` : null,
     p.alive && p.relation === 'spouse' && p.income ? `${perYear(p.income)}` : null,
     p.nationality && nationalityCode(p) !== (state.character.countryId ?? 'US') && p.relation !== 'child' ? `from ${nationalityName(p)}` : null,
-    p.relation === 'child' && p.citizenships && (p.citizenships.length > 1 || p.citizenships[0] !== (state.character.countryId ?? 'US')) ? `🛂 ${p.citizenships.map((c) => flagImg(c) || c).join('')}${p.oci ? ' + OCI' : ''}` : null,
+    p.relation === 'child' && p.citizenships && (p.citizenships.length > 1 || p.citizenships[0] !== (state.character.countryId ?? 'US')) ? { html: `🛂 ${p.citizenships.map((c) => flagImg(c) || esc(c)).join('')}${p.oci ? ' + OCI' : ''}` } : null,
     p.alive && p.away ? 'moved away' : null,
     p.alive && livesAbroad(state, p) ? `🌍 lives in ${COUNTRIES[p.livesIn]?.name ?? p.livesIn}${state.people.remit?.[p.id] ? ` · you send ${money(state.people.remit[p.id])}/yr` : ''}${p.sponsor ? ` · moving here at your age ${p.sponsor.arrives}` : ''}` : null,
     p.owes ? `owes you ${money(p.owes.amount)}` : null,
@@ -123,13 +123,13 @@ function personRow(state, p) {
     p.relation === 'child' && p.degree ? `college grad` : null,
     p.relation === 'child' && p.kids?.length ? `${p.kids.length} grandchild${p.kids.length > 1 ? 'ren' : ''}` : null,
     p.relation === 'child' && successorOf(state)?.id === p.id ? '📋 your successor' : null,
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).map((f) => (typeof f === 'object' ? f.html : esc(f))).join(' · ');
   const traits = p.alive && p.relation === 'child' && p.traits ? childTraits(state, p) : '';
   const life = p.alive && p.life && age >= 5 ? lifeLine(p, age) : '';
   const on = PICKED.id === p.id;
   return `<li class="person-row ${p.alive ? '' : 'gone'}${on ? ' on' : ''}">
     <span class="person-icon" aria-hidden="true">${p.alive ? personIcon(state, p) : '🕯️'}</span>
-    <div class="person-info"><b>${esc(fullName(p))}</b><small>${esc(facts)}</small>${p.alive && p.service ? `<small class="traits">${militaryInsignia(rankCodeOf(p.service), p.service.nation, { branch: p.service.branch })} ${esc(serviceLabel(p.service))}${p.service.deployed ? ' · 🌍 deployed' : ''}</small>` : ''}${life}${traits}${p.alive && age >= 3 ? `<small class="traits">${TRAITS[traitOf(p)].icon} ${TRAITS[traitOf(p)].name} · ${closeness(p.relationship)}</small>` : ''}</div>
+    <div class="person-info"><b>${esc(fullName(p))}</b><small>${facts}</small>${p.alive && p.service ? `<small class="traits">${militaryInsignia(rankCodeOf(p.service), p.service.nation, { branch: p.service.branch })} ${esc(serviceLabel(p.service))}${p.service.deployed ? ' · 🌍 deployed' : ''}</small>` : ''}${life}${traits}${p.alive && age >= 3 ? `<small class="traits">${TRAITS[traitOf(p)].icon} ${TRAITS[traitOf(p)].name} · ${closeness(p.relationship)}</small>` : ''}</div>
     ${p.alive ? meter(p.relationship, { label: 'Relationship', suffix: '' }) : '<span></span>'}
     <div class="person-actions">${p.alive && !on && QUICK_TIME.has(p.relation) ? button('🫶 Time', 'people.spendTime', { arg: p.id, variant: 'tiny', disabled: Boolean(state.yearly[`people.time.${p.id}`]), title: `Spend time with ${p.firstName}` }) : ''}${p.alive ? button(on ? '✓ Open' : 'Open', 'ui.set', { arg: `person=${on ? '' : p.id}`, variant: on ? 'tiny primary' : 'tiny' }) : ''}</div>
   </li>`;
@@ -188,7 +188,7 @@ function bondButtons(state, p) {
 function lifeLine(p, age) {
   const l = p.life;
   const school = l.studying ? `studying for a ${EDU_LABEL[l.studying.degree].toLowerCase()} (done at ${l.studying.until})` : age < 18 ? (age < 14 ? 'in school' : 'in high school') : EDU_LABEL[l.edu];
-  const work = p.job ? `${l.employer ? `at ${l.employer}` : ''}${p.income ? ` · ${money(p.income)}/yr` : ''}` : p.homemaker ? (eraYear() < 1970 ? 'keeps house' : 'stays at home') : age >= 18 && !l.studying && !p.retired && age < 65 ? 'looking for work' : p.retired ? 'retired' : '';
+  const work = p.job ? `${l.employer ? `at ${periodText(l.employer)}` : ''}${p.income ? ` · ${money(p.income)}/yr` : ''}` : p.homemaker ? (eraYear() < 1970 ? 'keeps house' : 'stays at home') : age >= 18 && !l.studying && !p.retired && age < 65 ? 'looking for work' : p.retired ? 'retired' : '';
   const bits = [`🎓 ${school}`, work ? `💼 ${work.replace(/^ · /, '')}` : null, homeLabel(p) ? `🏠 ${homeLabel(p)}` : null, age >= 22 && l.netWorth ? `💰 ${money(l.netWorth)}` : null, l.car && age >= 17 ? `${eraYear() >= 1905 ? '🚗' : '🐎'} ${l.car}` : null].filter(Boolean);
   return `<small class="traits">${esc(bits.join(' · '))}</small>`;
 }
