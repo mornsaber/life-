@@ -49,10 +49,12 @@ const NEW_LAW = [
   (v) => `On the statute book, a new ${v.kind}: ${v.title}.`,
   (v) => `${capFirst(v.kind)} enacted: ${v.title}.`,
 ];
+import { actKind, chamberNameAt, sessionLine } from './ChamberProcedure.js';
 
 /** What a new law is called where you live: an ordinance and a federal law in America, a by-law and an Act of Parliament in Britain. */
 function lawKind(state, level) {
   const c = state.character.countryId ?? 'US';
+  if (c !== 'US' || level === 'federal') return actKind(c, level, eraYear());
   if (c === 'US') return level === 'city' ? 'city ordinance' : level === 'state' ? 'state law' : 'federal law';
   const brit = ['GB', 'IE', 'AU', 'NZ', 'CA', 'IN', 'ZA'].includes(c);
   if (level === 'city') return brit ? 'council by-law' : 'municipal law';
@@ -421,7 +423,7 @@ export function ensureBodies(state) {
       const want = seatsInYear(kind, eraYear());
       if (want && b.seats !== want) { b.labor = Math.round((b.labor * want) / b.seats); b.seats = want; b.parties = null; }
       b.modernName ??= b.name;
-      b.name = periodChamber(b.modernName);
+      b.name = periodChamber(b.modernName, BODY_DEFS[kind]?.country ?? (level === 'federal' ? 'US' : null), kind.startsWith('upper_') || kind === 'usSenate' ? 'upper' : kind.startsWith('lower_') || kind === 'usHouse' ? 'lower' : null);
       partyBody(state, b);
       if (!b.members) pickLeaders(b, legRng(state));
       else if (!b.parties || b.system !== partySystem(bodyCountry(b), undefined, b.level === 'city' ? b.where : null).system) { allocateSeats(b); assignMemberParties(b); }
@@ -665,6 +667,24 @@ export const billTitle = (bill) => {
   return `${law.name}: ${describeValue(bill.lawId, bill.value)}`;
 };
 
+/** The majority's laws passed this session, gathered while the session runs (null outside it). */
+let sessionLaws = null;
+/**
+ * One line for a session's laws: the real chamber and procedure. A national parliament's is news
+ * for everyone; a state's or a council's only for someone with a job, a business or a home at stake.
+ * Nothing is told for a chamber that didn't yet sit (no Diet before 1890, no Bundestag before 1949).
+ */
+function flushSession(ctx, level, where, origin, laws, rng) {
+  const { state } = ctx;
+  if (!laws.length) return;
+  const cc = level === 'federal' ? where ?? 'US' : BODY_DEFS[origin.kind]?.country ?? (level === 'city' ? REGIONS[where]?.country : STATES[where]?.country) ?? 'US';
+  const y = eraYear();
+  if (BODY_DEFS[origin.kind]?.country && level !== 'city' && chamberNameAt(cc, level === 'federal' ? 'lower' : 'prov', origin.modernName ?? origin.name, y) === null) return;
+  const stake = state.career?.job || state.business?.current || state.housing?.properties?.length || state.housing?.rental;
+  if (level !== 'federal' && !stake) return;
+  ctx.log(`🏛️ ${sessionLine(cc, level, origin.name, laws, y, rng)}`, '🏛️');
+}
+
 export { finish as finishBill };
 function finish(ctx, bill, stage, outcome) {
   const { state } = ctx;
@@ -676,7 +696,9 @@ function finish(ctx, bill, stage, outcome) {
     enact(state, { level: bill.level, where: bill.where === 'US' ? null : bill.where, lawId: bill.lawId, value: bill.value, sponsor: bill.sponsor, age });
     body.history = [...body.history.slice(-9), { age, text: `${billTitle(bill)} — ${outcome}${bill.sponsor === 'you' ? ' (your bill)' : ''}` }];
     const law = LAWS[bill.lawId];
-    ctx.log(`${law.icon} ${vary(state, 'legislature.law', NEW_LAW, { kind: lawKind(state, bill.level), title: billTitle(bill) })}${bill.sponsor === 'you' ? ' Your bill!' : ''}`, '🏛️', bill.sponsor === 'you' ? 'good' : undefined);
+    // The majority's own bills are told once a session, chamber by chamber (flushSession); yours and the ones you lobbied on, now.
+    if (sessionLaws && bill.sponsor !== 'you' && bill.sponsor !== 'lobby') sessionLaws.push(billTitle(bill));
+    else ctx.log(`${law.icon} ${vary(state, 'legislature.law', NEW_LAW, { kind: lawKind(state, bill.level), title: billTitle(bill) })}${bill.sponsor === 'you' ? ' Your bill!' : ''}`, '🏛️', bill.sponsor === 'you' ? 'good' : undefined);
     if (bill.sponsor === 'you') {
       state.politics.recognition = Math.min(100, state.politics.recognition + 5);
       if (state.politics.office) state.politics.office.approval = Math.min(100, state.politics.office.approval + 3);
@@ -705,12 +727,14 @@ function newBill(state, rng, level, where, lawId, direction, sponsor, push = 0) 
 /** A chamber's name in the year being played (the Reichstag before the Bundestag). */
 const OLD_CHAMBERS = {
   Bundestag: [['Reichstag', 1949]], Bundesrat: [['Bundesrat of the Reich', 1919], ['Reichsrat', 1949]],
-  'National Assembly': [['Chamber of Deputies', 1946]], 'Lok Sabha': [['Central Legislative Assembly', 1952]], 'Rajya Sabha': [['Council of State', 1952]],
+  'Lok Sabha': [['Central Legislative Assembly', 1952]], 'Rajya Sabha': [['Council of State', 1952]],
   'House of Councillors': [['House of Peers', 1947]], 'Camera dei Deputati': [['Camera dei Deputati del Regno', 1946]],
 };
-export function periodChamber(name) {
+export function periodChamber(name, cc = null, side = null) {
   const y = eraYear();
   if (y >= PRESENT || typeof name !== 'string') return name;
+  // The country's own table first (Japan's House of Peers, France's Corps législatif); a chamber that didn't sit keeps its modern name here.
+  if (cc && side) { const old = chamberNameAt(cc, side, name, y); if (old !== name) return old ?? name; }
   return OLD_CHAMBERS[name]?.find(([, until]) => y < until)?.[0] ?? name;
 }
 /** When each law first came up anywhere (no minimum-wage bills in 1820). */
@@ -1002,7 +1026,8 @@ export const Legislature = {
       const due = (origin.bills ?? []).filter((b) => b.stage === 'delayed' && b.dueAge <= state.character.age);
       for (const b of due) finish(ctx, b, 'law', `passed without the ${state.legislature.bodies[bodyId(kinds.at(-1), where)]?.name ?? 'upper house'}'s consent under ${BODY_DEFS[kinds.at(-1)].revising}`);
       const bills = [...pending, ...npcBills(state, origin, rng)];
-      for (const b of bills) runBill(ctx, b, rng);
+      sessionLaws = [];
+      try { for (const b of bills) runBill(ctx, b, rng); } finally { const laws = sessionLaws; sessionLaws = null; flushSession(ctx, level, where, origin, laws, rng); }
       // Members go on the record on the session's biggest bill, close or not.
       if (seat && kinds.some((k) => bodyId(k, where) === seat.bodyId) && !state.prompts.some((p) => p.type === 'legislature.vote' || p.type === 'legislature.recordVote')) {
         const key = bills.find((b) => b.floorIn === seat.bodyId && b.sponsor !== 'you') ?? bills.find((b) => b.floorIn === seat.bodyId);
