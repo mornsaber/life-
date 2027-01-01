@@ -1673,6 +1673,13 @@ export function jobInsignia(job, profession, country = 'US') {
   // The NYPD's inspectors, between captain and the chiefs: a Deputy Inspector's oak leaf, an Inspector's eagle.
   if (country === 'US' && /_insp1$/.test(job?.levelId ?? '')) return draw('major', country) || null;
   if (country === 'US' && /_insp2$/.test(job?.levelId ?? '')) return draw('col', country) || null;
+  // Above the Inspector's eagle the chiefs wear stars (the NYPD's pattern): a Deputy Chief one, an
+  // Assistant Chief two, the bureau chiefs (the Chief of Patrol among them) three, the Chief of
+  // Department four, the head of the force five. Without this the Deputy Chief wore the Inspector's eagle.
+  if (country === 'US' && profession?.levels?.some((l) => /_insp2$/.test(l.id))) {
+    const star = { deputyChief: '1star', chief_cmd1: '2star', chief_cmd2: '3star', chief_cmd3: '3star', chief_cmd4: '4star', chief: '5star' }[job?.acting?.levelId ?? job?.levelId];
+    if (star) return draw(star, country) || null;
+  }
   const own = AGENCY_RANKS[job?.employer?.agencyId];
   if (own && job?.levelId in own) return own[job.levelId]?.() ?? null;
   const raw = rawJobInsignia(job, profession, country) ?? servedRank(job, profession, country) ?? sergeantStripes(job, profession, country);
