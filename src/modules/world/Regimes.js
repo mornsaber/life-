@@ -27,7 +27,6 @@
  * senior people.
  */
 import { airClosed } from './Airlines.js';
-import { eraSum, wageScale } from '../economy/EraEconomy.js';
 import { clamp } from '../../core/Random.js';
 import { yearlyCount, bumpYearly, criminalRecord, isEmployed } from '../../core/State.js';
 import { COUNTRIES, FOREIGN_CITIES } from './Countries.js';
@@ -35,7 +34,7 @@ import { OFFICES } from '../politics/Offices.js';
 import { getProfession } from '../career/JobTrees.js';
 import { createEmployer } from '../career/Employers.js';
 import { hire, bestEntryLevel } from '../career/CareerEngine.js';
-import { arrive } from './Migration.js';
+import { defectionPlan, resolveDefection, setDefectionRegime } from './Defection.js';
 import { endPosting } from './Posting.js';
 import { setRegimeLookup } from './Ownership.js';
 import { eraWorkBlock, hasTech, colonyStage, RULER_CAPITAL, RULER_NAME, yearNow, eraYear, autonomyHere, regionRegimeAt, PRESENT } from './Eras.js';
@@ -163,6 +162,7 @@ export const regimeHere = (state) => {
   return base;
 };
 setRegimeLookup((cc) => regimeOf(cc));
+setDefectionRegime((state) => regimeHere(state));
 export const isOpenSociety = (cc) => ['democracy'].includes(regimeOf(cc).kind);
 
 /** Sanctions in force: who imposes them, and how hard (1 targeted, 2 broad, 3 comprehensive). */
@@ -413,38 +413,23 @@ export const RegimesModule = {
       ctx.stat('happiness', g.foreignMedia ? 4 : 0);
       return ctx.log(g.foreignMedia ? 'You started watching smuggled South Korean dramas at night, curtains drawn.' : 'You got rid of the USB sticks.', '💾', g.foreignMedia ? 'warn' : 'info');
     },
-    /** Defect: across the Tumen river into China, then the long road to Seoul. */
+    /** Defect: the road out of this country in this year (world/Defection.js). */
     defect(ctx) {
-      const { state, rng } = ctx;
+      const { state } = ctx;
       const r = regimeHere(state);
       if (r.exit !== 'closed') return ctx.toast('You can simply leave', 'warn');
       if (state.character.age < 16) return ctx.toast('Too young to make the journey', 'warn');
+      const plan = defectionPlan(state);
       ctx.prompt({
-        type: 'regime.defect', icon: '🌊', title: 'Crossing the River',
-        text: 'A broker can get you across the Tumen into China, then down through Laos or Thailand to a South Korean embassy. If the border guards or the Chinese police catch you, you\'ll be sent back to a prison camp — and your family will suffer.',
-        options: [{ id: 'broker', label: `💵 Pay a broker (${eraSum(8000)})`, hint: 'Better odds' }, { id: 'alone', label: '🏃 Go alone at night', tone: 'danger' }, { id: 'stay', label: '🏠 Not now' }],
+        type: 'regime.defect', icon: plan.icon, title: plan.title, text: plan.text,
+        options: plan.options.map(({ id, label, hint, tone }) => ({ id, label, ...(hint ? { hint } : {}), ...(tone ? { tone } : {}) })),
+        data: { route: plan.key },
       });
       return undefined;
     },
   },
   resolvers: {
-    defect(ctx, data, optionId) {
-      const { state, rng } = ctx;
-      if (optionId === 'stay') return undefined;
-      if (optionId === 'broker' && !ctx.spend(Math.round(8000 * wageScale(ctx.state)), 'Defection broker', { allowDebt: true })) return undefined;
-      const odds = optionId === 'broker' ? 0.65 : 0.3;
-      if (!rng.chance(odds)) {
-        ctx.log('You were caught and handed back across the border.', '⛓️', 'bad');
-        ctx.emit('legal:offense', { offenseId: 'illegalBorder', context: 'attempted defection', caught: true, evidence: 0.99 });
-        return undefined;
-      }
-      state.character.citizenships = [...new Set([...(state.character.citizenships ?? [state.character.countryId]), 'KR'])];
-      arrive(ctx, 'KR', { visa: null, reason: 'After months in hiding you reached a South Korean consulate. You were flown to Seoul.' });
-      ctx.earn(Math.round((20000) * wageScale(ctx.state)), 'Resettlement grant (Hanawon)');
-      ctx.stat('happiness', 15);
-      ctx.log('South Korea recognises you as a citizen. Three months at Hanawon taught you how to use a bank card, a subway map and a smartphone.', '🇰🇷', 'milestone');
-      return undefined;
-    },
+    defect: (ctx, data, optionId) => resolveDefection(ctx, data, optionId),
     coup(ctx, data, optionId) {
       const { state, rng } = ctx;
       if (optionId === 'refuse') return ctx.log('You refused. The plotters went ahead without you.', '🪖', 'info');

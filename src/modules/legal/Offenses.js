@@ -87,6 +87,11 @@ export const OFFENSES = {
   illegalWorship: { name: 'Illegal religious activity', icon: '✝️', severity: 'felony', fine: [0, 0], prison: [3, 12], probation: 0, noSeal: true, political: true },
   foreignMedia: { name: 'Possessing reactionary foreign media', icon: '💾', severity: 'felony', fine: [0, 0], prison: [2, 10], probation: 0, noSeal: true, political: true },
   illegalBorder: { name: 'Illegal border crossing (attempted defection)', icon: '🌊', severity: 'felony', fine: [0, 0], prison: [5, 15], probation: 0, noSeal: true, political: true },
+  // Leaving by country (world/Defection.js). Approximation: Tokugawa and Joseon law prescribed death; the game imprisons.
+  republikflucht: { name: 'Republikflucht (leaving the GDR without permission)', icon: '🧱', severity: 'felony', fine: [0, 0], prison: [1, 5], probation: 0, noSeal: true, political: true },
+  treasonFlight: { name: 'Treason by flight abroad', icon: '🚪', severity: 'felony', fine: [0, 0], prison: [10, 15], probation: 0, noSeal: true, political: true },
+  illegalDeparture: { name: 'Illegal departure (leaving the country without permission)', icon: '🚧', severity: 'felony', fine: [0, 0], prison: [1, 4], probation: 0, noSeal: true, political: true },
+  leavingRealm: { name: 'Leaving the realm against the seclusion laws', icon: '🛶', severity: 'felony', fine: [0, 0], prison: [10, 25], probation: 0, noSeal: true, political: true },
   pettyTheft: { name: 'Petty Theft', icon: '👛', severity: 'misdemeanor', fine: [200, 1000], probation: 1, escalate: { after: 3, to: 'grandTheft' } },
   mailTheft: { name: 'Theft of Mail (18 U.S.C. § 1708)', icon: '📦', severity: 'felony', fine: [1000, 5000], prison: [0, 2], probation: 2, federal: true },
   streetRacing: { name: 'Illegal Street Racing', icon: '🏁', severity: 'misdemeanor', fine: [500, 2500], probation: 1 },

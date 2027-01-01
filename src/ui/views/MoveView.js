@@ -22,6 +22,7 @@ import { TRANSFER_SIZES, IMMIGRATION, ASYLUM, nationalityCode, residencyOf, prYe
 import { routesTo, departureBlock, LANGUAGE_CLASS_COST, regularizeOptions, keepsBerth } from '../../modules/world/Migration.js';
 import { optionRow, kv } from '../Components.js';
 import { regimeSummary } from '../../modules/world/Regimes.js';
+import { defectionPlan } from '../../modules/world/Defection.js';
 import { cityStateOfDay, innerBorder, getEraState, hasTech, yearNow, periodCountryName } from '../../modules/world/Eras.js';
 import { shortStateName } from '../../modules/world/StartCountries.js';
 import { CONTINENT, TRIPS, travelBlock, bestEntry, tripCost, advisory } from '../../modules/world/Travel.js';
@@ -149,7 +150,7 @@ function regimeCard(state) {
     adult ? button('📢 Speak out', 'regime.speakOut', { hint: r.press === 'free' ? 'Free speech' : `Risky: ≈${Math.round(Math.min(0.9, r.surveillance * (1 + (g.dissent ?? 0) * 0.4)) * 100)}% arrest`, disabled: Boolean(state.yearly['regime.speakOut']) }) : '',
     r.business === 'state' && adult ? button('🧺 Trade at the market', 'regime.trade', { hint: 'Jangmadang: the real economy', disabled: Boolean(state.yearly['regime.trade']) }) : '',
     r.foreignMedia && state.character.age >= 14 ? button(g.foreignMedia ? '💾 Stop watching foreign dramas' : '💾 Watch smuggled foreign dramas', 'regime.foreignMedia', { hint: g.foreignMedia ? 'Safer' : '+Happiness, but the 109 Group raids' }) : '',
-    r.exit === 'closed' && adult ? button('🌊 Defect', 'regime.defect', { variant: 'danger', hint: 'Across the river, then to Seoul' }) : '',
+    r.exit === 'closed' && adult ? (() => { const p = defectionPlan(state); return button(`${p.icon} ${p.verb ?? 'Defect'}`, 'regime.defect', { variant: 'danger', hint: p.hint }); })() : '',
   ].join('');
   return card(`Life in ${esc(c.name)}`, `${kv(rows.filter(Boolean))}${btns ? `<div class="action-grid">${btns}</div>` : ''}`, { icon: flagImg(c.id), accent: r.kind === 'democracy' ? 'yellow' : 'red', summary: esc(r.name ?? '') });
 }
